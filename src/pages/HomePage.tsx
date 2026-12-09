@@ -80,27 +80,14 @@ import type {
 // (inline style & <img> tidak diproses Vite; path absolut '/...' salah
 // arah ke root domain. Yang butuh path absolut hanya url() di file CSS.)
 //
-// Slide hero = ilustrasi materi course SINEVERSE (bukan foto generik):
-// setiap slide memakai ilustrasi course yang sudah dipakai halaman Detail
-// Course, lengkap dengan label nama course + minggu RPS-nya. Foto hero lama
-// (home-hero-cinematic/shoot/screening.webp) tetap tersimpan di public/ —
-// kembali ke foto lama cukup dengan mengembalikan daftar ini.
+// Slide hero = 3 foto pelajar (dikembalikan 10 Des 2026 atas pilihan Arif):
+// foto syuting/sinema, bukan ilustrasi materi course. Ilustrasi course
+// (illustrations/course-01/02/07) tetap tersimpan di public/illustrations/ —
+// kembali ke ilustrasi cukup dengan mengembalikan daftar ini.
 const HERO_SLIDES = [
-  {
-    src: './illustrations/course-01-dasar-sinematografi.jpg',
-    alt: 'Ilustrasi kamera film — Dasar Sinematografi',
-    caption: 'Dasar Sinematografi · Minggu 1–2',
-  },
-  {
-    src: './illustrations/course-02-penulisan-skenario.jpg',
-    alt: 'Ilustrasi naskah dan pena — Penulisan Skenario',
-    caption: 'Penulisan Skenario · Minggu 3–4',
-  },
-  {
-    src: './illustrations/course-07-film-dokumenter.jpg',
-    alt: 'Ilustrasi kamera dokumenter — Film Dokumenter',
-    caption: 'Film Dokumenter · Minggu 13–14',
-  },
+  { src: './home-hero-cinematic.webp', alt: 'Pelajar dengan kamera di tripod di lokasi syuting' },
+  { src: './home-hero-shoot.webp', alt: 'Pelajar SMA/SMK sedang syuting film pendek di luar ruangan' },
+  { src: './home-hero-screening.webp', alt: 'Pemutaran film malam di lapangan dengan layar besar' },
 ]
 
 const VALUES = [
@@ -220,39 +207,6 @@ const HOW_STEPS = [
     desc: 'Buat film bersama tim lintas sekolah, bangun portofolio, dan raih sertifikat setelah memenuhi syarat kelulusan.',
   },
 ]
-
-// Jurnal "Catatan dari SINEVERSE" — 3 artikel yang diadaptasi dari materi
-// Pustaka SINEVERSE (library_items di seed-from-artifact.sql; tamu tidak
-// bisa membaca tabel itu, jadi artikel disajikan statis di /jurnal).
-// Kutipan di bawah disalin dari isi materi tersebut; isi lengkap ada di
-// JurnalPage.tsx. Gambar: ilustrasi pustaka yang sudah ada di public/.
-const JOURNAL_ITEMS = [
-  {
-    slug: 'shot-size-els-sampai-ecu',
-    title: 'Shot Size: ELS sampai ECU',
-    category: 'Glosarium',
-    img: './illustrations/library-shot-size.jpg',
-    excerpt:
-      'Shot size adalah seberapa besar subjek tampak di dalam frame. Pilihan shot size menentukan apa yang dirasakan penonton: jarak emosional, informasi ruang, dan titik perhatian.',
-  },
-  {
-    slug: 'aturan-180-derajat-rule-of-thirds',
-    title: 'Aturan 180 Derajat & Rule of Thirds',
-    category: 'Glosarium',
-    img: './illustrations/library-180-derajat.jpg',
-    excerpt:
-      'Saat dua tokoh berinteraksi, ada garis imajiner yang menghubungkan keduanya — disebut sumbu aksi atau axis line. Kamera harus tetap berada di satu sisi garis itu selama satu rangkaian adegan.',
-  },
-  {
-    slug: 'membaca-film-pengantar-analisis-visual',
-    title: 'Membaca Film: Pengantar Analisis Visual',
-    category: 'Bacaan',
-    img: './illustrations/library-membaca-film.jpg',
-    excerpt:
-      'Daftar bacaan pengantar untuk mulai membaca film sebagai bahasa visual, bukan sekadar cerita. Baca berurutan dari nomor 1; setiap buku membangun buku berikutnya.',
-  },
-]
-
 // FAQ calon siswa — jawaban dari dokumen SINEVERSE yang sudah ada:
 // AboutPage (gratis, siapa bisa bergabung, manfaat), IntroAcademyPage
 // (isi belajar, sertifikat), brand.ts (bobot nilai + nilai lulus 70).
@@ -627,18 +581,15 @@ export default function HomePage() {
                   Masuk
                 </Link>
               </div>
-              {/* Label materi slide aktif: tamu langsung tahu foto ini
-                  materi course yang mana (bukan sekadar foto generik). */}
-              <p className="hero-caption">{HERO_SLIDES[slide].caption}</p>
             </div>
-            <div className="landing-hero-dots" role="group" aria-label="Pilih materi course">
+            <div className="landing-hero-dots" role="group" aria-label="Pilih slide">
               {HERO_SLIDES.map((s, i) => (
                 <button
                   key={s.src}
                   type="button"
                   className={`dot${i === slide ? ' active' : ''}`}
                   onClick={() => setSlide(i)}
-                  aria-label={`Slide ${i + 1}: ${s.caption}`}
+                  aria-label={`Slide ${i + 1}: ${s.alt}`}
                   aria-current={i === slide}
                 />
               ))}
@@ -806,52 +757,6 @@ export default function HomePage() {
                 </li>
               ))}
             </ol>
-          </section>
-
-          {/* I. Jurnal "Catatan dari SINEVERSE" — 3 artikel dari materi
-              Pustaka SINEVERSE (lihat JOURNAL_ITEMS + JurnalPage.tsx).
-              Bukan karangan: isi lengkapnya disalin dari materi pustaka. */}
-          <section className="landing-journal" aria-label="Catatan dari SINEVERSE">
-            <h2>Catatan dari SINEVERSE</h2>
-            <p className="landing-section-sub">
-              Esai dan glosarium dari materi belajar SINEVERSE — baca gratis, tanpa perlu daftar.
-            </p>
-            <div className="journal-grid">
-              {JOURNAL_ITEMS.map((a) => (
-                <Link key={a.slug} to={`/jurnal/${a.slug}`} className="journal-card">
-                  <img className="journal-card-img" src={a.img} alt="" loading="lazy" />
-                  <span className="journal-card-body">
-                    <span className="journal-card-tag">{a.category}</span>
-                    <span className="journal-card-title">{a.title}</span>
-                    <span className="journal-card-excerpt">{a.excerpt}</span>
-                    <span className="journal-card-more">Baca →</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-            <p className="landing-section-more">
-              <Link to="/jurnal">Baca semua catatan →</Link>
-            </p>
-          </section>
-
-          {/* J. Karya siswa — JUJUR: belum ada karya siswa yang
-              dipublikasikan di platform, jadi section ini empty state,
-              bukan daftar karangan. Empat film di Showcase (Kala Senja,
-              Antre, Jejak Pasar, Sinyal Terakhir) adalah film contoh dari
-              seed, bukan karya siswa — tidak ditampilkan di sini sebagai
-              karya siswa. Begitu karya siswa pertama terbit, ganti empty
-              state ini dengan grid karya nyata. */}
-          <section className="landing-works" aria-label="Karya siswa">
-            <h2>Karya Siswa</h2>
-            <p className="landing-works-empty">
-              Karya dan testimoni siswa pertama segera tampil di sini — begitu film pertama siswa SINEVERSE selesai diproduksi dan dipublikasikan.
-            </p>
-            <p>
-              <Link to="/showcase/perkenalan" className="btn btn-primary">
-                Lihat Etalase
-                <span aria-hidden="true"> →</span>
-              </Link>
-            </p>
           </section>
 
           {/* D. Jelajahi Dunia Filmmaking, grid 2x2 di semua lebar,
