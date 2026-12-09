@@ -11,8 +11,6 @@ import { supabase, uploadToBucket } from '../lib/supabase'
 import { dataUrlToBlob, photoToDataUrl } from '../lib/photo'
 import type { Competition, SineEvent } from '../lib/types'
 import PageHeader from '../components/PageHeader'
-import WorkspaceNav from '../components/WorkspaceNav'
-import { ADMIN_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
 
 /** Perkecil poster di browser lalu unggah ke bucket event-posters.
@@ -25,9 +23,10 @@ async function uploadEventPoster(userId: string, file: File): Promise<string | n
   return uploadToBucket('event-posters', `${userId}/${Date.now()}.${ext}`, uploadFile)
 }
 
+// Format Indonesia dd/mm/yyyy (bukan mm/dd/yyyy gaya AS).
 function fmtDate(v: string | null) {
   if (!v) return '—'
-  return new Date(v).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(v).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
 // P63: status kompetisi mentah ("dibuka") dipetakan ke label Indonesia.
@@ -161,7 +160,6 @@ export default function AdminEventsPage() {
         title="Acara & Festival"
         subtitle="Semua acara dan kompetisi platform, plus acara eksternal/nasional dari penyelenggara lain."
       />
-      <WorkspaceNav entries={ADMIN_NAV} />
       {notice && <p className="notice-box">{notice}</p>}
       {loading && <p className="muted">Memuat acara & kompetisi…</p>}
       {error && <p className="error-box">{error}</p>}
@@ -191,6 +189,7 @@ export default function AdminEventsPage() {
                 Tanggal mulai
                 <input type="date" value={extStarts} onChange={(e) => setExtStarts(e.target.value)} />
               </label>
+              <p className="muted">Format tanggal: dd/mm/yyyy — contoh: 20/12/2026.</p>
               <label>
                 Lokasi
                 <input value={extLocation} onChange={(e) => setExtLocation(e.target.value)} placeholder="Kota / daring" />

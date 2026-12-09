@@ -5,7 +5,6 @@
 // waitlist dihapus. Bila insert enrollment gagal, baris waitlist
 // dipertahankan supaya pendaftar tidak hilang.
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { countCourseEnrollments } from '../lib/counts'
 import { fetchCourses, fetchProfileNames, supabase } from '../lib/supabase'
@@ -71,7 +70,7 @@ export default function AdminEnrollmentsPage() {
   if (profile?.role !== 'admin') {
     return (
       <div className="page">
-        <h1>Kelola Enrollment</h1>
+        <h1>Pendaftaran</h1>
         <p className="empty">Halaman ini hanya untuk admin.</p>
       </div>
     )
@@ -132,7 +131,7 @@ export default function AdminEnrollmentsPage() {
     <div className="page">
       <PageHeader
         icon="user"
-        title="Kelola Enrollment"
+        title="Pendaftaran"
         subtitle="Terima pendaftar waitlist atau hapus enrollment siswa per course."
       />
       {notice && <p className="notice-box">{notice}</p>}
@@ -213,7 +212,6 @@ export default function AdminEnrollmentsPage() {
           </ul>
         )}
       </section>
-      <p className="muted"><Link to="/admin">Kembali ke Admin Panel</Link></p>
     </div>
   )
 }

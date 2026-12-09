@@ -7,7 +7,6 @@
 // adalah data seed: penghapusannya butuh konfirmasi kedua yang eksplisit.
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { fetchCourses, fetchLessons, fetchModules, invalidateCatalogCache, supabase } from '../lib/supabase'
 import type { Course, Lesson, Module } from '../lib/types'
@@ -419,7 +418,6 @@ export default function AdminSectionsPage() {
           </section>
         )
       })}
-      <p className="muted"><Link to="/admin">Kembali ke Admin Panel</Link></p>
     </div>
   )
 }

@@ -38,8 +38,6 @@ import type {
 } from '../lib/moderation'
 import { fetchProfileNames, logAudit, supabase } from '../lib/supabase'
 import type { AuditLogRow, DiscussionReport, ModerationReport } from '../lib/types'
-import WorkspaceNav from '../components/WorkspaceNav'
-import { ADMIN_NAV } from '../lib/workspaceNav'
 
 // Status laporan dalam Bahasa Indonesia (bukan mentah "open"/"resolved").
 function reportStatusLabel(status: string): string {
@@ -73,7 +71,35 @@ function targetTypeLabel(t: string): string {
   if (t === 'community_proposals') return 'Usulan komunitas'
   if (t === 'films') return 'Film'
   if (t === 'certificates') return 'Sertifikat'
-  if (t === 'audit_log') return 'Audit log'
+  if (t === 'audit_log') return 'Audit Log'
+  // Nama tabel mentah lain yang bisa muncul sebagai target_type di audit
+  // log — jangan tampilkan mentah ke admin.
+  if (t === 'ai_faq') return 'FAQ'
+  if (t === 'ai_knowledge_base') return 'Basis Pengetahuan'
+  if (t === 'ai_audit_log') return 'Audit Log'
+  if (t === 'profiles') return 'Profil'
+  if (t === 'final_projects') return 'Proyek akhir'
+  if (t === 'discussion_reports') return 'Laporan diskusi'
+  if (t === 'moderation_reports') return 'Laporan moderasi'
+  if (t === 'community_posts') return 'Postingan community'
+  if (t === 'community_post_replies') return 'Balasan community'
+  if (t === 'project_chat_messages') return 'Pesan chat proyek'
+  if (t === 'user_blocks') return 'Blokir pengguna'
+  if (t === 'moderation_filters') return 'Filter konten'
+  if (t === 'moderation_actions') return 'Tindakan moderasi'
+  if (t === 'mentor_moderation_permissions') return 'Hak moderasi mentor'
+  if (t === 'lessons') return 'Lesson'
+  if (t === 'modules') return 'Modul'
+  if (t === 'assignments') return 'Tugas'
+  if (t === 'quizzes') return 'Kuis'
+  if (t === 'submissions') return 'Pengumpulan tugas'
+  if (t === 'quiz_attempts') return 'Attempt kuis'
+  if (t === 'library_items') return 'Item Pustaka'
+  if (t === 'lesson_resources') return 'Materi'
+  if (t === 'events') return 'Acara'
+  if (t === 'competitions') return 'Kompetisi'
+  if (t === 'rps') return 'RPS'
+  if (t === 'users') return 'Pengguna'
   return t
 }
 
@@ -120,15 +146,70 @@ function isViewedAction(a: AuditLogRow): boolean {
   return a.action.toLowerCase().includes('viewed')
 }
 
+// Label kunci detail audit yang bisa dibaca manusia (bukan mentah
+// "from"/"to"/"status" + nama tabel). Nilai tabel dipetakan lewat
+// targetTypeLabel; status dipetakan ke Bahasa Indonesia.
+const AUDIT_DETAIL_KEY_LABELS: Record<string, string> = {
+  from: 'Dari',
+  to: 'Ke',
+  status: 'Status',
+  table: 'Tabel',
+  target_type: 'Target',
+  reason: 'Alasan',
+  role: 'Peran',
+  weights: 'Bobot',
+  passing_grade: 'Nilai lulus',
+}
+
+const AUDIT_STATUS_LABELS: Record<string, string> = {
+  approved: 'disetujui',
+  rejected: 'ditolak',
+  pending: 'menunggu',
+  resolved: 'diselesaikan',
+  dismissed: 'ditolak',
+  open: 'terbuka',
+  published: 'dipublikasikan',
+  deleted: 'dihapus',
+  created: 'dibuat',
+  verified: 'terverifikasi',
+  unverified: 'belum terverifikasi',
+}
+
+function auditDetailValue(key: string, v: string | number | boolean): string {
+  if (typeof v === 'boolean') return v ? 'Ya' : 'Tidak'
+  if (typeof v === 'number') return String(v)
+  if (key === 'table' || key === 'target_type') return targetTypeLabel(v)
+  if (key === 'status') return AUDIT_STATUS_LABELS[v] ?? v
+  return v
+}
+
+function auditDetailKeyLabel(k: string): string {
+  const known = AUDIT_DETAIL_KEY_LABELS[k]
+  if (known) return known
+  const humanized = k.replace(/_/g, ' ').trim()
+  if (!humanized) return k
+  return humanized.charAt(0).toUpperCase() + humanized.slice(1)
+}
+
 // Ringkasan singkat kolom detail (tanpa UUID/id) untuk kolom Detail.
 function auditDetailText(a: AuditLogRow): string | null {
   if (!a.detail) return null
-  const parts: string[] = []
+  const entries: [string, string | number | boolean][] = []
   for (const [k, v] of Object.entries(a.detail)) {
     if (k === 'id' || k.endsWith('_id')) continue
-    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') parts.push(`${k}: ${String(v)}`)
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') entries.push([k, v])
   }
-  if (parts.length === 0) return null
+  if (entries.length === 0) return null
+  // Perubahan peran ("user.role_changed") hanya berisi dari/ke — tampilkan
+  // sebagai kalimat, bukan "from: siswa · to: mentor".
+  if (entries.length === 2) {
+    const from = entries.find(([k]) => k === 'from')?.[1]
+    const to = entries.find(([k]) => k === 'to')?.[1]
+    if (from !== undefined && to !== undefined) {
+      return `Dari ${auditDetailValue('from', from)} ke ${auditDetailValue('to', to)}`
+    }
+  }
+  const parts = entries.map(([k, v]) => `${auditDetailKeyLabel(k)}: ${auditDetailValue(k, v)}`)
   const text = parts.join(' · ')
   return text.length > 120 ? `${text.slice(0, 120)}…` : text
 }
@@ -671,7 +752,6 @@ export default function ModerationPage() {
   return (
     <div className="page">
       <h1>Moderasi &amp; Audit Log</h1>
-      <WorkspaceNav entries={ADMIN_NAV} />
       {notice && <p className="notice-box">{notice}</p>}
 
       <section className="section">

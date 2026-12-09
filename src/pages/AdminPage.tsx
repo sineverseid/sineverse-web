@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { countUsersByRole, userBreakdownLabel } from '../lib/counts'
+import { countUsersByRole } from '../lib/counts'
 import { fmtDate } from '../lib/guarded'
 import { fetchMentorGroupSummary } from '../lib/mentorGroup'
 import type { MentorGroupSummary } from '../lib/mentorGroup'
@@ -41,8 +41,6 @@ import type { EmailAttachment, EmailLog, EmailTemplate, EmailTemplateKey } from 
 import { decideMentorApplication, decideSchoolSubmission, fetchCourses, fetchMentorApplications, fetchProfileNames, fetchProvinces, fetchRefNameMap, fetchRegencies, fetchSchoolSubmissions, invalidateCatalogCache, logAudit, sendNotification, supabase } from '../lib/supabase'
 import type { Announcement, CommunityProposal, Course, CourseClaim, MentorApplication, RefProvince, RefRegency, School, SchoolSubmission } from '../lib/types'
 import PageHeader from '../components/PageHeader'
-import WorkspaceNav from '../components/WorkspaceNav'
-import { ADMIN_NAV } from '../lib/workspaceNav'
 
 // Direktori sekolah (Verifikasi Sekolah): 20 baris per halaman.
 const SCHOOL_PAGE_SIZE = 20
@@ -447,10 +445,14 @@ export default function AdminPage() {
 
   // Lompat ke section bila dibuka lewat tautan hash dari Beranda admin
   // (mis. /admin#lamaran-mentor) — setelah data selesai dimuat.
+  // Bila targetnya <details> yang masih tertutup (mis. #komunitas),
+  // buka dulu supaya isinya terlihat, baru gulir ke sana.
   useEffect(() => {
     if (loading || !location.hash) return
     const el = document.querySelector(location.hash)
-    if (el) el.scrollIntoView()
+    if (!el) return
+    if (el instanceof HTMLDetailsElement) el.open = true
+    el.scrollIntoView()
   }, [loading, location.hash])
 
   // Daftar provinsi untuk filter direktori sekolah (di-cache).
@@ -1135,6 +1137,19 @@ export default function AdminPage() {
   }
   const visibleApps = appTab === 'all' ? apps : apps.filter((a) => a.status === appTab)
 
+  // Antrean yang masih menunggu aksi — untuk kartu "Perlu Tindakan".
+  // proposals hanya memuat yang berstatus pending (query .eq('status',
+  // 'pending') di load()), jadi proposals.length = jumlah yang menunggu.
+  const pendingClaims = claims.filter((c) => c.status === 'pending').length
+  const pendingSchoolSubs = schoolSubs.filter((s) => s.status === 'pending').length
+  const pendingProposals = proposals.length
+  const unverifiedSchools = schoolCounts?.unverified ?? null
+  const actionTotal =
+    counts.pendingApps + pendingClaims + pendingSchoolSubs + pendingProposals + (unverifiedSchools ?? 0)
+  // schoolCounts dimuat terpisah dan bisa null sesaat — selama belum
+  // diketahui, jangan tampilkan "semua sudah ditangani".
+  const allClear = schoolCounts !== null && actionTotal === 0
+
   return (
     <div className="page">
       <PageHeader
@@ -1142,41 +1157,106 @@ export default function AdminPage() {
         title="Admin Panel"
         subtitle="Kelola pengguna, mentor, sekolah, course, komunitas, acara, dan platform."
       />
-      <WorkspaceNav entries={ADMIN_NAV} />
       {notice && <p className="notice-box">{notice}</p>}
 
-      <section className="section">
+      <section className="section" id="ringkasan">
         <div className="dash-section-head"><h2>Ringkasan</h2><Link className="dash-more" to="/admin/pengguna">Lihat Semua →</Link></div>
-        <dl className="profile-list">
-          <div><dt>Pengguna</dt><dd>{userBreakdownLabel({ total: counts.users, siswa: counts.siswa, mentor: counts.mentor, admin: counts.admin, lain: 0 })}</dd></div>
-          <div><dt>Course</dt><dd>{counts.courses}</dd></div>
-          <div><dt>Pendaftaran (terdaftar)</dt><dd>{counts.enrollments}</dd></div>
-          <div><dt>Lamaran mentor pending</dt><dd>{counts.pendingApps}</dd></div>
-          <div><dt>Laporan diskusi terbuka</dt><dd>{counts.openReports}</dd></div>
-        </dl>
-      </section>
-
-      <section className="section">
-        <div className="dash-section-head"><h2>Kelola Academy</h2></div>
-        <div className="admin-action-grid">
-          <Link to="/admin/sections" className="btn btn-secondary">Section &amp; Lesson</Link>
-          <Link to="/admin/enrollment" className="btn btn-secondary">Pendaftaran</Link>
-          <Link to="/admin/tugas" className="btn btn-secondary">Monitoring Tugas</Link>
-          <Link to="/admin/kuis" className="btn btn-secondary">Kelola Kuis</Link>
-          <Link to="/admin/sertifikat" className="btn btn-secondary">Sertifikat</Link>
-          <Link to="/admin/materi" className="btn btn-secondary">Materi</Link>
-          <Link to="/admin/analitik" className="btn btn-secondary">Analitik</Link>
-          {/* LB12: tombol ke-8 "Analitik Akademi" (halaman yang SUDAH ADA di
-              /admin/analitik-akademi) — 8 tombol = baris 3,3,2 di grid 3 kolom,
-              tidak ada lagi tombol sendirian selebar penuh di baris terakhir. */}
-          <Link to="/admin/analitik-akademi" className="btn btn-secondary">Analitik Akademi</Link>
+        <div className="stat-grid">
+          <div className="stat-card">
+            <span className="stat-num">{counts.users}</span>
+            <span className="stat-label">Pengguna</span>
+            <span className="muted" style={{ display: 'block', fontSize: '0.85rem' }}>Siswa {counts.siswa} · Mentor {counts.mentor} · Admin {counts.admin}</span>
+            <Link to="/admin/pengguna">Lihat pengguna →</Link>
+          </div>
+          <div className="stat-card">
+            <span className="stat-num">{counts.courses}</span>
+            <span className="stat-label">Course</span>
+            <Link to="/admin/sections">Kelola section &amp; lesson →</Link>
+          </div>
+          <div className="stat-card">
+            <span className="stat-num">{counts.enrollments}</span>
+            <span className="stat-label">Pendaftaran (terdaftar)</span>
+            <Link to="/admin/enrollment">Lihat pendaftaran →</Link>
+          </div>
+          <div className="stat-card">
+            <span className="stat-num">{counts.pendingApps}</span>
+            <span className="stat-label">Lamaran mentor pending</span>
+            <Link to="/admin#lamaran-mentor">Lihat lamaran →</Link>
+          </div>
+          <div className="stat-card">
+            <span className="stat-num">{counts.openReports}</span>
+            <span className="stat-label">Laporan diskusi terbuka</span>
+            <Link to="/admin/moderasi">Moderasi →</Link>
+          </div>
         </div>
       </section>
 
+      {/* Perlu Tindakan: hanya antrean yang masih menunggu aksi — angka
+          + nama + tautan ke detailnya. Bila kosong, dasbor menyatakan
+          semua sudah ditangani (bukan menampilkan daftar kosong). */}
+      <section className="section" id="perlu-tindakan">
+        <div className="dash-section-head"><h2>Perlu Tindakan</h2></div>
+        {allClear ? (
+          <p className="empty">Semua sudah ditangani — tidak ada lamaran, klaim, pengajuan, usulan, atau verifikasi sekolah yang menunggu.</p>
+        ) : (
+          <ul className="list">
+            {counts.pendingApps > 0 && (
+              <li className="list-row">
+                <div className="list-row-main">
+                  <p className="list-row-title">Lamaran Mentor — {counts.pendingApps} menunggu keputusan</p>
+                  <p className="muted">{apps.filter((a) => a.status === 'pending').slice(0, 3).map((a) => names.get(a.user_id) ?? 'Pelamar').join(', ')}{counts.pendingApps > 3 ? ` +${counts.pendingApps - 3} lagi` : ''}</p>
+                </div>
+                <Link className="btn btn-primary btn-small list-row-action" to="/admin#lamaran-mentor">Lihat →</Link>
+              </li>
+            )}
+            {pendingClaims > 0 && (
+              <li className="list-row">
+                <div className="list-row-main">
+                  <p className="list-row-title">Klaim Mengampu — {pendingClaims} menunggu keputusan</p>
+                  <p className="muted">{claims.filter((c) => c.status === 'pending').slice(0, 3).map((c) => courses.find((x) => x.id === c.course_id)?.title ?? 'Course').join(', ')}{pendingClaims > 3 ? ` +${pendingClaims - 3} lagi` : ''}</p>
+                </div>
+                <Link className="btn btn-primary btn-small list-row-action" to="/admin#klaim-mengampu">Lihat →</Link>
+              </li>
+            )}
+            {pendingSchoolSubs > 0 && (
+              <li className="list-row">
+                <div className="list-row-main">
+                  <p className="list-row-title">Pengajuan Sekolah Manual — {pendingSchoolSubs} menunggu keputusan</p>
+                  <p className="muted">{schoolSubs.filter((s) => s.status === 'pending').slice(0, 3).map((s) => s.name).join(', ')}{pendingSchoolSubs > 3 ? ` +${pendingSchoolSubs - 3} lagi` : ''}</p>
+                </div>
+                <Link className="btn btn-primary btn-small list-row-action" to="/admin#pengajuan-sekolah">Lihat →</Link>
+              </li>
+            )}
+            {(unverifiedSchools === null || unverifiedSchools > 0) && (
+              <li className="list-row">
+                <div className="list-row-main">
+                  <p className="list-row-title">Verifikasi Sekolah — {unverifiedSchools === null ? '…' : unverifiedSchools.toLocaleString('id-ID')} belum terverifikasi</p>
+                  <p className="muted">Jumlah mengikuti filter direktori yang aktif.</p>
+                </div>
+                <Link className="btn btn-primary btn-small list-row-action" to="/admin#verifikasi-sekolah">Lihat →</Link>
+              </li>
+            )}
+            {pendingProposals > 0 && (
+              <li className="list-row">
+                <div className="list-row-main">
+                  <p className="list-row-title">Usulan Komunitas — {pendingProposals} menunggu keputusan</p>
+                  <p className="muted">{proposals.slice(0, 3).map((p) => p.name).join(', ')}{pendingProposals > 3 ? ` +${pendingProposals - 3} lagi` : ''}</p>
+                </div>
+                <Link className="btn btn-primary btn-small list-row-action" to="/admin#komunitas">Lihat →</Link>
+              </li>
+            )}
+          </ul>
+        )}
+      </section>
+
       {/* Ruang Komunikasi Mentor (Fase 1, migrasi 060/061) — grup resmi
-          admin + mentor; ringkasan unread + pesan terakhir. */}
-      <section className="section">
-        <div className="dash-section-head"><h2>Ruang Komunikasi Mentor</h2></div>
+          admin + mentor; ringkasan unread + pesan terakhir. Tertutup
+          secara default supaya dasbor tetap ringkas. */}
+      <details className="section builder-details">
+        <summary>
+          Ruang Komunikasi Mentor
+          {groupSummary && groupSummary.unread > 0 ? ` (${groupSummary.unread} belum dibaca)` : ''}
+        </summary>
         {groupSummaryFailed ? (
           <p className="muted">
             Ringkasan grup belum bisa dimuat — grup chat mentor belum aktif di server.
@@ -1190,8 +1270,10 @@ export default function AdminPage() {
                 ? `${groupSummary.unread} pesan belum dibaca.`
                 : 'Semua pesan sudah dibaca.'}
             </p>
+            {/* Pesan dipotong 120 karakter — title menyimpan teks
+                lengkap supaya tetap bisa dibaca penuh. */}
             {groupSummary.latest ? (
-              <p className="muted">
+              <p className="muted" title={groupSummary.latest.body}>
                 Terakhir dari {groupSummary.latest.senderName} ·{' '}
                 {fmtDate(groupSummary.latest.createdAt)}: {groupSummary.latest.body.slice(0, 120)}
                 {groupSummary.latest.body.length > 120 ? '…' : ''}
@@ -1206,7 +1288,7 @@ export default function AdminPage() {
             Buka Ruang Komunikasi Mentor
           </Link>
         </p>
-      </section>
+      </details>
 
       <section className="section" id="lamaran-mentor">
         <div className="dash-section-head"><h2>Lamaran Mentor</h2></div>
@@ -1334,7 +1416,7 @@ export default function AdminPage() {
         )}
       </section>
 
-      <section className="section">
+      <section className="section" id="klaim-mengampu">
         <div className="dash-section-head"><h2>Klaim Mengampu ({claims.filter((c) => c.status === 'pending').length} pending)</h2></div>
         {claims.filter((c) => c.status === 'pending').length === 0 ? <p className="empty">Tidak ada klaim mengampu yang menunggu.</p> : (
           <ul className="list">
@@ -1387,8 +1469,8 @@ export default function AdminPage() {
             else groups.push({ mentorId: c.mentor_id, mentorName, items: [c] })
           }
           return (
-            <>
-              <h3>Riwayat Keputusan Klaim</h3>
+            <details className="builder-details" style={{ marginTop: '1rem' }}>
+              <summary>Riwayat Keputusan Klaim ({decided.length})</summary>
               {groups.map((g) => {
                 const deciders = [...new Set(g.items.map((c) => (c.decided_by ? (names.get(c.decided_by) ?? 'admin') : 'admin')))]
                 return (
@@ -1423,15 +1505,15 @@ export default function AdminPage() {
                   </div>
                 )
               })}
-            </>
+            </details>
           )
         })()}
       </section>
 
       {/* LC11: dulu satu heading memadatkan dua fungsi tak terkait —
           kini dua seksi dengan heading sendiri. */}
-      <section className="section" id="pembagian-mentor">
-        <div className="dash-section-head"><h2>Pembagian Mentor Kurikulum</h2></div>
+      <details className="section builder-details" id="pembagian-mentor">
+        <summary>Pembagian Mentor Kurikulum</summary>
         <form className="form" onSubmit={handleAssignMentor}>
           <label>
             Course
@@ -1449,10 +1531,10 @@ export default function AdminPage() {
           </label>
           <button type="submit" className="btn btn-primary">Tetapkan Mentor</button>
         </form>
-      </section>
+      </details>
 
-      <section className="section" id="buat-course">
-        <div className="dash-section-head"><h2>Buat Course</h2></div>
+      <details className="section builder-details" id="buat-course">
+        <summary>Buat Course</summary>
         <form className="form" onSubmit={handleCreateCourse}>
           <label>Judul course baru<input value={newCourseTitle} onChange={(e) => setNewCourseTitle(e.target.value)} required /></label>
           <label>Deskripsi<textarea value={newCourseDesc} onChange={(e) => setNewCourseDesc(e.target.value)} rows={2} /></label>
@@ -1482,7 +1564,7 @@ export default function AdminPage() {
             </p>
           )}
         </form>
-      </section>
+      </details>
 
       <section className="section" id="verifikasi-sekolah">
         <div className="dash-section-head"><h2>Verifikasi Sekolah</h2></div>
@@ -1594,8 +1676,8 @@ export default function AdminPage() {
         </div>
       </section>
 
-      <section className="section">
-        <div className="dash-section-head"><h2>Usulan Komunitas ({proposals.length} pending)</h2></div>
+      <details className="section builder-details" id="komunitas">
+        <summary>Usulan Komunitas ({proposals.length} pending)</summary>
         {proposals.length === 0 ? <p className="empty">Tidak ada usulan komunitas yang menunggu.</p> : (
           <ul className="list">
             {proposals.map((p) => (
@@ -1627,10 +1709,10 @@ export default function AdminPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </details>
 
-      <section className="section" id="pengumuman">
-        <div className="dash-section-head"><h2>Pengumuman</h2></div>
+      <details className="section builder-details" id="pengumuman">
+        <summary>Pengumuman{announcements.length > 0 ? ` (${announcements.length})` : ''}</summary>
         {editingAnn && (
           <p className="notice-box">
             Mengedit pengumuman “{editingAnn.title}”.{' '}
@@ -1718,10 +1800,10 @@ export default function AdminPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </details>
 
-      <section className="section" id="email-management">
-        <div className="dash-section-head"><h2>Email Management</h2></div>
+      <details className="section builder-details" id="email-management">
+        <summary>Email Management</summary>
         {emailLoading ? (
           <p className="muted">Memuat template email…</p>
         ) : emailUnavailable ? (
@@ -1850,10 +1932,10 @@ export default function AdminPage() {
             )}
           </>
         )}
-      </section>
+      </details>
 
-      <section className="section">
-        <div className="dash-section-head"><h2>Progress Lengkap, Siswa</h2></div>
+      <details className="section builder-details">
+        <summary>Progress Lengkap Siswa</summary>
         {progress.length === 0 ? <p className="empty">Belum ada siswa.</p> : (
           <div className="grade-table-wrap">
             <table className="grade-table">
@@ -1871,7 +1953,10 @@ export default function AdminPage() {
             </table>
           </div>
         )}
-        <div className="dash-section-head" style={{ marginTop: '1rem' }}><h2>Beban Mentor</h2></div>
+      </details>
+
+      <details className="section builder-details">
+        <summary>Beban Mentor</summary>
         {mentorLoad.length === 0 ? <p className="empty">Belum ada mentor.</p> : (
           <ul className="list">
             {mentorLoad.map((m) => (
@@ -1879,7 +1964,7 @@ export default function AdminPage() {
             ))}
           </ul>
         )}
-      </section>
+      </details>
     </div>
   )
 }

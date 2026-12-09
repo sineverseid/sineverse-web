@@ -5665,3 +5665,197 @@ a.file-row:hover {
     flex-wrap: nowrap;
   }
 }
+
+/* --- Sidebar Admin (refactor navigasi 10 Des 2026) ---
+   Menggantikan baris pill datar WorkspaceNav yang meluber di desktop.
+   Desktop (≥960px): kolom kiri sticky di samping konten.
+   Handphone/tablet (<960px): tombol "Menu Admin" membuka sidebar sebagai
+   drawer dari kiri dengan backdrop; saat tertutup tidak memakan layar. */
+.admin-sidebar-toggle {
+  display: none;
+}
+
+.admin-sidebar-backdrop {
+  display: none;
+}
+
+.admin-sidebar {
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+}
+
+.admin-sidebar-title {
+  margin: 0.25rem 0.5rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.admin-sidebar-group {
+  margin-bottom: 0.25rem;
+}
+
+.admin-sidebar-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: none;
+  border: none;
+  font-family: var(--font);
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--navy);
+  padding: 0.55rem 0.5rem;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.admin-sidebar-group-head:hover {
+  background: var(--soft-white);
+}
+
+.admin-sidebar-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  transform: rotate(90deg);
+  transition: transform 0.15s ease;
+}
+
+.admin-sidebar-group.is-collapsed .admin-sidebar-chevron {
+  transform: rotate(0deg);
+}
+
+.admin-sidebar-list {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.admin-sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.6rem;
+  min-height: 40px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.admin-sidebar-item:hover {
+  text-decoration: none;
+  background: var(--soft-white);
+  color: var(--navy);
+}
+
+.admin-sidebar-item.active {
+  background: var(--notice-bg);
+  color: #0c5c40;
+  box-shadow: inset 3px 0 0 var(--film-green);
+}
+
+.admin-sidebar-item svg {
+  flex-shrink: 0;
+}
+
+.admin-sidebar-public {
+  margin-left: auto;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--muted);
+  border: 1px solid var(--light-grey);
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+  white-space: nowrap;
+}
+
+@media (min-width: 960px) {
+  .admin-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 1rem;
+  }
+
+  .admin-layout .main {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .admin-sidebar {
+    position: sticky;
+    top: 4.5rem;
+    flex-shrink: 0;
+    width: 248px;
+    max-height: calc(100vh - 5.5rem);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 959px) {
+  .admin-sidebar-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.75rem 1rem 0;
+    padding: 0.6rem 1rem;
+    min-height: 44px;
+    background: #fff;
+    border: 1px solid var(--light-grey);
+    border-radius: 999px;
+    font-family: var(--font);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--navy);
+    cursor: pointer;
+  }
+
+  .admin-sidebar-toggle:hover {
+    border-color: var(--mint);
+  }
+
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 46;
+    width: min(300px, 85vw);
+    border: none;
+    border-right: 1px solid var(--light-grey);
+    border-radius: 0;
+    padding: 1rem 0.75rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    box-shadow: 0 0 32px rgba(23, 36, 56, 0.25);
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s ease;
+  }
+
+  .admin-sidebar.is-open {
+    transform: none;
+    visibility: visible;
+  }
+
+  .admin-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(23, 36, 56, 0.45);
+  }
+}

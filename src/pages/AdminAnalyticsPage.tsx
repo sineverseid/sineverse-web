@@ -1,14 +1,20 @@
-// SINEVERSE — Admin Panel: Analytics & Reports (Tahap 4).
+// SINEVERSE — Admin Panel: Analitik (Tahap 4).
 // Agregat read-only per course + ringkasan platform + tren Bulanan/Tahunan
 // (grafik batang CSS dari data asli: enrollment per bulan/tahun dari
-// enrolled_at, sertifikat diterbitkan dari issued_at, submission masuk dari
-// submitted_at). Semua angka dihitung dari data Supabase yang ada — tanpa
-// data palsu; kosong ditampilkan "—" atau 0. Rata-rata skor dihitung per siswa terdaftar dulu (skor terbaik
+// tanggal pendaftaran, sertifikat diterbitkan dari tanggal terbit,
+// submission masuk dari tanggal pengumpulan). Semua angka dihitung dari
+// data Supabase yang ada — tanpa data palsu; kosong ditampilkan "—" atau
+// 0. Rata-rata skor dihitung per siswa terdaftar dulu (skor terbaik
 // per kuis, seperti GradebookPage), lalu dirata-rata lintas siswa yang
 // punya nilai. Nilai akhir memakai bobot + passing grade baris RPS
 // SVS-SEM1, dengan fallback ke bobot master prompt bila baris tidak ada.
+//
+// Tab "Analitik Akademi" (10 Des 2026, refactor panel Admin) me-render
+// AdminAcademyAnalyticsPage sebagai komponen di dalam halaman ini —
+// turnaround penilaian, keterlambatan pengumpulan, dan beban kerja mentor
+// yang dulu halaman sendiri di /admin/analitik-akademi.
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { countEnrollments, countUsersByRole } from '../lib/counts'
 import { fetchCourses, fetchProfileNames, supabase } from '../lib/supabase'
@@ -21,8 +27,7 @@ import {
 } from '../lib/grading'
 import { BRAND, PASSING_GRADE } from '../lib/brand'
 import PageHeader from '../components/PageHeader'
-import WorkspaceNav from '../components/WorkspaceNav'
-import { ADMIN_NAV } from '../lib/workspaceNav'
+import AdminAcademyAnalyticsPage from './AdminAcademyAnalyticsPage'
 
 const FALLBACK_WEIGHTS = { pretest: 5, posttest: 15, tugas_mingguan: 30, tugas_akhir: 40, diskusi: 10 }
 
@@ -175,6 +180,14 @@ export default function AdminAnalyticsPage() {
   } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Tab via query param ?tab= (pola yang sama seperti AdminSinebotPage):
+  // "analitik" (bawaan) | "akademi". Route lama /admin/analitik-akademi
+  // me-redirect ke ?tab=akademi.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tab: 'analitik' | 'akademi' = searchParams.get('tab') === 'akademi' ? 'akademi' : 'analitik'
+  function setTab(next: 'analitik' | 'akademi') {
+    setSearchParams({ tab: next })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -530,22 +543,46 @@ export default function AdminAnalyticsPage() {
   if (profile?.role !== 'admin') {
     return (
       <div className="page">
-        <h1>Analytics &amp; Reports</h1>
+        <h1>Analitik</h1>
         <p className="empty">Halaman ini hanya untuk admin.</p>
       </div>
     )
   }
-  if (loading) return <div className="page"><p className="muted">Memuat analitik — mengambil data course, enrollment, progres, dan nilai…</p></div>
-  if (error) return <div className="page"><p className="error-box">{error}</p></div>
+  // Gate muat/gagal hanya untuk tab Analitik — tab Akademi memuat
+  // datanya sendiri (dulu halaman mandiri) dan tidak boleh ikut terblokir.
+  if (tab === 'analitik' && loading) return <div className="page"><p className="muted">Memuat analitik — mengambil data course, enrollment, progres, dan nilai…</p></div>
+  if (tab === 'analitik' && error) return <div className="page"><p className="error-box">{error}</p></div>
 
   return (
     <div className="page">
       <PageHeader
         icon="chart"
-        title="Analytics & Reports"
+        title="Analitik"
         subtitle="Agregat per course dan ringkasan platform, dihitung langsung dari data Academy."
       />
-      <WorkspaceNav entries={ADMIN_NAV} />
+      <div className="pill-tabs" role="tablist" aria-label="Bagian analitik">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'analitik'}
+          className={`pill-tab${tab === 'analitik' ? ' active' : ''}`}
+          onClick={() => setTab('analitik')}
+        >
+          Analitik
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'akademi'}
+          className={`pill-tab${tab === 'akademi' ? ' active' : ''}`}
+          onClick={() => setTab('akademi')}
+        >
+          Analitik Akademi
+        </button>
+      </div>
+
+      {tab === 'analitik' && (
+        <>
 
       <section className="section">
         <div className="dash-section-head"><h2>Ringkasan platform</h2></div>
@@ -598,7 +635,8 @@ export default function AdminAnalyticsPage() {
               {trendTab === 'bulanan'
                 ? 'Bulanan = 12 bulan kalender terakhir, termasuk bulan berjalan.'
                 : 'Tahunan = tahun data paling awal sampai tahun berjalan.'}{' '}
-              Dihitung dari enrolled_at, issued_at, dan submitted_at yang tersimpan.
+              Dihitung dari tanggal pendaftaran, tanggal terbit sertifikat, dan tanggal
+              pengumpulan tugas yang tersimpan.
             </p>
           </>
         )}
@@ -650,7 +688,11 @@ export default function AdminAnalyticsPage() {
             </table>
           </div>
         )}
-        <p className="muted">
+        <p
+          className="muted"
+          title={`Penyelesaian = lesson selesai dibagi (siswa terdaftar × jumlah lesson). Rata-rata nilai akhir memakai bobot RPS SVS-SEM1 (Pretest ${weights.pretest}% · Posttest ${weights.posttest}% · Tugas mingguan ${weights.tugas_mingguan}% · Tugas akhir ${weights.tugas_akhir}% · Diskusi ${weights.diskusi}%; passing grade ${passing}). Tanda "—" berarti belum ada data.`}
+          style={{ overflowWrap: 'break-word' }}
+        >
           Penyelesaian = lesson selesai dibagi (siswa terdaftar × jumlah lesson). Rata-rata nilai
           akhir memakai bobot RPS SVS-SEM1 (Pretest {weights.pretest}% · Posttest {weights.posttest}% ·
           Tugas mingguan {weights.tugas_mingguan}% · Tugas akhir {weights.tugas_akhir}% · Diskusi{' '}
@@ -690,6 +732,9 @@ export default function AdminAnalyticsPage() {
         Angka dihitung langsung dari enrollment, progres lesson, percobaan kuis, submission, dan
         diskusi yang tersimpan. Tidak ada angka contoh.
       </p>
+        </>
+      )}
+      {tab === 'akademi' && <AdminAcademyAnalyticsPage />}
     </div>
   )
 }

@@ -3,22 +3,21 @@
 // Shell admin: tab via query param ?tab= (pola yang sama seperti
 // HelpCenterPage ?tab=tiket, supaya tautan per tab bisa dibagikan dan
 // tetap membuka tab yang sama setelah refresh). Tab:
-// overview | tiket | kb | percakapan | kualitas | pengaturan | audit.
-// Default: overview.
+// overview | kb | percakapan | kualitas. Default: overview.
 //
-// Tab Tiket me-render AdminTicketsPage (Tahap 4) apa adanya — TIDAK
-// ditulis ulang, TIDAK dibungkus logika tambahan selain container.
-// Tab KB / Kualitas / Pengaturan me-render komponen Worker C
-// (AdminSinebotKbTab, AdminSinebotQualityTab, AdminSinebotSettingsTab)
+// Tiket bantuan HANYA di /admin/tiket, Pengaturan HANYA di
+// /admin/pengaturan, dan Moderasi & Audit Log HANYA di /admin/moderasi —
+// ketiganya bukan tab di sini lagi (10 Des 2026, refactor panel Admin).
+// Tab KB / Kualitas me-render komponen Worker C
+// (AdminSinebotKbTab, AdminSinebotQualityTab)
 // yang self-contained dan mengambil datanya sendiri.
 //
 // Pola ditiru dari AdminTicketsPage.tsx: guard role di render,
-// WorkspaceNav ADMIN_NAV, satu kunci busy per aksi (B65), semua teks
-// Bahasa Indonesia. Semua angka Overview dari query nyata (migrasi
-// 054); bila 0, tampil 0 + empty state jujur — tidak ada angka contoh.
+// satu kunci busy per aksi (B65), semua teks Bahasa Indonesia. Semua
+// angka Overview dari query nyata (migrasi 054); bila 0, tampil 0 +
+// empty state jujur — tidak ada angka contoh.
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { fmtDate, fmtDateOnly } from '../lib/guarded'
 import { fetchProfileNames } from '../lib/supabase'
@@ -26,32 +25,23 @@ import {
   getSinebotOverview,
   getSinebotTimeseries,
   getSupportMessages,
-  listSinebotAudit,
   listSupportConversations,
 } from '../lib/sinebotAdmin'
 import type {
-  AuditRow,
   SinebotOverview,
   SupportConversation,
   SupportMessage,
   TimeseriesRow,
 } from '../lib/sinebotAdmin'
 import { ticketStatusLabel } from '../lib/sinebotTicketsAdmin'
-import WorkspaceNav from '../components/WorkspaceNav'
-import { ADMIN_NAV } from '../lib/workspaceNav'
-import AdminTicketsPage from './AdminTicketsPage'
 import AdminSinebotKbTab from './AdminSinebotKbTab'
 import AdminSinebotQualityTab from './AdminSinebotQualityTab'
-import AdminSinebotSettingsTab from './AdminSinebotSettingsTab'
 
 const TABS = [
   { id: 'overview', label: 'Ringkasan' },
-  { id: 'tiket', label: 'Tiket' },
   { id: 'kb', label: 'Basis Pengetahuan' },
   { id: 'percakapan', label: 'Percakapan' },
   { id: 'kualitas', label: 'Kualitas' },
-  { id: 'pengaturan', label: 'Pengaturan' },
-  { id: 'audit', label: 'Audit Log' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -81,13 +71,6 @@ function senderLabel(senderType: string): string {
 
 function shortUserId(userId: string): string {
   return userId.length > 8 ? `${userId.slice(0, 8)}…` : userId
-}
-
-/** Ringkasan detail JSON audit yang dipotong — cukup untuk mengenali aksi. */
-function shortDetail(detail: unknown): string {
-  if (detail === null || detail === undefined) return '—'
-  const text = typeof detail === 'string' ? detail : JSON.stringify(detail)
-  return text.length > 200 ? `${text.slice(0, 200)}…` : text
 }
 
 // ---------------------------------------------------------------------------
@@ -279,10 +262,6 @@ function OverviewTab() {
         <p>
           <strong>{overview.service_status || 'operasional'}</strong>
         </p>
-        <p className="muted">
-          Status ini statis dari ringkasan server, bukan hasil probe kesehatan live — tidak ada pemeriksaan
-          ke Edge Function atau provider AI saat halaman ini dibuka.
-        </p>
       </section>
     </>
   )
@@ -457,123 +436,6 @@ function ConversationsTab() {
 }
 
 // ---------------------------------------------------------------------------
-// Tab Audit Log
-// ---------------------------------------------------------------------------
-
-const AUDIT_PAGE_SIZE = 20
-
-function AuditTab() {
-  const [rows, setRows] = useState<AuditRow[]>([])
-  const [actionInput, setActionInput] = useState('')
-  const [actionFilter, setActionFilter] = useState<string | null>(null)
-  const [offset, setOffset] = useState(0)
-  const [hasMore, setHasMore] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function load(nextOffset: number, append: boolean, action: string | null) {
-    if (append) setLoadingMore(true)
-    else setLoading(true)
-    setError(null)
-    try {
-      const { rows: data, hasMore: more } = await listSinebotAudit(action, AUDIT_PAGE_SIZE, nextOffset)
-      setRows((prev) => (append ? [...prev, ...data] : data))
-      setHasMore(more)
-      setOffset(nextOffset)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat audit log.')
-    } finally {
-      setLoading(false)
-      setLoadingMore(false)
-    }
-  }
-
-  useEffect(() => {
-    void load(0, false, null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  function applyFilter(e: FormEvent) {
-    e.preventDefault()
-    const action = actionInput.trim() === '' ? null : actionInput.trim()
-    setActionFilter(action)
-    void load(0, false, action)
-  }
-
-  if (loading) return <p className="muted">Memuat audit log…</p>
-  if (error) {
-    return (
-      <section className="section">
-        <p className="error-box">{error}</p>
-        <button type="button" className="btn btn-secondary btn-small" onClick={() => void load(0, false, actionFilter)}>
-          Coba lagi
-        </button>
-      </section>
-    )
-  }
-
-  return (
-    <section className="section">
-      <h2>Audit Log SINEBOT</h2>
-      <form className="form" onSubmit={applyFilter}>
-        <label>
-          Filter aksi (mis. sinebot_conversation_viewed)
-          <input
-            value={actionInput}
-            onChange={(e) => setActionInput(e.target.value)}
-            placeholder="Ketik nama aksi, kosongkan untuk semua…"
-          />
-        </label>
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary btn-small" disabled={loading}>
-            Terapkan
-          </button>
-          {actionFilter && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-small"
-              onClick={() => { setActionInput(''); setActionFilter(null); void load(0, false, null) }}
-            >
-              Hapus filter
-            </button>
-          )}
-        </div>
-      </form>
-      {rows.length === 0 ? (
-        <p className="empty">
-          {actionFilter ? 'Tidak ada entri audit untuk aksi ini.' : 'Belum ada entri audit log SINEBOT.'}
-        </p>
-      ) : (
-        <ul className="list">
-          {rows.map((a) => (
-            <li key={a.id}>
-              <strong>{fmtDate(a.created_at)}</strong> — {a.action}
-              {a.actor_name ? ` oleh ${a.actor_name}` : a.actor_id ? ' oleh admin' : ' oleh Sistem'}
-              {a.target_type ? ` (${a.target_type}${a.target_id ? `: ${shortUserId(a.target_id)}` : ''})` : ''}
-              <br />
-              <span className="muted">{shortDetail(a.detail)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {hasMore && (
-        <p>
-          <button
-            type="button"
-            className="btn btn-secondary btn-small"
-            disabled={loadingMore}
-            onClick={() => void load(offset + AUDIT_PAGE_SIZE, true, actionFilter)}
-          >
-            {loadingMore ? 'Memuat…' : 'Muat lebih banyak'}
-          </button>
-        </p>
-      )}
-    </section>
-  )
-}
-
-// ---------------------------------------------------------------------------
 // Shell
 // ---------------------------------------------------------------------------
 
@@ -599,10 +461,12 @@ export default function AdminSinebotPage() {
     <div className="page">
       <h1>SINEBOT &amp; Helpdesk</h1>
       <p className="muted">
-        Konsol admin untuk asisten SINEBOT: ringkasan pemakaian, tiket bantuan, basis pengetahuan,
-        percakapan dukungan, kualitas jawaban, pengaturan, dan audit log.
+        Konsol admin untuk asisten SINEBOT: ringkasan pemakaian, basis pengetahuan,
+        percakapan dukungan, dan kualitas jawaban. Tiket bantuan ada di{' '}
+        <Link to="/admin/tiket">Tiket Bantuan</Link>, pengaturan di{' '}
+        <Link to="/admin/pengaturan">Pengaturan</Link>, dan audit log di{' '}
+        <Link to="/admin/moderasi">Moderasi &amp; Audit Log</Link>.
       </p>
-      <WorkspaceNav entries={ADMIN_NAV} />
       <div className="pill-tabs" role="tablist" aria-label="Bagian konsol SINEBOT">
         {TABS.map((t) => (
           <button
@@ -619,16 +483,9 @@ export default function AdminSinebotPage() {
       </div>
 
       {tab === 'overview' && <OverviewTab />}
-      {tab === 'tiket' && (
-        <div>
-          <AdminTicketsPage />
-        </div>
-      )}
       {tab === 'kb' && <AdminSinebotKbTab />}
       {tab === 'percakapan' && <ConversationsTab />}
       {tab === 'kualitas' && <AdminSinebotQualityTab />}
-      {tab === 'pengaturan' && <AdminSinebotSettingsTab />}
-      {tab === 'audit' && <AuditTab />}
     </div>
   )
 }

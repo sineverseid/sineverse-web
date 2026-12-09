@@ -2,19 +2,17 @@
 // Pelengkap AdminAnalyticsPage (Tahap 4, frozen): halaman ini hanya berisi
 // celah yang belum ada di sana — turnaround penilaian per course,
 // keterlambatan pengumpulan, beban kerja mentor, dan tren Bulanan/Tahunan
-// (grafik batang CSS dari data asli: submission masuk dari submitted_at
-// dan enrollment baru dari enrolled_at). Semua angka dihitung dari data
+// (grafik batang CSS dari data asli: pengumpulan masuk dari tanggal
+// pengumpulan dan enrollment baru dari tanggal pendaftaran). Semua angka
 // Supabase yang ada — tanpa data palsu; kosong ditampilkan "—".
-// Turnaround = graded_at − submitted_at, hanya untuk submission yang sudah
-// dinilai (score tidak null) dan punya graded_at. Terlambat = flag is_late
-// (migrasi 009) ATAU submitted_at melewati assignments.due_date.
+// Turnaround = waktu dari pengumpulan sampai dinilai, hanya untuk
+// pengumpulan yang sudah dinilai dan punya waktu penilaian. Terlambat =
+// ditandai terlambat oleh sistem ATAU dikumpulkan melewati tenggat tugas.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { fetchCourses, fetchProfileNames, supabase } from '../lib/supabase'
 import PageHeader from '../components/PageHeader'
-import WorkspaceNav from '../components/WorkspaceNav'
-import { ADMIN_NAV } from '../lib/workspaceNav'
 
 interface TurnaroundRow {
   courseId: string
@@ -451,8 +449,6 @@ export default function AdminAcademyAnalyticsPage() {
         title="Analitik Akademi"
         subtitle="Ringkasan progres dan capaian Academy: turnaround penilaian, keterlambatan pengumpulan, dan beban kerja mentor per course."
       />
-      <WorkspaceNav entries={ADMIN_NAV} />
-
       <section className="section">
         <div className="dash-section-head"><h2>Turnaround penilaian per course</h2></div>
         {turnaround !== null && turnaround.length === 0 ? (
@@ -492,14 +488,14 @@ export default function AdminAcademyAnalyticsPage() {
           </div>
         )}
         <p className="muted">
-          Turnaround = graded_at dikurangi submitted_at, hanya untuk submission yang sudah dinilai
-          dan memiliki graded_at. Tanda "—" berarti belum ada submission yang dinilai di course
-          itu. Antrean tertua = umur submission belum dinilai yang paling lama menunggu.
+          Turnaround = waktu dari pengumpulan sampai dinilai, hanya untuk tugas yang sudah
+          dinilai dan memiliki waktu penilaian. Tanda "—" berarti belum ada tugas yang dinilai
+          di course itu. Antrean tertua = umur pengumpulan belum dinilai yang paling lama menunggu.
         </p>
         {gradedNoTimestamp > 0 && (
           <p className="muted">
-            Catatan: {gradedNoTimestamp} submission sudah dinilai tetapi tanpa graded_at sehingga
-            tidak masuk hitung turnaround.
+            Catatan: {gradedNoTimestamp} tugas sudah dinilai tetapi tanpa waktu penilaian
+            sehingga tidak masuk hitung turnaround.
           </p>
         )}
       </section>
@@ -539,9 +535,9 @@ export default function AdminAcademyAnalyticsPage() {
           </div>
         )}
         <p className="muted">
-          Terlambat = submission berflag is_late atau submitted_at melewati due_date tugasnya.
-          Tugas tanpa due_date hanya bisa tercatat lewat flag is_late; "—" berarti belum ada
-          submission di course itu.
+          Terlambat = tugas yang ditandai terlambat oleh sistem atau dikumpulkan melewati
+          tenggat tugasnya. Tugas tanpa tenggat hanya bisa tercatat lewat penanda terlambat;
+          "—" berarti belum ada pengumpulan di course itu.
         </p>
       </section>
 
@@ -624,7 +620,7 @@ export default function AdminAcademyAnalyticsPage() {
               {trendTab === 'bulanan'
                 ? 'Bulanan = 12 bulan kalender terakhir, termasuk bulan berjalan.'
                 : 'Tahunan = tahun data paling awal sampai tahun berjalan.'}{' '}
-              Dihitung dari submitted_at dan enrolled_at yang tersimpan.
+              Dihitung dari tanggal pengumpulan tugas dan tanggal pendaftaran yang tersimpan.
             </p>
           </>
         )}

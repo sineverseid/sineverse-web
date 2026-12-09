@@ -12,8 +12,6 @@ import { useAuth } from '../context/AuthContext'
 import { logAudit, supabase } from '../lib/supabase'
 import type { Profile, Role } from '../lib/types'
 import PageHeader from '../components/PageHeader'
-import WorkspaceNav from '../components/WorkspaceNav'
-import { ADMIN_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
 
 const ROLE_LABEL: Record<Role, string> = { siswa: 'Siswa', mentor: 'Mentor', admin: 'Admin' }
@@ -147,7 +145,6 @@ export default function AdminUsersPage() {
         title="Pengguna"
         subtitle="Semua akun terdaftar di platform, per role. Admin dapat mengubah peran pengguna dari tabel; setiap perubahan tercatat di audit log."
       />
-      <WorkspaceNav entries={ADMIN_NAV} />
       {notice && <p className="notice-box">{notice}</p>}
       <p className="muted">Peranmu sendiri tidak bisa diubah dari halaman ini. Peran mentor juga berubah otomatis saat lamaran disetujui.</p>
       {loading && <p className="muted">Memuat pengguna…</p>}

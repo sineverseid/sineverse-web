@@ -41,8 +41,6 @@ import type {
   TicketReplyAttachment,
   TicketStatus,
 } from '../lib/sinebotTicketsAdmin'
-import WorkspaceNav from '../components/WorkspaceNav'
-import { ADMIN_NAV } from '../lib/workspaceNav'
 
 const PAGE_SIZE = 20
 
@@ -281,7 +279,6 @@ export default function AdminTicketsPage() {
   return (
     <div className="page">
       <h1>Tiket Bantuan</h1>
-      <WorkspaceNav entries={ADMIN_NAV} />
       {notice && <p className="notice-box">{notice}</p>}
 
       {detailLoading ? (

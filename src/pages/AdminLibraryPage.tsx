@@ -10,8 +10,6 @@ import { useAuth } from '../context/AuthContext'
 import { invalidateCatalogCache, supabase } from '../lib/supabase'
 import type { LibraryItem } from '../lib/types'
 import PageHeader from '../components/PageHeader'
-import WorkspaceNav from '../components/WorkspaceNav'
-import { ADMIN_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
 
 const LIBRARY_IMAGES_BUCKET = 'library-images'
@@ -55,6 +53,7 @@ export default function AdminLibraryPage() {
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
   const [attachmentPreview, setAttachmentPreview] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [query, setQuery] = useState('')
 
   async function load() {
     try {
@@ -229,6 +228,11 @@ export default function AdminLibraryPage() {
     await load()
   }
 
+  // Pencarian judul di sisi klien (pola AdminTicketsPage) — filter dari
+  // data yang sudah dimuat, tanpa fetch baru.
+  const queryNorm = query.trim().toLowerCase()
+  const visibleItems = (items ?? []).filter((it) => queryNorm === '' || it.title.toLowerCase().includes(queryNorm))
+
   // P73: penjaga peran di dalam halaman (pola yang sama seperti halaman
   // admin lain) — jangan hanya mengandalkan RoleRoute di App.tsx.
   if (profile?.role !== 'admin') {
@@ -247,7 +251,6 @@ export default function AdminLibraryPage() {
         title="Kelola Pustaka"
         subtitle="Tambah dan hapus item Pustaka. Naskah hanya dari sumber legal: public domain, berlisensi, izin tertulis, atau tautan resmi."
       />
-      <WorkspaceNav entries={ADMIN_NAV} />
       {notice && <p className="notice-box">{notice}</p>}
       {loading && <p className="muted">Memuat Pustaka…</p>}
       {error && <p className="error-box">{error}</p>}
@@ -345,14 +348,26 @@ export default function AdminLibraryPage() {
           </section>
 
           <section className="section">
-            <h2>Semua Item ({items?.length ?? 0})</h2>
+            <h2>Semua Item ({visibleItems.length}{queryNorm !== '' ? ` dari ${items?.length ?? 0}` : ''})</h2>
+            <form className="form" onSubmit={(e) => e.preventDefault()}>
+              <label>
+                Cari judul
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Ketik kata kunci…"
+                />
+              </label>
+            </form>
             {!items || items.length === 0 ? (
               <EmptyState message="Pustaka kosong. Belum ada item Pustaka." />
+            ) : visibleItems.length === 0 ? (
+              <p className="empty">Tidak ada item yang cocok dengan pencarian “{query.trim()}”.</p>
             ) : (
               // LB13: grid kartu (bukan satu kolom sempit) + thumbnail dari
               // image_url bila ada; gambar rusak disembunyikan, bukan kotak rusak.
               <ul className="course-list">
-                {items.map((it) => (
+                {visibleItems.map((it) => (
                   <li key={it.id} className="course-card">
                     {it.image_url ? (
                       <img

@@ -37,6 +37,8 @@ export default function AdminResourcesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [courseFilter, setCourseFilter] = useState('')
 
   async function load() {
     try {
@@ -95,6 +97,16 @@ export default function AdminResourcesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Pencarian judul + filter course di sisi klien (pola AdminTicketsPage)
+  // — filter dari data yang sudah dimuat, tanpa fetch baru.
+  const courses = [...new Set((rows ?? []).map((r) => r.courseTitle))].sort((a, b) => a.localeCompare(b))
+  const queryNorm = query.trim().toLowerCase()
+  const visibleRows = (rows ?? []).filter(
+    (r) =>
+      (courseFilter === '' || r.courseTitle === courseFilter) &&
+      (queryNorm === '' || r.resource.title.toLowerCase().includes(queryNorm)),
+  )
+
   if (profile?.role !== 'admin') {
     return (
       <div className="page">
@@ -127,8 +139,35 @@ export default function AdminResourcesPage() {
         subtitle="Semua materi tambahan di semua lesson. Pengeditan materi ada di halaman mentor; di sini materi hanya bisa dihapus."
       />
       {notice && <p className="notice-box">{notice}</p>}
-      {rows !== null && rows.length === 0 && <p className="empty">Belum ada materi pembelajaran.</p>}
       {rows !== null && rows.length > 0 && (
+        <form className="form" onSubmit={(e) => e.preventDefault()}>
+          <label>
+            Cari judul
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Ketik kata kunci…"
+            />
+          </label>
+          <label>
+            Course
+            <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)}>
+              <option value="">Semua course</option>
+              {courses.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+        </form>
+      )}
+      {rows !== null && rows.length > 0 && (queryNorm !== '' || courseFilter !== '') && (
+        <p className="muted">Menampilkan {visibleRows.length} dari {rows.length} materi.</p>
+      )}
+      {rows !== null && rows.length === 0 && <p className="empty">Belum ada materi pembelajaran.</p>}
+      {rows !== null && rows.length > 0 && visibleRows.length === 0 && (
+        <p className="empty">Tidak ada materi yang cocok dengan filter ini.</p>
+      )}
+      {rows !== null && visibleRows.length > 0 && (
         <div className="grade-table-wrap">
           <table className="grade-table">
             <thead>
@@ -143,7 +182,7 @@ export default function AdminResourcesPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {visibleRows.map((r) => (
                 <tr key={r.resource.id}>
                   <td>{r.courseTitle}</td>
                   <td>{r.lessonTitle}</td>
@@ -151,7 +190,15 @@ export default function AdminResourcesPage() {
                   <td>{r.resource.title}</td>
                   <td>
                     {r.resource.url ? (
-                      <a href={r.resource.url} target="_blank" rel="noreferrer">{r.resource.url}</a>
+                      <>
+                        <span
+                          style={{ display: 'block', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                          title={r.resource.url}
+                        >
+                          {r.resource.url}
+                        </span>
+                        <a href={r.resource.url} target="_blank" rel="noreferrer">Buka</a>
+                      </>
                     ) : (
                       r.resource.body ? r.resource.body.slice(0, 80) + (r.resource.body.length > 80 ? '…' : '') : '—'
                     )}

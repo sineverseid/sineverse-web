@@ -1,6 +1,6 @@
 // SINEVERSE — routing (HashRouter: GitHub Pages has no server fallback,
 // so BrowserRouter would 404 on refresh).
-import { HashRouter, Link, Route, Routes } from 'react-router-dom'
+import { HashRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { Suspense, lazy } from 'react'
 import ErrorBoundary from './components/ErrorBoundary'
 import Layout from './components/Layout'
@@ -10,12 +10,12 @@ import HomePage from './pages/HomePage'
 
 // Code-splitting: halaman dimuat sesuai rute yang dibuka, bukan
 // semuanya di depan — bundle awal jadi kecil, muat ulang < 1 detik.
-const AdminAcademyAnalyticsPage = lazy(() => import('./pages/AdminAcademyAnalyticsPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
 const AdminAnalyticsPage = lazy(() => import('./pages/AdminAnalyticsPage'))
 const AdminAssignmentsPage = lazy(() => import('./pages/AdminAssignmentsPage'))
 const AdminCertificatesPage = lazy(() => import('./pages/AdminCertificatesPage'))
+const IssueCourseCertificatePage = lazy(() => import('./pages/AdminCertificatesPage').then((m) => ({ default: m.IssueCourseCertificatePage })))
 const AdminEnrollmentsPage = lazy(() => import('./pages/AdminEnrollmentsPage'))
 const AdminEventsPage = lazy(() => import('./pages/AdminEventsPage'))
 const AdminLibraryPage = lazy(() => import('./pages/AdminLibraryPage'))
@@ -54,7 +54,6 @@ const GradebookPage = lazy(() => import('./pages/GradebookPage'))
 const GradingQueuePage = lazy(() => import('./pages/GradingQueuePage'))
 const GrowthPage = lazy(() => import('./pages/GrowthPage'))
 const HelpCenterPage = lazy(() => import('./pages/HelpCenterPage'))
-const IssueCourseCertificatePage = lazy(() => import('./pages/IssueCourseCertificatePage'))
 const LessonDetailPage = lazy(() => import('./pages/LessonDetailPage'))
 const LibraryDetailPage = lazy(() => import('./pages/LibraryPage').then((m) => ({ default: m.LibraryDetailPage })))
 const LibraryPage = lazy(() => import('./pages/LibraryPage').then((m) => ({ default: m.LibraryPage })))
@@ -427,6 +426,10 @@ export default function App() {
                 </RoleRoute>
               }
             />
+            {/* Terbitkan sertifikat — 10 Des 2026, opsi 1 Founder: route
+                lama tetap membuka form terbitan untuk admin + mentor
+                (komponen tab yang sama), sementara /admin/sertifikat
+                (daftar + tab) tetap khusus admin. */}
             <Route
               path="admin/sertifikat/terbitkan"
               element={
@@ -451,11 +454,14 @@ export default function App() {
                 </RoleRoute>
               }
             />
+            {/* Analitik Akademi kini tab di /admin/analitik
+                (10 Des 2026, refactor panel Admin) — rute lama tetap ada
+                agar tautan/bookmark lama tidak putus. */}
             <Route
               path="admin/analitik-akademi"
               element={
                 <RoleRoute roles={['admin']}>
-                  <AdminAcademyAnalyticsPage />
+                  <Navigate to="/admin/analitik?tab=akademi" replace />
                 </RoleRoute>
               }
             />

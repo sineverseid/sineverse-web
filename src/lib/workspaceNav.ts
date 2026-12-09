@@ -7,6 +7,13 @@ export interface WorkspaceNavEntry {
   label: string
   icon: IconName
   end?: boolean
+  // Halaman publik (bukan halaman admin): ditandai "Publik" di sidebar.
+  public?: boolean
+}
+
+export interface WorkspaceNavGroup {
+  title: string
+  entries: WorkspaceNavEntry[]
 }
 
 // Menu Mentor Workspace — sama seperti artefak: 2 tab, Overview dan
@@ -24,27 +31,63 @@ export const MENTOR_NAV: WorkspaceNavEntry[] = [
   { to: '/mentor/pengumuman', label: 'Pengumuman', icon: 'announcement' },
 ]
 
-// Menu Admin Panel (master prompt §04): Dashboard, Pengguna, Acara &
-// Festival, Pustaka, Moderasi, Editor RPS, Pengaturan.
-// (Diskusi Mentor dihapus 24 Nov 2026 — digantikan Ruang Komunikasi Mentor.)
-export const ADMIN_NAV: WorkspaceNavEntry[] = [
-  { to: '/admin', label: 'Dasbor', icon: 'admin', end: true },
-  { to: '/admin/pengguna', label: 'Pengguna', icon: 'community' },
-  { to: '/admin/acara', label: 'Acara & Festival', icon: 'event' },
-  { to: '/admin/pustaka', label: 'Pustaka', icon: 'library' },
-  { to: '/admin/moderasi', label: 'Moderasi', icon: 'admin' },
-  { to: '/admin/tiket', label: 'Tiket Bantuan', icon: 'message' },
-  { to: '/admin/sinebot', label: 'SINEBOT & Helpdesk', icon: 'message' },
-  { to: '/admin/rps', label: 'Editor RPS', icon: 'rps' },
-  { to: '/admin/sections', label: 'Section & Lesson', icon: 'academy' },
-  { to: '/admin/enrollment', label: 'Pendaftaran', icon: 'user' },
-  { to: '/admin/tugas', label: 'Monitoring Tugas', icon: 'fileText' },
-  { to: '/admin/kuis', label: 'Kelola Kuis', icon: 'exam' },
-  { to: '/admin/sertifikat', label: 'Sertifikat', icon: 'certificate' },
-  { to: '/admin/sertifikat/terbitkan', label: 'Terbitkan Sertifikat', icon: 'certificate' },
-  { to: '/proyek-akhir', label: 'Proyek Akhir', icon: 'project' },
-  { to: '/admin/materi', label: 'Materi', icon: 'book' },
-  { to: '/admin/analitik', label: 'Analitik', icon: 'chart' },
-  { to: '/admin/analitik-akademi', label: 'Analitik Akademi', icon: 'chart' },
-  { to: '/admin/pengaturan', label: 'Pengaturan', icon: 'settings' },
+// Menu Admin Panel (master prompt §04), dikelompokkan untuk AdminSidebar
+// (refactor navigasi 10 Des 2026): 5 grup, 21 entri. Empat entri menaut ke
+// anchor di /admin (Lamaran Mentor, Klaim Mengampu, Verifikasi Sekolah,
+// Komunitas) — AdminSidebar mencocokkan pathname + hash secara persis.
+// "Terbitkan Sertifikat" dan "Analitik Akademi" TIDAK punya item sendiri:
+// keduanya sudah digabung jadi tab di halaman Sertifikat / Analitik.
+export const ADMIN_NAV_GROUPS: WorkspaceNavGroup[] = [
+  {
+    title: 'Ringkasan',
+    entries: [
+      { to: '/admin', label: 'Dasbor', icon: 'admin', end: true },
+    ],
+  },
+  {
+    title: 'Pengguna & Komunitas',
+    entries: [
+      { to: '/admin/pengguna', label: 'Pengguna', icon: 'community' },
+      { to: '/admin#lamaran-mentor', label: 'Lamaran Mentor', icon: 'user' },
+      { to: '/admin#klaim-mengampu', label: 'Klaim Mengampu', icon: 'fileText' },
+      { to: '/admin#verifikasi-sekolah', label: 'Verifikasi Sekolah', icon: 'school' },
+      { to: '/admin#komunitas', label: 'Komunitas', icon: 'community' },
+      { to: '/admin/acara', label: 'Acara & Festival', icon: 'event' },
+      { to: '/admin/moderasi', label: 'Moderasi & Audit Log', icon: 'admin' },
+    ],
+  },
+  {
+    title: 'Akademi',
+    entries: [
+      { to: '/admin/rps', label: 'Editor RPS', icon: 'rps' },
+      { to: '/admin/sections', label: 'Section & Lesson', icon: 'academy' },
+      { to: '/admin/enrollment', label: 'Pendaftaran', icon: 'user' },
+      { to: '/admin/tugas', label: 'Monitoring Tugas', icon: 'fileText' },
+      { to: '/admin/kuis', label: 'Kelola Kuis', icon: 'exam' },
+      { to: '/admin/materi', label: 'Materi', icon: 'book' },
+      { to: '/admin/pustaka', label: 'Pustaka', icon: 'library' },
+      { to: '/proyek-akhir', label: 'Proyek Akhir', icon: 'project', public: true },
+      { to: '/admin/sertifikat', label: 'Sertifikat', icon: 'certificate' },
+    ],
+  },
+  {
+    title: 'Dukungan',
+    entries: [
+      { to: '/admin/tiket', label: 'Tiket Bantuan', icon: 'message' },
+      { to: '/admin/sinebot', label: 'SINEBOT & Helpdesk', icon: 'message' },
+    ],
+  },
+  {
+    title: 'Laporan & Pengaturan',
+    entries: [
+      { to: '/admin/analitik', label: 'Analitik', icon: 'chart' },
+      { to: '/admin/pengaturan', label: 'Pengaturan', icon: 'settings' },
+    ],
+  },
 ]
+
+// Daftar datar turunan dari grup — 11 halaman admin lain masih mengimpor
+// ADMIN_NAV sampai WorkspaceNav-nya dicopot, jadi ekspor ini dipertahankan.
+export const ADMIN_NAV: WorkspaceNavEntry[] = ADMIN_NAV_GROUPS.flatMap(
+  (group) => group.entries,
+)

@@ -13,6 +13,7 @@ import { fetchCommunities, fetchCourses, fetchLibraryItems, fetchUnreadCount, NO
 import { checkDueReminders } from '../lib/reminders'
 import Icon, { type IconName } from './icons'
 import { BRAND } from '../lib/brand'
+import AdminSidebar from './AdminSidebar'
 import InstallPrompt from './InstallPrompt'
 import SinebotFab from './SinebotFab'
 
@@ -177,6 +178,12 @@ export default function Layout() {
   }
 
   const role = (profile?.role ?? 'siswa') as Role
+  // Sidebar Admin (refactor navigasi 10 Des 2026): hanya di rute /admin
+  // dan hanya untuk peran admin — halaman non-admin dan peran lain
+  // tetap memakai layout lama tanpa sidebar.
+  const showAdminSidebar =
+    role === 'admin' &&
+    (location.pathname === '/admin' || location.pathname.startsWith('/admin/'))
   const visible = (e: NavEntry) => !e.roles || e.roles.includes(role)
   // Aktif juga saat di halaman fitur utama (/x, /x/:id), bukan hanya di
   // halaman intro (/x/perkenalan) yang dituju NavLink. Perbandingan memakai
@@ -275,9 +282,18 @@ export default function Layout() {
         </div>
       )}
 
-      <main className="main">
-        <Outlet />
-      </main>
+      {showAdminSidebar ? (
+        <div className="admin-layout">
+          <AdminSidebar />
+          <main className="main">
+            <Outlet />
+          </main>
+        </div>
+      ) : (
+        <main className="main">
+          <Outlet />
+        </main>
+      )}
 
       <InstallPrompt />
       <SinebotFab />
