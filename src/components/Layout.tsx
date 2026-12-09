@@ -61,39 +61,6 @@ const BOTTOM_NAV: Record<Role, string[]> = {
   admin: ['/', '/akademi/perkenalan', '/admin', '/komunitas/perkenalan'],
 }
 
-// Footer bawah (10 Des 2026, atas perintah Arif): saat sudah login, kolom
-// Jelajahi berisi tautan cepat sesuai peran — halaman fitur langsung, bukan
-// lagi halaman perkenalan publik. Tamu tetap melihat footer lama.
-const FOOTER_LINKS: Record<Role, { to: string; label: string }[]> = {
-  siswa: [
-    { to: '/akademi', label: 'Akademi' },
-    { to: '/proyek', label: 'Proyek' },
-    { to: '/komunitas', label: 'Komunitas' },
-    { to: '/nilai', label: 'Nilai' },
-    { to: '/sertifikat', label: 'Sertifikat' },
-  ],
-  mentor: [
-    { to: '/mentor', label: 'Ruang Kerja' },
-    { to: '/mentor/penilaian', label: 'Penilaian' },
-    { to: '/mentor/siswa', label: 'Siswa Bimbingan' },
-    { to: '/akademi', label: 'Akademi' },
-    { to: '/komunitas', label: 'Komunitas' },
-  ],
-  admin: [
-    { to: '/admin', label: 'Panel Admin' },
-    { to: '/mentor/penilaian', label: 'Penilaian' },
-    { to: '/mentor', label: 'Ruang Kerja' },
-    { to: '/akademi', label: 'Akademi' },
-    { to: '/komunitas', label: 'Komunitas' },
-  ],
-}
-
-const ROLE_LABEL: Record<Role, string> = {
-  siswa: 'Siswa',
-  mentor: 'Mentor',
-  admin: 'Admin',
-}
-
 // Pengingat H-1 (Tahap 6): sudah dicek untuk user ini di sesi ini atau belum.
 // Set di luar komponen supaya tidak ter-reset saat Layout di-render ulang.
 const remindersCheckedFor = new Set<string>()
@@ -315,71 +282,66 @@ export default function Layout() {
       <InstallPrompt />
       <SinebotFab />
 
-      {/* Footer 4 kolom (9 Des 2026, dari bedah studioantelope.com):
-          Tentang, Jelajahi, Bantuan, Kontak. Tautan sosial media (Instagram,
-          YouTube, TikTok) SENGAJA tidak dicantumkan: handle akunnya belum
-          terverifikasi di repo/memori — jangan menebak handle. Email
-          pengelola terverifikasi di AboutPage.
-          10 Des 2026: saat sudah login, kolom pertama menunjukkan siapa yang
-          login (nama + peran + tautan Profil) dan kolom Jelajahi berisi
-          tautan cepat sesuai peran (FOOTER_LINKS). Tamu tetap melihat
-          footer lama (deskripsi platform + halaman perkenalan). */}
+      {/* Footer (9 Des 2026, dari bedah studioantelope.com): tamu melihat
+          4 kolom — Tentang, Jelajahi, Bantuan, Kontak. Tautan sosial media
+          (Instagram, YouTube, TikTok) SENGAJA tidak dicantumkan: handle
+          akunnya belum terverifikasi di repo/memori — jangan menebak handle.
+          Email pengelola terverifikasi di AboutPage.
+          10 Des 2026 (perintah Arif, koreksi atas footer peran): saat sudah
+          login — siswa, mentor, atau admin — footer jadi MINIMAL: hanya
+          merek + slogan + hak cipta. Kolom Jelajahi, Bantuan, dan Kontak
+          HILANG. Pengguna login sudah punya nav atas + nav bawah, jadi
+          footer gemuk tidak diperlukan. */}
       <footer className="footer">
-        <div className="footer-grid">
-          <div className="footer-col">
+        {user ? (
+          <div className="footer-minimal">
             <p>
               <strong>SINEVERSE</strong> — Your World of Filmmaking
             </p>
-            {user ? (
-              <p>
-                Masuk sebagai <strong>{profile?.name ?? 'Pengguna'}</strong>{' '}
-                ({ROLE_LABEL[role]}).{' '}
-                <Link to="/profil">Lihat Profil</Link>
-              </p>
-            ) : (
-              <p>{BRAND.description}</p>
-            )}
             <p>{BRAND.slogan}</p>
+            <p className="footer-sub">© SINEVERSE 2026</p>
           </div>
-          <nav className="footer-col" aria-label="Jelajahi SINEVERSE">
-            <h3>Jelajahi</h3>
-            <ul>
-              {user
-                ? FOOTER_LINKS[role].map((l) => (
-                    <li key={l.to}>
-                      <Link to={l.to}>{l.label}</Link>
-                    </li>
-                  ))
-                : (
-                  <>
-                    <li><Link to="/akademi/perkenalan">Akademi</Link></li>
-                    <li><Link to="/komunitas/perkenalan">Komunitas</Link></li>
-                    <li><Link to="/proyek/perkenalan">Proyek</Link></li>
-                    <li><Link to="/showcase/perkenalan">Etalase</Link></li>
-                    <li><Link to="/jurnal">Jurnal</Link></li>
-                  </>
-                )}
-            </ul>
-          </nav>
-          <nav className="footer-col" aria-label="Bantuan">
-            <h3>Bantuan</h3>
-            <ul>
-              <li><Link to="/bantuan">Pusat Bantuan</Link></li>
-              <li><Link to="/tentang">Tentang SINEVERSE</Link></li>
-              <li><Link to="/syarat">Syarat &amp; Ketentuan</Link></li>
-              <li><Link to="/privasi">Kebijakan Privasi</Link></li>
-              <li><Link to="/sertifikat/verifikasi">Verifikasi Sertifikat</Link></li>
-            </ul>
-          </nav>
-          <div className="footer-col">
-            <h3>Kontak</h3>
-            <p>
-              Email pengelola platform:{' '}
-              <a href="mailto:sineverse.id@gmail.com">sineverse.id@gmail.com</a>
-            </p>
-          </div>
-        </div>
-        <p className="footer-sub">© SINEVERSE 2026</p>
+        ) : (
+          <>
+            <div className="footer-grid">
+              <div className="footer-col">
+                <p>
+                  <strong>SINEVERSE</strong> — Your World of Filmmaking
+                </p>
+                <p>{BRAND.description}</p>
+                <p>{BRAND.slogan}</p>
+              </div>
+              <nav className="footer-col" aria-label="Jelajahi SINEVERSE">
+                <h3>Jelajahi</h3>
+                <ul>
+                  <li><Link to="/akademi/perkenalan">Akademi</Link></li>
+                  <li><Link to="/komunitas/perkenalan">Komunitas</Link></li>
+                  <li><Link to="/proyek/perkenalan">Proyek</Link></li>
+                  <li><Link to="/showcase/perkenalan">Etalase</Link></li>
+                  <li><Link to="/jurnal">Jurnal</Link></li>
+                </ul>
+              </nav>
+              <nav className="footer-col" aria-label="Bantuan">
+                <h3>Bantuan</h3>
+                <ul>
+                  <li><Link to="/bantuan">Pusat Bantuan</Link></li>
+                  <li><Link to="/tentang">Tentang SINEVERSE</Link></li>
+                  <li><Link to="/syarat">Syarat &amp; Ketentuan</Link></li>
+                  <li><Link to="/privasi">Kebijakan Privasi</Link></li>
+                  <li><Link to="/sertifikat/verifikasi">Verifikasi Sertifikat</Link></li>
+                </ul>
+              </nav>
+              <div className="footer-col">
+                <h3>Kontak</h3>
+                <p>
+                  Email pengelola platform:{' '}
+                  <a href="mailto:sineverse.id@gmail.com">sineverse.id@gmail.com</a>
+                </p>
+              </div>
+            </div>
+            <p className="footer-sub">© SINEVERSE 2026</p>
+          </>
+        )}
       </footer>
 
       {user && (

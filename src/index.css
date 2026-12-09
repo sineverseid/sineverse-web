@@ -598,6 +598,16 @@ p {
   margin: 0.25rem 0 0;
 }
 
+/* Footer minimal saat login (10 Des 2026): hanya merek + slogan + hak
+   cipta, rata tengah (diwarisi .footer). */
+.footer-minimal p {
+  margin: 0 0 0.5rem;
+}
+
+.footer-minimal p:last-child {
+  margin-bottom: 0;
+}
+
 /* Footer 4 kolom (9 Des 2026): grid menumpuk di HP, 2 kolom di tablet,
    4 kolom di desktop. Teks rata kiri di dalam kolom; baris hak cipta
    tetap di tengah. */
