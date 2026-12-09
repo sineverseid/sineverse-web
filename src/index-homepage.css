@@ -425,6 +425,27 @@ a.course-card:hover {
   color: var(--muted);
 }
 
+/* --- CTA di halaman detail course (10 Des 2026): ajakan daftar setelah
+     penjelasan course — latar navy, teks putih, tombol di tengah. --- */
+.course-cta {
+  background: var(--navy);
+  color: #fff;
+  border-radius: 1rem;
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+  margin: 1.5rem 0 0;
+}
+
+.course-cta h3 {
+  color: #fff;
+  margin: 0 0 0.5rem;
+}
+
+.course-cta p {
+  color: #c8d3de;
+  margin: 0 0 1rem;
+}
+
 /* --- H. Alur belajar 3 langkah --- */
 
 .steps-list {
