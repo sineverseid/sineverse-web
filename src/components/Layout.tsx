@@ -61,6 +61,39 @@ const BOTTOM_NAV: Record<Role, string[]> = {
   admin: ['/', '/akademi/perkenalan', '/admin', '/komunitas/perkenalan'],
 }
 
+// Footer bawah (10 Des 2026, atas perintah Arif): saat sudah login, kolom
+// Jelajahi berisi tautan cepat sesuai peran — halaman fitur langsung, bukan
+// lagi halaman perkenalan publik. Tamu tetap melihat footer lama.
+const FOOTER_LINKS: Record<Role, { to: string; label: string }[]> = {
+  siswa: [
+    { to: '/akademi', label: 'Akademi' },
+    { to: '/proyek', label: 'Proyek' },
+    { to: '/komunitas', label: 'Komunitas' },
+    { to: '/nilai', label: 'Nilai' },
+    { to: '/sertifikat', label: 'Sertifikat' },
+  ],
+  mentor: [
+    { to: '/mentor', label: 'Ruang Kerja' },
+    { to: '/mentor/penilaian', label: 'Penilaian' },
+    { to: '/mentor/siswa', label: 'Siswa Bimbingan' },
+    { to: '/akademi', label: 'Akademi' },
+    { to: '/komunitas', label: 'Komunitas' },
+  ],
+  admin: [
+    { to: '/admin', label: 'Panel Admin' },
+    { to: '/mentor/penilaian', label: 'Penilaian' },
+    { to: '/mentor', label: 'Ruang Kerja' },
+    { to: '/akademi', label: 'Akademi' },
+    { to: '/komunitas', label: 'Komunitas' },
+  ],
+}
+
+const ROLE_LABEL: Record<Role, string> = {
+  siswa: 'Siswa',
+  mentor: 'Mentor',
+  admin: 'Admin',
+}
+
 // Pengingat H-1 (Tahap 6): sudah dicek untuk user ini di sesi ini atau belum.
 // Set di luar komponen supaya tidak ter-reset saat Layout di-render ulang.
 const remindersCheckedFor = new Set<string>()
@@ -286,24 +319,46 @@ export default function Layout() {
           Tentang, Jelajahi, Bantuan, Kontak. Tautan sosial media (Instagram,
           YouTube, TikTok) SENGAJA tidak dicantumkan: handle akunnya belum
           terverifikasi di repo/memori — jangan menebak handle. Email
-          pengelola terverifikasi di AboutPage. */}
+          pengelola terverifikasi di AboutPage.
+          10 Des 2026: saat sudah login, kolom pertama menunjukkan siapa yang
+          login (nama + peran + tautan Profil) dan kolom Jelajahi berisi
+          tautan cepat sesuai peran (FOOTER_LINKS). Tamu tetap melihat
+          footer lama (deskripsi platform + halaman perkenalan). */}
       <footer className="footer">
         <div className="footer-grid">
           <div className="footer-col">
             <p>
               <strong>SINEVERSE</strong> — Your World of Filmmaking
             </p>
-            <p>{BRAND.description}</p>
+            {user ? (
+              <p>
+                Masuk sebagai <strong>{profile?.name ?? 'Pengguna'}</strong>{' '}
+                ({ROLE_LABEL[role]}).{' '}
+                <Link to="/profil">Lihat Profil</Link>
+              </p>
+            ) : (
+              <p>{BRAND.description}</p>
+            )}
             <p>{BRAND.slogan}</p>
           </div>
           <nav className="footer-col" aria-label="Jelajahi SINEVERSE">
             <h3>Jelajahi</h3>
             <ul>
-              <li><Link to="/akademi/perkenalan">Akademi</Link></li>
-              <li><Link to="/komunitas/perkenalan">Komunitas</Link></li>
-              <li><Link to="/proyek/perkenalan">Proyek</Link></li>
-              <li><Link to="/showcase/perkenalan">Etalase</Link></li>
-              <li><Link to="/jurnal">Jurnal</Link></li>
+              {user
+                ? FOOTER_LINKS[role].map((l) => (
+                    <li key={l.to}>
+                      <Link to={l.to}>{l.label}</Link>
+                    </li>
+                  ))
+                : (
+                  <>
+                    <li><Link to="/akademi/perkenalan">Akademi</Link></li>
+                    <li><Link to="/komunitas/perkenalan">Komunitas</Link></li>
+                    <li><Link to="/proyek/perkenalan">Proyek</Link></li>
+                    <li><Link to="/showcase/perkenalan">Etalase</Link></li>
+                    <li><Link to="/jurnal">Jurnal</Link></li>
+                  </>
+                )}
             </ul>
           </nav>
           <nav className="footer-col" aria-label="Bantuan">
