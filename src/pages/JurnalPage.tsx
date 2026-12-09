@@ -1,0 +1,258 @@
+// SINEVERSE — Jurnal publik "Catatan dari SINEVERSE" (9 Des 2026).
+//
+// Tiga artikel di bawah DIADAPTASI dari materi Pustaka SINEVERSE
+// (library_items di supabase/seed-from-artifact.sql). Isi artikel disalin
+// dari materi tersebut — bukan karangan. Tamu tidak bisa membaca tabel
+// library_items (RLS: select hanya untuk authenticated, migrasi 006),
+// jadi artikel disajikan statis di sini dan bisa dibaca tanpa login.
+//
+// Bila materi pustaka diperbarui, perbarui juga salinan di file ini.
+// Artikel baru: tambah entri ke JURNAL_ARTICLES + kartu di HomePage.tsx
+// (JOURNAL_ITEMS) bila ingin tampil di landing.
+import { Link, useParams } from 'react-router-dom'
+import '../index-homepage.css'
+
+export interface JurnalArticle {
+  slug: string
+  title: string
+  category: string
+  img: string
+  excerpt: string
+  body: string
+}
+
+export const JURNAL_ARTICLES: JurnalArticle[] = [
+  {
+    slug: 'shot-size-els-sampai-ecu',
+    title: 'Shot Size: ELS sampai ECU',
+    category: 'Glosarium',
+    img: './illustrations/library-shot-size.jpg',
+    excerpt:
+      'Shot size adalah seberapa besar subjek tampak di dalam frame. Pilihan shot size menentukan apa yang dirasakan penonton: jarak emosional, informasi ruang, dan titik perhatian.',
+    body: `## Mengapa shot size penting
+
+Shot size adalah seberapa besar subjek tampak di dalam frame. Pilihan shot size menentukan apa yang dirasakan penonton: jarak emosional, informasi ruang, dan titik perhatian. Berikut tangga shot size dari yang terlebar sampai terketat, beserta fungsi dan contoh pemakaiannya dalam produksi pelajar.
+
+## Extreme Long Shot (ELS)
+
+Subjek sangat kecil atau bahkan tidak tampak; yang berbicara adalah tempatnya. Fungsi: establishing shot (memperkenalkan lokasi dan skala), menunjukkan kesendirian atau keterasingan tokoh. Contoh: seorang siswa tampak kecil di lapangan sekolah yang kosong sepulang jam pelajaran.
+
+## Long Shot (LS / Wide Shot)
+
+Seluruh tubuh subjek terlihat dari kepala sampai kaki, masih dengan ruang lingkungan yang lega. Fungsi: menunjukkan hubungan tokoh dengan tempatnya dan membuka adegan. Contoh: tokoh masuk gerbang sekolah dan berjalan menuju kamera.
+
+## Medium Long Shot (MLS)
+
+Subjek terpotong kira-kira sebatas lutut ke atas (sering disebut American shot). Fungsi: transisi antara konteks ruang dan ekspresi; nyaman untuk tokoh yang berjalan sambil berbicara.
+
+## Medium Shot (MS)
+
+Subjek terpotong sebatas pinggang ke atas. Fungsi: shot kerja untuk dialog — gestur tangan dan ekspresi masih sama-sama terbaca. Contoh: dua siswa mengobrol di meja kantin.
+
+## Medium Close Up (MCU)
+
+Subjek terpotong sebatas dada ke atas. Fungsi: dialog yang lebih intim; latar mulai tidak penting. Penonton mulai membaca emosi, bukan lagi situasi.
+
+## Close Up (CU)
+
+Wajah atau satu objek mengisi sebagian besar frame. Fungsi: puncak emosi, reaksi, dan detail penting cerita (tangan gemetar, layar HP, kunci di atas meja). Contoh: wajah tokoh yang baru membaca pesan mengejutkan.
+
+## Extreme Close Up (ECU)
+
+Hanya sebagian kecil subjek: mata, bibir, ujung jari, angka pada jam. Fungsi: tekanan maksimum dan detail yang tidak boleh terlewat. Pakai hemat — ECU yang terlalu sering kehilangan dayanya.
+
+## Latihan cepat
+
+Ambil satu kalimat cerita, misalnya "Rani akhirnya berani masuk ruang OSIS sendirian." Rekam kalimat itu dalam lima shot size berbeda (ELS, LS, MS, CU, ECU) tanpa mengubah dialog. Putar berurutan dan diskusikan: versi mana yang paling bercerita, dan kenapa?`,
+  },
+  {
+    slug: 'aturan-180-derajat-rule-of-thirds',
+    title: 'Aturan 180 Derajat & Rule of Thirds',
+    category: 'Glosarium',
+    img: './illustrations/library-180-derajat.jpg',
+    excerpt:
+      'Saat dua tokoh berinteraksi, ada garis imajiner yang menghubungkan keduanya — disebut sumbu aksi atau axis line. Kamera harus tetap berada di satu sisi garis itu selama satu rangkaian adegan.',
+    body: `## Aturan 180 derajat (axis line)
+
+Saat dua tokoh berinteraksi, ada garis imajiner yang menghubungkan keduanya — disebut sumbu aksi atau axis line. Kamera harus tetap berada di satu sisi garis itu selama satu rangkaian adegan. Hasilnya: tokoh A selalu menatap ke kanan dan tokoh B selalu menatap ke kiri di layar, sehingga penonton tidak bingung siapa menghadap ke mana.
+
+## Apa yang terjadi kalau dilanggar
+
+Melintasi garis (crossing the line) membuat arah tatap dan posisi tokoh tampak bertukar tempat secara tiba-tiba. Penonton merasakan "ada yang salah" walaupun tidak bisa menjelaskan apa. Pelanggaran yang disengaja memang ada (misalnya untuk menunjukkan kebingungan tokoh), tetapi untuk produksi pelajar, kuasai dulu aturannya sebelum melanggarnya dengan alasan.
+
+## Cara menjaganya di lokasi
+
+1. Tentukan sumbu aksi sebelum kamera dipasang: berdiri di antara dua tokoh, tarik garis lurus di antara mereka.
+2. Gambar denah sederhana (peta blocking) dan tandai area kamera yang aman — setengah lingkaran di satu sisi garis.
+3. Rekam satu master shot lebar sebagai jangkar; semua shot berikutnya mengacu padanya.
+4. Kalau memang harus pindah sisi, lakukan dengan gerakan kamera yang terlihat (dolly/tracking melewati garis di dalam satu shot) atau sisipkan shot netral tepat di atas garis.
+
+## Rule of thirds
+
+Bagi frame menjadi sembilan kotak sama besar dengan dua garis vertikal dan dua garis horizontal. Letakkan subjek atau titik penting pada garis dan titik potongnya, bukan selalu di tengah. Mata tokoh pada shot dialog biasanya diletakkan di garis horizontal atas, dan ruang kosong (lead room) disisakan di arah tatapan atau arah gerak tokoh.
+
+## Menggabungkan keduanya
+
+Rule of thirds mengatur komposisi di dalam satu frame; aturan 180 derajat mengatur konsistensi antar-frame. Adegan dialog yang rapi biasanya memakai keduanya sekaligus: kamera tetap di satu sisi sumbu, tokoh A duduk di sepertiga kiri menatap kanan, tokoh B di sepertiga kanan menatap kiri — arah tatap bertemu, komposisi seimbang, dan penonton bisa fokus ke akting, bukan menebak ruang.`,
+  },
+  {
+    slug: 'membaca-film-pengantar-analisis-visual',
+    title: 'Membaca Film: Pengantar Analisis Visual',
+    category: 'Bacaan',
+    img: './illustrations/library-membaca-film.jpg',
+    excerpt:
+      'Daftar bacaan pengantar untuk mulai membaca film sebagai bahasa visual, bukan sekadar cerita. Baca berurutan dari nomor 1; setiap buku membangun buku berikutnya.',
+    body: `## Cara memakai daftar ini
+
+Daftar bacaan pengantar untuk mulai membaca film sebagai bahasa visual, bukan sekadar cerita. Semua judul tersedia melalui perpustakaan sekolah, perpustakaan umum, atau toko buku resmi — pinjam atau beli dari sumber resmi, sesuai catatan lisensi pada kartu item ini. Baca berurutan dari nomor 1; setiap buku membangun buku berikutnya.
+
+## 1. Film Art: An Introduction — David Bordwell, Kristin Thompson, & Jeff Smith
+
+Buku fondasi analisis film yang dipakai di banyak sekolah dan kampus film dunia. Membahas empat unsur bentuk film secara sistematis: mise-en-scène, sinematografi, penyuntingan, dan suara — lengkap dengan contoh frame dan latihan analisis di akhir bab. Mulai dari bab mise-en-scène dan sinematografi bila kamu sedang mengambil kursus kamera.
+
+## 2. The Visual Story — Bruce Block
+
+Menjelaskan komponen visual yang bisa dikendalikan pembuat film: ruang, garis, bentuk, nada (tone), warna, gerakan, dan ritme — serta bagaimana intensitas setiap komponen membangun emosi penonton. Sangat berguna untuk merancang tampilan film pendek sebelum syuting, bukan memperbaikinya sesudahnya.
+
+## 3. Film Directing Shot by Shot — Steven D. Katz
+
+Panduan visualisasi bagi sutradara: mengubah naskah menjadi storyboard, denah kamera, dan daftar shot. Pasangan praktik yang tepat untuk template shot list di Library ini — baca bab visualisasi, lalu terapkan langsung pada naskah proyekmu.
+
+## 4. In the Blink of an Eye — Walter Murch
+
+Esai pendek dan padat dari editor film legendaris tentang mengapa sebuah cut berhasil atau gagal. Murch menawarkan "Rule of Six" — urutan prioritas alasan memotong gambar, dengan emosi penonton di peringkat pertama, jauh di atas kontinuitas teknis. Bacaan satu-dua malam yang mengubah cara editor pelajar mengambil keputusan.
+
+## 5. The Filmmaker's Handbook — Steven Ascher & Edward Pincus
+
+Referensi teknis menyeluruh: kamera, pencahayaan, suara, sampai pascaproduksi dan distribusi. Bukan buku yang dibaca dari awal sampai akhir — jadikan kamus produksi: buka bab yang relevan setiap kali timmu menghadapi masalah teknis baru di lokasi.
+
+## Langkah lanjutan
+
+Setelah satu buku selesai, tulis ulasan bacaan 300–500 kata di komunitas SINEVERSE: satu konsep utama, satu contoh penerapannya pada film yang pernah kamu tonton, dan satu hal yang ingin kamu coba di proyek berikutnya. Bacaan yang dibagikan menjadi jauh lebih melekat daripada bacaan yang disimpan sendiri.`,
+  },
+]
+
+// Perender markdown minimal untuk isi artikel di atas: heading ##, daftar
+// bernomor "1. ", paragraf, dan **tebal**. Tidak memakai pustaka luar.
+function renderInline(text: string, keyPrefix: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g)
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={`${keyPrefix}-${i}`}>{part.slice(2, -2)}</strong>
+    }
+    return <span key={`${keyPrefix}-${i}`}>{part}</span>
+  })
+}
+
+function renderBody(body: string) {
+  const lines = body.split('\n')
+  const nodes: React.ReactNode[] = []
+  let list: string[] = []
+  const flushList = (key: string) => {
+    if (list.length > 0) {
+      nodes.push(
+        <ol key={key}>
+          {list.map((item, i) => (
+            <li key={i}>{renderInline(item, `${key}-${i}`)}</li>
+          ))}
+        </ol>,
+      )
+      list = []
+    }
+  }
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim()
+    if (trimmed.startsWith('## ')) {
+      flushList(`list-${idx}`)
+      nodes.push(<h3 key={idx}>{trimmed.slice(3)}</h3>)
+    } else if (/^\d+\.\s/.test(trimmed)) {
+      list.push(trimmed.replace(/^\d+\.\s/, ''))
+    } else if (trimmed === '') {
+      flushList(`list-${idx}`)
+    } else {
+      flushList(`list-${idx}`)
+      nodes.push(<p key={idx}>{renderInline(trimmed, `p-${idx}`)}</p>)
+    }
+  })
+  flushList('list-end')
+  return nodes
+}
+
+export function JurnalPage() {
+  return (
+    <div className="page">
+      <p className="landing-hero-eyebrow" style={{ color: 'var(--film-green)' }}>
+        CATATAN DARI SINEVERSE
+      </p>
+      <h1>Jurnal</h1>
+      <p className="muted">
+        Esai dan glosarium dari materi belajar SINEVERSE — bisa dibaca gratis, tanpa perlu daftar.
+      </p>
+      <div className="journal-grid">
+        {JURNAL_ARTICLES.map((a) => (
+          <Link key={a.slug} to={`/jurnal/${a.slug}`} className="journal-card">
+            <img className="journal-card-img" src={a.img} alt="" loading="lazy" />
+            <span className="journal-card-body">
+              <span className="journal-card-tag">{a.category}</span>
+              <span className="journal-card-title">{a.title}</span>
+              <span className="journal-card-excerpt">{a.excerpt}</span>
+              <span className="journal-card-more">Baca →</span>
+            </span>
+          </Link>
+        ))}
+      </div>
+      <p className="landing-section-more">
+        <Link to="/">← Kembali ke Beranda</Link>
+      </p>
+    </div>
+  )
+}
+
+export function JurnalArticlePage() {
+  const { slug } = useParams()
+  const article = JURNAL_ARTICLES.find((a) => a.slug === slug)
+  if (!article) {
+    return (
+      <div className="page">
+        <h1>Artikel tidak ditemukan</h1>
+        <p className="muted">Alamat jurnal yang kamu buka tidak ada di SINEVERSE.</p>
+        <p>
+          <Link to="/jurnal" className="btn btn-primary">
+            Lihat semua catatan
+          </Link>
+        </p>
+      </div>
+    )
+  }
+  const others = JURNAL_ARTICLES.filter((a) => a.slug !== article.slug)
+  return (
+    <div className="page">
+      <p>
+        <Link to="/jurnal">← Semua catatan</Link>
+      </p>
+      <img className="jurnal-article-img" src={article.img} alt="" />
+      <p>
+        <span className="journal-card-tag">{article.category}</span>
+      </p>
+      <h1>{article.title}</h1>
+      <div className="jurnal-article-body">{renderBody(article.body)}</div>
+      <p className="muted jurnal-article-source">
+        Diadaptasi dari materi Pustaka SINEVERSE. Anggota SINEVERSE bisa membaca materi pustaka lengkap setelah masuk.
+      </p>
+      <h2>Baca juga</h2>
+      <div className="journal-grid">
+        {others.map((a) => (
+          <Link key={a.slug} to={`/jurnal/${a.slug}`} className="journal-card">
+            <img className="journal-card-img" src={a.img} alt="" loading="lazy" />
+            <span className="journal-card-body">
+              <span className="journal-card-tag">{a.category}</span>
+              <span className="journal-card-title">{a.title}</span>
+              <span className="journal-card-excerpt">{a.excerpt}</span>
+              <span className="journal-card-more">Baca →</span>
+            </span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  )
+}

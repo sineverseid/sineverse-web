@@ -79,10 +79,28 @@ import type {
 // Slide carousel hero, path RELATIF './' dari public/.
 // (inline style & <img> tidak diproses Vite; path absolut '/...' salah
 // arah ke root domain. Yang butuh path absolut hanya url() di file CSS.)
+//
+// Slide hero = ilustrasi materi course SINEVERSE (bukan foto generik):
+// setiap slide memakai ilustrasi course yang sudah dipakai halaman Detail
+// Course, lengkap dengan label nama course + minggu RPS-nya. Foto hero lama
+// (home-hero-cinematic/shoot/screening.webp) tetap tersimpan di public/ —
+// kembali ke foto lama cukup dengan mengembalikan daftar ini.
 const HERO_SLIDES = [
-  { src: './home-hero-cinematic.webp', alt: 'Pelajar dengan kamera di tripod di lokasi syuting' },
-  { src: './home-hero-shoot.webp', alt: 'Pelajar SMA/SMK sedang syuting film pendek di luar ruangan' },
-  { src: './home-hero-screening.webp', alt: 'Pemutaran film malam di lapangan dengan layar besar' },
+  {
+    src: './illustrations/course-01-dasar-sinematografi.jpg',
+    alt: 'Ilustrasi kamera film — Dasar Sinematografi',
+    caption: 'Dasar Sinematografi · Minggu 1–2',
+  },
+  {
+    src: './illustrations/course-02-penulisan-skenario.jpg',
+    alt: 'Ilustrasi naskah dan pena — Penulisan Skenario',
+    caption: 'Penulisan Skenario · Minggu 3–4',
+  },
+  {
+    src: './illustrations/course-07-film-dokumenter.jpg',
+    alt: 'Ilustrasi kamera dokumenter — Film Dokumenter',
+    caption: 'Film Dokumenter · Minggu 13–14',
+  },
 ]
 
 const VALUES = [
@@ -145,6 +163,134 @@ const EXPLORE_MENUS: {
     short: 'Pamerkan karya dan ikuti event',
     to: '/showcase/perkenalan',
   },
+]
+
+// --- Data statis landing (tamu) -------------------------------------------
+// Landing TIDAK membaca tabel courses/library dari Supabase: anon tidak
+// punya akses select ke keduanya (RLS, migrasi 001/006 — dicek live 9 Des
+// 2026: anon mengembalikan []). Semua data di bawah disalin dari sumber
+// yang sudah terverifikasi di repo dan TIDAK boleh diubah tanpa mengubah
+// sumbernya juga:
+// - Judul + deskripsi course: seed migrasi 001 (RPS SVS-SEM1).
+// - Minggu RPS: brand.ts RPS_COURSE_ORDER (10 course × 2 minggu).
+// - Level: seed migrasi 001 — kesepuluh course berlevel 'Pemula'.
+// - 110 lesson: 100 lesson seed stage-1 (10 per course) + 10 lesson
+//   sambutan migrasi 001 = 110; angka yang sama dipakai carousel IG
+//   SINEVERSE Hari 1 ("10 Course. 110 Lesson. 1 Dunia Film.").
+// - Gratis: misi di AboutPage ("pembelajaran filmmaking gratis dan
+//   terstruktur") + tombol "Daftar Gratis" di hero.
+// - Nama mentor SENGAJA tidak ditampilkan di halaman publik (keputusan
+//   Arif, 9 Des 2026) — grid course hanya judul, deskripsi, minggu, level.
+const LANDING_COURSES: { id: string; title: string; desc: string }[] = [
+  { id: '10000000-0000-4000-8000-000000000001', title: 'Dasar Sinematografi', desc: 'Pengenalan kamera, komposisi, pencahayaan, dan bahasa visual film.' },
+  { id: '10000000-0000-4000-8000-000000000002', title: 'Penulisan Skenario', desc: 'Belajar menulis cerita, struktur tiga babak, dan format naskah film.' },
+  { id: '10000000-0000-4000-8000-000000000003', title: 'Pembuatan Storyboard', desc: 'Mengubah naskah menjadi gambar panel demi panel sebagai panduan syuting.' },
+  { id: '10000000-0000-4000-8000-000000000004', title: 'Penyutradaraan', desc: 'Memimpin proses kreatif: mengarahkan pemain, kamera, dan kru di lokasi syuting.' },
+  { id: '10000000-0000-4000-8000-000000000005', title: 'Editing Film', desc: 'Merangkai gambar dan suara menjadi cerita yang utuh dengan ritme yang tepat.' },
+  { id: '10000000-0000-4000-8000-000000000006', title: 'Tata Suara & Musik Film', desc: 'Merekam, menata, dan memilih suara serta musik untuk memperkuat cerita.' },
+  { id: '10000000-0000-4000-8000-000000000007', title: 'Film Dokumenter', desc: 'Menceritakan kisah nyata: riset, observasi, dan wawancara di lapangan.' },
+  { id: '10000000-0000-4000-8000-000000000008', title: 'Mengenal Jobdesk Crew Film', desc: 'Mengenal peran dan tanggung jawab setiap kru dalam produksi film.' },
+  { id: '10000000-0000-4000-8000-000000000009', title: 'Produksi & Manajemen Film', desc: 'Merencanakan jadwal, anggaran, dan logistik produksi film dari awal sampai akhir.' },
+  { id: '10000000-0000-4000-8000-00000000000a', title: 'Akting untuk Kamera', desc: 'Teknik akting di depan kamera: ekspresi, blocking, dan konsistensi adegan.' },
+]
+
+// Angka platform di strip statistik hero (sumber sama seperti di atas).
+const LANDING_STATS = [
+  { value: '10', label: 'Course' },
+  { value: '110', label: 'Lesson' },
+  { value: '20', label: 'Minggu' },
+  { value: 'Gratis', label: 'Biaya belajar' },
+]
+
+// Alur belajar (sumber: IntroAcademyPage + AboutPage "Manfaat" + RPS).
+const HOW_STEPS = [
+  {
+    n: '1',
+    title: 'Daftar',
+    desc: 'Buat akun gratis sebagai pelajar SMA/SMK — tanpa syarat pengalaman membuat film.',
+  },
+  {
+    n: '2',
+    title: 'Belajar 20 minggu',
+    desc: 'Ikuti 10 course dari Dasar Sinematografi sampai Akting untuk Kamera, dengan materi, video, kuis, dan tugas praktik yang dibimbing mentor.',
+  },
+  {
+    n: '3',
+    title: 'Berkarya & sertifikat',
+    desc: 'Buat film bersama tim lintas sekolah, bangun portofolio, dan raih sertifikat setelah memenuhi syarat kelulusan.',
+  },
+]
+
+// Jurnal "Catatan dari SINEVERSE" — 3 artikel yang diadaptasi dari materi
+// Pustaka SINEVERSE (library_items di seed-from-artifact.sql; tamu tidak
+// bisa membaca tabel itu, jadi artikel disajikan statis di /jurnal).
+// Kutipan di bawah disalin dari isi materi tersebut; isi lengkap ada di
+// JurnalPage.tsx. Gambar: ilustrasi pustaka yang sudah ada di public/.
+const JOURNAL_ITEMS = [
+  {
+    slug: 'shot-size-els-sampai-ecu',
+    title: 'Shot Size: ELS sampai ECU',
+    category: 'Glosarium',
+    img: './illustrations/library-shot-size.jpg',
+    excerpt:
+      'Shot size adalah seberapa besar subjek tampak di dalam frame. Pilihan shot size menentukan apa yang dirasakan penonton: jarak emosional, informasi ruang, dan titik perhatian.',
+  },
+  {
+    slug: 'aturan-180-derajat-rule-of-thirds',
+    title: 'Aturan 180 Derajat & Rule of Thirds',
+    category: 'Glosarium',
+    img: './illustrations/library-180-derajat.jpg',
+    excerpt:
+      'Saat dua tokoh berinteraksi, ada garis imajiner yang menghubungkan keduanya — disebut sumbu aksi atau axis line. Kamera harus tetap berada di satu sisi garis itu selama satu rangkaian adegan.',
+  },
+  {
+    slug: 'membaca-film-pengantar-analisis-visual',
+    title: 'Membaca Film: Pengantar Analisis Visual',
+    category: 'Bacaan',
+    img: './illustrations/library-membaca-film.jpg',
+    excerpt:
+      'Daftar bacaan pengantar untuk mulai membaca film sebagai bahasa visual, bukan sekadar cerita. Baca berurutan dari nomor 1; setiap buku membangun buku berikutnya.',
+  },
+]
+
+// FAQ calon siswa — jawaban dari dokumen SINEVERSE yang sudah ada:
+// AboutPage (gratis, siapa bisa bergabung, manfaat), IntroAcademyPage
+// (isi belajar, sertifikat), brand.ts (bobot nilai + nilai lulus 70).
+// Tidak ada klaim biaya lain: platform ini gratis (lihat misi AboutPage).
+const FAQ_ITEMS = [
+  {
+    q: 'Apakah belajar di SINEVERSE gratis?',
+    a: 'Ya. SINEVERSE menyediakan pembelajaran filmmaking gratis dan terstruktur untuk pelajar SMA/SMK — dari dasar hingga lanjutan, termasuk materi, video, modul, dan bimbingan mentor.',
+  },
+  {
+    q: 'Siapa yang bisa bergabung?',
+    a: 'Pelajar SMA/SMK di seluruh Indonesia, baik yang baru mengenal film maupun yang sudah berkarya. Mentor dan praktisi film dapat bergabung sebagai pengajar setelah diverifikasi admin, dan sekolah dapat mendaftarkan klub filmnya.',
+  },
+  {
+    q: 'Bagaimana sistem belajarnya?',
+    a: 'Kamu mengikuti 10 course selama 20 minggu — 2 minggu per course — lewat materi pembelajaran, video, modul, diskusi, kuis, dan tugas praktik yang dibimbing oleh mentor.',
+  },
+  {
+    q: 'Bagaimana penilaian dan kelulusan?',
+    a: 'Nilai akhir terdiri dari pretest 5%, posttest 15%, tugas mingguan 30%, tugas akhir praktik 40%, dan diskusi 10%. Kamu lulus bila mencapai nilai 70.',
+  },
+  {
+    q: 'Apakah ada sertifikat?',
+    a: 'Ya. Kamu memperoleh sertifikat atas capaian belajar dan karya setelah memenuhi persyaratan kelulusan. Keaslian sertifikat bisa dicek di halaman Verifikasi Sertifikat.',
+  },
+  {
+    q: 'Apakah perlu pengalaman membuat film sebelumnya?',
+    a: 'Tidak. Course pertama, Dasar Sinematografi, dimulai dari pengenalan kamera, komposisi, dan bahasa visual film — cocok untuk pemula yang baru pertama kali memegang kamera.',
+  },
+]
+
+// Manfaat keanggotaan komunitas (sumber: AboutPage "Manfaat") —
+// ditampilkan sebagai chip di banner ajakan bergabung.
+const COMMUNITY_BENEFITS = [
+  'Materi & bimbingan mentor',
+  'Proyek kolaborasi lintas sekolah',
+  'Portofolio & sertifikat',
+  'Jaringan filmmaker muda',
 ]
 
 export default function HomePage() {
@@ -346,7 +492,13 @@ export default function HomePage() {
     }
   }, [user])
 
-  if (authLoading || loading) {
+  // Landing tamu TIDAK menunggu batch data: grid course di bawah statis
+  // (LANDING_COURSES, dari seed RPS SVS-SEM1) dan tidak bergantung pada
+  // fetchCourses — anon TIDAK bisa membaca tabel courses (RLS: select hanya
+  // untuk authenticated, migrasi 001), jadi fetch tamu selalu mengembalikan
+  // []. Sebelumnya tamu sempat melihat "Memuat…" kosong sampai batch
+  // pertama selesai. Pengguna login tetap menunggu batch pertama.
+  if (authLoading || (user && loading)) {
     return (
       <div className="page">
         <p className="muted">Memuat…</p>
@@ -475,19 +627,34 @@ export default function HomePage() {
                   Masuk
                 </Link>
               </div>
+              {/* Label materi slide aktif: tamu langsung tahu foto ini
+                  materi course yang mana (bukan sekadar foto generik). */}
+              <p className="hero-caption">{HERO_SLIDES[slide].caption}</p>
             </div>
-            <div className="landing-hero-dots" role="group" aria-label="Pilih foto hero">
+            <div className="landing-hero-dots" role="group" aria-label="Pilih materi course">
               {HERO_SLIDES.map((s, i) => (
                 <button
                   key={s.src}
                   type="button"
                   className={`dot${i === slide ? ' active' : ''}`}
                   onClick={() => setSlide(i)}
-                  aria-label={`Foto ${i + 1}: ${s.alt}`}
+                  aria-label={`Slide ${i + 1}: ${s.caption}`}
                   aria-current={i === slide}
                 />
               ))}
             </div>
+          </section>
+
+          {/* F. Angka platform — bukti nyata di bawah hero: 10 course,
+              110 lesson, 20 minggu, gratis. Sumber: seed RPS SVS-SEM1
+              (lihat LANDING_STATS). */}
+          <section className="landing-stats" aria-label="SINEVERSE dalam angka">
+            {LANDING_STATS.map((s) => (
+              <div key={s.label} className="landing-stat">
+                <span className="landing-stat-value">{s.value}</span>
+                <span className="landing-stat-label">{s.label}</span>
+              </div>
+            ))}
           </section>
 
           {/* C. Apa Itu SINEVERSE?, 2 kolom (teks + ilustrasi) di semua
@@ -593,6 +760,100 @@ export default function HomePage() {
             )}
           </section>
 
+          {/* G. Grid 10 course (RPS SVS-SEM1) — data statis, lihat
+              LANDING_COURSES. Kartu menaut ke perkenalan Akademi (publik);
+              TIDAK menaut ke /course/:id karena tamu tidak bisa membaca
+              tabel courses (RLS). Tanpa nama mentor (keputusan Arif). */}
+          <section className="landing-courses" aria-label="10 Course SINEVERSE">
+            <h2>Belajar Film dari Nol sampai Produksi</h2>
+            <p className="landing-section-sub">
+              10 course selama 20 minggu — 2 minggu per course, dari pengenalan kamera sampai akting di depan kamera.
+            </p>
+            <div className="course-grid">
+              {LANDING_COURSES.map((c, i) => (
+                <Link key={c.id} to="/akademi/perkenalan" className="course-card">
+                  <img
+                    className="course-card-img"
+                    src={courseIllustration(c.id) ?? './illustrations/course-01-dasar-sinematografi.jpg'}
+                    alt=""
+                    loading="lazy"
+                  />
+                  <span className="course-card-body">
+                    <span className="course-card-meta">
+                      {rpsWeekLabel(c.id) ?? `Course ${i + 1}`} · Pemula
+                    </span>
+                    <span className="course-card-title">{c.title}</span>
+                    <span className="course-card-desc">{c.desc}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+            <p className="landing-section-more">
+              <Link to="/akademi/perkenalan">Kenalan dengan Academy →</Link>
+            </p>
+          </section>
+
+          {/* H. Cara belajar — 3 langkah (sumber: IntroAcademyPage +
+              AboutPage "Manfaat" + RPS). */}
+          <section className="landing-steps" aria-label="Cara belajar di SINEVERSE">
+            <h2>Cara Belajar di SINEVERSE</h2>
+            <ol className="steps-list">
+              {HOW_STEPS.map((s) => (
+                <li key={s.n} className="step-item">
+                  <span className="step-num" aria-hidden="true">{s.n}</span>
+                  <h3>{s.title}</h3>
+                  <p>{s.desc}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {/* I. Jurnal "Catatan dari SINEVERSE" — 3 artikel dari materi
+              Pustaka SINEVERSE (lihat JOURNAL_ITEMS + JurnalPage.tsx).
+              Bukan karangan: isi lengkapnya disalin dari materi pustaka. */}
+          <section className="landing-journal" aria-label="Catatan dari SINEVERSE">
+            <h2>Catatan dari SINEVERSE</h2>
+            <p className="landing-section-sub">
+              Esai dan glosarium dari materi belajar SINEVERSE — baca gratis, tanpa perlu daftar.
+            </p>
+            <div className="journal-grid">
+              {JOURNAL_ITEMS.map((a) => (
+                <Link key={a.slug} to={`/jurnal/${a.slug}`} className="journal-card">
+                  <img className="journal-card-img" src={a.img} alt="" loading="lazy" />
+                  <span className="journal-card-body">
+                    <span className="journal-card-tag">{a.category}</span>
+                    <span className="journal-card-title">{a.title}</span>
+                    <span className="journal-card-excerpt">{a.excerpt}</span>
+                    <span className="journal-card-more">Baca →</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+            <p className="landing-section-more">
+              <Link to="/jurnal">Baca semua catatan →</Link>
+            </p>
+          </section>
+
+          {/* J. Karya siswa — JUJUR: belum ada karya siswa yang
+              dipublikasikan di platform, jadi section ini empty state,
+              bukan daftar karangan. Empat film di Showcase (Kala Senja,
+              Antre, Jejak Pasar, Sinyal Terakhir) adalah film contoh dari
+              seed, bukan karya siswa — tidak ditampilkan di sini sebagai
+              karya siswa. Begitu karya siswa pertama terbit, ganti empty
+              state ini dengan grid karya nyata. */}
+          <section className="landing-works" aria-label="Karya siswa">
+            <h2>Karya Siswa</h2>
+            <p className="landing-works-empty">
+              Karya dan testimoni siswa pertama segera tampil di sini — begitu film pertama siswa SINEVERSE selesai diproduksi dan dipublikasikan.
+            </p>
+            <p>
+              <Link to="/showcase/perkenalan" className="btn btn-primary">
+                Lihat Etalase
+                <span aria-hidden="true"> →</span>
+              </Link>
+            </p>
+          </section>
+
           {/* D. Jelajahi Dunia Filmmaking, grid 2x2 di semua lebar,
               kartu navigasi langsung (sesuai acuan final). */}
           <section className="landing-explore" id="jelajahi" aria-label="Jelajahi Dunia Filmmaking">
@@ -620,11 +881,38 @@ export default function HomePage() {
             </div>
           </section>
 
+          {/* K. FAQ calon siswa — jawaban dari dokumen SINEVERSE yang ada
+              (lihat FAQ_ITEMS). Butuh jawaban lebih lanjut: /bantuan. */}
+          <section className="landing-faq" aria-label="Pertanyaan yang sering ditanyakan">
+            <h2>Pertanyaan yang Sering Ditanyakan</h2>
+            <div className="faq-list">
+              {FAQ_ITEMS.map((f) => (
+                <details key={f.q} className="faq-item">
+                  <summary>{f.q}</summary>
+                  <p>{f.a}</p>
+                </details>
+              ))}
+            </div>
+            <p className="landing-section-more">
+              <Link to="/bantuan">Cari jawaban lainnya di Pusat Bantuan →</Link>
+            </p>
+          </section>
+
           {/* E. Ajakan bergabung, horizontal: teks kiri, tombol kanan. */}
           <section className="landing-cta" aria-label="Ajakan bergabung">
             <div className="landing-cta-text">
               <h2>Satu Ruang, Banyak Cerita.</h2>
               <p>Bergabunglah bersama komunitas filmmaker muda Indonesia.</p>
+              {/* Manfaat keanggotaan (sumber: AboutPage "Manfaat") — tamu
+                  tahu apa yang didapat sebelum menekan tombol gabung. */}
+              <ul className="landing-benefits">
+                {COMMUNITY_BENEFITS.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+              <p className="landing-cta-more">
+                <Link to="/komunitas/perkenalan">Kenalan dengan Community →</Link>
+              </p>
             </div>
             <Link to="/register" className="btn btn-hero">
               Gabung Sekarang

@@ -286,3 +286,382 @@ a.explore-card:hover {
     transition: none;
   }
 }
+
+/* --- F. Label materi slide hero (chip kecil di bawah tombol) --- */
+
+.hero-caption {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  align-self: flex-start;
+  margin: 1rem 0 0;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(23, 36, 56, 0.55);
+  border: 1px solid rgba(163, 230, 196, 0.6);
+  color: var(--mint);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* --- Section baru landing (9 Des 2026): sub-judul + "lihat lainnya" --- */
+
+.landing-stats,
+.landing-courses,
+.landing-steps,
+.landing-journal,
+.landing-works,
+.landing-faq {
+  margin-bottom: 2rem;
+}
+
+.landing-courses h2,
+.landing-steps h2,
+.landing-journal h2,
+.landing-works h2,
+.landing-faq h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 0 0 0.5rem;
+}
+
+.landing-section-sub {
+  color: var(--muted);
+  margin: 0 0 1rem;
+}
+
+.landing-section-more {
+  margin: 1rem 0 0;
+  font-weight: 700;
+}
+
+/* --- F. Strip statistik platform --- */
+
+.landing-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+  padding: 1rem 0.75rem;
+}
+
+.landing-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.landing-stat-value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--film-green);
+  line-height: 1.2;
+}
+
+.landing-stat-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* --- G. Grid 10 course --- */
+
+.course-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+a.course-card {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+}
+
+a.course-card:hover {
+  border-color: var(--mint);
+  text-decoration: none;
+}
+
+.course-card-img {
+  display: block;
+  width: 100%;
+  height: 132px;
+  object-fit: cover;
+  object-position: center;
+}
+
+.course-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem 1rem;
+}
+
+.course-card-meta {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--film-green);
+}
+
+.course-card-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.course-card-desc {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+/* --- H. Alur belajar 3 langkah --- */
+
+.steps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+.step-item {
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+}
+
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--navy);
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+}
+
+.step-item h3 {
+  font-size: 1.05rem;
+  margin: 0 0 0.25rem;
+}
+
+.step-item p {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 0;
+}
+
+/* --- I. Jurnal "Catatan dari SINEVERSE" --- */
+
+.journal-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+a.journal-card {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+}
+
+a.journal-card:hover {
+  border-color: var(--mint);
+  text-decoration: none;
+}
+
+.journal-card-img {
+  display: block;
+  width: 100%;
+  height: 132px;
+  object-fit: cover;
+  object-position: center;
+}
+
+.journal-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.85rem 1rem 1rem;
+}
+
+.journal-card-tag {
+  align-self: flex-start;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--film-green);
+  background: var(--mint-soft);
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+}
+
+.journal-card-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.journal-card-excerpt {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.journal-card-more {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--film-green);
+}
+
+/* --- J. Karya siswa (empty state jujur) --- */
+
+.landing-works-empty {
+  color: var(--muted);
+  background: #fff;
+  border: 1px dashed var(--light-grey);
+  border-radius: var(--radius);
+  padding: 1.25rem 1rem;
+  margin: 0 0 1rem;
+}
+
+/* --- K. FAQ (details/summary bawaan browser) --- */
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.faq-item {
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+}
+
+.faq-item summary {
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary::after {
+  content: ' +';
+  color: var(--film-green);
+}
+
+.faq-item[open ] summary::after {
+  content: ' −';
+}
+
+.faq-item p {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0.6rem 0 0;
+}
+
+/* --- Manfaat komunitas di banner CTA --- */
+
+.landing-benefits {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.landing-benefits li {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--mint-soft);
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+}
+
+.landing-cta-more {
+  margin: 0.9rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+/* --- Layar lebar (≥640px): grid 2 kolom, jurnal 3 kolom. --- */
+
+@media (min-width: 640px) {
+  .course-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .steps-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .journal-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* --- Layar lebar (≥1024px): grid course 3 kolom. --- */
+
+@media (min-width: 1024px) {
+  .course-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* --- Halaman artikel Jurnal (/jurnal/:slug) --- */
+
+.jurnal-article-img {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: var(--radius);
+  margin-bottom: 1rem;
+}
+
+.jurnal-article-body h3 {
+  margin-top: 1.5rem;
+}
+
+.jurnal-article-body p,
+.jurnal-article-body li {
+  line-height: 1.65;
+}
+
+.jurnal-article-body ol {
+  padding-left: 1.25rem;
+}
+
+.jurnal-article-source {
+  border-top: 1px solid var(--light-grey);
+  padding-top: 1rem;
+  margin-top: 2rem;
+}

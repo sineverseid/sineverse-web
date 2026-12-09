@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext'
 import { fetchCommunities, fetchCourses, fetchLibraryItems, fetchUnreadCount, NOTIFICATIONS_READ_EVENT, subscribeToNotifications } from '../lib/supabase'
 import { checkDueReminders } from '../lib/reminders'
 import Icon, { type IconName } from './icons'
+import { BRAND } from '../lib/brand'
 import InstallPrompt from './InstallPrompt'
 import SinebotFab from './SinebotFab'
 
@@ -281,10 +282,48 @@ export default function Layout() {
       <InstallPrompt />
       <SinebotFab />
 
+      {/* Footer 4 kolom (9 Des 2026, dari bedah studioantelope.com):
+          Tentang, Jelajahi, Bantuan, Kontak. Tautan sosial media (Instagram,
+          YouTube, TikTok) SENGAJA tidak dicantumkan: handle akunnya belum
+          terverifikasi di repo/memori — jangan menebak handle. Email
+          pengelola terverifikasi di AboutPage. */}
       <footer className="footer">
-        <p>
-          <strong>SINEVERSE</strong> — Your World of Filmmaking
-        </p>
+        <div className="footer-grid">
+          <div className="footer-col">
+            <p>
+              <strong>SINEVERSE</strong> — Your World of Filmmaking
+            </p>
+            <p>{BRAND.description}</p>
+            <p>{BRAND.slogan}</p>
+          </div>
+          <nav className="footer-col" aria-label="Jelajahi SINEVERSE">
+            <h3>Jelajahi</h3>
+            <ul>
+              <li><Link to="/akademi/perkenalan">Akademi</Link></li>
+              <li><Link to="/komunitas/perkenalan">Komunitas</Link></li>
+              <li><Link to="/proyek/perkenalan">Proyek</Link></li>
+              <li><Link to="/showcase/perkenalan">Etalase</Link></li>
+              <li><Link to="/jurnal">Jurnal</Link></li>
+            </ul>
+          </nav>
+          <nav className="footer-col" aria-label="Bantuan">
+            <h3>Bantuan</h3>
+            <ul>
+              <li><Link to="/bantuan">Pusat Bantuan</Link></li>
+              <li><Link to="/tentang">Tentang SINEVERSE</Link></li>
+              <li><Link to="/syarat">Syarat &amp; Ketentuan</Link></li>
+              <li><Link to="/privasi">Kebijakan Privasi</Link></li>
+              <li><Link to="/sertifikat/verifikasi">Verifikasi Sertifikat</Link></li>
+            </ul>
+          </nav>
+          <div className="footer-col">
+            <h3>Kontak</h3>
+            <p>
+              Email pengelola platform:{' '}
+              <a href="mailto:sineverse.id@gmail.com">sineverse.id@gmail.com</a>
+            </p>
+          </div>
+        </div>
         <p className="footer-sub">© SINEVERSE 2026</p>
       </footer>
 

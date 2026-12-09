@@ -90,6 +90,10 @@ const IntroAcademyPage = lazy(() => import('./pages/FeatureIntroPage').then((m) 
 const IntroCommunityPage = lazy(() => import('./pages/FeatureIntroPage').then((m) => ({ default: m.IntroCommunityPage })))
 const IntroProjectsPage = lazy(() => import('./pages/FeatureIntroPage').then((m) => ({ default: m.IntroProjectsPage })))
 const IntroShowcasePage = lazy(() => import('./pages/FeatureIntroPage').then((m) => ({ default: m.IntroShowcasePage })))
+// Jurnal publik "Catatan dari SINEVERSE" (9 Des 2026): artikel statis dari
+// materi pustaka — bisa dibaca tamu tanpa login.
+const JurnalPage = lazy(() => import('./pages/JurnalPage').then((m) => ({ default: m.JurnalPage })))
+const JurnalArticlePage = lazy(() => import('./pages/JurnalPage').then((m) => ({ default: m.JurnalArticlePage })))
 
 function NotFoundPage() {
   return (
@@ -121,6 +125,8 @@ export default function App() {
             <Route path="tentang" element={<AboutPage section="tentang" />} />
             <Route path="privasi" element={<AboutPage section="privasi" />} />
             <Route path="syarat" element={<AboutPage section="syarat" />} />
+            <Route path="jurnal" element={<JurnalPage />} />
+            <Route path="jurnal/:slug" element={<JurnalArticlePage />} />
             {/* Pusat Bantuan / SINEBOT (Tahap 2) — publik, bukan Protected. */}
             <Route path="bantuan" element={<HelpCenterPage />} />
             {/* Halaman perkenalan fitur (publik) — tepat di atas rute fitur. */}

@@ -598,6 +598,57 @@ p {
   margin: 0.25rem 0 0;
 }
 
+/* Footer 4 kolom (9 Des 2026): grid menumpuk di HP, 2 kolom di tablet,
+   4 kolom di desktop. Teks rata kiri di dalam kolom; baris hak cipta
+   tetap di tengah. */
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  max-width: 1140px;
+  margin: 0 auto 1rem;
+  text-align: left;
+}
+
+.footer-col p {
+  margin: 0 0 0.5rem;
+}
+
+.footer-col h3 {
+  color: #fff;
+  font-size: 0.95rem;
+  margin: 0 0 0.6rem;
+}
+
+.footer-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.footer-col a {
+  color: #c8d3de;
+}
+
+.footer-col a:hover {
+  color: #fff;
+}
+
+@media (min-width: 640px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .footer-grid {
+    grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+  }
+}
+
 .page-narrow {
   max-width: 520px;
 }
