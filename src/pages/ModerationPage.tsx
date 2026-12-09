@@ -10,7 +10,7 @@ import MigrationNotice from '../components/MigrationNotice'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { activityLabel } from '../lib/activityLabels'
-import { fmtDate, isMissingTableError } from '../lib/guarded'
+import { fmtDate, fmtDateOnly, isMissingTableError } from '../lib/guarded'
 import {
   TARGET_TABLE,
   blockUser,
@@ -61,6 +61,19 @@ function targetTypeLabel(t: string): string {
   if (t === 'community_reply') return 'Balasan community'
   if (t === 'project_chat_message') return 'Pesan chat proyek'
   if (t === 'announcement') return 'Pengumuman'
+  // Nama tabel mentah dari audit log — petakan ke label yang bisa dibaca
+  // supaya "ai_conversations" / "support_tickets" tidak terpampang.
+  if (t === 'ai_conversations') return 'Percakapan SINEBOT'
+  if (t === 'support_tickets') return 'Tiket dukungan'
+  if (t === 'course_claims') return 'Klaim mengampu'
+  if (t === 'courses') return 'Course'
+  if (t === 'schools') return 'Sekolah'
+  if (t === 'mentor_applications') return 'Lamaran mentor'
+  if (t === 'school_submissions') return 'Pengajuan sekolah'
+  if (t === 'community_proposals') return 'Usulan komunitas'
+  if (t === 'films') return 'Film'
+  if (t === 'certificates') return 'Sertifikat'
+  if (t === 'audit_log') return 'Audit log'
   return t
 }
 
@@ -73,6 +86,143 @@ function moderationActionLabel(action: string): string {
   if (action === 'blokir') return 'Blokir pengguna'
   if (action === 'buka_blokir') return 'Buka blokir'
   return action
+}
+
+// --- Audit Log: kategori jenis aksi + penyembunyian "viewed" ----------
+
+type AuditCategory = 'all' | 'klaim' | 'tiket' | 'percakapan' | 'lainnya'
+
+const AUDIT_CATEGORY_LABELS: Record<AuditCategory, string> = {
+  all: 'Semua',
+  klaim: 'Persetujuan/Klaim',
+  tiket: 'Tiket',
+  percakapan: 'Percakapan',
+  lainnya: 'Lainnya',
+}
+
+function auditCategoryOf(a: AuditLogRow): Exclude<AuditCategory, 'all'> {
+  const action = a.action.toLowerCase()
+  const target = (a.target_type ?? '').toLowerCase()
+  if (action.includes('ticket') || target === 'support_tickets' || action.startsWith('sinebot_ticket')) return 'tiket'
+  if (action.includes('conversation') || target === 'ai_conversations' || action.startsWith('sinebot_conversation')) return 'percakapan'
+  if (
+    action.includes('claim') || action.includes('application') || action.includes('submission') ||
+    action.includes('proposal') || action.includes('approved') || action.includes('rejected') ||
+    action.includes('revision_required') || action.includes('assigned') || action.includes('verified') ||
+    action.includes('unverified')
+  ) return 'klaim'
+  return 'lainnya'
+}
+
+// Aktivitas "lihat" (mis. sinebot_conversation_viewed) bukan tindakan
+// nyata — disembunyikan secara default supaya tidak membanjiri log.
+function isViewedAction(a: AuditLogRow): boolean {
+  return a.action.toLowerCase().includes('viewed')
+}
+
+// Ringkasan singkat kolom detail (tanpa UUID/id) untuk kolom Detail.
+function auditDetailText(a: AuditLogRow): string | null {
+  if (!a.detail) return null
+  const parts: string[] = []
+  for (const [k, v] of Object.entries(a.detail)) {
+    if (k === 'id' || k.endsWith('_id')) continue
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') parts.push(`${k}: ${String(v)}`)
+  }
+  if (parts.length === 0) return null
+  const text = parts.join(' · ')
+  return text.length > 120 ? `${text.slice(0, 120)}…` : text
+}
+
+function fmtTimeOnly(value: string): string {
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return value
+  return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+}
+
+function AuditLogSection({ audit, names }: { audit: AuditLogRow[]; names: Map<string, string> }) {
+  const [category, setCategory] = useState<AuditCategory>('all')
+  const [table, setTable] = useState('')
+  const [showViewed, setShowViewed] = useState(false)
+
+  const base = showViewed ? audit : audit.filter((a) => !isViewedAction(a))
+  const tables = [...new Set(audit.map((a) => a.target_type).filter((t): t is string => !!t))].sort()
+  const countFor = (cat: AuditCategory): number =>
+    cat === 'all' ? base.length : base.filter((a) => auditCategoryOf(a) === cat).length
+  const filtered = base.filter(
+    (a) => (category === 'all' || auditCategoryOf(a) === category) && (table === '' || a.target_type === table),
+  )
+  // Kelompokkan per tanggal (terbaru dulu — audit sudah terurut desc).
+  const groups: { date: string; items: AuditLogRow[] }[] = []
+  for (const a of filtered) {
+    const date = fmtDateOnly(a.created_at)
+    const g = groups.find((x) => x.date === date)
+    if (g) g.items.push(a)
+    else groups.push({ date, items: [a] })
+  }
+  const hiddenViewed = audit.length - base.length
+
+  return (
+    <>
+      <div className="pill-tabs" role="tablist" aria-label="Filter jenis aksi audit log">
+        {(Object.keys(AUDIT_CATEGORY_LABELS) as AuditCategory[]).map((cat) => (
+          <button key={cat} type="button" className={category === cat ? 'pill-tab active' : 'pill-tab'} onClick={() => setCategory(cat)}>
+            {AUDIT_CATEGORY_LABELS[cat]} ({countFor(cat)})
+          </button>
+        ))}
+      </div>
+      <div className="filter-bar">
+        <select value={table} onChange={(e) => setTable(e.target.value)} aria-label="Filter tabel">
+          <option value="">Semua tabel</option>
+          {tables.map((t) => <option key={t} value={t}>{targetTypeLabel(t)}</option>)}
+        </select>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+          <input type="checkbox" checked={showViewed} onChange={(e) => setShowViewed(e.target.checked)} />
+          Tampilkan aktivitas lihat
+        </label>
+      </div>
+      <p className="muted">
+        Menampilkan {filtered.length} dari {audit.length} entri terbaru
+        {!showViewed && hiddenViewed > 0 ? ` (${hiddenViewed} aktivitas lihat disembunyikan)` : ''}
+      </p>
+      {filtered.length === 0 ? (
+        <p className="empty">Tidak ada entri yang cocok dengan filter{!showViewed ? ' (aktivitas lihat disembunyikan)' : ''}.</p>
+      ) : (
+        <div className="grade-table-wrap">
+          <table className="grade-table">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Aksi</th>
+                <th>Oleh</th>
+                <th>Detail</th>
+              </tr>
+            </thead>
+            {groups.map((g) => (
+              <tbody key={g.date}>
+                <tr className="audit-date-row">
+                  <td colSpan={4}>{g.date}</td>
+                </tr>
+                {g.items.map((a) => {
+                  const detail = auditDetailText(a)
+                  return (
+                    <tr key={a.id}>
+                      <td>{fmtTimeOnly(a.created_at)}</td>
+                      <td>{activityLabel(a.action)}</td>
+                      <td>{a.actor_id ? (names.get(a.actor_id) ?? 'pengguna') : 'Sistem'}</td>
+                      <td>
+                        {a.target_type ? <span className="audit-tag">{targetTypeLabel(a.target_type)}</span> : null}
+                        {detail ? <span className="muted"> {detail}</span> : null}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      )}
+    </>
+  )
 }
 
 export default function ModerationPage() {
@@ -767,15 +917,7 @@ export default function ModerationPage() {
         {audit === null ? <MigrationNotice migration="008" /> : audit.length === 0 ? (
           <p className="empty">Belum ada entri audit log.</p>
         ) : (
-          <ul className="list">
-            {audit.map((a) => (
-              <li key={a.id}>
-                {fmtDate(a.created_at)} — {activityLabel(a.action)}
-                {a.actor_id ? ` oleh ${names.get(a.actor_id) ?? 'pengguna'}` : ' oleh Sistem'}
-                {a.target_type ? ` (${targetTypeLabel(a.target_type)})` : ''}
-              </li>
-            ))}
-          </ul>
+          <AuditLogSection audit={audit} names={names} />
         )}
       </section>
     </div>

@@ -47,6 +47,34 @@ import { ADMIN_NAV } from '../lib/workspaceNav'
 // Direktori sekolah (Verifikasi Sekolah): 20 baris per halaman.
 const SCHOOL_PAGE_SIZE = 20
 
+// Nama sekolah di data referensi tersimpan ALL-CAPS — tampilkan Title
+// Case di UI saja (data di database tidak diubah). Akronim umum
+// dipertahankan kapital; kata berisi angka (mis. "1") dan huruf tunggal
+// (mis. "X") dibiarkan apa adanya.
+const SCHOOL_NAME_ACRONYMS = new Set([
+  'SMA', 'SMAN', 'SMAS', 'SMK', 'SMKN', 'SMKS', 'MA', 'MAN', 'MAS',
+  'MTS', 'MTs', 'MTsN', 'MTsS', 'MI', 'MIN', 'MIS', 'SD', 'SDN', 'SDS',
+  'SDIT', 'SMP', 'SMPN', 'SMPS', 'STM', 'STMN', 'SPK', 'IT', 'TK', 'TKA',
+  'KB', 'PAUD', 'SLB', 'SLBN', 'SMALB', 'SMAK', 'SKB', 'PKBM', 'LPK',
+  'BPK', 'PGRI', 'YPI', 'YPP',
+])
+
+function toTitleCaseName(name: string): string {
+  return name
+    .split(/\s+/)
+    .map((w) => {
+      if (!w) return w
+      if (SCHOOL_NAME_ACRONYMS.has(w)) return w
+      if (/\d/.test(w)) return w
+      if (w.length === 1) return w
+      return w
+        .split('-')
+        .map((part) => (part ? part.charAt(0).toUpperCase() + part.slice(1).toLowerCase() : part))
+        .join('-')
+    })
+    .join(' ')
+}
+
 /** ISO timestamptz -> nilai input datetime-local (waktu lokal, YYYY-MM-DDTHH:mm). */
 function toLocalInputValue(iso: string): string {
   const d = new Date(iso)
@@ -174,12 +202,21 @@ export default function AdminPage() {
   const [schoolSearchDebounced, setSchoolSearchDebounced] = useState('')
   const [schoolProvince, setSchoolProvince] = useState('') // kode provinsi
   const [schoolRegency, setSchoolRegency] = useState('') // kode kab/kota
-  const [schoolStatus, setSchoolStatus] = useState<'all' | 'verified' | 'unverified'>('all')
+  // Default "Belum terverifikasi": daftar "Semua Status" menampilkan
+  // 26.663 sekolah (mayoritas sudah terverifikasi) sehingga sekolah yang
+  // belum terverifikasi terkubur di bawah. Admin bisa kembali ke "Semua
+  // Status" lewat filter bila perlu.
+  const [schoolStatus, setSchoolStatus] = useState<'all' | 'verified' | 'unverified'>('unverified')
   const [schoolPage, setSchoolPage] = useState(0)
   const [schoolRows, setSchoolRows] = useState<School[]>([])
   const [schoolTotal, setSchoolTotal] = useState(0)
   const [schoolLoading, setSchoolLoading] = useState(true)
   const [schoolError, setSchoolError] = useState<string | null>(null)
+  // Ringkasan jumlah sekolah per status (mengikuti filter provinsi /
+  // kab-kota / pencarian yang aktif, tanpa filter status).
+  const [schoolCounts, setSchoolCounts] = useState<{ total: number; verified: number; unverified: number } | null>(null)
+  // Konfirmasi dua langkah "Batalkan Verifikasi" di dalam halaman.
+  const [confirmUnverifyId, setConfirmUnverifyId] = useState<string | null>(null)
   const [proposals, setProposals] = useState<CommunityProposal[]>([])
   // K11: kunci klik ganda "Setujui & Buat" — tanpa ini dua klik cepat
   // membuat dua komunitas bernama sama + dua baris anggota + dua audit log.
@@ -448,6 +485,9 @@ export default function AdminPage() {
     let cancelled = false
     setSchoolLoading(true)
     setSchoolError(null)
+    // Daftar dimuat ulang (filter/halaman berubah) — konfirmasi
+    // "Batalkan Verifikasi" yang masih terbuka ikut dibatalkan.
+    setConfirmUnverifyId(null)
     const provinceName = provinces.find((p) => p.code === schoolProvince)?.name
     const regencyName = regencies.find((r) => r.code === schoolRegency)?.name
     let query = supabase.from('schools').select('*', { count: 'exact' })
@@ -476,6 +516,37 @@ export default function AdminPage() {
       })
     return () => { cancelled = true }
   }, [provinces, regencies, schoolProvince, schoolRegency, schoolStatus, schoolSearchDebounced, schoolPage])
+
+  // Ringkasan jumlah sekolah per status — mengikuti filter provinsi /
+  // kab-kota / pencarian yang aktif, tanpa filter status. Dua query
+  // hitung (head) supaya tidak memuat baris.
+  useEffect(() => {
+    let cancelled = false
+    const provinceName = provinces.find((p) => p.code === schoolProvince)?.name
+    const regencyName = regencies.find((r) => r.code === schoolRegency)?.name
+    const buildCountQuery = (verified: boolean) => {
+      let q = supabase.from('schools').select('*', { count: 'exact', head: true }).eq('is_verified', verified)
+      if (provinceName) q = q.eq('province', provinceName)
+      if (regencyName) q = q.eq('regency', regencyName)
+      const s = schoolSearchDebounced.trim()
+      if (s.length > 0) {
+        const safe = s.replace(/[%(),]/g, '')
+        const npsnQ = s.replace(/\D/g, '')
+        const orParts = [`name.ilike.%${safe}%`]
+        if (npsnQ) orParts.push(`npsn.eq.${npsnQ}`)
+        q = q.or(orParts.join(','))
+      }
+      return q
+    }
+    void Promise.all([buildCountQuery(true), buildCountQuery(false)]).then(([vRes, uRes]) => {
+      if (cancelled) return
+      if (vRes.error || uRes.error) return
+      const verified = vRes.count ?? 0
+      const unverified = uRes.count ?? 0
+      setSchoolCounts({ total: verified + unverified, verified, unverified })
+    })
+    return () => { cancelled = true }
+  }, [provinces, regencies, schoolProvince, schoolRegency, schoolSearchDebounced])
 
   if (profile?.role !== 'admin') {
     return (
@@ -847,10 +918,12 @@ export default function AdminPage() {
   }
 
   async function handleVerifySchool(school: School, verify: boolean) {
-    // P66: "Batalkan Verifikasi" minta konfirmasi dulu (verifikasi biasa
-    // tetap langsung). Bila baris terakhir di halaman ini keluar dari
-    // filter, turun satu halaman supaya halaman tidak kosong.
-    if (!verify && !window.confirm(`Batalkan verifikasi "${school.name}"? Sekolah ini tidak lagi tampil sebagai terverifikasi.`)) return
+    // "Batalkan Verifikasi" dikonfirmasi dua langkah di dalam halaman
+    // (bukan window.confirm — dialog bawaan browser tidak muncul di
+    // semua lingkungan dan tidak enak di HP). Verifikasi biasa tetap
+    // langsung. Bila baris terakhir di halaman ini keluar dari filter,
+    // turun satu halaman supaya halaman tidak kosong.
+    setConfirmUnverifyId(null)
     const { error: updErr } = await supabase.from('schools').update({ is_verified: verify }).eq('id', school.id)
     if (updErr) setNotice(updErr.message)
     else {
@@ -1300,21 +1373,59 @@ export default function AdminPage() {
             })}
           </ul>
         )}
-        {claims.filter((c) => c.status !== 'pending').length > 0 && (
-          <>
-            <h3>Riwayat Keputusan Klaim</h3>
-            <ul className="list">
-              {claims.filter((c) => c.status !== 'pending').map((c) => (
-                <li key={c.id}>
-                  {courses.find((x) => x.id === c.course_id)?.title ?? 'Course'} — {names.get(c.mentor_id) ?? 'Mentor'}: {' '}
-                  <strong>{c.status === 'approved' ? 'Disetujui' : 'Ditolak'}</strong>
-                  {c.decision_note ? ` — ${c.decision_note}` : ''}
-                  {c.decided_by ? ` (oleh ${names.get(c.decided_by) ?? 'admin'})` : ''}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        {(() => {
+          // Riwayat keputusan klaim dikelompokkan per mentor supaya
+          // sekilas terlihat siapa mengampu apa. Ini catatan sejarah —
+          // penugasan mentor saat ini tidak diubah di sini.
+          const decided = claims.filter((c) => c.status !== 'pending')
+          if (decided.length === 0) return null
+          const groups: { mentorId: string; mentorName: string; items: CourseClaim[] }[] = []
+          for (const c of decided) {
+            const mentorName = names.get(c.mentor_id) ?? 'Mentor'
+            const g = groups.find((x) => x.mentorId === c.mentor_id)
+            if (g) g.items.push(c)
+            else groups.push({ mentorId: c.mentor_id, mentorName, items: [c] })
+          }
+          return (
+            <>
+              <h3>Riwayat Keputusan Klaim</h3>
+              {groups.map((g) => {
+                const deciders = [...new Set(g.items.map((c) => (c.decided_by ? (names.get(c.decided_by) ?? 'admin') : 'admin')))]
+                return (
+                  <div key={g.mentorId}>
+                    <h4>{g.mentorName} — {g.items.length} course</h4>
+                    <div className="grade-table-wrap">
+                      <table className="grade-table">
+                        <thead>
+                          <tr>
+                            <th>Course</th>
+                            <th>Keputusan</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {g.items.map((c) => (
+                            <tr key={c.id}>
+                              <td>
+                                {courses.find((x) => x.id === c.course_id)?.title ?? 'Course'}
+                                {c.decision_note ? <><br /><span className="muted">{c.decision_note}</span></> : null}
+                              </td>
+                              <td>
+                                <span className={c.status === 'approved' ? 'pill-active' : 'pill-danger'}>
+                                  {c.status === 'approved' ? 'Disetujui' : 'Ditolak'}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="muted">Diputuskan oleh {deciders.join(', ')}</p>
+                  </div>
+                )
+              })}
+            </>
+          )
+        })()}
       </section>
 
       {/* LC11: dulu satu heading memadatkan dua fungsi tak terkait —
@@ -1410,6 +1521,11 @@ export default function AdminPage() {
             <option value="unverified">Belum terverifikasi</option>
           </select>
         </div>
+        {schoolCounts && (
+          <p className="muted">
+            Total {schoolCounts.total.toLocaleString('id-ID')} sekolah · Terverifikasi {schoolCounts.verified.toLocaleString('id-ID')} · Belum terverifikasi {schoolCounts.unverified.toLocaleString('id-ID')}
+          </p>
+        )}
         <p className="muted">
           {schoolLoading
             ? 'Memuat sekolah…'
@@ -1422,29 +1538,54 @@ export default function AdminPage() {
         ) : schoolRows.length === 0 && !schoolLoading ? (
           <p className="empty">Tidak ada sekolah yang cocok dengan filter.</p>
         ) : (
-          <ul className="list">
-            {schoolRows.map((s) => {
-              const wilayah = [s.city && s.city !== s.regency ? s.city : null, s.regency, s.province].filter(Boolean).join(', ')
-              return (
-                <li key={s.id} className="list-row">
-                  <div className="list-row-main">
-                    <p className="list-row-title">{s.name}</p>
-                    <p className="list-row-meta">
-                      NPSN {s.npsn ?? '—'}
-                      <span className={s.is_verified ? 'pill-active' : 'pill-waiting'}>
-                        {s.is_verified ? 'Terverifikasi' : 'Belum terverifikasi'}
-                      </span>
-                    </p>
-                    <p className="list-row-meta">{s.address?.trim() ? s.address : 'Alamat belum tersedia'}</p>
-                    {wilayah && <p className="list-row-meta">{wilayah}</p>}
-                  </div>
-                  <button type="button" className="btn btn-ghost btn-small list-row-action" onClick={() => void handleVerifySchool(s, !s.is_verified)}>
-                    {s.is_verified ? 'Batalkan Verifikasi' : 'Verifikasi'}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+          <div className="grade-table-wrap">
+            <table className="grade-table">
+              <thead>
+                <tr>
+                  <th>Nama Sekolah</th>
+                  <th>NPSN</th>
+                  <th>Alamat</th>
+                  <th>Kab/Kota</th>
+                  <th>Provinsi</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {schoolRows.map((s) => {
+                  const regencyParts = [s.city && s.city !== s.regency ? s.city : null, s.regency].filter(Boolean)
+                  return (
+                    <tr key={s.id}>
+                      <td>{toTitleCaseName(s.name)}</td>
+                      <td>{s.npsn ?? '—'}</td>
+                      <td>{s.address?.trim() ? s.address : 'Alamat belum tersedia'}</td>
+                      <td>{regencyParts.length > 0 ? regencyParts.join(', ') : '—'}</td>
+                      <td>{s.province ?? '—'}</td>
+                      <td>
+                        <span className={s.is_verified ? 'pill-active' : 'pill-waiting'}>
+                          {s.is_verified ? 'Terverifikasi' : 'Belum terverifikasi'}
+                        </span>
+                      </td>
+                      <td>
+                        {s.is_verified ? (
+                          confirmUnverifyId === s.id ? (
+                            <span className="form-actions">
+                              <button type="button" className="btn btn-danger btn-small" onClick={() => void handleVerifySchool(s, false)}>Ya, batalkan</button>
+                              <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirmUnverifyId(null)}>Batal</button>
+                            </span>
+                          ) : (
+                            <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirmUnverifyId(s.id)}>Batalkan Verifikasi</button>
+                          )
+                        ) : (
+                          <button type="button" className="btn btn-primary btn-small" onClick={() => void handleVerifySchool(s, true)}>Verifikasi</button>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
         <div className="form-actions">
           <button type="button" className="btn btn-ghost btn-small" disabled={schoolPage === 0 || schoolLoading} onClick={() => setSchoolPage((p) => Math.max(0, p - 1))}>← Sebelumnya</button>

@@ -3605,6 +3605,37 @@ a.reco-card:hover {
   vertical-align: middle;
 }
 
+/* Pil status ditolak (merah lembut, pasangan .pill-active/.pill-waiting). */
+.pill-danger {
+  display: inline-block;
+  background: #fde8e8;
+  color: #9b1c1c;
+  font-size: 0.78rem;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  vertical-align: middle;
+}
+
+/* Baris pemisah tanggal di tabel Audit Log. */
+.audit-date-row td {
+  background: #eef2f6;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+/* Tag kecil untuk nama tabel target di Audit Log. */
+.audit-tag {
+  display: inline-block;
+  background: var(--light-grey);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  white-space: nowrap;
+}
+
 /* --- Kartu tugas (ikon + isi + lencana tenggat) --- */
 .task-card {
   display: flex;
