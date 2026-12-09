@@ -1,6 +1,7 @@
 // SINEVERSE — sidebar vertikal Admin Panel (refactor navigasi 10 Des 2026).
 // Menggantikan baris pill datar WorkspaceNav yang meluber di desktop:
-// menu dikelompokkan (ADMIN_NAV_GROUPS), tiap grup bisa diciutkan.
+// menu dikelompokkan (ADMIN_NAV_GROUPS) sebagai akordeon — hanya satu grup
+// yang terbuka (grup berisi halaman aktif), grup lain tertutup.
 // Desktop: kolom kiri sticky di samping konten. Handphone/tablet: tombol
 // "Menu Admin" membuka sidebar sebagai drawer dari kiri dengan backdrop —
 // sidebar tidak pernah memakan layar saat tertutup.
@@ -26,16 +27,26 @@ function isEntryActive(entry: WorkspaceNavEntry, pathname: string, hash: string)
 export default function AdminSidebar() {
   const location = useLocation()
   const [drawerOpen, setDrawerOpen] = useState(false)
-  // Grup diciutkan per judul; default semua terbuka.
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  // Akordeon (10 Des 2026, perintah Founder): hanya SATU grup yang
+  // terbuka — grup berisi halaman yang sedang dipilih; grup lain tertutup
+  // supaya daftar menu tidak nyambung semua saat di-scroll.
+  const [openGroup, setOpenGroup] = useState<string | null>(null)
 
   // Pindah halaman (atau anchor) selalu menutup drawer di layar sempit.
   useEffect(() => {
     setDrawerOpen(false)
   }, [location.pathname, location.hash])
 
+  // Buka otomatis grup berisi halaman aktif; grup lain ikut tertutup.
+  useEffect(() => {
+    const active = ADMIN_NAV_GROUPS.find((g) =>
+      g.entries.some((e) => isEntryActive(e, location.pathname, location.hash)),
+    )
+    if (active) setOpenGroup(active.title)
+  }, [location.pathname, location.hash])
+
   const toggleGroup = (title: string) =>
-    setCollapsed((prev) => ({ ...prev, [title]: !prev[title] }))
+    setOpenGroup((prev) => (prev === title ? null : title))
 
   return (
     <>
@@ -65,7 +76,7 @@ export default function AdminSidebar() {
       >
         <p className="admin-sidebar-title">Admin Panel</p>
         {ADMIN_NAV_GROUPS.map((group) => {
-          const isCollapsed = !!collapsed[group.title]
+          const isCollapsed = openGroup !== group.title
           const hasActive = group.entries.some((e) =>
             isEntryActive(e, location.pathname, location.hash),
           )

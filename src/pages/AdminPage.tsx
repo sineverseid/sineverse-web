@@ -1811,21 +1811,29 @@ export default function AdminPage() {
         ) : (
           <>
             {emailNotice && <p className="notice-box">{emailNotice}</p>}
-            <p className="muted">
-              Template memakai token {'{Nama}'}, {'{Nama Siswa}'}, {'{Nama Mentor}'} (diganti nama penerima saat kirim)
-              dan {'{{CTA_URL}}'} (tautan tombol masuk). Email sambutan siswa tidak memakai lampiran; email sambutan
-              mentor wajib menyertakan RPS + Kode Etik Mentor — bila lampiran belum diunggah, pengiriman dihentikan
-              dan dicatat sebagai gagal.
-            </p>
+            <details className="builder-details" style={{ marginBottom: '0.75rem' }}>
+              <summary>Cara memakai token</summary>
+              <ul className="list">
+                <li>{'{Nama}'}, {'{Nama Siswa}'}, {'{Nama Mentor}'} — diganti nama penerima saat email dikirim.</li>
+                <li>{'{{CTA_URL}}'} — tautan tombol masuk di dalam email.</li>
+                <li>Email sambutan siswa tidak memakai lampiran.</li>
+                <li>Email sambutan mentor wajib menyertakan RPS + Kode Etik Mentor — bila lampiran belum diunggah, pengiriman dihentikan dan dicatat sebagai gagal.</li>
+              </ul>
+            </details>
             {emailTemplates.map((t) => {
               const draft = emailDrafts[t.key] ?? { subject: t.subject, body_html: t.body_html, is_active: t.is_active }
               const previewMode = emailPreview[t.key] ?? null
               return (
-                <div key={t.key} style={{ border: '1px solid var(--light-grey)', borderRadius: 8, padding: '0.75rem', marginBottom: '0.75rem' }}>
-                  <strong>{emailTemplateLabel(t.key)}</strong>{' '}
-                  <span className="muted">({t.is_active ? 'Aktif' : 'Nonaktif'})</span>
+                <details key={t.key} style={{ border: '1px solid var(--light-grey)', borderRadius: 8, padding: '0.75rem', marginBottom: '0.75rem' }}>
+                  <summary style={{ cursor: 'pointer' }}>
+                    <strong>{emailTemplateLabel(t.key)}</strong>{' '}
+                    <span className="muted">({t.is_active ? 'Aktif' : 'Nonaktif'})</span>
+                    <br />
+                    <span className="muted" style={{ overflowWrap: 'break-word' }}>Subjek: {draft.subject}</span>
+                  </summary>
                   <label>Subjek<input value={draft.subject} onChange={(e) => setEmailDrafts((d) => ({ ...d, [t.key]: { ...draft, subject: e.target.value } }))} /></label>
-                  <label>Isi (HTML)<textarea value={draft.body_html} onChange={(e) => setEmailDrafts((d) => ({ ...d, [t.key]: { ...draft, body_html: e.target.value } }))} rows={6} /></label>
+                  <label>Isi (HTML)<textarea value={draft.body_html} onChange={(e) => setEmailDrafts((d) => ({ ...d, [t.key]: { ...draft, body_html: e.target.value } }))} rows={6} style={{ fontFamily: 'monospace', fontSize: '0.8rem' }} /></label>
+                  <p className="muted">Isi email ditulis sebagai kode HTML — lihat hasil akhirnya lewat tombol Pratinjau di bawah.</p>
                   <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                     <input type="checkbox" checked={draft.is_active} onChange={(e) => setEmailDrafts((d) => ({ ...d, [t.key]: { ...draft, is_active: e.target.checked } }))} />
                     Template aktif
@@ -1847,7 +1855,7 @@ export default function AdminPage() {
                       <div style={{ background: '#fff', padding: '1rem', marginTop: '0.5rem', borderRadius: 6 }} dangerouslySetInnerHTML={{ __html: emailPreviewHtml(t) }} />
                     </div>
                   )}
-                </div>
+                </details>
               )
             })}
 
