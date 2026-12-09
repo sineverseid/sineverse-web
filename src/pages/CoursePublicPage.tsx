@@ -11,9 +11,11 @@
 //   cukup gambarkan penjelasannya, bikin menarik, + CTA).
 // - "Yang akan kamu hasilkan" dirumuskan dari lesson praktik/evaluasi
 //   course itu sendiri — bukan hasil yang tidak didukung isi course.
-// - Penilaian: pretest 5%, posttest 15%, tugas mingguan 30%, tugas akhir
-//   praktik 40%, diskusi 10%; lulus nilai 70 (FAQ landing, sumber
-//   brand.ts PASSING_GRADE).
+// - Info penilaian (pretest 5%, posttest 15%, tugas mingguan 30%, tugas
+//   akhir praktik 40%, diskusi 10%; lulus 70) TIDAK ditampilkan di halaman
+//   publik ini (perintah Arif, 10 Des 2026: "Gausah kasih info penilaian").
+//   Bobot itu tetap berlaku di dalam platform dan masih disebut di FAQ
+//   landing — hanya halaman course yang tidak menampilkannya.
 //
 // Kenapa statis: tamu tidak bisa membaca tabel courses/lessons (RLS:
 // select hanya untuk authenticated), dan /course/:id butuh login.
@@ -208,12 +210,6 @@ export function CoursePublicPage() {
         ))}
         <h3>Yang akan kamu hasilkan</h3>
         <p>{course.outcome}</p>
-        <h3>Penilaian</h3>
-        <p>
-          Nilai akhir terdiri dari pretest 5%, posttest 15%, tugas mingguan 30%, tugas akhir
-          praktik 40%, dan diskusi 10%. Kamu lulus bila mencapai nilai 70 — lalu bisa lanjut ke
-          course berikutnya dan, di akhir 20 minggu, meraih sertifikat.
-        </p>
       </div>
       <div className="course-cta">
         <h3>Siap membuat filmmu sendiri?</h3>

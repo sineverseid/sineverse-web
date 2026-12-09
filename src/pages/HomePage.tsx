@@ -209,8 +209,10 @@ const HOW_STEPS = [
 ]
 // FAQ calon siswa — jawaban dari dokumen SINEVERSE yang sudah ada:
 // AboutPage (gratis, siapa bisa bergabung, manfaat), IntroAcademyPage
-// (isi belajar, sertifikat), brand.ts (bobot nilai + nilai lulus 70).
-// Tidak ada klaim biaya lain: platform ini gratis (lihat misi AboutPage).
+// (isi belajar, sertifikat). Tidak ada klaim biaya lain: platform ini
+// gratis (lihat misi AboutPage).
+// 10 Des 2026 (perintah Arif): jawaban penilaian TIDAK menyebut bobot
+// persen maupun angka kelulusan — penjelasannya kualitatif saja.
 const FAQ_ITEMS = [
   {
     q: 'Apakah belajar di SINEVERSE gratis?',
@@ -226,7 +228,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Bagaimana penilaian dan kelulusan?',
-    a: 'Nilai akhir terdiri dari pretest 5%, posttest 15%, tugas mingguan 30%, tugas akhir praktik 40%, dan diskusi 10%. Kamu lulus bila mencapai nilai 70.',
+    a: 'Penilaian di SINEVERSE berdasarkan karyamu: tugas praktik mingguan, tugas akhir praktik, kuis, dan keaktifanmu di diskusi. Yang paling menentukan adalah karya praktik — bukan hafalan. Kamu dinyatakan lulus setelah menyelesaikan course dan memenuhi syarat kelulusan, lalu bisa lanjut ke course berikutnya dan meraih sertifikat di akhir 20 minggu.',
   },
   {
     q: 'Apakah ada sertifikat?',
