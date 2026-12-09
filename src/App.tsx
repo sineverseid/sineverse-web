@@ -94,6 +94,10 @@ const IntroShowcasePage = lazy(() => import('./pages/FeatureIntroPage').then((m)
 // materi pustaka — bisa dibaca tamu tanpa login.
 const JurnalPage = lazy(() => import('./pages/JurnalPage').then((m) => ({ default: m.JurnalPage })))
 const JurnalArticlePage = lazy(() => import('./pages/JurnalPage').then((m) => ({ default: m.JurnalArticlePage })))
+// Halaman detail course PUBLIK (10 Des 2026): data statis dari seed — bisa
+// dibaca tamu tanpa login. Route /kursus/:slug (bukan /course/:slug supaya
+// tidak bentrok dengan /course/:id yang butuh login).
+const CoursePublicPage = lazy(() => import('./pages/CoursePublicPage').then((m) => ({ default: m.CoursePublicPage })))
 
 function NotFoundPage() {
   return (
@@ -127,6 +131,8 @@ export default function App() {
             <Route path="syarat" element={<AboutPage section="syarat" />} />
             <Route path="jurnal" element={<JurnalPage />} />
             <Route path="jurnal/:slug" element={<JurnalArticlePage />} />
+            {/* Detail course publik (10 Des 2026) — statis, tanpa login. */}
+            <Route path="kursus/:slug" element={<CoursePublicPage />} />
             {/* Pusat Bantuan / SINEBOT (Tahap 2) — publik, bukan Protected. */}
             <Route path="bantuan" element={<HelpCenterPage />} />
             {/* Halaman perkenalan fitur (publik) — tepat di atas rute fitur. */}

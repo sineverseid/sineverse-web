@@ -168,17 +168,17 @@ const EXPLORE_MENUS: {
 //   terstruktur") + tombol "Daftar Gratis" di hero.
 // - Nama mentor SENGAJA tidak ditampilkan di halaman publik (keputusan
 //   Arif, 9 Des 2026) — grid course hanya judul, deskripsi, minggu, level.
-const LANDING_COURSES: { id: string; title: string; desc: string }[] = [
-  { id: '10000000-0000-4000-8000-000000000001', title: 'Dasar Sinematografi', desc: 'Pengenalan kamera, komposisi, pencahayaan, dan bahasa visual film.' },
-  { id: '10000000-0000-4000-8000-000000000002', title: 'Penulisan Skenario', desc: 'Belajar menulis cerita, struktur tiga babak, dan format naskah film.' },
-  { id: '10000000-0000-4000-8000-000000000003', title: 'Pembuatan Storyboard', desc: 'Mengubah naskah menjadi gambar panel demi panel sebagai panduan syuting.' },
-  { id: '10000000-0000-4000-8000-000000000004', title: 'Penyutradaraan', desc: 'Memimpin proses kreatif: mengarahkan pemain, kamera, dan kru di lokasi syuting.' },
-  { id: '10000000-0000-4000-8000-000000000005', title: 'Editing Film', desc: 'Merangkai gambar dan suara menjadi cerita yang utuh dengan ritme yang tepat.' },
-  { id: '10000000-0000-4000-8000-000000000006', title: 'Tata Suara & Musik Film', desc: 'Merekam, menata, dan memilih suara serta musik untuk memperkuat cerita.' },
-  { id: '10000000-0000-4000-8000-000000000007', title: 'Film Dokumenter', desc: 'Menceritakan kisah nyata: riset, observasi, dan wawancara di lapangan.' },
-  { id: '10000000-0000-4000-8000-000000000008', title: 'Mengenal Jobdesk Crew Film', desc: 'Mengenal peran dan tanggung jawab setiap kru dalam produksi film.' },
-  { id: '10000000-0000-4000-8000-000000000009', title: 'Produksi & Manajemen Film', desc: 'Merencanakan jadwal, anggaran, dan logistik produksi film dari awal sampai akhir.' },
-  { id: '10000000-0000-4000-8000-00000000000a', title: 'Akting untuk Kamera', desc: 'Teknik akting di depan kamera: ekspresi, blocking, dan konsistensi adegan.' },
+const LANDING_COURSES: { id: string; slug: string; title: string; desc: string }[] = [
+  { id: '10000000-0000-4000-8000-000000000001', slug: 'dasar-sinematografi', title: 'Dasar Sinematografi', desc: 'Pengenalan kamera, komposisi, pencahayaan, dan bahasa visual film.' },
+  { id: '10000000-0000-4000-8000-000000000002', slug: 'penulisan-skenario', title: 'Penulisan Skenario', desc: 'Belajar menulis cerita, struktur tiga babak, dan format naskah film.' },
+  { id: '10000000-0000-4000-8000-000000000003', slug: 'pembuatan-storyboard', title: 'Pembuatan Storyboard', desc: 'Mengubah naskah menjadi gambar panel demi panel sebagai panduan syuting.' },
+  { id: '10000000-0000-4000-8000-000000000004', slug: 'penyutradaraan', title: 'Penyutradaraan', desc: 'Memimpin proses kreatif: mengarahkan pemain, kamera, dan kru di lokasi syuting.' },
+  { id: '10000000-0000-4000-8000-000000000005', slug: 'editing-film', title: 'Editing Film', desc: 'Merangkai gambar dan suara menjadi cerita yang utuh dengan ritme yang tepat.' },
+  { id: '10000000-0000-4000-8000-000000000006', slug: 'tata-suara-musik-film', title: 'Tata Suara & Musik Film', desc: 'Merekam, menata, dan memilih suara serta musik untuk memperkuat cerita.' },
+  { id: '10000000-0000-4000-8000-000000000007', slug: 'film-dokumenter', title: 'Film Dokumenter', desc: 'Menceritakan kisah nyata: riset, observasi, dan wawancara di lapangan.' },
+  { id: '10000000-0000-4000-8000-000000000008', slug: 'mengenal-jobdesk-crew-film', title: 'Mengenal Jobdesk Crew Film', desc: 'Mengenal peran dan tanggung jawab setiap kru dalam produksi film.' },
+  { id: '10000000-0000-4000-8000-000000000009', slug: 'produksi-manajemen-film', title: 'Produksi & Manajemen Film', desc: 'Merencanakan jadwal, anggaran, dan logistik produksi film dari awal sampai akhir.' },
+  { id: '10000000-0000-4000-8000-00000000000a', slug: 'akting-untuk-kamera', title: 'Akting untuk Kamera', desc: 'Teknik akting di depan kamera: ekspresi, blocking, dan konsistensi adegan.' },
 ]
 
 // Angka platform di strip statistik hero (sumber sama seperti di atas).
@@ -712,9 +712,10 @@ export default function HomePage() {
           </section>
 
           {/* G. Grid 10 course (RPS SVS-SEM1) — data statis, lihat
-              LANDING_COURSES. Kartu menaut ke perkenalan Akademi (publik);
-              TIDAK menaut ke /course/:id karena tamu tidak bisa membaca
-              tabel courses (RLS). Tanpa nama mentor (keputusan Arif). */}
+              LANDING_COURSES. Kartu menaut ke halaman detail publik
+              /kursus/:slug (CoursePublicPage, statis dari seed); TIDAK
+              menaut ke /course/:id karena tamu tidak bisa membaca tabel
+              courses (RLS). Tanpa nama mentor (keputusan Arif). */}
           <section className="landing-courses" aria-label="10 Course SINEVERSE">
             <h2>Belajar Film dari Nol sampai Produksi</h2>
             <p className="landing-section-sub">
@@ -722,7 +723,7 @@ export default function HomePage() {
             </p>
             <div className="course-grid">
               {LANDING_COURSES.map((c, i) => (
-                <Link key={c.id} to="/akademi/perkenalan" className="course-card">
+                <Link key={c.id} to={`/kursus/${c.slug}`} className="course-card">
                   <img
                     className="course-card-img"
                     src={courseIllustration(c.id) ?? './illustrations/course-01-dasar-sinematografi.jpg'}
