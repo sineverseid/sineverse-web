@@ -5859,3 +5859,253 @@ a.file-row:hover {
     background: rgba(23, 36, 56, 0.45);
   }
 }
+
+/* --- Beranda Admin (redesign opsi 1) ----------------------------------
+   Aturan BARU untuk AdminHome — TIDAK mengubah aturan yang sudah ada.
+   Pola mengikuti .dash-hero (hero navy + foto + overlay) dan .stat-card
+   (kartu putih, border halus, angka navy tebal). Mobile-first: statistik
+   1 kolom di HP → 2 kolom ≥640px → 4 kolom ≥960px; jalan pintas
+   1 → 2 → 3 kolom. Kartu statistik & jalan pintas adalah <Link> (<a>):
+   ditata sebagai kartu (tanpa garis bawah, warna teks normal). */
+
+.admin-home {
+  min-width: 0;
+}
+
+/* Hero ramping: navy + gambar latar (img anak, bila ada) + overlay gelap
+   navy supaya teks putih terbaca. Tinggi ramping, bukan fullscreen. */
+.admin-home-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-lg);
+  background: var(--navy);
+  color: #fff;
+  padding: 1.75rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-home-hero img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.admin-home-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    100deg,
+    rgba(23, 36, 56, 0.97) 0%,
+    rgba(23, 36, 56, 0.9) 45%,
+    rgba(23, 36, 56, 0.5) 75%,
+    rgba(23, 36, 56, 0.3) 100%
+  );
+}
+
+.admin-home-hero-eyebrow,
+.admin-home-hero-title,
+.admin-home-hero-sub,
+.admin-home-hero-actions {
+  position: relative;
+  z-index: 2;
+}
+
+.admin-home-hero-eyebrow {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--mint);
+}
+
+.admin-home-hero-title {
+  margin: 0 0 0.4rem;
+  font-size: 1.6rem;
+  line-height: 1.2;
+  font-weight: 800;
+  color: #fff;
+}
+
+.admin-home-hero-sub {
+  margin: 0 0 1rem;
+  color: #d7e0ea;
+  max-width: 34rem;
+}
+
+.admin-home-hero-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.admin-home-hero-actions a {
+  text-decoration: none;
+}
+
+.admin-home-hero-actions a:hover {
+  text-decoration: none;
+}
+
+/* Statistik platform: kartu angka. */
+.admin-home-stats {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.admin-home-stat {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+  padding: 1rem;
+  text-align: center;
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-home-stat:hover,
+.admin-home-stat:focus-visible {
+  color: var(--text);
+  text-decoration: none;
+  transform: translateY(-2px);
+  border-color: var(--mint);
+  box-shadow: var(--shadow-lift);
+}
+
+.admin-home-stat-num {
+  display: block;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--navy);
+}
+
+.admin-home-stat-label {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+  /* Tinggi tetap 2 baris: rincian di bawah label sejajar antar kartu,
+     mengikuti pola .stat-card .stat-label. */
+  min-height: 2.5em;
+}
+
+.admin-home-stat-sub {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Jalan pintas: grid kartu putih. */
+.admin-home-shortcuts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.admin-home-shortcut {
+  display: block;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-home-shortcut:hover,
+.admin-home-shortcut:focus-visible {
+  color: var(--text);
+  text-decoration: none;
+  transform: translateY(-2px);
+  border-color: var(--mint);
+  box-shadow: var(--shadow-lift);
+}
+
+.admin-home-shortcut-title {
+  display: block;
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.admin-home-shortcut-desc {
+  display: block;
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+/* Banner pratinjau publik: ramping, film green, teks + tautan putih. */
+.admin-home-preview-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  background: var(--film-green);
+  color: #fff;
+  border-radius: var(--radius-lg);
+  padding: 0.9rem 1.25rem;
+  margin: 1rem 0 1.25rem;
+}
+
+.admin-home-preview-banner p {
+  margin: 0;
+  color: #fff;
+}
+
+.admin-home-preview-banner a {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.admin-home-preview-banner a:hover {
+  color: var(--mint);
+  text-decoration: underline;
+}
+
+@media (min-width: 640px) {
+  .admin-home-hero {
+    padding: 2.25rem 2rem;
+  }
+
+  .admin-home-hero-title {
+    font-size: 1.9rem;
+  }
+
+  .admin-home-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .admin-home-shortcuts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .admin-home-stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .admin-home-shortcuts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

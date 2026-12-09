@@ -8,14 +8,14 @@
 //   Penilaian Terbaru, Kursus yang Kamu Ampu, Kursus Tanpa Pengampu
 //   (Ajukan untuk Mengampu), Baru Dinilai, Pesanan Mentoring Berikutnya
 //   (bila ada), Pengumuman. Semua data dari Supabase.
-// - Pengguna login peran admin: AdminHome, hero Ringkasan SINEVERSE,
-//   statistik platform dari data asli (Total Siswa, Total Mentor, Total
-//   Course, Sertifikat Diterbitkan) dengan filter periode 7D/30D/90D +
-//   delta vs periode sebelumnya bila bisa dihitung, ring Progress Academy
-//   dari progres lesson semua enrollment, lalu 4 kartu tindakan (lamaran
-//   mentor, sekolah belum terverifikasi, laporan terbuka), aktivitas
-//   terbaru, Pengumuman. Admin tidak pernah enrol/mengerjakan course
-//   (migrasi 022) — tidak ada jalur itu di sini.
+// - Pengguna login peran admin: AdminHome ringkas — hero ramping (sapaan +
+//   ringkasan pengguna/sekolah/kursus), 4 kartu angka (total pengguna,
+//   lamaran mentor menunggu, klaim mengampu menunggu, sekolah belum
+//   terverifikasi) + 5 jalan pintas ke grup Admin Panel. Detail (lamaran,
+//   klaim, verifikasi, laporan, aktivitas, pengumuman, statistik periode)
+//   hanya ada di /admin. Admin tidak pernah enrol/mengerjakan course
+//   (migrasi 022) — tidak ada jalur itu di sini. Admin bisa melihat situs
+//   publik lewat ?publik=1 (mode pratinjau + banner kembali).
 // - Pengunjung logout: landing page (ACUAN FINAL Arif 21 Nov 2026):
 //   hero foto + aksen diagonal mint + hanya tombol Daftar Gratis,
 //   Apa Itu 2 kolom (nilai LEARN/CREATE/COLLABORATE di dalam
@@ -27,7 +27,6 @@ import '../index-homepage.css'
 import Icon from '../components/icons'
 import type { IconName } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
-import { activityLabel } from '../lib/activityLabels'
 import { fmtDate, fmtDateOnly, isMissingTableError } from '../lib/guarded'
 import { fetchMentorGroupSummary } from '../lib/mentorGroup'
 import { fetchStudentCommunitySummary } from '../lib/studentCommunity'
@@ -35,10 +34,8 @@ import type { StudentCommunitySummary } from '../lib/studentCommunity'
 import type { MentorGroupSummary } from '../lib/mentorGroup'
 import { topRecommendations } from '../lib/recommendations'
 import { courseIllustration, rpsWeekLabel } from '../lib/brand'
-import { countEnrollments, countUsersByRole, formatCountId } from '../lib/counts'
+import { countUsersByRole, formatCountId } from '../lib/counts'
 import {
-  decideMentorApplication,
-  decideSchoolSubmission,
   fetchAssignmentsForLessons,
   fetchCourseLessons,
   fetchCourses,
@@ -46,30 +43,23 @@ import {
   fetchLessonProgress,
   fetchMentorApplications,
   fetchProfileNames,
-  fetchRefNameMap,
-  fetchSchoolSubmissions,
   fetchSchoolTotals,
   fetchSubmissions,
-  logAudit,
   supabase,
 } from '../lib/supabase'
 import type {
   Announcement,
   Assignment,
-  AuditLogRow,
   Course,
   CourseClaim,
-  DiscussionReport,
   Enrollment,
   Lesson,
   LessonProgress,
   MentorApplication,
-  ModerationReport,
   OfficeHour,
   OfficeHourBooking,
   Project,
   School,
-  SchoolSubmission,
   SineEvent,
   Submission,
 } from '../lib/types'
@@ -497,12 +487,18 @@ export default function HomePage() {
 
   const myCourses = courses.filter((c) => enrolledIds.includes(c.id))
   const isSiswa = profile?.role !== 'mentor' && profile?.role !== 'admin'
+  // Pratinjau publik: admin yang membuka /?publik=1 melihat landing publik
+  // seperti pengunjung, dengan banner kembali di atasnya. Tamu/siswa/mentor
+  // tidak pernah masuk cabang ini (role harus admin).
+  const isPublicPreview =
+    profile?.role === 'admin' &&
+    new URLSearchParams(window.location.search).get('publik') === '1'
 
   return (
     <div className="page">
       {coursesError && <p className="notice-box">{coursesError}</p>}
       {error && <p className="error-box">{error}</p>}
-      {user ? (
+      {user && !isPublicPreview ? (
         isSiswa ? (
           <SiswaHome
             userId={user.id}
@@ -534,14 +530,18 @@ export default function HomePage() {
           />
         ) : (
           <AdminHome
-            userId={user.id}
             profileName={profile?.name ?? profile?.email ?? 'Admin'}
             courses={courses}
-            announcements={announcements}
           />
         )
       ) : (
         <>
+          {isPublicPreview && (
+            <div className="admin-home-preview-banner">
+              Mode pratinjau publik —{' '}
+              <Link to="/">Kembali ke Beranda Admin</Link>
+            </div>
+          )}
           {/* B. Hero, carousel sinematik 3 slide, aksen diagonal mint,
               hanya tombol Daftar Gratis (sesuai acuan final). */}
           <section
@@ -1438,42 +1438,6 @@ function claimStatusLabel(status: string): string {
   return status
 }
 
-// Status lamaran mentor dalam Bahasa Indonesia (bukan mentah "pending").
-function mentorStatusLabel(status: string): string {
-  if (status === 'pending') return 'Menunggu persetujuan'
-  if (status === 'approved') return 'Disetujui'
-  if (status === 'rejected') return 'Ditolak'
-  if (status === 'revision_required') return 'Diminta revisi'
-  return status
-}
-
-// Status pengajuan sekolah dalam Bahasa Indonesia.
-function schoolSubmissionStatusLabel(status: string): string {
-  if (status === 'pending') return 'Menunggu'
-  if (status === 'approved') return 'Disetujui'
-  if (status === 'rejected') return 'Ditolak'
-  return status
-}
-
-// Jenis target laporan moderasi dalam Bahasa Indonesia.
-function targetTypeLabel(t: string): string {
-  if (t === 'community_post' || t === 'post') return 'Postingan community'
-  if (t === 'community') return 'Komunitas'
-  if (t === 'discussion') return 'Diskusi'
-  if (t === 'film') return 'Film'
-  if (t === 'project') return 'Proyek'
-  if (t === 'profile' || t === 'user') return 'Pengguna'
-  return t
-}
-
-// Status laporan dalam Bahasa Indonesia.
-function reportStatusLabel(s: string): string {
-  if (s === 'open') return 'Terbuka'
-  if (s === 'resolved') return 'Diselesaikan'
-  if (s === 'dismissed') return 'Ditolak'
-  return s
-}
-
 // --- Dashboard mentor, seperti MentorHome di artefak ----------------------
 
 interface MentorQueueRow {
@@ -2187,83 +2151,50 @@ function MentorHome(props: {
 }
 
 // --- Dashboard admin, seperti AdminHome di artefak -------------------------
+// Beranda admin RINGKAS (redesign Des 2026): hero ramping + 4 kartu angka
+// + 5 jalan pintas ke grup Admin Panel. Semua detail (lamaran mentor,
+// klaim mengampu, verifikasi sekolah, laporan, aktivitas, pengumuman,
+// statistik periode) hanya ada di /admin — tidak diduplikasi di sini.
 
-interface AdminActivityRow {
-  id: string
-  actor: string
-  action: string
-  created_at: string
-}
+const ADMIN_HOME_SHORTCUTS: { to: string; title: string; desc: string }[] = [
+  { to: '/admin', title: 'Ringkasan', desc: 'Ringkasan dan antrean yang perlu tindakan.' },
+  {
+    to: '/admin/pengguna',
+    title: 'Pengguna & Komunitas',
+    desc: 'Pengguna, lamaran mentor, dan komunitas.',
+  },
+  { to: '/admin/rps', title: 'Akademi', desc: 'Kursus, modul, lesson, dan RPS.' },
+  { to: '/admin/tiket', title: 'Dukungan', desc: 'Tiket bantuan dan laporan yang masuk.' },
+  {
+    to: '/admin/analitik',
+    title: 'Laporan & Pengaturan',
+    desc: 'Analitik, pengumuman, dan pengaturan platform.',
+  },
+]
 
-function AdminHome(props: {
-  userId: string
-  profileName: string
-  courses: Course[]
-  announcements: Announcement[] | null
-}) {
-  const { userId, profileName, courses, announcements } = props
+function AdminHome(props: { profileName: string; courses: Course[] }) {
+  const { profileName, courses } = props
   const [counts, setCounts] = useState({
     users: 0,
     siswa: 0,
     mentor: 0,
     admin: 0,
     schools: 0,
-    films: 0,
-    enrollments: 0,
     pendingApps: 0,
-    openReports: 0,
+    pendingClaims: 0,
     unverifiedSchools: 0,
   })
   const [usersError, setUsersError] = useState<string | null>(null)
-  // B64 (K13): sumber data yang gagal dimuat (bukan profil) — ditampilkan
-  // sebagai penanda per sumber, bukan disamarkan sebagai angka 0.
+  // B64 (K13): sumber data yang gagal dimuat — ditampilkan sebagai penanda
+  // per sumber, bukan disamarkan sebagai angka 0.
   const [loadWarnings, setLoadWarnings] = useState<string[]>([])
-  const [targetLabels, setTargetLabels] = useState<
-    Map<string, { label: string; to: string | null }>
-  >(new Map())
-  const [apps, setApps] = useState<MentorApplication[]>([])
-  const [schools, setSchools] = useState<School[]>([])
-  // Pengajuan sekolah manual + nama wilayah untuk tampilannya (migrasi 027).
-  const [schoolSubs, setSchoolSubs] = useState<SchoolSubmission[]>([])
-  const [provinceNames, setProvinceNames] = useState<Map<string, string>>(new Map())
-  const [regencyNames, setRegencyNames] = useState<Map<string, string>>(new Map())
-  // Penolakan/revisi lamaran mentor meminta catatan (migrasi 027).
-  const [appAction, setAppAction] = useState<{ id: string; kind: 'reject' | 'revision' } | null>(null)
-  const [appNote, setAppNote] = useState('')
-  // Penolakan pengajuan sekolah meminta alasan (migrasi 027).
-  const [rejectingSubId, setRejectingSubId] = useState<string | null>(null)
-  const [subNote, setSubNote] = useState('')
-  const [discReports, setDiscReports] = useState<DiscussionReport[]>([])
-  const [modReports, setModReports] = useState<ModerationReport[]>([])
-  const [activity, setActivity] = useState<AdminActivityRow[]>([])
-  const [names, setNames] = useState<Map<string, string>>(new Map())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
-  // B65: satu kunci busy per aksi keputusan admin di Beranda.
-  const [busyKey, setBusyKey] = useState<string | null>(null)
-  // Statistik platform (data asli): filter periode + ring Progress Academy.
-  const [period, setPeriod] = useState<'all' | '7' | '30' | '90'>('all')
-  const [profileTimestamps, setProfileTimestamps] = useState<
-    { role: string; created_at: string }[]
-  >([])
-  const [certIssuedAt, setCertIssuedAt] = useState<string[]>([])
-  const [academyProgress, setAcademyProgress] = useState<{
-    pct: number | null
-    done: number
-    total: number
-  } | null>(null)
-  // Ringkasan Ruang Komunikasi Mentor (Fase 1, migrasi 060/061).
-  const [groupSummary, setGroupSummary] = useState<MentorGroupSummary | null>(null)
-  const [groupSummaryFailed, setGroupSummaryFailed] = useState(false)
-  // Ringkasan Student Community (Fase 2, migrasi 063).
-  const [communitySummary, setCommunitySummary] = useState<StudentCommunitySummary | null>(null)
-  const [communitySummaryFailed, setCommunitySummaryFailed] = useState(false)
 
   async function load() {
     try {
-      // B64 (K13): fetch best-effort yang gagal TETAP dicatat sumbernya —
-      // fallback dipakai untuk angka, tapi kegagalannya ditampilkan sebagai
+      // fetch best-effort yang gagal TETAP dicatat sumbernya — fallback
+      // dipakai untuk angka, tapi kegagalannya ditampilkan sebagai
       // penanda, bukan disamarkan sebagai 0.
       const failedSources: string[] = []
       async function tracked<T>(label: string, fn: () => Promise<T>, fallback: T): Promise<T> {
@@ -2274,313 +2205,39 @@ function AdminHome(props: {
           return fallback
         }
       }
-      // Tujuh fetch independen dijalankan PARALEL dalam satu batch, bukan
-      // berurutan — sebelumnya delapan await berurutan membuat Beranda admin
-      // paling lambat. fetchProfileNames menyusul setelah profil didapat.
-      //
-      // Rantai Academy (modul → lesson → progres) dan aktivitas terbaru
-      // diluncurkan BERSAMAAN dengan batch ini, bukan sesudahnya:
-      // ketiganya independen — academy hanya butuh enrRows di AKHIR untuk
-      // menghitung total, audit tidak butuh apa-apa dari batch ini.
-      // Sebelumnya urutannya batch → nama/peta → academy (3 query
-      // berurutan) → label (N query berurutan) → audit (2 query
-      // berurutan): ±8 round-trip sebelum Ringkasan tampil. Kini jalur
-      // terpanjang (2 round-trip) yang menentukan waktu muat.
-      //
-      // Lesson diambil TANPA filter module_id — hasilnya sama seperti
-      // sebelumnya (semua lesson dari semua modul), tapi query-nya tidak
-      // perlu menunggu query modul selesai.
-      const academyRawP = tracked(
-        'progres academy',
-        async () => {
-          const [modRes, lesRes] = await Promise.all([
-            supabase.from('modules').select('id,course_id'),
-            supabase.from('lessons').select('id,module_id'),
-          ])
-          if (modRes.error) throw modRes.error
-          if (lesRes.error) throw lesRes.error
-          const mods = (modRes.data ?? []) as { id: string; course_id: string }[]
-          const lessons = (lesRes.data ?? []) as { id: string; module_id: string }[]
-          if (mods.length === 0 || lessons.length === 0) return { empty: true as const }
-          const { data: progData, error: progErr } = await supabase
-            .from('lesson_progress')
-            .select('lesson_id,user_id')
-            .eq('status', 'completed')
-            .in(
-              'lesson_id',
-              lessons.map((l) => l.id),
-            )
-          if (progErr) throw progErr
-          return {
-            mods,
-            lessons,
-            progData: (progData ?? []) as { lesson_id: string; user_id: string }[],
-          }
-        },
-        null as
-          | { empty: true }
-          | {
-              mods: { id: string; course_id: string }[]
-              lessons: { id: string; module_id: string }[]
-              progData: { lesson_id: string; user_id: string }[]
-            }
-          | null,
-      )
-      // Aktivitas terbaru: audit log; bila tabel tidak ada, pakai
-      // pendaftaran terbaru sebagai gantinya (data asli saja).
-      const activityP = (async () => {
-        const aRows = await tracked(
-          'audit log',
-          async () => {
-            const { data, error } = await supabase
-              .from('audit_log')
-              .select('*')
-              .order('created_at', { ascending: false })
-              .limit(5)
-            if (error) throw error
-            return (data ?? []) as AuditLogRow[]
-          },
-          null as AuditLogRow[] | null,
-        )
-        if (aRows && aRows.length > 0) {
-          const actorNames = await fetchProfileNames(
-            aRows.map((r) => r.actor_id).filter((id): id is string => !!id),
-          ).catch(() => new Map<string, string>())
-          return aRows.map((r) => ({
-            id: r.id,
-            actor: (r.actor_id && actorNames.get(r.actor_id)) ?? 'Sistem',
-            action: r.action,
-            created_at: r.created_at,
-          }))
-        }
-        const newest = await tracked(
-          'pendaftaran terbaru',
-          async () => {
-            const { data, error } = await supabase
-              .from('profiles')
-              .select('id,name,role,created_at')
-              .order('created_at', { ascending: false })
-              .limit(5)
-            if (error) throw error
-            return (data ?? []) as { id: string; name: string | null; role: string; created_at: string }[]
-          },
-          [] as { id: string; name: string | null; role: string; created_at: string }[],
-        )
-        return newest.map((p) => ({
-          id: p.id,
-          actor: p.name ?? 'Anggota baru',
-          action: `Mendaftar sebagai ${p.role === 'mentor' ? 'mentor' : p.role === 'admin' ? 'admin' : 'siswa'}`,
-          created_at: p.created_at,
-        }))
-      })()
       const [
         { data: profiles, error: profilesErr },
-        { count: filmCount },
-        enrRows,
-        certRows,
         appData,
-        subData,
-        schoolData,
-        dData,
-        mData,
+        claimData,
         schoolTotals,
-        academyRaw,
-        activity,
       ] = await Promise.all([
-        supabase.from('profiles').select('id,name,role,created_at'),
-        tracked(
-          'film',
-          async () => {
-            const { count, error } = await supabase.from('films').select('id', { count: 'exact', head: true })
-            if (error) throw error
-            return { count }
-          },
-          { count: 0 } as { count: number | null },
-        ),
-        // Enrollment + sertifikat diambil sebagai baris (bukan hitung saja)
-        // supaya bisa difilter periode lewat enrolled_at / issued_at.
-        tracked(
-          'enrollment',
-          async () => {
-            const { data, error } = await supabase
-              .from('enrollments')
-              .select('id,user_id,course_id,enrolled_at')
-            if (error) throw error
-            return (data ?? []) as {
-              id: string
-              user_id: string
-              course_id: string
-              enrolled_at: string
-            }[]
-          },
-          [] as { id: string; user_id: string; course_id: string; enrolled_at: string }[],
-        ),
-        tracked(
-          'sertifikat',
-          async () => {
-            const { data, error } = await supabase.from('certificates').select('id,issued_at')
-            if (error) throw error
-            return (data ?? []) as { id: string; issued_at: string }[]
-          },
-          [] as { id: string; issued_at: string }[],
-        ),
+        supabase.from('profiles').select('id,role'),
         tracked('lamaran mentor', async () => fetchMentorApplications(), [] as MentorApplication[]),
-        tracked('pengajuan sekolah', async () => fetchSchoolSubmissions(), [] as SchoolSubmission[]),
-        tracked(
-          'sekolah',
-          async () => {
-            const { data, error } = await supabase.from('schools').select('*').order('name')
-            if (error) throw error
-            return (data ?? []) as School[]
-          },
-          [] as School[],
-        ),
-        tracked(
-          'laporan diskusi',
-          async () => {
-            const { data, error } = await supabase
-              .from('discussion_reports')
-              .select('*')
-              .eq('status', 'open')
-              .order('created_at', { ascending: false })
-            if (error) throw error
-            return (data ?? []) as DiscussionReport[]
-          },
-          [] as DiscussionReport[],
-        ),
-        tracked(
-          'laporan moderasi',
-          async () => {
-            const { data, error } = await supabase
-              .from('moderation_reports')
-              .select('*')
-              .eq('status', 'open')
-              .order('created_at', { ascending: false })
-            if (error) throw error
-            return (data ?? []) as ModerationReport[]
-          },
-          [] as ModerationReport[],
-        ),
+        // Klaim mengampu: pola yang sama seperti AdminPage.tsx — tabel
+        // 'course_claims', pending = status 'pending'. Bila query gagal
+        // (mis. RLS), kartu klaim menampilkan "tidak dapat dimuat".
+        tracked('klaim mengampu', async () => {
+          const { data, error } = await supabase.from('course_claims').select('id,status')
+          if (error) throw error
+          return (data ?? []) as { id: string; status: string }[]
+        }, [] as { id: string; status: string }[]),
         // K13: total sekolah dari hitung server (count exact) — panjang
-        // array select('*') di atas terpotong di 1000 baris oleh PostgREST
-        // dan pernah membuat hero menampilkan "1000 sekolah".
-        tracked('total sekolah', async () => fetchSchoolTotals(), { total: 0, verified: 0, unverified: 0 }),
-        academyRawP,
-        activityP,
+        // array select('*') terpotong di 1000 baris oleh PostgREST dan
+        // pernah membuat hero menampilkan "1000 sekolah".
+        tracked('total sekolah', async () => fetchSchoolTotals(), {
+          total: 0,
+          verified: 0,
+          unverified: 0,
+        }),
       ])
       // Kegagalan memuat profil jangan disamarkan sebagai 0 pengguna.
       if (profilesErr) {
         setUsersError('Data pengguna gagal dimuat.')
+        failedSources.push('pengguna')
       } else {
         setUsersError(null)
       }
-      const profs = (profiles ?? []) as {
-        id: string
-        name: string | null
-        role: string
-        created_at: string
-      }[]
-      setProfileTimestamps(
-        profs.map((p) => ({ role: p.role, created_at: p.created_at })),
-      )
-      setCertIssuedAt(certRows.map((c) => c.issued_at))
-      // Nama profil + peta provinsi/kabupaten + label laporan moderasi:
-      // ketiganya independen (label hanya butuh mData dari batch di atas)
-      // — jalan paralel, bukan berurutan. Sebelumnya nama → peta → label
-      // (loop berurutan per laporan) = 2+N round-trip; kini 1 round-trip.
-      async function resolveTargetLabel(r: ModerationReport) {
-        const key = `${r.target_type}:${r.target_id ?? ''}`
-        const fallback = { label: targetTypeLabel(r.target_type), to: null as string | null }
-        if (!r.target_id) return [key, fallback] as const
-        try {
-          if (r.target_type === 'community_post' || r.target_type === 'post') {
-            const { data } = await supabase
-              .from('community_posts')
-              .select('body,community_id')
-              .eq('id', r.target_id)
-              .maybeSingle()
-            const row = data as { body: string | null; community_id: string } | null
-            return [
-              key,
-              row
-                ? {
-                    label: row.body ? row.body.slice(0, 60) : targetTypeLabel(r.target_type),
-                    to: `/komunitas/${row.community_id}`,
-                  }
-                : fallback,
-            ] as const
-          } else if (r.target_type === 'community') {
-            const { data } = await supabase
-              .from('communities')
-              .select('name')
-              .eq('id', r.target_id)
-              .maybeSingle()
-            const row = data as { name: string } | null
-            return [
-              key,
-              row ? { label: row.name, to: `/komunitas/${r.target_id}` } : fallback,
-            ] as const
-          } else if (r.target_type === 'discussion') {
-            const { data } = await supabase
-              .from('discussions')
-              .select('body,lesson_id')
-              .eq('id', r.target_id)
-              .maybeSingle()
-            const row = data as { body: string | null; lesson_id: string } | null
-            return [
-              key,
-              row
-                ? {
-                    label: row.body ? row.body.slice(0, 60) : targetTypeLabel(r.target_type),
-                    to: `/lesson/${row.lesson_id}`,
-                  }
-                : fallback,
-            ] as const
-          } else if (r.target_type === 'film') {
-            const { data } = await supabase
-              .from('films')
-              .select('title')
-              .eq('id', r.target_id)
-              .maybeSingle()
-            const row = data as { title: string } | null
-            return [
-              key,
-              row ? { label: row.title, to: `/showcase/${r.target_id}` } : fallback,
-            ] as const
-          } else if (r.target_type === 'project') {
-            const { data } = await supabase
-              .from('projects')
-              .select('title')
-              .eq('id', r.target_id)
-              .maybeSingle()
-            const row = data as { title: string } | null
-            return [
-              key,
-              row ? { label: row.title, to: `/proyek/${r.target_id}` } : fallback,
-            ] as const
-          } else {
-            return [key, fallback] as const
-          }
-        } catch {
-          return [key, fallback] as const
-        }
-      }
-      const labelsP = (async () => {
-        const entries = await Promise.all(mData.map((r) => resolveTargetLabel(r)))
-        return new Map(entries)
-      })()
-      const [names, provMap, regMap, labels] = await Promise.all([
-        fetchProfileNames(profs.map((p) => p.id)),
-        fetchRefNameMap('ref_provinces'),
-        fetchRefNameMap('ref_regencies'),
-        labelsP,
-      ])
-      setNames(names)
-      setProvinceNames(provMap)
-      setRegencyNames(regMap)
-      // K13: angka ringkasan lewat helper bersama (lib/counts.ts); total +
-      // belum-terverifikasi sekolah dari hitung server, bukan panjang
-      // array (terpotong 1000 baris).
+      const profs = (profiles ?? []) as { id: string; role: string }[]
       const roleCounts = countUsersByRole(profs)
       setCounts({
         users: roleCounts.total,
@@ -2588,69 +2245,10 @@ function AdminHome(props: {
         mentor: roleCounts.mentor,
         admin: roleCounts.admin,
         schools: schoolTotals.total,
-        films: filmCount ?? 0,
-        enrollments: countEnrollments(enrRows).enrolled,
         pendingApps: appData.filter((a) => a.status === 'pending').length,
-        openReports: dData.length + mData.length,
+        pendingClaims: claimData.filter((c) => c.status === 'pending').length,
         unverifiedSchools: schoolTotals.unverified,
       })
-      setApps(appData)
-      setSchoolSubs(subData)
-      setSchools(schoolData)
-      setDiscReports(dData)
-      setModReports(mData)
-
-      // Progress Academy (data asli): lesson selesai / (siswa terdaftar ×
-      // lesson) di semua course. Hanya progres siswa yang terdaftar di
-      // course lesson itu yang dihitung; gagal memuat → null ("—").
-      // Data mentahnya sudah diambil paralel dengan batch di atas; di sini
-      // tinggal hitung — butuh enrRows dari batch, yang sudah tiba.
-      let academy: { pct: number | null; done: number; total: number } | null = null
-      if (academyRaw && !('empty' in academyRaw)) {
-        const { mods, lessons, progData } = academyRaw
-        const modCourse = new Map(mods.map((m) => [m.id, m.course_id]))
-        const lessonCourseMap = new Map(
-          lessons.map((l) => [l.id, modCourse.get(l.module_id) ?? '']),
-        )
-        const lessonsByCourse = new Map<string, number>()
-        for (const l of lessons) {
-          const cid = lessonCourseMap.get(l.id) ?? ''
-          lessonsByCourse.set(cid, (lessonsByCourse.get(cid) ?? 0) + 1)
-        }
-        const enrolledByCourse = new Map<string, Set<string>>()
-        for (const e of enrRows) {
-          if (!enrolledByCourse.has(e.course_id)) {
-            enrolledByCourse.set(e.course_id, new Set())
-          }
-          enrolledByCourse.get(e.course_id)?.add(e.user_id)
-        }
-        let total = 0
-        for (const [cid, users] of enrolledByCourse) {
-          total += users.size * (lessonsByCourse.get(cid) ?? 0)
-        }
-        if (total === 0) {
-          academy = { pct: null, done: 0, total: 0 }
-        } else {
-          let done = 0
-          for (const p of progData) {
-            const cid = lessonCourseMap.get(p.lesson_id) ?? ''
-            if (enrolledByCourse.get(cid)?.has(p.user_id)) done += 1
-          }
-          academy = { pct: Math.round((done / total) * 100), done, total }
-        }
-      } else if (academyRaw && 'empty' in academyRaw) {
-        academy = { pct: null, done: 0, total: 0 }
-      }
-      setAcademyProgress(academy)
-
-      // Selesaikan target laporan moderasi menjadi label yang bisa dibaca
-      // manusia (judul/nama + tautan), bukan UUID mentah. Bila target tidak
-      // bisa diselesaikan, tampilkan jenisnya + ID pendek saja.
-      // (Label sudah dihitung paralel dengan nama/peta di atas.)
-      setTargetLabels(labels)
-
-      // Aktivitas terbaru sudah dimuat paralel dengan batch di atas.
-      setActivity(activity)
       // B64: tampilkan sumber data yang gagal dimuat sebagai penanda.
       setLoadWarnings(failedSources)
     } catch {
@@ -2665,229 +2263,17 @@ function AdminHome(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Ringkasan grup mentor dimuat terpisah dan TIDAK boleh merusak halaman:
-  // bila migrasi 060/061 belum ada, kartu menampilkan pesan jujur.
-  useEffect(() => {
-    let cancelled = false
-    fetchMentorGroupSummary(userId)
-      .then((s) => {
-        if (!cancelled) setGroupSummary(s)
-      })
-      .catch(() => {
-        if (!cancelled) setGroupSummaryFailed(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [userId])
-
-  // Ringkasan komunitas dimuat terpisah dan TIDAK boleh merusak halaman:
-  // bila migrasi 063 belum ada / belum ada ruang resmi, kartu menampilkan
-  // pesan jujur.
-  useEffect(() => {
-    let cancelled = false
-    fetchStudentCommunitySummary(userId)
-      .then((s) => {
-        if (!cancelled) setCommunitySummary(s)
-      })
-      .catch(() => {
-        if (!cancelled) setCommunitySummaryFailed(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [userId])
-
-  async function decideApp(
-    app: MentorApplication,
-    decision: 'approved' | 'rejected' | 'revision_required',
-    note = '',
-  ) {
-    // B65: tolak pemanggilan kedua selagi satu keputusan masih berjalan.
-    const key = `app-${app.id}-${decision}`
-    if (busyKey) return
-    setBusyKey(key)
-    try {
-      // Hanya status + catatan yang diubah dari client. Trigger
-      // promote_mentor_on_approval di database yang mengubah profiles.role
-      // menjadi 'mentor' saat lamaran disetujui.
-      try {
-        await decideMentorApplication(app, decision, note, userId)
-      } catch {
-        setNotice('Gagal menyimpan keputusan. Coba lagi.')
-        return
-      }
-      await logAudit(
-        decision === 'approved'
-          ? 'mentor_application.approved'
-          : decision === 'rejected'
-            ? 'mentor_application.rejected'
-            : 'mentor_application.revision_required',
-        'mentor_applications',
-        app.id,
-        { user_id: app.user_id },
-      )
-      setNotice(
-        decision === 'approved'
-          ? 'Lamaran mentor disetujui. Peran diubah menjadi mentor oleh trigger database.'
-          : decision === 'rejected'
-            ? 'Lamaran mentor ditolak. Alasan tersimpan dan terlihat oleh pelamar.'
-            : 'Lamaran diminta revisi. Catatan tersimpan dan terlihat oleh pelamar.',
-      )
-      setAppAction(null)
-      setAppNote('')
-      await load()
-    } finally {
-      setBusyKey(null)
-    }
-  }
-
-  async function decideSub(sub: SchoolSubmission, decision: 'approved' | 'rejected', note = '') {
-    // B65: kunci busy per baris keputusan.
-    const key = `sub-${sub.id}-${decision}`
-    if (busyKey) return
-    setBusyKey(key)
-    try {
-      // Setujui: sekolah dibuat (bila belum ada yang cocok) lalu ditautkan
-      // ke pengajuan + profil pengaju. Tolak: alasan tersimpan.
-      try {
-        await decideSchoolSubmission(sub, decision, note, userId)
-      } catch {
-        setNotice('Gagal menyimpan keputusan. Coba lagi.')
-        return
-      }
-      await logAudit(
-        decision === 'approved' ? 'school_submission.approved' : 'school_submission.rejected',
-        'school_submissions',
-        sub.id,
-        { user_id: sub.user_id },
-      )
-      setNotice(
-        decision === 'approved'
-          ? 'Pengajuan sekolah disetujui — sekolah ditambahkan dan ditautkan ke pengaju.'
-          : 'Pengajuan sekolah ditolak. Alasan tersimpan dan terlihat oleh pengaju.',
-      )
-      setRejectingSubId(null)
-      setSubNote('')
-      await load()
-    } finally {
-      setBusyKey(null)
-    }
-  }
-
-  async function handleVerifySchool(school: School, verify: boolean) {
-    const { error: updErr } = await supabase
-      .from('schools')
-      .update({ is_verified: verify })
-      .eq('id', school.id)
-    if (updErr) {
-      setNotice('Gagal mengubah status verifikasi sekolah. Coba lagi.')
-      return
-    }
-    await logAudit(verify ? 'school.verified' : 'school.unverified', 'schools', school.id, {})
-    setNotice(`Sekolah ${school.name} ${verify ? 'diverifikasi' : 'batal diverifikasi'}.`)
-    await load()
-  }
-
-  async function resolveDiscussion(r: DiscussionReport, status: 'resolved' | 'dismissed') {
-    const { error: updErr } = await supabase
-      .from('discussion_reports')
-      .update({ status, resolved_by: userId, resolved_at: new Date().toISOString() })
-      .eq('id', r.id)
-    if (updErr) {
-      setNotice('Gagal menyelesaikan laporan. Coba lagi.')
-      return
-    }
-    await logAudit(
-      `discussion_report.${status}`,
-      'discussion_reports',
-      r.id,
-      { discussion_id: r.discussion_id },
-    )
-    setNotice(`Laporan diskusi ${status === 'resolved' ? 'diselesaikan' : 'ditolak'}.`)
-    await load()
-  }
-
-  async function resolveModeration(r: ModerationReport, status: 'resolved' | 'dismissed') {
-    const { error: updErr } = await supabase
-      .from('moderation_reports')
-      .update({ status, resolved_by: userId, resolved_at: new Date().toISOString() })
-      .eq('id', r.id)
-    if (updErr) {
-      setNotice('Gagal menyelesaikan laporan. Coba lagi.')
-      return
-    }
-    await logAudit(
-      `moderation_report.${status}`,
-      'moderation_reports',
-      r.id,
-      { target_type: r.target_type, target_id: r.target_id },
-    )
-    setNotice(`Laporan moderasi ${status === 'resolved' ? 'diselesaikan' : 'ditolak'}.`)
-    await load()
-  }
-
   if (loading) return <p className="muted">Memuat Ringkasan SINEVERSE…</p>
   if (error) return <p className="error-box">{error}</p>
 
   const firstName = profileName.trim().split(/\s+/)[0] || 'Admin'
-  const unverified = schools.filter((s) => !s.is_verified)
-
-  // --- Statistik platform per periode (data asli) ---
-  // Window: profiles.created_at (siswa/mentor), certificates.issued_at.
-  // Total Course TIDAK difilter — itu jumlah katalog, bukan kejadian.
-  // Progress Academy TIDAK difilter — penyelesaian bersifat kumulatif;
-  // memotong pembilang (completed_at) tanpa penyebut yang sepadan akan
-  // menghasilkan persentase yang salah.
-  const periodDays = period === 'all' ? null : Number(period)
-  const periodCutoff = periodDays === null ? null : Date.now() - periodDays * 86400000
-  const inWindow = (ts: string) =>
-    periodCutoff !== null && new Date(ts).getTime() >= periodCutoff
-  const inPrevWindow = (ts: string) =>
-    periodCutoff !== null &&
-    periodDays !== null &&
-    new Date(ts).getTime() >= periodCutoff - periodDays * 86400000 &&
-    new Date(ts).getTime() < periodCutoff
-  const countIn = (rows: { created_at: string; role: string }[], role: string, win: (ts: string) => boolean) =>
-    rows.filter((r) => r.role === role && win(r.created_at)).length
-  const siswaPeriod =
-    periodCutoff === null ? counts.siswa : countIn(profileTimestamps, 'siswa', inWindow)
-  const mentorPeriod =
-    periodCutoff === null ? counts.mentor : countIn(profileTimestamps, 'mentor', inWindow)
-  const certPeriod =
-    periodCutoff === null ? certIssuedAt.length : certIssuedAt.filter(inWindow).length
-  // Delta vs jendela sebelumnya yang sama panjang; null bila jendela
-  // sebelumnya kosong (tidak bisa dihitung) atau periode "Semua" — garis
-  // delta dihilangkan, bukan dikarang.
-  const deltaPct = (curr: number, prev: number): number | null =>
-    periodDays === null || prev <= 0 ? null : Math.round(((curr - prev) / prev) * 100)
-  const siswaDelta = deltaPct(
-    siswaPeriod,
-    countIn(profileTimestamps, 'siswa', inPrevWindow),
-  )
-  const mentorDelta = deltaPct(
-    mentorPeriod,
-    countIn(profileTimestamps, 'mentor', inPrevWindow),
-  )
-  const certDelta = deltaPct(
-    certPeriod,
-    certIssuedAt.filter(inPrevWindow).length,
-  )
-  const deltaLine = (d: number | null) =>
-    d === null || periodDays === null ? null : (
-      <span
-        className="muted"
-        style={{ display: 'block', fontSize: '0.85rem', marginTop: '0.25rem' }}
-      >
-        {d >= 0 ? '↑' : '↓'} {Math.abs(d)}% dari {periodDays} hari sebelumnya
-      </span>
-    )
-  const RING_CIRC = 2 * Math.PI * 42
-  const academyPct = academyProgress?.pct ?? null
+  // Sumber gagal dimuat → kartunya menampilkan "tidak dapat dimuat",
+  // bukan angka 0 palsu.
+  const failed = (label: string) => loadWarnings.includes(label)
 
   return (
-    <>
-      <section className="dash-hero">
+    <div className="admin-home">
+      <section className="admin-home-hero">
         <img
           src="./home-hero-screening.webp"
           alt="Pemutaran film malam di lapangan dengan layar besar"
@@ -2896,594 +2282,80 @@ function AdminHome(props: {
         <div className="dash-hero-shade" aria-hidden="true" />
         <div className="dash-hero-accent" aria-hidden="true" />
         <div className="dash-hero-content">
-          <p className="landing-hero-eyebrow" style={{ color: 'var(--mint)' }}>
-            ADMIN PANEL
+          <p className="admin-home-hero-eyebrow">ADMIN PANEL</p>
+          <h1 className="admin-home-hero-title">Halo, {firstName}</h1>
+          <p className="admin-home-hero-sub">
+            {formatCountId(counts.users)} pengguna · {formatCountId(counts.schools)} sekolah ·{' '}
+            {formatCountId(courses.length)} kursus
           </p>
-          <h1>Ringkasan SINEVERSE</h1>
-          <p>
-            Halo, {firstName}! {formatCountId(counts.users)} pengguna ·{' '}
-            {formatCountId(counts.schools)} sekolah · {formatCountId(courses.length)} kursus ·{' '}
-            {formatCountId(counts.films)} film · {formatCountId(counts.enrollments)} pendaftaran
-            kursus
-          </p>
-          <div className="dash-hero-actions">
-            <Link to="/admin" className="btn-mint">
+          <div className="admin-home-hero-actions">
+            <Link to="/admin" className="btn btn-primary">
               Buka Admin Panel
+            </Link>{' '}
+            <Link to="/?publik=1" className="btn btn-secondary">
+              Lihat Situs Publik
             </Link>
           </div>
         </div>
       </section>
 
-      {notice && <p className="notice-box">{notice}</p>}
       {usersError && <p className="error-box">{usersError}</p>}
       {loadWarnings.length > 0 && (
         <p className="error-box">
-          Sebagian data gagal dimuat: {loadWarnings.join(', ')}. Angka dari sumber tersebut mungkin
-          menampilkan 0 — coba muat ulang halaman.
+          Sebagian data gagal dimuat: {loadWarnings.join(', ')}. Kartu dari sumber tersebut
+          menampilkan "tidak dapat dimuat" — coba muat ulang halaman.
         </p>
       )}
 
-      {/* Ruang Komunikasi Mentor (Fase 1, migrasi 060/061) — grup resmi
-          admin + mentor; ringkasan unread + pesan terakhir. */}
-      <section className="section">
-        <div className="dash-section-head">
-          <h2>Ruang Komunikasi Mentor</h2>
-        </div>
-        {groupSummaryFailed ? (
-          <p className="muted">
-            Ringkasan grup belum bisa dimuat — grup chat mentor belum aktif di server.
-          </p>
-        ) : !groupSummary ? (
-          <p className="muted">Memuat ringkasan grup…</p>
-        ) : (
-          <>
-            <p>
-              {groupSummary.unread > 0
-                ? `${groupSummary.unread} pesan belum dibaca.`
-                : 'Semua pesan sudah dibaca.'}
-            </p>
-            {groupSummary.latest ? (
-              <p className="muted">
-                Terakhir dari {groupSummary.latest.senderName} ·{' '}
-                {fmtDate(groupSummary.latest.createdAt)}: {groupSummary.latest.body.slice(0, 120)}
-                {groupSummary.latest.body.length > 120 ? '…' : ''}
-              </p>
-            ) : (
-              <p className="muted">Belum ada pesan di grup.</p>
-            )}
-          </>
-        )}
-        <p>
-          <Link to="/komunitas-mentor" className="btn btn-primary">
-            Buka Ruang Komunikasi Mentor
-          </Link>
-        </p>
-      </section>
-
-      {/* Student Community (Fase 2, migrasi 063) — ruang resmi siswa +
-          mentor + admin; aktivitas terbaru + diskusi baru + unread. */}
-      <section className="section">
-        <div className="dash-section-head">
-          <h2>Student Community</h2>
-        </div>
-        {communitySummaryFailed ? (
-          <p className="muted">
-            Ringkasan komunitas belum bisa dimuat — komunitas siswa belum aktif di server.
-          </p>
-        ) : !communitySummary ? (
-          <p className="muted">Memuat ringkasan komunitas…</p>
-        ) : !communitySummary.communityId ? (
-          <p className="muted">Ruang resmi Student Community belum diaktifkan oleh admin.</p>
-        ) : (
-          <>
-            <p>
-              {communitySummary.newCount > 0
-                ? `${communitySummary.newCount} diskusi baru 7 hari terakhir.`
-                : 'Belum ada diskusi baru 7 hari terakhir.'}
-              {communitySummary.unread > 0
-                ? ` ${communitySummary.unread} balasan/mention belum dibaca.`
-                : ''}
-            </p>
-            {communitySummary.latest ? (
-              <p className="muted">
-                Terakhir dari {communitySummary.latest.authorName} ·{' '}
-                {fmtDate(communitySummary.latest.createdAt)}:{' '}
-                {communitySummary.latest.title ??
-                  communitySummary.latest.body.slice(0, 120)}
-                {!communitySummary.latest.title &&
-                communitySummary.latest.body.length > 120
-                  ? '…'
-                  : ''}
-              </p>
-            ) : (
-              <p className="muted">Belum ada postingan di komunitas.</p>
-            )}
-          </>
-        )}
-        <p>
-          <Link
-            to={
-              communitySummary?.communityId
-                ? `/komunitas/${communitySummary.communityId}`
-                : '/komunitas'
-            }
-            className="btn btn-primary"
-          >
-            Buka Student Community
-          </Link>
-        </p>
-      </section>
-
-      <section className="section" aria-label="Statistik platform">
-        <div className="dash-section-head">
-          <h2>Statistik Platform</h2>
-        </div>
-        <div
-          role="group"
-          aria-label="Filter periode"
-          style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}
-        >
-          {(['all', '7', '30', '90'] as const).map((p) => (
-            <button
-              key={p}
-              type="button"
-              className={period === p ? 'btn btn-primary btn-small' : 'btn btn-ghost btn-small'}
-              aria-pressed={period === p}
-              onClick={() => setPeriod(p)}
-            >
-              {p === 'all' ? 'Semua' : `${p}D`}
-            </button>
-          ))}
-        </div>
-        <div className="stat-grid">
-          <div className="stat-card">
-            <span className="stat-num">{siswaPeriod}</span>
-            <span className="stat-label">
-              {period === 'all' ? 'Total Siswa' : `Siswa baru (${period} hari terakhir)`}
-            </span>
-            {deltaLine(siswaDelta)}
-            <Link to="/admin/pengguna">Lihat →</Link>
-          </div>
-          <div className="stat-card">
-            <span className="stat-num">{mentorPeriod}</span>
-            <span className="stat-label">
-              {period === 'all' ? 'Total Mentor' : `Mentor baru (${period} hari terakhir)`}
-            </span>
-            {deltaLine(mentorDelta)}
-            <Link to="/admin/pengguna">Lihat →</Link>
-          </div>
-          <div className="stat-card">
-            <span className="stat-num">{courses.length}</span>
-            <span className="stat-label">Total Course</span>
-            <Link to="/akademi">Lihat →</Link>
-          </div>
-          <div className="stat-card">
-            <span className="stat-num">{certPeriod}</span>
-            <span className="stat-label">
-              {period === 'all'
-                ? 'Sertifikat Diterbitkan'
-                : `Sertifikat diterbitkan (${period} hari terakhir)`}
-            </span>
-            {deltaLine(certDelta)}
-            <Link to="/admin/sertifikat">Lihat →</Link>
-          </div>
-        </div>
-        <div className="ring-card" aria-label="Progress Academy">
-          <div className="ring-wrap">
-            <svg className="ring-svg" viewBox="0 0 96 96" aria-hidden="true">
-              <circle className="ring-bg" cx="48" cy="48" r="42" />
-              <circle
-                className="ring-fg"
-                cx="48"
-                cy="48"
-                r="42"
-                strokeDasharray={RING_CIRC}
-                strokeDashoffset={
-                  academyPct === null ? RING_CIRC : RING_CIRC * (1 - academyPct / 100)
-                }
-              />
-            </svg>
-            <span className="ring-num">{academyPct === null ? '—' : `${academyPct}%`}</span>
-          </div>
-          <div className="ring-body">
-            <h3>Progress Academy</h3>
-            <p>
-              {academyProgress === null
-                ? 'Data progres belum tersedia.'
-                : academyPct === null
-                  ? 'Belum ada enrollment — progres muncul setelah siswa mendaftar course.'
-                  : `${academyProgress.done} dari ${academyProgress.total} lesson selesai di semua enrollment.`}
-            </p>
-            {academyPct !== null && (
-              <div
-                className="progress-track"
-                role="progressbar"
-                aria-valuenow={academyPct}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label={`Progress Academy: ${academyPct} persen`}
-              >
-                <div className="progress-fill" style={{ width: `${academyPct}%` }} />
-              </div>
-            )}
-          </div>
-          <span className="ring-action">
-            <Link to="/admin/analitik" className="btn btn-ghost btn-small">
-              Analitik →
-            </Link>
+      <section className="admin-home-stats" aria-label="Ringkasan admin">
+        <Link to="/admin/pengguna" className="admin-home-stat">
+          <span className="admin-home-stat-num">
+            {failed('pengguna') ? '—' : formatCountId(counts.users)}
           </span>
-        </div>
-        <p className="muted">
-          Total Course tidak difilter periode (jumlah katalog). Progress Academy bersifat
-          kumulatif dan tidak difilter periode.
-        </p>
+          <span className="admin-home-stat-label">Total Pengguna</span>
+          <span className="admin-home-stat-sub">
+            {failed('pengguna')
+              ? 'tidak dapat dimuat'
+              : `Siswa ${counts.siswa} · Mentor ${counts.mentor} · Admin ${counts.admin}`}
+          </span>
+        </Link>
+        <Link to="/admin#lamaran-mentor" className="admin-home-stat">
+          <span className="admin-home-stat-num">
+            {failed('lamaran mentor') ? '—' : formatCountId(counts.pendingApps)}
+          </span>
+          <span className="admin-home-stat-label">Lamaran Mentor Menunggu</span>
+          <span className="admin-home-stat-sub">
+            {failed('lamaran mentor') ? 'tidak dapat dimuat' : 'Menunggu keputusan admin'}
+          </span>
+        </Link>
+        <Link to="/admin#klaim-mengampu" className="admin-home-stat">
+          <span className="admin-home-stat-num">
+            {failed('klaim mengampu') ? '—' : formatCountId(counts.pendingClaims)}
+          </span>
+          <span className="admin-home-stat-label">Klaim Mengampu Menunggu</span>
+          <span className="admin-home-stat-sub">
+            {failed('klaim mengampu') ? 'tidak dapat dimuat' : 'Menunggu persetujuan admin'}
+          </span>
+        </Link>
+        <Link to="/admin#verifikasi-sekolah" className="admin-home-stat">
+          <span className="admin-home-stat-num">
+            {failed('total sekolah') ? '—' : formatCountId(counts.unverifiedSchools)}
+          </span>
+          <span className="admin-home-stat-label">Sekolah Belum Terverifikasi</span>
+          <span className="admin-home-stat-sub">
+            {failed('total sekolah') ? 'tidak dapat dimuat' : 'Di direktori sekolah'}
+          </span>
+        </Link>
       </section>
 
-      <section className="section" aria-label="Tindakan yang menunggu">
-        <div className="stat-grid">
-          <div className="stat-card">
-            <span className="stat-num">{counts.pendingApps}</span>
-            <span className="stat-label">Mentor menunggu verifikasi</span>
-            <Link to="/admin#lamaran-mentor">Tinjau →</Link>
-          </div>
-          <div className="stat-card">
-            <span className="stat-num">{counts.openReports}</span>
-            <span className="stat-label">Laporan terbuka</span>
-            <Link to="/admin/moderasi">Tinjau →</Link>
-          </div>
-          <div className="stat-card">
-            <span className="stat-num">{counts.unverifiedSchools}</span>
-            <span className="stat-label">Sekolah di direktori belum terverifikasi</span>
-            <Link to="/admin#verifikasi-sekolah">Tinjau →</Link>
-          </div>
-          <div className="stat-card">
-            <span className="stat-num">{counts.users}</span>
-            <span className="stat-label">
-              Total pengguna (Siswa {counts.siswa} · Mentor {counts.mentor} · Admin{' '}
-              {counts.admin})
-            </span>
-            <Link to="/admin/pengguna">Lihat →</Link>
-          </div>
-        </div>
+      <section className="admin-home-shortcuts" aria-label="Jalan pintas Admin Panel">
+        {ADMIN_HOME_SHORTCUTS.map((s) => (
+          <Link key={s.to} to={s.to} className="admin-home-shortcut">
+            <span className="admin-home-shortcut-title">{s.title}</span>
+            <span className="admin-home-shortcut-desc">{s.desc}</span>
+          </Link>
+        ))}
       </section>
-
-      <section className="section">
-        <div className="dash-section-head">
-          <h2>Lamaran Mentor ({apps.filter((a) => a.status === 'pending').length} menunggu)</h2>
-          <Link to="/admin#lamaran-mentor" className="dash-more">
-            Lihat Semua →
-          </Link>
-        </div>
-        {apps.length === 0 ? (
-          <p className="empty">Tidak ada lamaran mentor.</p>
-        ) : (
-          <ul className="discussion-list">
-            {apps.map((a) => (
-              <li key={a.id} className="discussion-item">
-                <p>
-                  <strong>{names.get(a.user_id) ?? 'Pelamar'}</strong> — {mentorStatusLabel(a.status)}
-                </p>
-                <p>Profesi: {a.profession ?? '—'}</p>
-                <p>Keahlian: {(a.expertise ?? []).join(', ') || '—'}</p>
-                <p>Pengalaman: {a.experience ?? '—'}</p>
-                {a.portfolio_link && (
-                  <p>
-                    <a href={a.portfolio_link} target="_blank" rel="noreferrer">
-                      Portofolio
-                    </a>
-                  </p>
-                )}
-                <p>Alasan: {a.reason ?? '—'}</p>
-                <p>Sukarela: {a.volunteer_agreed ? 'Ya — menyetujui pernyataan sukarela' : 'Belum menyetujui'}</p>
-                {a.decided_at && (
-                  <p className="muted">
-                    Diputuskan {fmtDate(a.decided_at)}
-                    {a.decided_by ? ` oleh ${names.get(a.decided_by) ?? 'admin'}` : ''}
-                    {a.decision_note ? ` — ${a.decision_note}` : ''}
-                  </p>
-                )}
-                {a.status === 'pending' && (
-                  <div className="form-actions">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-small"
-                      disabled={busyKey !== null}
-                      onClick={() => void decideApp(a, 'approved')}
-                    >
-                      {busyKey === `app-${a.id}-approved` ? 'Memproses…' : 'Setujui'}
-                    </button>{' '}
-                    {appAction?.id === a.id && appAction.kind === 'reject' ? (
-                      <>
-                        {/* B70: label textarea mengambil baris penuh sendiri. */}
-                        <label style={{ flex: '1 1 100%' }}>
-                          Alasan penolakan (wajib)
-                          <textarea value={appNote} onChange={(e) => setAppNote(e.target.value)} rows={2} placeholder="Tulis alasan penolakan — terlihat oleh pelamar." />
-                        </label>{' '}
-                        <button type="button" className="btn btn-primary btn-small" disabled={!appNote.trim() || busyKey !== null} onClick={() => void decideApp(a, 'rejected', appNote)}>{busyKey === `app-${a.id}-rejected` ? 'Memproses…' : 'Konfirmasi Tolak'}</button>{' '}
-                        <button type="button" className="btn btn-ghost btn-small" onClick={() => { setAppAction(null); setAppNote('') }}>Batal</button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-small"
-                        disabled={busyKey !== null}
-                        onClick={() => { setAppAction({ id: a.id, kind: 'reject' }); setAppNote('') }}
-                      >
-                        Tolak
-                      </button>
-                    )}{' '}
-                    {appAction?.id === a.id && appAction.kind === 'revision' ? (
-                      <>
-                        {/* B70: label textarea mengambil baris penuh sendiri. */}
-                        <label style={{ flex: '1 1 100%' }}>
-                          Catatan revisi (wajib)
-                          <textarea value={appNote} onChange={(e) => setAppNote(e.target.value)} rows={2} placeholder="Tulis yang perlu diperbaiki pelamar — terlihat oleh pelamar." />
-                        </label>{' '}
-                        <button type="button" className="btn btn-primary btn-small" disabled={!appNote.trim() || busyKey !== null} onClick={() => void decideApp(a, 'revision_required', appNote)}>{busyKey === `app-${a.id}-revision_required` ? 'Memproses…' : 'Konfirmasi Minta Revisi'}</button>{' '}
-                        <button type="button" className="btn btn-ghost btn-small" onClick={() => { setAppAction(null); setAppNote('') }}>Batal</button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-small"
-                        disabled={busyKey !== null}
-                        onClick={() => { setAppAction({ id: a.id, kind: 'revision' }); setAppNote('') }}
-                      >
-                        Minta Revisi
-                      </button>
-                    )}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="section">
-        <div className="dash-section-head">
-          <h2>Pengajuan Sekolah Manual ({schoolSubs.filter((s) => s.status === 'pending').length} menunggu)</h2>
-          <Link to="/admin#pengajuan-sekolah" className="dash-more">
-            Lihat Semua →
-          </Link>
-        </div>
-        {schoolSubs.length === 0 ? (
-          <p className="empty">Tidak ada pengajuan sekolah.</p>
-        ) : (
-          <ul className="discussion-list">
-            {schoolSubs.map((s) => (
-              <li key={s.id} className="discussion-item">
-                <p>
-                  <strong>{s.name}</strong>
-                  {s.npsn ? ` — NPSN ${s.npsn}` : ''}
-                </p>
-                <p>
-                  Wilayah: {s.province ? provinceNames.get(s.province) ?? s.province : '—'}
-                  {' / '}
-                  {s.regency ? regencyNames.get(s.regency) ?? s.regency : '—'}
-                </p>
-                <p>Pengaju: {names.get(s.user_id) ?? '—'}</p>
-                <p>Status: {schoolSubmissionStatusLabel(s.status)}{s.decision_note ? ` — ${s.decision_note}` : ''}</p>
-                {s.decided_at && (
-                  <p className="muted">
-                    Diputuskan {fmtDate(s.decided_at)}
-                    {s.decided_by ? ` oleh ${names.get(s.decided_by) ?? 'admin'}` : ''}
-                  </p>
-                )}
-                {s.status === 'pending' && (
-                  <div className="form-actions">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-small"
-                      disabled={busyKey !== null}
-                      onClick={() => void decideSub(s, 'approved')}
-                    >
-                      {busyKey === `sub-${s.id}-approved` ? 'Memproses…' : 'Setujui & Tambah Sekolah'}
-                    </button>{' '}
-                    {rejectingSubId === s.id ? (
-                      <>
-                        {/* B70: label textarea mengambil baris penuh sendiri. */}
-                        <label style={{ flex: '1 1 100%' }}>
-                          Alasan penolakan (wajib)
-                          <textarea value={subNote} onChange={(e) => setSubNote(e.target.value)} rows={2} placeholder="Tulis alasan penolakan — terlihat oleh pengaju." />
-                        </label>{' '}
-                        <button type="button" className="btn btn-primary btn-small" disabled={!subNote.trim() || busyKey !== null} onClick={() => void decideSub(s, 'rejected', subNote)}>{busyKey === `sub-${s.id}-rejected` ? 'Memproses…' : 'Konfirmasi Tolak'}</button>{' '}
-                        <button type="button" className="btn btn-ghost btn-small" onClick={() => { setRejectingSubId(null); setSubNote('') }}>Batal</button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-small"
-                        disabled={busyKey !== null}
-                        onClick={() => { setRejectingSubId(s.id); setSubNote('') }}
-                      >
-                        Tolak
-                      </button>
-                    )}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="section">
-        <div className="dash-section-head">
-          <h2>Sekolah di Direktori Belum Terverifikasi ({counts.unverifiedSchools})</h2>
-          <Link to="/admin#verifikasi-sekolah" className="dash-more">
-            Lihat Semua →
-          </Link>
-        </div>
-        {counts.unverifiedSchools === 0 ? (
-          <p className="empty">Semua sekolah sudah terverifikasi.</p>
-        ) : unverified.length === 0 ? (
-          <p className="empty">
-            Daftar sekolah belum terverifikasi tidak dapat dimuat di sini — buka Verifikasi
-            Sekolah untuk melihat {counts.unverifiedSchools} sekolah tersebut.
-          </p>
-        ) : (
-          <>
-            <ul className="discussion-list">
-              {unverified.map((s) => (
-                <li key={s.id} className="discussion-item">
-                  <h3>{s.name}</h3>
-                  {s.city && <p className="muted">{s.city}</p>}
-                  <div className="form-actions">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-small"
-                      onClick={() => void handleVerifySchool(s, true)}
-                    >
-                      Verifikasi
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            {counts.unverifiedSchools > unverified.length && (
-              <p className="muted">
-                Menampilkan {unverified.length} dari {counts.unverifiedSchools} sekolah belum
-                terverifikasi — lihat semua di Verifikasi Sekolah.
-              </p>
-            )}
-          </>
-        )}
-      </section>
-
-      <section className="section">
-        <div className="dash-section-head">
-          <h2>Laporan Terbuka ({discReports.length + modReports.length})</h2>
-          <Link to="/admin/moderasi" className="dash-more">
-            Lihat Semua →
-          </Link>
-        </div>
-        {discReports.length === 0 && modReports.length === 0 ? (
-          <p className="empty">Tidak ada laporan terbuka.</p>
-        ) : (
-          <ul className="discussion-list">
-            {discReports.map((r) => (
-              <li key={`d-${r.id}`} className="discussion-item">
-                <p className="discussion-meta">
-                  Laporan diskusi · {fmtDate(r.created_at)} · Status:{' '}
-                  {reportStatusLabel(r.status)}
-                </p>
-                <p>Alasan: {r.reason ?? '—'}</p>
-                <div className="form-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-small"
-                    onClick={() => void resolveDiscussion(r, 'resolved')}
-                  >
-                    Selesaikan
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-small"
-                    onClick={() => void resolveDiscussion(r, 'dismissed')}
-                  >
-                    Tolak Laporan
-                  </button>
-                </div>
-              </li>
-            ))}
-            {modReports.map((r) => {
-              const info = targetLabels.get(`${r.target_type}:${r.target_id ?? ''}`)
-              const typeLabel = targetTypeLabel(r.target_type)
-              return (
-                <li key={`m-${r.id}`} className="discussion-item">
-                  <p className="discussion-meta">
-                    Laporan moderasi · {typeLabel}
-                    {info && info.to ? (
-                      <>
-                        {' · '}
-                        <Link to={info.to}>{info.label}</Link>
-                      </>
-                    ) : (
-                      <>{r.target_id ? ` · ID ${r.target_id.slice(0, 8)}` : ''}</>
-                    )}
-                    {' · '}
-                    {fmtDate(r.created_at)} · Status: {reportStatusLabel(r.status)}
-                  </p>
-                  <p>Alasan: {r.reason ?? '—'}</p>
-                  <div className="form-actions">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-small"
-                      onClick={() => void resolveModeration(r, 'resolved')}
-                    >
-                      Selesaikan
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-small"
-                      onClick={() => void resolveModeration(r, 'dismissed')}
-                    >
-                      Tolak Laporan
-                    </button>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
-
-      <section className="section">
-        <h2>Aktivitas Terbaru</h2>
-        {activity.length === 0 ? (
-          <p className="empty">Belum ada aktivitas.</p>
-        ) : (
-          <ul className="discussion-list">
-            {activity.map((a) => (
-              <li key={a.id} className="discussion-item">
-                <p className="discussion-meta">
-                  {a.actor} · {fmtDate(a.created_at)}
-                </p>
-                {/* LB8: kunci event mentah dipetakan ke label Indonesia. */}
-                <p>{activityLabel(a.action)}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="action-grid">
-          <Link to="/admin#pengumuman" className="btn btn-secondary">
-            Buat Pengumuman
-          </Link>
-          <Link to="/admin#buat-course" className="btn btn-secondary">
-            Buat Course
-          </Link>
-          <Link to="/admin#verifikasi-sekolah" className="btn btn-secondary">
-            Verifikasi Sekolah
-          </Link>
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="dash-section-head">
-          <h2>Pengumuman</h2>
-          <Link to="/pengumuman" className="dash-more">
-            Lihat Semua →
-          </Link>
-        </div>
-        {announcements === null ? (
-          <p className="empty">Pengumuman belum tersedia.</p>
-        ) : announcements.length === 0 ? (
-          <p className="empty">Belum ada pengumuman.</p>
-        ) : (
-          <ul className="discussion-list">
-            {announcements.map((a) => (
-              <li key={a.id} className="discussion-item">
-                <p className="discussion-meta">
-                  {a.scope === 'platform' ? 'Platform' : 'Course'} · {fmtDate(a.created_at)}
-                </p>
-                <h3>{a.title}</h3>
-                {a.body && <p>{a.body}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </>
+    </div>
   )
 }

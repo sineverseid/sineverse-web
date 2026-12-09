@@ -36,20 +36,20 @@ type NavEntry = {
 const NAV_ITEMS: NavEntry[] = [
   { to: '/', label: 'Beranda', icon: 'home', end: true },
   { to: '/akademi/perkenalan', label: 'Akademi', icon: 'academy', activePrefix: '/akademi' },
-  { to: '/proyek/perkenalan', label: 'Proyek', icon: 'project', activePrefix: '/proyek' },
-  { to: '/proyek-akhir', label: 'Proyek Akhir', icon: 'project' },
-  { to: '/kru', label: 'Pencari Kru', icon: 'crew' },
-  { to: '/sekolah', label: 'Sekolah', icon: 'school' },
+  { to: '/proyek/perkenalan', label: 'Proyek', icon: 'project', activePrefix: '/proyek', roles: ['siswa', 'mentor'] },
+  { to: '/proyek-akhir', label: 'Proyek Akhir', icon: 'project', roles: ['siswa', 'mentor'] },
+  { to: '/kru', label: 'Pencari Kru', icon: 'crew', roles: ['siswa', 'mentor'] },
+  { to: '/sekolah', label: 'Sekolah', icon: 'school', roles: ['siswa', 'mentor'] },
   { to: '/komunitas/perkenalan', label: 'Komunitas', icon: 'community', activePrefix: '/komunitas' },
-  { to: '/showcase/perkenalan', label: 'Etalase', icon: 'showcase', activePrefix: '/showcase' },
+  { to: '/showcase/perkenalan', label: 'Etalase', icon: 'showcase', activePrefix: '/showcase', roles: ['siswa', 'mentor'] },
   { to: '/acara', label: 'Acara', icon: 'event' },
-  { to: '/growth', label: 'Pertumbuhan', icon: 'growth' },
+  { to: '/growth', label: 'Pertumbuhan', icon: 'growth', roles: ['siswa', 'mentor'] },
   { to: '/pustaka', label: 'Pustaka', icon: 'library' },
-  { to: '/mentors', label: 'Mentor', icon: 'mentor' },
-  { to: '/portofolio', label: 'Portofolio', icon: 'portfolio' },
-  // Menu khusus peran (artefak): Penilaian + Workspace mentor dan admin.
-  { to: '/mentor/penilaian', label: 'Penilaian', icon: 'grade', roles: ['mentor', 'admin'] },
-  { to: '/mentor', label: 'Ruang Kerja', icon: 'mentor', roles: ['mentor', 'admin'] },
+  { to: '/mentors', label: 'Mentor', icon: 'mentor', roles: ['siswa', 'mentor'] },
+  { to: '/portofolio', label: 'Portofolio', icon: 'portfolio', roles: ['siswa', 'mentor'] },
+  // Menu khusus peran (artefak): Penilaian + Workspace hanya mentor.
+  { to: '/mentor/penilaian', label: 'Penilaian', icon: 'grade', roles: ['mentor'] },
+  { to: '/mentor', label: 'Ruang Kerja', icon: 'mentor', roles: ['mentor'] },
   // Admin hanya admin.
   { to: '/admin', label: 'Admin', icon: 'admin', roles: ['admin'] },
 ]
