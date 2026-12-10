@@ -553,7 +553,7 @@ p {
 }
 
 /* --- Maskot Saka & Kirana (10 Des 2026): sapaan, 404, kosong, rayakan.
- * Pola sama seperti seksi maskot landing: kartu putih, border, radius. */
+ * Gambar maskot transparan, tanpa kartu putih di belakangnya. */
 
 .mascot-greet-img {
   display: block;
@@ -561,9 +561,6 @@ p {
   max-width: 260px;
   height: auto;
   margin: 0 auto 0.5rem;
-  background: #fff;
-  border: 1px solid var(--light-grey);
-  border-radius: var(--radius);
 }
 
 .mascot-greet-text {
@@ -582,9 +579,6 @@ p {
   max-width: 320px;
   height: auto;
   margin: 0 auto 1rem;
-  background: #fff;
-  border: 1px solid var(--light-grey);
-  border-radius: var(--radius);
 }
 
 .mascot-empty {
@@ -598,15 +592,9 @@ p {
   max-width: 200px;
   height: auto;
   margin: 0 auto 0.75rem;
-  background: #fff;
-  border: 1px solid var(--light-grey);
-  border-radius: var(--radius);
 }
 
 .mascot-celebrate {
-  background: #fff;
-  border: 1px solid var(--light-grey);
-  border-radius: var(--radius);
   padding: 1rem;
   margin-bottom: 1rem;
   text-align: center;
@@ -626,15 +614,12 @@ p {
 }
 
 /* --- Maskot Saka & Kirana (10 Des 2026): pemandu Akademi, sapaan Komunitas.
- * Pola sama seperti seksi maskot landing: kartu putih, border, radius. */
+ * Gambar maskot transparan, tanpa kartu putih di belakangnya. */
 
 .mascot-guide {
   display: flex;
   gap: 1rem;
   align-items: center;
-  background: #fff;
-  border: 1px solid var(--light-grey);
-  border-radius: var(--radius);
   padding: 1rem 1.25rem;
   margin-bottom: 1rem;
 }
@@ -668,9 +653,6 @@ p {
   max-width: 260px;
   height: auto;
   margin: 0 auto 0.5rem;
-  background: #fff;
-  border: 1px solid var(--light-grey);
-  border-radius: var(--radius);
 }
 
 .mascot-community-text {
