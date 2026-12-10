@@ -1774,13 +1774,30 @@ function MentorHome(props: {
 
   const firstName = profileName.trim().split(/\s+/)[0] || 'Mentor'
   const totalStudents = rows.reduce((n, r) => n + r.students, 0)
+  // Bila ketiga blok bawah kosong sekaligus, tampilkan satu baris ringkas
+  // saja — tiga h3 + tiga baris kosong berurutan membuat bawah halaman
+  // terasa mati (round 2). Pengumuman null = gagal dimuat, bukan kosong,
+  // jadi tetap tampilkan blok per-bagian bila itu terjadi.
+  const activityEmpty =
+    unassigned.length === 0 &&
+    graded.length === 0 &&
+    bookings.length === 0 &&
+    announcements !== null &&
+    announcements.length === 0
 
   return (
     <div className="admin-home">
-      {/* Hero ramping gaya Beranda Admin (10 Des 2026): navy polos tanpa
-          foto — foto hero lama ter-crop berat dan ringkasan angkanya
-          terpotong dua baris. Satu baris ringkasan, dua tombol aksi. */}
+      {/* Hero ramping gaya Beranda Admin (10 Des 2026, round 2): foto
+          screening kembali seperti AdminHome — hero navy polos tanpa foto
+          terlihat seperti slab kosong. Satu baris ringkasan, dua tombol aksi. */}
       <section className="admin-home-hero">
+        <img
+          src="./home-hero-screening.webp"
+          alt="Pemutaran film malam di lapangan dengan layar besar"
+          className="dash-hero-photo"
+        />
+        <div className="dash-hero-shade" aria-hidden="true" />
+        <div className="dash-hero-accent" aria-hidden="true" />
         <div className="dash-hero-content" style={{ maxWidth: '34rem' }}>
           <p className="admin-home-hero-eyebrow">RUANG KERJA MENTOR</p>
           <h1 className="admin-home-hero-title">Halo, {firstName}!</h1>
@@ -1800,7 +1817,7 @@ function MentorHome(props: {
             <Link to="/mentor/penilaian" className="btn btn-primary">
               Buka Antrean Penilaian
             </Link>
-            <Link to="/mentor/course-builder" className="btn btn-secondary">
+            <Link to="/mentor/course-builder" className="btn btn-hero-secondary">
               Penyusun Kursus
             </Link>
           </div>
@@ -1812,11 +1829,11 @@ function MentorHome(props: {
       {/* Ringkasan Aktivitas — kartu angka polos (bukan tautan): tombol
           aksi untuk ketiga angka ini sudah ada di hero dan di seksi
           Perkakas Mentor, jadi tautan di dalam kartu hanya duplikasi. */}
-      <section className="admin-home-stats" aria-label="Ringkasan aktivitas">
+      <section className="admin-home-stats stats-3" aria-label="Ringkasan aktivitas">
         <div className="admin-home-stat">
           <span className="admin-home-stat-num">{rows.length}</span>
           <span className="admin-home-stat-label">Kursus diampu</span>
-          <span className="admin-home-stat-sub">Kurikulum Semester 1</span>
+          <span className="admin-home-stat-sub">Semester 1 · Dasar-Dasar Perfilman</span>
         </div>
         <div className="admin-home-stat">
           <span className="admin-home-stat-num">{totalStudents}</span>
@@ -1826,7 +1843,7 @@ function MentorHome(props: {
         <div className="admin-home-stat">
           <span className="admin-home-stat-num">{pendingTotal}</span>
           <span className="admin-home-stat-label">Tugas menunggu dinilai</span>
-          <span className="admin-home-stat-sub">perlu dinilai</span>
+          <span className="admin-home-stat-sub">di semua kursus yang kamu ampu</span>
         </div>
       </section>
 
@@ -1929,7 +1946,7 @@ function MentorHome(props: {
             Kamu belum mengampu kursus apa pun. Ajukan kursus tanpa mentor di bawah.
           </p>
         ) : (
-          <ul className="list">
+          <ul className="list course-grid">
             {rows.map((r) => (
               <li key={r.course.id} className="list-row">
                 <div className="list-row-main">
@@ -1959,7 +1976,7 @@ function MentorHome(props: {
         <div className="dash-section-head">
           <h2>Perkakas Mentor</h2>
         </div>
-        <div className="admin-home-shortcuts">
+        <div className="admin-home-shortcuts tools-4">
           {MENTOR_TOOLS.map((t) => (
             <Link key={t.to} to={t.to} className="admin-home-shortcut">
               <span
@@ -2022,6 +2039,13 @@ function MentorHome(props: {
         <div className="dash-section-head">
           <h2>Aktivitas &amp; Pengumuman</h2>
         </div>
+        {activityEmpty ? (
+          <p className="muted">
+            Belum ada aktivitas — tidak ada kursus tanpa mentor, tugas yang baru
+            dinilai, atau pengumuman baru.
+          </p>
+        ) : (
+          <>
         <h3>Kursus Tanpa Pengampu</h3>
         {unassigned.length === 0 ? (
           <p className="muted">Tidak ada kursus tanpa mentor saat ini.</p>
@@ -2139,6 +2163,8 @@ function MentorHome(props: {
               </li>
             ))}
           </ul>
+        )}
+          </>
         )}
       </section>
     </div>
@@ -2287,7 +2313,7 @@ function AdminHome(props: { profileName: string; courses: Course[] }) {
             <Link to="/admin" className="btn btn-primary">
               Buka Admin Panel
             </Link>{' '}
-            <Link to="/?publik=1" className="btn btn-secondary">
+            <Link to="/?publik=1" className="btn btn-hero-secondary">
               Lihat Situs Publik
             </Link>
           </div>

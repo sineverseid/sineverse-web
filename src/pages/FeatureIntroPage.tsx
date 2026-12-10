@@ -4,8 +4,9 @@
 // PENGECUALIAN 10 Des 2026 (perintah rapikan akun mentor): sapuan bahasa
 // mengganti kata Inggris tertentu menjadi Indonesia — "Academy"→"Akademi",
 // "Community"→"Komunitas", "course"→"kursus", "pretest/posttest"→
-// "tes awal/tes akhir", "filmmaker"→"pembuat film". Bukan parafrase;
-// hanya kata itu yang diganti, kalimatnya tetap sama.
+// "tes awal/tes akhir", "filmmaker"→"pembuat film",
+// "filmmaking"→"pembuatan film" (hanya intro Komunitas, round 2). Bukan
+// parafrase; hanya kata itu yang diganti, kalimatnya tetap sama.
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Icon from '../components/icons'
 import type { IconName } from '../components/icons'
@@ -129,6 +130,12 @@ export function IntroAcademyPage() {
 }
 
 export function IntroCommunityPage() {
+  const { profile } = useAuth()
+  // Mentor langsung ke daftar komunitas: intro ini ditulis untuk siswa baru
+  // ("Berkembang Bersama Komunitas Film Indonesia"), salah peran untuk
+  // mentor — pola yang sama dengan IntroAcademyPage (round 1). Tamu/siswa
+  // tetap melihat intro.
+  if (profile?.role === 'mentor') return <Navigate to="/komunitas" replace />
   return (
     <FeatureIntro
       config={{
@@ -137,13 +144,13 @@ export function IntroCommunityPage() {
         heroAlt: 'Tiga pelajar berdiskusi di sekitar storyboard',
         title: 'Berkembang Bersama Komunitas Film Indonesia',
         paragraphs: [
-          'Belajar filmmaking tidak harus sendirian.',
+          'Belajar pembuatan film tidak harus sendirian.',
           'Komunitas adalah ruang bertemu, berbagi pengalaman, bertukar ide, dan membangun relasi dengan pelajar yang memiliki minat sama terhadap dunia perfilman dari berbagai daerah di Indonesia.',
           'Temukan teman baru, bergabung dengan komunitas sesuai minat, dan tumbuh bersama sebagai generasi kreatif perfilman Indonesia.',
         ],
         items: [
           'Menemukan komunitas film dari berbagai sekolah dan daerah.',
-          'Bergabung dengan klub sesuai minat dan bidang filmmaking.',
+          'Bergabung dengan klub sesuai minat dan bidang pembuatan film.',
           'Berdiskusi dan berbagi pengalaman.',
           'Membagikan tips, referensi, dan pengetahuan perfilman.',
           'Membuat forum diskusi dan berkolaborasi dengan anggota lain.',

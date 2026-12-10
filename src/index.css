@@ -216,12 +216,16 @@ p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.4rem;
   color: #fff;
-  padding: 0.45rem;
+  padding: 0.45rem 0.6rem;
   border: none;
   border-radius: 8px;
   background: transparent;
   cursor: pointer;
+  font-family: var(--font);
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .header-logout:hover {
@@ -230,6 +234,12 @@ p {
 
 @media (max-width: 480px) {
   .header-profile-name {
+    display: none;
+  }
+
+  /* Header HP sempit: label "Keluar" disembunyikan seperti nama profil —
+     ikon saja cukup di ruang yang ada. */
+  .header-logout span {
     display: none;
   }
 }
@@ -846,6 +856,19 @@ p {
   color: #fff;
 }
 
+/* Tombol sekunder DI ATAS hero navy (Beranda Admin + Beranda Mentor):
+   .btn-secondary berlatar navy sehingga tidak terlihat di atas latar navy
+   — pakai latar transparan + garis putih supaya tampak sebagai tombol. */
+.btn-hero-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.btn-hero-secondary:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
 .btn-secondary:hover {
   text-decoration: none;
   background: #22354f;
@@ -1216,6 +1239,21 @@ p {
   padding: 0;
   display: grid;
   gap: 0.75rem;
+}
+
+/* Daftar kursus mentor yang padat (Beranda "Kursus Anda" + Akademi
+   "Kursus Saya", round 2): 10 baris full-width dengan satu baris isi
+   terlihat kosong di desktop — 2 kolom kartu kompak di layar lebar,
+   1 kolom di layar kecil. */
+@media (min-width: 960px) {
+  .course-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.course-grid .list-row {
+  padding: 0.7rem 0.9rem;
+  align-items: center;
 }
 
 .list-row {
@@ -6109,5 +6147,16 @@ a.file-row:hover {
 
   .admin-home-shortcuts {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  /* Beranda Mentor (round 2): 3 kartu stat (bukan 4) dan 4 perkakas
+     (bukan 5) — tanpa modifier, sel keempat grid kosong dan "Lihat RPS"
+     yatim sendirian di baris kedua. */
+  .admin-home-stats.stats-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .admin-home-shortcuts.tools-4 {
+    grid-template-columns: repeat(4, 1fr);
   }
 }

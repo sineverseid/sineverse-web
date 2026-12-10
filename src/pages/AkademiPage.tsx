@@ -780,11 +780,11 @@ export default function AkademiPage() {
             actionTo={!user && visibleCourses.length === 0 ? '/login' : undefined}
           />
         ) : isMentor ? (
-          /* Daftar ringkas untuk mentor (10 Des 2026): satu baris per kursus
-             dengan tautan Kelola + Buku Nilai yang menempel — bukan kartu
-             besar ber-sampul dengan tombol putar ala siswa, dan bukan
-             daftar yang sama untuk ketiga kalinya. */
-          <ul className="list">
+          /* Daftar ringkas untuk mentor (10 Des 2026, round 2): grid 2 kolom
+             kartu kompak dengan tautan Kelola + Buku Nilai yang menempel —
+             bukan kartu besar ber-sampul dengan tombol putar ala siswa, dan
+             bukan daftar yang sama untuk ketiga kalinya. */
+          <ul className="list course-grid">
             {filtered.map((c) => (
               <li key={c.id} className="list-row">
                 <div className="list-row-main">

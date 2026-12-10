@@ -290,6 +290,7 @@ export default function Layout() {
                 onClick={handleSignOut}
               >
                 <Icon name="logout" size={20} />
+                <span>Keluar</span>
               </button>
             </div>
           </>
