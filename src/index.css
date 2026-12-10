@@ -625,6 +625,66 @@ p {
   margin: 0;
 }
 
+/* --- Maskot Saka & Kirana (10 Des 2026): pemandu Akademi, sapaan Komunitas.
+ * Pola sama seperti seksi maskot landing: kartu putih, border, radius. */
+
+.mascot-guide {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.mascot-guide-img {
+  display: block;
+  width: 180px;
+  flex: 0 0 auto;
+  height: auto;
+  border-radius: var(--radius);
+}
+
+.mascot-guide-text h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+}
+
+.mascot-guide-text p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.mascot-community {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.mascot-community-img {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  margin: 0 auto 0.5rem;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+}
+
+.mascot-community-text {
+  color: var(--muted);
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .mascot-guide {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
 /* --- Ilustrasi hero Beranda --- */
 .hero-img {
   display: block;
