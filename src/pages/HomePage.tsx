@@ -1828,7 +1828,7 @@ function MentorHome(props: {
 
       {/* Ringkasan Aktivitas — kartu angka polos (bukan tautan): tombol
           aksi untuk ketiga angka ini sudah ada di hero dan di seksi
-          Perkakas Mentor, jadi tautan di dalam kartu hanya duplikasi. */}
+          Layanan Mentor, jadi tautan di dalam kartu hanya duplikasi. */}
       <section className="admin-home-stats stats-3" aria-label="Ringkasan aktivitas">
         <div className="admin-home-stat">
           <span className="admin-home-stat-num">{rows.length}</span>
@@ -1972,9 +1972,9 @@ function MentorHome(props: {
         )}
       </section>
 
-      <section className="section" aria-label="Perkakas mentor">
+      <section className="section" aria-label="Layanan mentor">
         <div className="dash-section-head">
-          <h2>Perkakas Mentor</h2>
+          <h2>Layanan Mentor</h2>
         </div>
         <div className="admin-home-shortcuts tools-4">
           {MENTOR_TOOLS.map((t) => (
