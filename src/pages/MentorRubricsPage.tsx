@@ -152,7 +152,7 @@ export default function MentorRubricsPage() {
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {rows.length === 0 ? (
-        <EmptyState message="Belum ada rubrik. Buat rubrik dari Course Builder saat membuat atau mengedit tugas." actionLabel="Buka Course Builder" actionTo="/mentor/course-builder" />
+        <EmptyState message="Belum ada rubrik. Buat rubrik dari Penyusun Kursus saat membuat atau mengedit tugas." actionLabel="Buka Penyusun Kursus" actionTo="/mentor/course-builder" />
       ) : (
         <ul className="discussion-list">
           {rows.map(({ rubric, assignment, course, criteria, totalMax }) => (
@@ -175,7 +175,7 @@ export default function MentorRubricsPage() {
               )}
               <p className="muted">Total maksimal rubrik: {totalMax}</p>
               <p>
-                <Link to={`/mentor/course/${course.id}`} className="btn btn-ghost btn-small">Edit di Course Builder</Link>
+                <Link to={`/mentor/course/${course.id}`} className="btn btn-ghost btn-small">Edit di Penyusun Kursus</Link>
               </p>
             </li>
           ))}

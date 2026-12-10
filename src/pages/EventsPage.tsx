@@ -25,13 +25,68 @@ async function uploadEventPoster(userId: string, file: File): Promise<string | n
   return uploadToBucket('event-posters', `${userId}/${Date.now()}.${ext}`, uploadFile)
 }
 
-/** Ubah ISO timestamptz ke nilai input datetime-local (waktu lokal). */
-function toLocalInput(value: string | null): string {
+// Tanggal + jam Indonesia (10 Des 2026): input native type="date"/
+// "time"/"datetime-local" tampil mm/dd/yyyy + AM/PM di browser berbahasa
+// Inggris — komentar LB9 lama yang mengklaim tampil dd/mm/yyyy itu
+// keliru untuk browser cloud en-US. Semua input tanggal/jam di halaman
+// ini memakai input teks biasa dengan format dd/mm/yyyy dan jam 24 jam
+// (HH:MM), diparse dan divalidasi di bawah — tampilannya sama di semua
+// browser, dan nilainya digabung ke ISO seperti sebelumnya.
+/** "dd/mm/yyyy" -> "yyyy-mm-dd" (null bila tidak valid, termasuk 31/02). */
+function parseDateId(value: string): string | null {
+  const m = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+  if (!m) return null
+  const d = Number(m[1])
+  const mo = Number(m[2])
+  const y = Number(m[3])
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null
+  const dt = new Date(y, mo - 1, d)
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+}
+
+/** "HH:MM" 24 jam -> bentuk yang sama bila valid, null bila tidak. */
+function parseTimeId(value: string): string | null {
+  const m = value.trim().match(/^(\d{1,2}):(\d{2})$/)
+  if (!m) return null
+  const h = Number(m[1])
+  const mi = Number(m[2])
+  if (h < 0 || h > 23 || mi < 0 || mi > 59) return null
+  return `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}`
+}
+
+/** ISO/timestamptz -> "dd/mm/yyyy" (jam lokal) untuk mengisi input teks. */
+function formatDateId(value: string | null): string {
   if (!value) return ''
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+}
+
+/** ISO/timestamptz -> "HH:MM" (jam lokal) untuk mengisi input teks. */
+function formatTimeId(value: string | null): string {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+/** Gabungkan tanggal (dd/mm/yyyy) + jam (HH:MM) menjadi ISO.
+ *  Tanggal kosong = tidak ada waktu (null, tanpa error); jam kosong = 00:00. */
+function combineDateTimeId(
+  dateValue: string,
+  timeValue: string,
+): { iso: string | null; error: string | null } {
+  if (!dateValue.trim()) return { iso: null, error: null }
+  const date = parseDateId(dateValue)
+  if (!date) {
+    return { iso: null, error: 'Tanggal tidak valid — pakai format dd/mm/yyyy, mis. 10/12/2026.' }
+  }
+  const time = timeValue.trim() ? parseTimeId(timeValue) : '00:00'
+  if (!time) {
+    return { iso: null, error: 'Jam tidak valid — pakai format 24 jam HH:MM, mis. 19:00.' }
+  }
+  return { iso: new Date(`${date}T${time}`).toISOString(), error: null }
 }
 
 /** Placeholder netral untuk acara tanpa poster: gradasi navy (class
@@ -57,8 +112,8 @@ export function EventsPage() {
   const [notice, setNotice] = useState<string | null>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  // LB9: tanggal + jam dipisah — input type="date" tampil dd/mm/yyyy di
-  // browser berbahasa Indonesia, bukan mm/dd/yyyy seperti datetime-local.
+  // Tanggal/jam sebagai teks dd/mm/yyyy + HH:MM (10 Des 2026) —
+  // input native menampilkan mm/dd/yyyy + AM/PM di browser en-US.
   const [startDate, setStartDate] = useState('')
   const [startTime, setStartTime] = useState('')
   const [endDate, setEndDate] = useState('')
@@ -142,9 +197,19 @@ export function EventsPage() {
       setFormError('Kapasitas minimal 1 (kosong = tanpa batas).')
       return
     }
-    // LB9: tanggal + jam digabung ke ISO (jam kosong = 00:00).
-    const startsIso = startDate ? new Date(`${startDate}T${startTime || '00:00'}`).toISOString() : null
-    const endsIso = endDate ? new Date(`${endDate}T${endTime || '00:00'}`).toISOString() : null
+    // Tanggal/jam teks dd/mm/yyyy + HH:MM digabung ke ISO (jam kosong = 00:00).
+    const starts = combineDateTimeId(startDate, startTime)
+    if (starts.error) {
+      setFormError(starts.error)
+      return
+    }
+    const ends = combineDateTimeId(endDate, endTime)
+    if (ends.error) {
+      setFormError(ends.error)
+      return
+    }
+    const startsIso = starts.iso
+    const endsIso = ends.iso
     if (startsIso && endsIso && new Date(endsIso) <= new Date(startsIso)) {
       setFormError('Waktu selesai harus lebih lambat dari waktu mulai.')
       return
@@ -200,7 +265,7 @@ export function EventsPage() {
       <PageHeader
         icon="event"
         title="Acara"
-        subtitle="Workshop, screening, webinar, dan festival film pelajar."
+        subtitle="Workshop, pemutaran, webinar, dan festival film pelajar."
       />
       <div className="about-tabs" role="tablist" aria-label="Tab Acara">
         <button type="button" role="tab" aria-selected={tab === 'kalender'} className={`about-tab${tab === 'kalender' ? ' active' : ''}`} onClick={() => setTab('kalender')}>Kalender Acara</button>
@@ -222,9 +287,9 @@ export function EventsPage() {
             <>
       {notice && <p className="notice-box">{notice}</p>}
       {canCreate && (
-        <section className="section">
-          <h2>Buat Acara</h2>
-          <p className="muted">Mentor dan admin dapat membuat acara internal (workshop, screening, webinar, festival).</p>
+        <details className="section builder-details">
+          <summary>Buat Acara</summary>
+          <p className="muted">Mentor dan admin dapat membuat acara internal (workshop, pemutaran, webinar, festival).</p>
           <form className="form" onSubmit={handleCreate}>
             {formError && <p className="error-box">{formError}</p>}
             <label>
@@ -237,19 +302,19 @@ export function EventsPage() {
             </label>
             <label>
               Tanggal mulai (dd/mm/yyyy)
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <input type="text" inputMode="numeric" value={startDate} onChange={(e) => setStartDate(e.target.value)} placeholder="dd/mm/yyyy" />
             </label>
             <label>
-              Jam mulai
-              <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+              Jam mulai (24 jam)
+              <input type="text" inputMode="numeric" value={startTime} onChange={(e) => setStartTime(e.target.value)} placeholder="HH:MM" />
             </label>
             <label>
               Tanggal selesai (dd/mm/yyyy)
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+              <input type="text" inputMode="numeric" value={endDate} onChange={(e) => setEndDate(e.target.value)} placeholder="dd/mm/yyyy" />
             </label>
             <label>
-              Jam selesai
-              <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+              Jam selesai (24 jam)
+              <input type="text" inputMode="numeric" value={endTime} onChange={(e) => setEndTime(e.target.value)} placeholder="HH:MM" />
             </label>
             <label>
               Lokasi
@@ -259,14 +324,21 @@ export function EventsPage() {
               Kapasitas peserta (kosong = tanpa batas)
               <input type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder="Mis. 50" />
             </label>
-            <label>
-              Poster acara (foto pamflet acara)
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handlePosterChange(e.target.files?.[0] ?? null)}
-              />
-            </label>
+            <div>
+              <span style={{ fontWeight: 700 }}>Poster acara (foto pamflet acara)</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+                <label className="btn btn-secondary btn-small" style={{ cursor: 'pointer', margin: 0 }}>
+                  Pilih foto
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }}
+                    onChange={(e) => handlePosterChange(e.target.files?.[0] ?? null)}
+                  />
+                </label>
+                <span className="muted">{posterFile ? posterFile.name : 'Belum ada file dipilih'}</span>
+              </div>
+            </div>
             {posterPreview && (
               <>
                 <img
@@ -288,7 +360,7 @@ export function EventsPage() {
             )}
             <button type="submit" className="btn btn-primary">Buat Acara</button>
           </form>
-        </section>
+        </details>
       )}
       {events.length === 0 ? (
         <EmptyState message="Belum ada acara." />
@@ -317,6 +389,7 @@ export function EventsPage() {
                     {e.starts_at ? ` · ${fmtDate(e.starts_at)}` : ''}
                     {e.location ? ` · ${e.location}` : ''}
                     {e.capacity !== null ? ` · Kapasitas: ${e.capacity}` : ''}
+                    {e.starts_at && new Date(e.starts_at).getTime() < Date.now() ? ' · Sudah berakhir' : ''}
                   </p>
                   </div>
                 </Link>
@@ -453,8 +526,11 @@ export function EventDetailPage() {
   const [editing, setEditing] = useState(false)
   const [editTitle, setEditTitle] = useState('')
   const [editDescription, setEditDescription] = useState('')
-  const [editStartsAt, setEditStartsAt] = useState('')
-  const [editEndsAt, setEditEndsAt] = useState('')
+  // Tanggal/jam edit sebagai teks dd/mm/yyyy + HH:MM (10 Des 2026).
+  const [editStartDate, setEditStartDate] = useState('')
+  const [editStartTime, setEditStartTime] = useState('')
+  const [editEndDate, setEditEndDate] = useState('')
+  const [editEndTime, setEditEndTime] = useState('')
   const [editLocation, setEditLocation] = useState('')
   const [editCapacity, setEditCapacity] = useState('')
   const [editOrganizer, setEditOrganizer] = useState('')
@@ -464,8 +540,10 @@ export function EventDetailPage() {
   // satu pun insert ke event_sessions di seluruh src/.
   const [sesTitle, setSesTitle] = useState('')
   const [sesDescription, setSesDescription] = useState('')
-  const [sesStartsAt, setSesStartsAt] = useState('')
-  const [sesEndsAt, setSesEndsAt] = useState('')
+  const [sesStartDate, setSesStartDate] = useState('')
+  const [sesStartTime, setSesStartTime] = useState('')
+  const [sesEndDate, setSesEndDate] = useState('')
+  const [sesEndTime, setSesEndTime] = useState('')
   const [sesError, setSesError] = useState<string | null>(null)
   const [sesSaving, setSesSaving] = useState(false)
 
@@ -525,8 +603,10 @@ export function EventDetailPage() {
   function startEdit() {
     setEditTitle(currentEvent.title)
     setEditDescription(currentEvent.description ?? '')
-    setEditStartsAt(toLocalInput(currentEvent.starts_at))
-    setEditEndsAt(toLocalInput(currentEvent.ends_at))
+    setEditStartDate(formatDateId(currentEvent.starts_at))
+    setEditStartTime(formatTimeId(currentEvent.starts_at))
+    setEditEndDate(formatDateId(currentEvent.ends_at))
+    setEditEndTime(formatTimeId(currentEvent.ends_at))
     setEditLocation(currentEvent.location ?? '')
     setEditCapacity(currentEvent.capacity === null ? '' : String(currentEvent.capacity))
     setEditOrganizer(currentEvent.organizer ?? '')
@@ -544,7 +624,17 @@ export function EventDetailPage() {
       setEditError('Kapasitas minimal 1 (kosong = tanpa batas).')
       return
     }
-    if (editStartsAt && editEndsAt && new Date(editEndsAt) <= new Date(editStartsAt)) {
+    const editStarts = combineDateTimeId(editStartDate, editStartTime)
+    if (editStarts.error) {
+      setEditError(editStarts.error)
+      return
+    }
+    const editEnds = combineDateTimeId(editEndDate, editEndTime)
+    if (editEnds.error) {
+      setEditError(editEnds.error)
+      return
+    }
+    if (editStarts.iso && editEnds.iso && new Date(editEnds.iso) <= new Date(editStarts.iso)) {
       setEditError('Waktu selesai harus lebih lambat dari waktu mulai.')
       return
     }
@@ -552,8 +642,8 @@ export function EventDetailPage() {
     const patch = {
       title: editTitle.trim(),
       description: editDescription.trim() || null,
-      starts_at: editStartsAt ? new Date(editStartsAt).toISOString() : null,
-      ends_at: editEndsAt ? new Date(editEndsAt).toISOString() : null,
+      starts_at: editStarts.iso,
+      ends_at: editEnds.iso,
       location: editLocation.trim() || null,
       capacity: cap,
       organizer: editOrganizer.trim() || null,
@@ -577,7 +667,17 @@ export function EventDetailPage() {
       setSesError('Isi judul sesi dulu.')
       return
     }
-    if (sesStartsAt && sesEndsAt && new Date(sesEndsAt) <= new Date(sesStartsAt)) {
+    const sesStarts = combineDateTimeId(sesStartDate, sesStartTime)
+    if (sesStarts.error) {
+      setSesError(sesStarts.error)
+      return
+    }
+    const sesEnds = combineDateTimeId(sesEndDate, sesEndTime)
+    if (sesEnds.error) {
+      setSesError(sesEnds.error)
+      return
+    }
+    if (sesStarts.iso && sesEnds.iso && new Date(sesEnds.iso) <= new Date(sesStarts.iso)) {
       setSesError('Waktu selesai sesi harus lebih lambat dari waktu mulai sesi.')
       return
     }
@@ -590,8 +690,8 @@ export function EventDetailPage() {
           event_id: currentEvent.id,
           title: sesTitle.trim(),
           description: sesDescription.trim() || null,
-          starts_at: sesStartsAt ? new Date(sesStartsAt).toISOString() : null,
-          ends_at: sesEndsAt ? new Date(sesEndsAt).toISOString() : null,
+          starts_at: sesStarts.iso,
+          ends_at: sesEnds.iso,
           order_index: sessions.length,
         })
         .select()
@@ -603,8 +703,10 @@ export function EventDetailPage() {
       setSessions((prev) => [...prev, data as EventSession])
       setSesTitle('')
       setSesDescription('')
-      setSesStartsAt('')
-      setSesEndsAt('')
+      setSesStartDate('')
+      setSesStartTime('')
+      setSesEndDate('')
+      setSesEndTime('')
       setNotice('Sesi ditambahkan ke rundown acara ini.')
     } finally {
       setSesSaving(false)
@@ -708,12 +810,20 @@ export function EventDetailPage() {
               <textarea value={editDescription} onChange={(e) => setEditDescription(e.target.value)} rows={3} />
             </label>
             <label>
-              Mulai
-              <input type="datetime-local" value={editStartsAt} onChange={(e) => setEditStartsAt(e.target.value)} />
+              Mulai — tanggal (dd/mm/yyyy)
+              <input type="text" inputMode="numeric" value={editStartDate} onChange={(e) => setEditStartDate(e.target.value)} placeholder="dd/mm/yyyy" />
             </label>
             <label>
-              Selesai
-              <input type="datetime-local" value={editEndsAt} onChange={(e) => setEditEndsAt(e.target.value)} />
+              Mulai — jam (24 jam)
+              <input type="text" inputMode="numeric" value={editStartTime} onChange={(e) => setEditStartTime(e.target.value)} placeholder="HH:MM" />
+            </label>
+            <label>
+              Selesai — tanggal (dd/mm/yyyy)
+              <input type="text" inputMode="numeric" value={editEndDate} onChange={(e) => setEditEndDate(e.target.value)} placeholder="dd/mm/yyyy" />
+            </label>
+            <label>
+              Selesai — jam (24 jam)
+              <input type="text" inputMode="numeric" value={editEndTime} onChange={(e) => setEditEndTime(e.target.value)} placeholder="HH:MM" />
             </label>
             <label>
               Lokasi
@@ -782,12 +892,20 @@ export function EventDetailPage() {
               <textarea value={sesDescription} onChange={(e) => setSesDescription(e.target.value)} rows={2} />
             </label>
             <label>
-              Mulai (opsional)
-              <input type="datetime-local" value={sesStartsAt} onChange={(e) => setSesStartsAt(e.target.value)} />
+              Mulai — tanggal (dd/mm/yyyy, opsional)
+              <input type="text" inputMode="numeric" value={sesStartDate} onChange={(e) => setSesStartDate(e.target.value)} placeholder="dd/mm/yyyy" />
             </label>
             <label>
-              Selesai (opsional)
-              <input type="datetime-local" value={sesEndsAt} onChange={(e) => setSesEndsAt(e.target.value)} />
+              Mulai — jam (24 jam, opsional)
+              <input type="text" inputMode="numeric" value={sesStartTime} onChange={(e) => setSesStartTime(e.target.value)} placeholder="HH:MM" />
+            </label>
+            <label>
+              Selesai — tanggal (dd/mm/yyyy, opsional)
+              <input type="text" inputMode="numeric" value={sesEndDate} onChange={(e) => setSesEndDate(e.target.value)} placeholder="dd/mm/yyyy" />
+            </label>
+            <label>
+              Selesai — jam (24 jam, opsional)
+              <input type="text" inputMode="numeric" value={sesEndTime} onChange={(e) => setSesEndTime(e.target.value)} placeholder="HH:MM" />
             </label>
             <button type="submit" className="btn btn-primary" disabled={sesSaving}>
               {sesSaving ? 'Menambahkan…' : 'Tambah Sesi'}

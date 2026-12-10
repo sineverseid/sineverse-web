@@ -1,7 +1,12 @@
 // SINEVERSE — halaman pengenalan fitur (Academy, Community, Projects,
 // Showcase). Teks diambil verbatim dari Master Prompt — jangan diubah,
 // jangan diparafrase, jangan ditambah kata-kata sendiri.
-import { Link, useNavigate } from 'react-router-dom'
+// PENGECUALIAN 10 Des 2026 (perintah rapikan akun mentor): sapuan bahasa
+// mengganti kata Inggris tertentu menjadi Indonesia — "Academy"→"Akademi",
+// "Community"→"Komunitas", "course"→"kursus", "pretest/posttest"→
+// "tes awal/tes akhir", "filmmaker"→"pembuat film". Bukan parafrase;
+// hanya kata itu yang diganti, kalimatnya tetap sama.
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Icon from '../components/icons'
 import type { IconName } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
@@ -87,6 +92,11 @@ function FeatureIntro({ config }: { config: IntroConfig }) {
 }
 
 export function IntroAcademyPage() {
+  const { profile } = useAuth()
+  // Mentor langsung ke daftar kursus: intro ini ditulis untuk siswa baru
+  // ("Mulai Perjalananmu di Dunia Filmmaking"), salah peran untuk mentor
+  // (temuan inspeksi mentor, 10 Des 2026). Tamu/siswa tetap melihat intro.
+  if (profile?.role === 'mentor') return <Navigate to="/akademi" replace />
   return (
     <FeatureIntro
       config={{
@@ -96,14 +106,14 @@ export function IntroAcademyPage() {
         title: 'Mulai Perjalananmu di Dunia Filmmaking',
         paragraphs: [
           'Ingin belajar membuat film tetapi belum tahu harus mulai dari mana?',
-          'Academy adalah tempat kamu mempelajari dunia filmmaking dari dasar hingga praktik produksi film.',
+          'Akademi adalah tempat kamu mempelajari dunia filmmaking dari dasar hingga praktik produksi film.',
           'Pelajari berbagai bidang perfilman melalui materi pembelajaran, video, modul, diskusi, kuis, dan tugas praktik yang dibimbing oleh mentor.',
         ],
         items: [
-          'Mengikuti 10 course pembelajaran filmmaking.',
+          'Mengikuti 10 kursus pembelajaran filmmaking.',
           'Mempelajari sinematografi, penulisan skenario, storyboard, penyutradaraan, editing, tata suara, dokumenter, dan bidang perfilman lainnya.',
           'Mengakses materi, video pembelajaran, dan modul.',
-          'Mengerjakan pretest, posttest, tugas, dan praktik.',
+          'Mengerjakan tes awal, tes akhir, tugas, dan praktik.',
           'Berdiskusi dengan mentor dan peserta lainnya.',
           'Mendapatkan penilaian dan feedback.',
           'Memperoleh sertifikat setelah memenuhi persyaratan kelulusan.',
@@ -128,7 +138,7 @@ export function IntroCommunityPage() {
         title: 'Berkembang Bersama Komunitas Film Indonesia',
         paragraphs: [
           'Belajar filmmaking tidak harus sendirian.',
-          'Community adalah ruang bertemu, berbagi pengalaman, bertukar ide, dan membangun relasi dengan pelajar yang memiliki minat sama terhadap dunia perfilman dari berbagai daerah di Indonesia.',
+          'Komunitas adalah ruang bertemu, berbagi pengalaman, bertukar ide, dan membangun relasi dengan pelajar yang memiliki minat sama terhadap dunia perfilman dari berbagai daerah di Indonesia.',
           'Temukan teman baru, bergabung dengan komunitas sesuai minat, dan tumbuh bersama sebagai generasi kreatif perfilman Indonesia.',
         ],
         items: [
@@ -137,7 +147,7 @@ export function IntroCommunityPage() {
           'Berdiskusi dan berbagi pengalaman.',
           'Membagikan tips, referensi, dan pengetahuan perfilman.',
           'Membuat forum diskusi dan berkolaborasi dengan anggota lain.',
-          'Membangun jaringan pertemanan sesama filmmaker muda.',
+          'Membangun jaringan pertemanan sesama pembuat film muda.',
         ],
         ctaLabel: 'GABUNG DENGAN KOMUNITAS →',
         ctaTo: '/komunitas',
@@ -190,14 +200,14 @@ export function IntroShowcasePage() {
         title: 'Saatnya Karyamu Dilihat Dunia',
         paragraphs: [
           'Setiap karya memiliki cerita dan proses di baliknya.',
-          'Showcase adalah ruang untuk menampilkan hasil kreativitasmu kepada komunitas filmmaking SINEVERSE dan membangun jejak perjalananmu sebagai filmmaker muda.',
+          'Showcase adalah ruang untuk menampilkan hasil kreativitasmu kepada komunitas filmmaking SINEVERSE dan membangun jejak perjalananmu sebagai pembuat film muda.',
           'Bagikan film pendek, dokumenter, video kreatif, maupun karya audiovisual lainnya. Jadikan setiap karya sebagai kesempatan untuk mendapatkan apresiasi, masukan, dan inspirasi.',
         ],
         items: [
           'Mengunggah dan memamerkan karya film.',
           'Menonton karya dari pelajar sekolah lain.',
           'Memberikan apresiasi dan komentar.',
-          'Menemukan inspirasi dari karya filmmaker muda lainnya.',
+          'Menemukan inspirasi dari karya pembuat film muda lainnya.',
           'Mengikuti event, festival, dan kompetisi film yang tersedia.',
           'Membangun portofolio karya.',
           'Mendapatkan kesempatan memperkenalkan karya kepada komunitas yang lebih luas.',

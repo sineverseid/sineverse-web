@@ -156,7 +156,7 @@ export default function MentorVideosPage() {
       <WorkspaceNav entries={MENTOR_NAV} />
       {notice && <p className="notice-box">{notice}</p>}
       {rows.length === 0 ? (
-        <EmptyState message="Belum ada lesson. Buat lesson dulu dari Course Builder." actionLabel="Buka Course Builder" actionTo="/mentor/course-builder" />
+        <EmptyState message="Belum ada pelajaran. Buat pelajaran dulu dari Penyusun Kursus." actionLabel="Buka Penyusun Kursus" actionTo="/mentor/course-builder" />
       ) : (
         <>
           <p className="muted">{withVideo} dari {rows.length} lesson sudah ada video.</p>

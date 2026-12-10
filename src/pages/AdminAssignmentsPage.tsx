@@ -131,10 +131,10 @@ export default function AdminAssignmentsPage() {
         subtitle="Semua tugas di semua course: jumlah pengumpulan, yang belum dinilai, dan yang terlambat."
       />
       <p>
-        <Link to="/mentor/course-builder" className="btn btn-primary">Buka Course Builder</Link>
+        <Link to="/mentor/course-builder" className="btn btn-primary">Buka Penyusun Kursus</Link>
       </p>
       <p className="muted">
-        Tugas dibuat dari Course Builder: pilih course, buka builder-nya, lalu tambah tugas
+        Tugas dibuat dari Penyusun Kursus: pilih kursus, buka penyusunnya, lalu tambah tugas
         di lesson yang diinginkan.
       </p>
       {rows !== null && rows.length === 0 && <p className="empty">Belum ada tugas.</p>}

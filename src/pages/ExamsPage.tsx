@@ -393,7 +393,7 @@ export function ExamPage() {
       {missingQuestions ? (
         <MigrationNotice migration="009" />
       ) : (questions ?? []).length === 0 && (isAdmin || isCourseMentor || enrolled !== false) ? (
-        <p className="empty">Belum ada soal untuk ujian ini. Mentor menambahkan soal lewat Course Builder.</p>
+        <p className="empty">Belum ada soal untuk ujian ini. Mentor menambahkan soal lewat Penyusun Kursus.</p>
       ) : isAdmin || isCourseMentor ? (
         <>
           <p className="muted">

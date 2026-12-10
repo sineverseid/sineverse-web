@@ -1,6 +1,12 @@
 // SINEVERSE, shared layout: top nav (desktop), bottom navigation
 // (handphone), footer. Menu mengikuti artefak persis (App.tsx navItems):
 // 12 menu utama + Penilaian/Workspace (mentor saja) + Admin (admin saja).
+// 10 Des 2026 (rapikan akun mentor): nav mentor dipangkas ke 7 item —
+// Beranda, Akademi, Komunitas, Acara, Pustaka, Penilaian, Ruang Kerja.
+// Item siswa lain (Proyek, Proyek Akhir, Pencari Kru, Sekolah, Etalase,
+// Pertumbuhan, Mentor, Portofolio) hanya untuk siswa; fungsi mentor yang
+// tadinya dijangkau lewat nav itu tetap ada — Proyek Akhir lewat tab
+// Ruang Kerja (MENTOR_NAV di lib/workspaceNav.ts), sisanya lewat URL.
 // Bottom nav 4 item + Lainnya, berbeda per peran. Notifikasi menjadi lonceng
 // di header (bukan menu), Profil dijangkau dari header dan Portofolio.
 // Bell menampilkan jumlah belum dibaca (tabel notifications, migrasi 008);
@@ -33,20 +39,23 @@ type NavEntry = {
 // Menu utama, sama persis dengan navItems artefak (urutan dan label).
 // Keempat fitur menaut ke halaman perkenalan publiknya; halaman fitur
 // tetap dijangkau dari tombol di dalam halaman perkenalan itu sendiri.
+// 10 Des 2026: mentor hanya melihat 7 item (Beranda, Akademi, Komunitas,
+// Acara, Pustaka, Penilaian, Ruang Kerja) — delapan item lain dibatasi
+// ke siswa supaya nav mentor tidak meluber dan tidak bergeser.
 const NAV_ITEMS: NavEntry[] = [
   { to: '/', label: 'Beranda', icon: 'home', end: true },
   { to: '/akademi/perkenalan', label: 'Akademi', icon: 'academy', activePrefix: '/akademi' },
-  { to: '/proyek/perkenalan', label: 'Proyek', icon: 'project', activePrefix: '/proyek', roles: ['siswa', 'mentor'] },
-  { to: '/proyek-akhir', label: 'Proyek Akhir', icon: 'project', roles: ['siswa', 'mentor'] },
-  { to: '/kru', label: 'Pencari Kru', icon: 'crew', roles: ['siswa', 'mentor'] },
-  { to: '/sekolah', label: 'Sekolah', icon: 'school', roles: ['siswa', 'mentor'] },
+  { to: '/proyek/perkenalan', label: 'Proyek', icon: 'project', activePrefix: '/proyek', roles: ['siswa'] },
+  { to: '/proyek-akhir', label: 'Proyek Akhir', icon: 'project', roles: ['siswa'] },
+  { to: '/kru', label: 'Pencari Kru', icon: 'crew', roles: ['siswa'] },
+  { to: '/sekolah', label: 'Sekolah', icon: 'school', roles: ['siswa'] },
   { to: '/komunitas/perkenalan', label: 'Komunitas', icon: 'community', activePrefix: '/komunitas' },
-  { to: '/showcase/perkenalan', label: 'Etalase', icon: 'showcase', activePrefix: '/showcase', roles: ['siswa', 'mentor'] },
+  { to: '/showcase/perkenalan', label: 'Etalase', icon: 'showcase', activePrefix: '/showcase', roles: ['siswa'] },
   { to: '/acara', label: 'Acara', icon: 'event' },
-  { to: '/growth', label: 'Pertumbuhan', icon: 'growth', roles: ['siswa', 'mentor'] },
+  { to: '/growth', label: 'Pertumbuhan', icon: 'growth', roles: ['siswa'] },
   { to: '/pustaka', label: 'Pustaka', icon: 'library' },
-  { to: '/mentors', label: 'Mentor', icon: 'mentor', roles: ['siswa', 'mentor'] },
-  { to: '/portofolio', label: 'Portofolio', icon: 'portfolio', roles: ['siswa', 'mentor'] },
+  { to: '/mentors', label: 'Mentor', icon: 'mentor', roles: ['siswa'] },
+  { to: '/portofolio', label: 'Portofolio', icon: 'portfolio', roles: ['siswa'] },
   // Menu khusus peran (artefak): Penilaian + Workspace hanya mentor.
   { to: '/mentor/penilaian', label: 'Penilaian', icon: 'grade', roles: ['mentor'] },
   { to: '/mentor', label: 'Ruang Kerja', icon: 'mentor', roles: ['mentor'] },
@@ -67,11 +76,29 @@ const BOTTOM_NAV: Record<Role, string[]> = {
 const remindersCheckedFor = new Set<string>()
 
 export default function Layout() {
-  const { user, profile, signOut, registrationNotice, dismissRegistrationNotice } = useAuth()
+  const { user, profile, signOut, registrationNotice, dismissRegistrationNotice, profileLoading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [unread, setUnread] = useState<number | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
+
+  // Peran diketahui bila profil sudah ada (dari cache atau server) atau
+  // fetch profil sudah selesai (profil null = fallback siswa). Sebelum
+  // itu, nav atas TIDAK dirender — sebelumnya peran default 'siswa'
+  // membuat item khusus mentor ("Penilaian", "Ruang Kerja") muncul
+  // belakangan dan nav bergeser setelah first paint (10 Des 2026).
+  // Slot nav tetap dicadangkan (nav kosong) supaya lonceng/profil di
+  // kanan tidak ikut bergeser saat item nav muncul.
+  const roleKnown = profile !== null || !profileLoading
+
+  // Gulir ke atas setiap pindah halaman: tanpa ini, halaman baru dibuka
+  // pada posisi gulir halaman sebelumnya, sehingga judulnya tertutup
+  // header sticky (temuan intro Akademi/Komunitas, 10 Des 2026).
+  // Hanya pathname yang dipantau — pindah hash (#...) di halaman yang
+  // sama (mis. anchor Admin Panel) tidak ikut digulir ke atas.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [location.pathname])
 
   // K1 tepi kiri: .topnav meluber di desktop — fade kiri hanya muncul
   // saat nav sudah digeser (scrollLeft > 0), fade kanan hilang saat
@@ -96,7 +123,7 @@ export default function Layout() {
       ro.disconnect()
       window.removeEventListener('resize', update)
     }
-  }, [user, profile?.role])
+  }, [user, profile?.role, roleKnown])
 
   // K1: gulir item aktif ke tampilan seminimal mungkin (inline 'nearest')
   // — tidak mendorong Beranda keluar layar bila item sudah terlihat.
@@ -210,29 +237,33 @@ export default function Layout() {
         </Link>
         {user ? (
           <>
-            <nav
-              ref={navRef}
-              className={`topnav${navScrolled ? ' is-scrolled' : ''}${navAtEnd ? ' is-end' : ''}`}
-              aria-label="Navigasi utama"
-            >
-              {allEntries.map((e) => (
-                // className fungsi MENGGANTIKAN perilaku 'active' default
-                // NavLink — jadi 'active' harus dikembalikan sendiri bila
-                // isActive ATAU halaman berada di bawah activePrefix.
-                // (.topnav a.active di index.css)
-                <NavLink
-                  key={e.to}
-                  to={e.to}
-                  end={e.end}
-                  className={({ isActive }) =>
-                    isActive || isPrefixActive(e) ? 'active' : ''
-                  }
-                >
-                  <Icon name={e.icon} size={17} />
-                  <span>{e.label}</span>
-                </NavLink>
-              ))}
-            </nav>
+            {roleKnown ? (
+              <nav
+                ref={navRef}
+                className={`topnav${navScrolled ? ' is-scrolled' : ''}${navAtEnd ? ' is-end' : ''}`}
+                aria-label="Navigasi utama"
+              >
+                {allEntries.map((e) => (
+                  // className fungsi MENGGANTIKAN perilaku 'active' default
+                  // NavLink — jadi 'active' harus dikembalikan sendiri bila
+                  // isActive ATAU halaman berada di bawah activePrefix.
+                  // (.topnav a.active di index.css)
+                  <NavLink
+                    key={e.to}
+                    to={e.to}
+                    end={e.end}
+                    className={({ isActive }) =>
+                      isActive || isPrefixActive(e) ? 'active' : ''
+                    }
+                  >
+                    <Icon name={e.icon} size={17} />
+                    <span>{e.label}</span>
+                  </NavLink>
+                ))}
+              </nav>
+            ) : (
+              <nav className="topnav" aria-hidden="true" />
+            )}
             <div className="header-actions">
               <Link to="/akademi" className="header-bell" aria-label="Cari kursus">
                 <Icon name="search" size={20} />

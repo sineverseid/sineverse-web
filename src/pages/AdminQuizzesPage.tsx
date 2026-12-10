@@ -132,10 +132,10 @@ export default function AdminQuizzesPage() {
         subtitle="Semua kuis, pretest, dan posttest di semua course beserta hasil attempt-nya."
       />
       <p>
-        <Link to="/mentor/course-builder" className="btn btn-primary">Buka Course Builder</Link>
+        <Link to="/mentor/course-builder" className="btn btn-primary">Buka Penyusun Kursus</Link>
       </p>
       <p className="muted">
-        Kuis, pretest, dan posttest dibuat dari Course Builder: pilih course, buka builder-nya,
+        Kuis, pretest, dan posttest dibuat dari Penyusun Kursus: pilih kursus, buka penyusunnya,
         lalu tambah kuis di lesson yang diinginkan.
       </p>
       {rows !== null && rows.length === 0 && <p className="empty">Belum ada kuis.</p>}

@@ -2552,6 +2552,7 @@ p {
      seluruh menu muat; ikon tetap tampil. Putaran 3, 24 Nov 2026:
      mentor punya 15 menu (siswa 13) — di 1919px "Penilaian" masih
      terpotong dan "Ruang Kerja" tak terlihat, jadi dirapatkan lagi.
+     10 Des 2026: nav mentor dipangkas ke 7 menu, jadi ruang ini lega.
      Putaran 4, 24 Nov 2026 malam: admin punya 16 menu — "Ruang Kerja"
      terpotong dan "Admin" tersembunyi, jadi dirapatkan sekali lagi
      (gap nav, padding + font tautan, gap + padding topbar). */
@@ -2598,7 +2599,8 @@ p {
    tapi di 1920px tagline kembali tampil dan "Portofolio" masih terpotong
    satu huruf — jadi disembunyikan di semua lebar desktop. Putaran 3:
    nama profil ikut disembunyikan (semula max-width 5rem) karena mentor
-   dengan 15 menu masih kekurangan ruang di 1919px. */
+   dengan 15 menu masih kekurangan ruang di 1919px. 10 Des 2026:
+   nav mentor tinggal 7 menu. */
 @media (min-width: 960px) {
   .topbar .brand-tagline {
     display: none;

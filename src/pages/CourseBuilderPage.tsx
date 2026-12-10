@@ -309,13 +309,13 @@ export default function CourseBuilderPage() {
     }
   }, [editMediaUrl])
 
-  if (loading) return <div className="page"><p className="muted">Memuat Course Builder…</p></div>
+  if (loading) return <div className="page"><p className="muted">Memuat Penyusun Kursus…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
   if (!course) return <div className="page"><p className="empty">Course tidak ditemukan.</p><Link to="/mentor">Kembali</Link></div>
   if (!canEdit) {
     return (
       <div className="page">
-        <h1>Course Builder</h1>
+        <h1>Penyusun Kursus</h1>
         <p className="empty">Kamu bukan pengampu course ini, jadi tidak bisa mengeditnya.</p>
         <Link to="/mentor">Kembali ke Mentor Workspace</Link>
       </div>
@@ -1354,7 +1354,7 @@ export default function CourseBuilderPage() {
   return (
     <div className="page">
       <Link to="/mentor" className="back-link">← Mentor Workspace</Link>
-      <h1>Course Builder — {currentCourse.title}</h1>
+      <h1>Penyusun Kursus — {currentCourse.title}</h1>
       <WorkspaceNav
         entries={MENTOR_NAV.map((e) =>
           e.to === '/mentor/course-builder'

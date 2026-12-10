@@ -1498,7 +1498,7 @@ export default function CourseDetailPage() {
           ☰ Course Index
         </button>
         <Link to={`/course/${course.id}/gradebook`} className="btn btn-ghost btn-small">
-          Grade Book
+          Buku Nilai
         </Link>
       </div>
 

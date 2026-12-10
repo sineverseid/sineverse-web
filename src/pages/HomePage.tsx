@@ -97,7 +97,7 @@ const VALUES = [
     img: './value-collaborate.webp',
     icon: 'community' as IconName,
     title: 'COLLABORATE',
-    desc: 'Terhubung dengan filmmaker muda dari berbagai sekolah dan daerah.',
+    desc: 'Terhubung dengan pembuat film muda dari berbagai sekolah dan daerah.',
   },
 ]
 
@@ -173,8 +173,8 @@ const LANDING_COURSES: { id: string; slug: string; title: string; desc: string }
 
 // Angka platform di strip statistik hero (sumber sama seperti di atas).
 const LANDING_STATS = [
-  { value: '10', label: 'Course' },
-  { value: '110', label: 'Lesson' },
+  { value: '10', label: 'Kursus' },
+  { value: '110', label: 'Pelajaran' },
   { value: '20', label: 'Minggu' },
   { value: 'Gratis', label: 'Biaya belajar' },
 ]
@@ -226,7 +226,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Apakah perlu pengalaman membuat film sebelumnya?',
-    a: 'Tidak. Course pertama, Dasar Sinematografi, dimulai dari pengenalan kamera, komposisi, dan bahasa visual film — cocok untuk pemula yang baru pertama kali memegang kamera.',
+    a: 'Tidak. Kursus pertama, Dasar Sinematografi, dimulai dari pengenalan kamera, komposisi, dan bahasa visual film — cocok untuk pemula yang baru pertama kali memegang kamera.',
   },
 ]
 
@@ -236,7 +236,7 @@ const COMMUNITY_BENEFITS = [
   'Materi & bimbingan mentor',
   'Proyek kolaborasi lintas sekolah',
   'Portofolio & sertifikat',
-  'Jaringan filmmaker muda',
+  'Jaringan pembuat film muda',
 ]
 
 export default function HomePage() {
@@ -684,7 +684,7 @@ export default function HomePage() {
                 <h3>Misi</h3>
                 <ul>
                   <li>Menyediakan pembelajaran filmmaking gratis dan terstruktur, dari dasar hingga lanjutan.</li>
-                  <li>Membangun komunitas filmmaker muda lintas sekolah dan daerah.</li>
+                  <li>Membangun komunitas pembuat film muda lintas sekolah dan daerah.</li>
                   <li>Membuka ruang kolaborasi nyata untuk menghasilkan karya film.</li>
                 </ul>
                 <h3>Tujuan</h3>
@@ -704,7 +704,7 @@ export default function HomePage() {
                   <li>Akses materi dan bimbingan mentor.</li>
                   <li>Kesempatan berkarya dalam proyek kolaborasi lintas sekolah.</li>
                   <li>Portofolio dan sertifikat atas capaian belajar dan karya.</li>
-                  <li>Jaringan filmmaker muda dari berbagai daerah.</li>
+                  <li>Jaringan pembuat film muda dari berbagai daerah.</li>
                 </ul>
                 <p>
                   <Link to="/tentang">Baca halaman Tentang SINEVERSE</Link>
@@ -718,7 +718,7 @@ export default function HomePage() {
               /kursus/:slug (CoursePublicPage, statis dari seed); TIDAK
               menaut ke /course/:id karena tamu tidak bisa membaca tabel
               courses (RLS). Tanpa nama mentor (keputusan Arif). */}
-          <section className="landing-courses" aria-label="10 Course SINEVERSE">
+          <section className="landing-courses" aria-label="10 Kursus SINEVERSE">
             <h2>Belajar Film dari Nol sampai Produksi</h2>
             <p className="landing-section-sub">
               10 course selama 20 minggu — 2 minggu per course, dari pengenalan kamera sampai akting di depan kamera.
@@ -734,7 +734,7 @@ export default function HomePage() {
                   />
                   <span className="course-card-body">
                     <span className="course-card-meta">
-                      {rpsWeekLabel(c.id) ?? `Course ${i + 1}`} · Pemula
+                      {rpsWeekLabel(c.id) ?? `Kursus ${i + 1}`} · Pemula
                     </span>
                     <span className="course-card-title">{c.title}</span>
                     <span className="course-card-desc">{c.desc}</span>
@@ -810,7 +810,7 @@ export default function HomePage() {
           <section className="landing-cta" aria-label="Ajakan bergabung">
             <div className="landing-cta-text">
               <h2>Satu Ruang, Banyak Cerita.</h2>
-              <p>Bergabunglah bersama komunitas filmmaker muda Indonesia.</p>
+              <p>Bergabunglah bersama komunitas pembuat film muda Indonesia.</p>
               {/* Manfaat keanggotaan (sumber: AboutPage "Manfaat") — tamu
                   tahu apa yang didapat sebelum menekan tombol gabung. */}
               <ul className="landing-benefits">
@@ -819,7 +819,7 @@ export default function HomePage() {
                 ))}
               </ul>
               <p className="landing-cta-more">
-                <Link to="/komunitas/perkenalan">Kenalan dengan Community →</Link>
+                <Link to="/komunitas/perkenalan">Kenalan dengan Komunitas →</Link>
               </p>
             </div>
             <Link to="/register" className="btn btn-hero">
@@ -1173,7 +1173,7 @@ function SiswaHome(props: SiswaHomeProps) {
           mentor + admin; aktivitas terbaru + diskusi baru + unread. */}
       <section className="section">
         <div className="dash-section-head">
-          <h2>Student Community</h2>
+          <h2>Komunitas Siswa</h2>
         </div>
         {communitySummaryFailed ? (
           <p className="muted">
@@ -1182,7 +1182,7 @@ function SiswaHome(props: SiswaHomeProps) {
         ) : !communitySummary ? (
           <p className="muted">Memuat ringkasan komunitas…</p>
         ) : !communitySummary.communityId ? (
-          <p className="muted">Ruang resmi Student Community belum diaktifkan oleh admin.</p>
+          <p className="muted">Ruang resmi Komunitas Siswa belum diaktifkan oleh admin.</p>
         ) : (
           <>
             <p>
@@ -1218,7 +1218,7 @@ function SiswaHome(props: SiswaHomeProps) {
             }
             className="btn btn-primary"
           >
-            Buka Student Community
+            Buka Komunitas Siswa
           </Link>
         </p>
       </section>
@@ -1458,6 +1458,16 @@ interface MentorBookingRow {
   booking: OfficeHourBooking
   studentName: string
 }
+
+// Ubin perkakas di Beranda mentor (10 Des 2026): tiap ubin punya judul,
+// ikon, dan deskripsi — sebelumnya tiga tombol tanpa judul seksi ("Siswa",
+// "Diskusi", "Analitik") + tombol "Lihat RPS (read-only)" muncul begitu saja.
+const MENTOR_TOOLS: { to: string; icon: 'user' | 'message' | 'chart' | 'rps'; title: string; desc: string }[] = [
+  { to: '/mentor/siswa', icon: 'user', title: 'Siswa', desc: 'Siswa di kursus yang kamu ampu.' },
+  { to: '/mentor/diskusi', icon: 'message', title: 'Diskusi', desc: 'Diskusi dan forum kursusmu.' },
+  { to: '/mentor/analitik', icon: 'chart', title: 'Analitik', desc: 'Performa dan progres kursus.' },
+  { to: '/rps', icon: 'rps', title: 'Lihat RPS', desc: 'Rencana pembelajaran semester (hanya baca).' },
+]
 
 function MentorHome(props: {
   userId: string
@@ -1766,24 +1776,18 @@ function MentorHome(props: {
   const totalStudents = rows.reduce((n, r) => n + r.students, 0)
 
   return (
-    <>
-      <section className="dash-hero">
-        <img
-          src="./home-hero-shoot.webp"
-          alt="Pelajar SMA/SMK sedang syuting film pendek di luar ruangan"
-          className="dash-hero-photo"
-        />
-        <div className="dash-hero-shade" aria-hidden="true" />
-        <div className="dash-hero-accent" aria-hidden="true" />
-        <div className="dash-hero-content">
-          <p className="landing-hero-eyebrow" style={{ color: 'var(--mint)' }}>
-            MENTOR WORKSPACE
-          </p>
-          <h1>Halo, {firstName}!</h1>
+    <div className="admin-home">
+      {/* Hero ramping gaya Beranda Admin (10 Des 2026): navy polos tanpa
+          foto — foto hero lama ter-crop berat dan ringkasan angkanya
+          terpotong dua baris. Satu baris ringkasan, dua tombol aksi. */}
+      <section className="admin-home-hero">
+        <div className="dash-hero-content" style={{ maxWidth: '34rem' }}>
+          <p className="admin-home-hero-eyebrow">RUANG KERJA MENTOR</p>
+          <h1 className="admin-home-hero-title">Halo, {firstName}!</h1>
           <div style={{ marginBottom: '0.75rem' }}>
             <span className="pill-active">Mentor</span>
           </div>
-          <p>
+          <p className="admin-home-hero-sub">
             <span style={{ whiteSpace: 'nowrap' }}>{rows.length} kursus diampu</span>
             {' · '}
             <span style={{ whiteSpace: 'nowrap' }}>{totalStudents} siswa</span>
@@ -1792,12 +1796,12 @@ function MentorHome(props: {
               {pendingTotal} tugas menunggu dinilai
             </span>
           </p>
-          <div className="dash-hero-actions">
-            <Link to="/mentor/penilaian" className="btn-mint">
+          <div className="admin-home-hero-actions">
+            <Link to="/mentor/penilaian" className="btn btn-primary">
               Buka Antrean Penilaian
             </Link>
-            <Link to="/mentor/course-builder" className="btn btn-outline-light">
-              Course Builder
+            <Link to="/mentor/course-builder" className="btn btn-secondary">
+              Penyusun Kursus
             </Link>
           </div>
         </div>
@@ -1805,27 +1809,24 @@ function MentorHome(props: {
 
       {notice && <p className="notice-box">{notice}</p>}
 
-      {/* Ringkasan Aktivitas — semuanya hitungan asli: course yang diampu,
-          siswa distinct di course itu, dan submission menunggu dinilai. */}
-      <section className="section" aria-label="Ringkasan aktivitas">
-        <div className="dash-section-head">
-          <h2>Ringkasan Aktivitas</h2>
+      {/* Ringkasan Aktivitas — kartu angka polos (bukan tautan): tombol
+          aksi untuk ketiga angka ini sudah ada di hero dan di seksi
+          Perkakas Mentor, jadi tautan di dalam kartu hanya duplikasi. */}
+      <section className="admin-home-stats" aria-label="Ringkasan aktivitas">
+        <div className="admin-home-stat">
+          <span className="admin-home-stat-num">{rows.length}</span>
+          <span className="admin-home-stat-label">Kursus diampu</span>
+          <span className="admin-home-stat-sub">Kurikulum Semester 1</span>
         </div>
-        <div className="stat-grid">
-          <div className="stat-card">
-            <span className="stat-num">{rows.length}</span>
-            <span className="stat-label">Kursus diampu</span>
-          </div>
-          <div className="stat-card">
-            <span className="stat-num">{totalStudents}</span>
-            <span className="stat-label">Total siswa</span>
-            <Link to="/mentor/siswa">Lihat siswa →</Link>
-          </div>
-          <div className="stat-card">
-            <span className="stat-num">{pendingTotal}</span>
-            <span className="stat-label">Tugas menunggu dinilai</span>
-            <Link to="/mentor/penilaian">Buka antrean →</Link>
-          </div>
+        <div className="admin-home-stat">
+          <span className="admin-home-stat-num">{totalStudents}</span>
+          <span className="admin-home-stat-label">Total siswa</span>
+          <span className="admin-home-stat-sub">di semua kursus yang kamu ampu</span>
+        </div>
+        <div className="admin-home-stat">
+          <span className="admin-home-stat-num">{pendingTotal}</span>
+          <span className="admin-home-stat-label">Tugas menunggu dinilai</span>
+          <span className="admin-home-stat-sub">perlu dinilai</span>
         </div>
       </section>
 
@@ -1835,13 +1836,14 @@ function MentorHome(props: {
         <div className="dash-section-head">
           <h2>Ruang Komunikasi Mentor</h2>
         </div>
+        {/* Ringkasan dimuat diam-diam: bila belum tiba, seksi hanya
+            menampilkan tombol — satu state loading saja (di tingkat
+            halaman), tanpa teks "Memuat…" kedua. */}
         {groupSummaryFailed ? (
           <p className="muted">
             Ringkasan grup belum bisa dimuat — grup chat mentor belum aktif di server.
           </p>
-        ) : !groupSummary ? (
-          <p className="muted">Memuat ringkasan grup…</p>
-        ) : (
+        ) : groupSummary ? (
           <>
             <p>
               {groupSummary.unread > 0
@@ -1858,7 +1860,7 @@ function MentorHome(props: {
               <p className="muted">Belum ada pesan di grup.</p>
             )}
           </>
-        )}
+        ) : null}
         <p>
           <Link to="/komunitas-mentor" className="btn btn-primary">
             Buka Ruang Komunikasi Mentor
@@ -1870,16 +1872,14 @@ function MentorHome(props: {
           mentor + admin; aktivitas terbaru + diskusi baru + unread. */}
       <section className="section">
         <div className="dash-section-head">
-          <h2>Student Community</h2>
+          <h2>Komunitas Siswa</h2>
         </div>
         {communitySummaryFailed ? (
           <p className="muted">
             Ringkasan komunitas belum bisa dimuat — komunitas siswa belum aktif di server.
           </p>
-        ) : !communitySummary ? (
-          <p className="muted">Memuat ringkasan komunitas…</p>
-        ) : !communitySummary.communityId ? (
-          <p className="muted">Ruang resmi Student Community belum diaktifkan oleh admin.</p>
+        ) : !communitySummary ? null : !communitySummary.communityId ? (
+          <p className="muted">Ruang resmi Komunitas Siswa belum diaktifkan oleh admin.</p>
         ) : (
           <>
             <p>
@@ -1915,86 +1915,70 @@ function MentorHome(props: {
             }
             className="btn btn-primary"
           >
-            Buka Student Community
+            Buka Komunitas Siswa
           </Link>
         </p>
       </section>
 
       <section className="section">
         <div className="dash-section-head">
-          <h2>Course Anda</h2>
-          <Link to="/akademi" className="dash-more">
-            Lihat Semua →
-          </Link>
+          <h2>Kursus Anda</h2>
         </div>
         {rows.length === 0 ? (
           <p className="empty">
             Kamu belum mengampu kursus apa pun. Ajukan kursus tanpa mentor di bawah.
           </p>
         ) : (
-          <div style={{ display: 'grid', gap: '0.75rem' }}>
+          <ul className="list">
             {rows.map((r) => (
-              <div key={r.course.id}>
+              <li key={r.course.id} className="list-row">
+                <div className="list-row-main">
+                  <p className="list-row-title">
+                    <Link to={`/mentor/course/${r.course.id}`}>{r.course.title}</Link>
+                  </p>
+                  <p className="muted" style={{ margin: '0.25rem 0 0' }}>
+                    {r.students} siswa • {r.pending} tugas menunggu penilaian
+                  </p>
+                </div>
+                {/* (D26) Buku Nilai per course menempel di barisnya sendiri —
+                    sebelumnya tautan "Grade Book →" melayang di celah antar
+                    kartu tanpa menempel ke kartu mana pun. */}
                 <Link
-                  to={`/mentor/course/${r.course.id}`}
-                  className="dash-course"
+                  to={`/course/${r.course.id}/gradebook`}
+                  style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
                 >
-                  <div className="dash-course-cover">
-                    {r.course.cover_url ? (
-                      <img src={r.course.cover_url} alt="" />
-                    ) : (
-                      <Icon name="academy" size={32} />
-                    )}
-                  </div>
-                  <div className="dash-course-body">
-                    <h3>{r.course.title}</h3>
-                    <p className="dash-course-meta">
-                      {r.students} siswa • {r.pending} tugas menunggu penilaian
-                    </p>
-                  </div>
-                  <span className="dash-course-play">
-                    <Icon name="play" size={20} />
-                  </span>
+                  Buku Nilai →
                 </Link>
-                {/* (D26) Grade Book per course — rekap nilai per aktivitas. */}
-                <p style={{ margin: '0.25rem 0 0' }}>
-                  <Link to={`/course/${r.course.id}/gradebook`}>Grade Book →</Link>
-                </p>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-        <div className="action-grid">
-          <Link to="/mentor/siswa" className="btn btn-secondary">
-            Siswa
-          </Link>
-          <Link to="/mentor/diskusi" className="btn btn-secondary">
-            Diskusi
-          </Link>
-          <Link to="/mentor/analitik" className="btn btn-secondary">
-            Analitik
-          </Link>
-          <Link to="/rps" className="btn btn-ghost">
-            Lihat RPS (read-only)
-          </Link>
-        </div>
       </section>
 
-      <div className="grade-motivation" style={{ marginBottom: '1.25rem' }}>
-        <span className="announce-icon">
-          <Icon name="star" size={24} />
-        </span>
-        <span>Terima kasih atas kontribusimu di SINEVERSE!</span>
-      </div>
+      <section className="section" aria-label="Perkakas mentor">
+        <div className="dash-section-head">
+          <h2>Perkakas Mentor</h2>
+        </div>
+        <div className="admin-home-shortcuts">
+          {MENTOR_TOOLS.map((t) => (
+            <Link key={t.to} to={t.to} className="admin-home-shortcut">
+              <span
+                className="admin-home-shortcut-title"
+                style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+              >
+                <Icon name={t.icon} size={20} />
+                {t.title}
+              </span>
+              <span className="admin-home-shortcut-desc">{t.desc}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <section className="section">
         <div className="dash-section-head">
           <h2>Antrean Penilaian Terbaru</h2>
-          <Link to="/mentor/penilaian" className="dash-more">
-            Lihat Semua →
-          </Link>
         </div>
-        <p className="muted">{pendingTotal} tugas menunggu dinilai.</p>
         {queue.length === 0 ? (
           <p className="empty">Tidak ada tugas yang menunggu penilaian.</p>
         ) : (
@@ -2005,9 +1989,11 @@ function MentorHome(props: {
                   <Icon name="fileText" size={24} />
                 </span>
                 <div className="task-body">
-                  <h3>{row.assignment.title}</h3>
+                  <h3>
+                    <Link to="/mentor/penilaian">{row.assignment.title}</Link>
+                  </h3>
                   <p>
-                    {row.course.title} · {row.assignment.title} · {row.studentName} ·{' '}
+                    {row.course.title} · {row.studentName} ·{' '}
                     {fmtDate(row.submission.submitted_at)}
                   </p>
                   <p
@@ -2020,9 +2006,6 @@ function MentorHome(props: {
                   >
                     {row.submission.content ?? '—'}
                   </p>
-                  <p>
-                    <Link to="/mentor/penilaian">Buka Antrean →</Link>
-                  </p>
                 </div>
               </li>
             ))}
@@ -2030,10 +2013,18 @@ function MentorHome(props: {
         )}
       </section>
 
+      {/* Tiga seksi kosong berurutan digabung jadi satu area ringkas
+          (10 Des 2026): "Kursus Tanpa Pengampu", "Baru Dinilai", dan
+          "Pengumuman" masing-masing hanya satu baris kosong — ditumpuk
+          bertiga, bawah halaman terasa mati. Fungsi tiap blok tetap utuh
+          (tombol ajukan mengampu, daftar baru dinilai, daftar pengumuman). */}
       <section className="section">
-        <h2>Kursus Tanpa Pengampu</h2>
+        <div className="dash-section-head">
+          <h2>Aktivitas &amp; Pengumuman</h2>
+        </div>
+        <h3>Kursus Tanpa Pengampu</h3>
         {unassigned.length === 0 ? (
-          <p className="empty">Tidak ada kursus tanpa mentor saat ini.</p>
+          <p className="muted">Tidak ada kursus tanpa mentor saat ini.</p>
         ) : (
           <ul className="list">
             {unassigned.map((c) => {
@@ -2079,12 +2070,10 @@ function MentorHome(props: {
             })}
           </ul>
         )}
-      </section>
 
-      <section className="section">
-        <h2>Baru Dinilai</h2>
+        <h3 style={{ marginTop: '1.25rem' }}>Baru Dinilai</h3>
         {graded.length === 0 ? (
-          <p className="empty">Belum ada tugas yang kamu nilai.</p>
+          <p className="muted">Belum ada tugas yang kamu nilai.</p>
         ) : (
           <ul className="discussion-list">
             {graded.map((row) => (
@@ -2099,45 +2088,51 @@ function MentorHome(props: {
             ))}
           </ul>
         )}
-      </section>
 
-      {bookings.length > 0 && (
-        <section className="section">
-          <h2>Pesanan Mentoring Berikutnya</h2>
-          <ul className="discussion-list">
-            {bookings.map((b) => (
-              <li key={b.booking.id} className="discussion-item">
-                <p className="discussion-meta">
-                  {b.hour.starts_at ? fmtDate(b.hour.starts_at) : ''}
-                </p>
-                <h3>{b.hour.title}</h3>
-                <p>{b.studentName}</p>
-                <p>
-                  <Link to="/jam-kantor">Lihat Office Hours →</Link>
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        {bookings.length > 0 && (
+          <>
+            <h3 style={{ marginTop: '1.25rem' }}>Pesanan Mentoring Berikutnya</h3>
+            <ul className="discussion-list">
+              {bookings.map((b) => (
+                <li key={b.booking.id} className="discussion-item">
+                  <p className="discussion-meta">
+                    {b.hour.starts_at ? fmtDate(b.hour.starts_at) : ''}
+                  </p>
+                  <h3>{b.hour.title}</h3>
+                  <p>{b.studentName}</p>
+                  <p>
+                    <Link to="/jam-kantor">Lihat Office Hours →</Link>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
 
-      <section className="section">
-        <div className="dash-section-head">
-          <h2>Pengumuman</h2>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'baseline',
+            gap: '1rem',
+            marginTop: '1.25rem',
+          }}
+        >
+          <h3 style={{ margin: 0 }}>Pengumuman</h3>
           <Link to="/pengumuman" className="dash-more">
             Lihat Semua →
           </Link>
         </div>
         {announcements === null ? (
-          <p className="empty">Pengumuman belum tersedia.</p>
+          <p className="muted">Pengumuman belum tersedia.</p>
         ) : announcements.length === 0 ? (
-          <p className="empty">Belum ada pengumuman.</p>
+          <p className="muted">Belum ada pengumuman.</p>
         ) : (
           <ul className="discussion-list">
             {announcements.map((a) => (
               <li key={a.id} className="discussion-item">
                 <p className="discussion-meta">
-                  {a.scope === 'platform' ? 'Platform' : 'Course'} · {fmtDate(a.created_at)}
+                  {a.scope === 'platform' ? 'Platform' : 'Kursus'} · {fmtDate(a.created_at)}
                 </p>
                 <h3>{a.title}</h3>
                 {a.body && <p>{a.body}</p>}
@@ -2146,7 +2141,7 @@ function MentorHome(props: {
           </ul>
         )}
       </section>
-    </>
+    </div>
   )
 }
 

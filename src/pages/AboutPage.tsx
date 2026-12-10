@@ -71,7 +71,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <h2>Misi</h2>
           <ul>
             <li>Menyediakan pembelajaran filmmaking gratis dan terstruktur, dari dasar hingga lanjutan.</li>
-            <li>Membangun komunitas filmmaker muda lintas sekolah dan daerah.</li>
+            <li>Membangun komunitas pembuat film muda lintas sekolah dan daerah.</li>
             <li>Membuka ruang kolaborasi nyata untuk menghasilkan karya film.</li>
           </ul>
           <h2>Tujuan</h2>
@@ -90,7 +90,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             <li>Akses materi dan bimbingan mentor.</li>
             <li>Kesempatan berkarya dalam proyek kolaborasi lintas sekolah.</li>
             <li>Portofolio dan sertifikat atas capaian belajar dan karya.</li>
-            <li>Jaringan filmmaker muda dari berbagai daerah.</li>
+            <li>Jaringan pembuat film muda dari berbagai daerah.</li>
           </ul>
           <h2>Kontak</h2>
           <p>

@@ -79,6 +79,16 @@ export function communityAvatarLetter(name: string): string {
 }
 
 /**
+ * Nama komunitas untuk ditampilkan (10 Des 2026): komunitas resmi siswa
+ * bernama "Student Community" di database (seed) — nama itu DATA dan tidak
+ * diubah; yang diganti hanya tampilannya menjadi "Komunitas Siswa" supaya
+ * konsisten berbahasa Indonesia. Komunitas lain tampil apa adanya.
+ */
+export function displayCommunityName(name: string): string {
+  return name === 'Student Community' ? 'Komunitas Siswa' : name
+}
+
+/**
  * Ubah cover_url + nama komunitas menjadi avatar yang bisa dirender:
  * URL http(s) -> foto; "preset:<id>" -> ubin inisial warna preset;
  * kosong / preset tak dikenal -> ubin inisial navy baku.

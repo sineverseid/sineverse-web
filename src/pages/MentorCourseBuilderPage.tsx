@@ -54,7 +54,7 @@ export default function MentorCourseBuilderPage() {
     <div className="page">
       <PageHeader
         icon="academy"
-        title="Course Builder"
+        title="Penyusun Kursus"
         subtitle="Pilih course untuk menyusun modul, lesson, tugas, kuis, dan ujian."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
@@ -63,7 +63,7 @@ export default function MentorCourseBuilderPage() {
       ) : (
         <section className="section">
           <div className="dash-section-head">
-            <h2>Course Saya</h2>
+            <h2>Kursus Saya</h2>
           </div>
           <ul className="course-list">
             {courses.map((c) => {
@@ -80,7 +80,7 @@ export default function MentorCourseBuilderPage() {
                     </span>
                     <span className="dash-course-body">
                       <h3>{c.title}</h3>
-                      <p className="dash-course-meta">{meta || 'Course'}</p>
+                      <p className="dash-course-meta">{meta || 'Kursus'}</p>
                       {c.description && <p className="dash-course-meta">{c.description}</p>}
                     </span>
                     <span className="dash-course-play">

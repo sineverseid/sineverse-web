@@ -308,7 +308,7 @@ export default function GradebookPage() {
                         to={`/course/${g.course.id}/gradebook`}
                         style={{ fontSize: '0.85rem' }}
                       >
-                        Grade Book — rekap per aktivitas
+                        Buku Nilai — rekap per aktivitas
                       </Link>
                     </td>
                     <td>

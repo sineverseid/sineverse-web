@@ -21,6 +21,7 @@ import {
   PRESET_AVATAR_PREFIX,
   communityAvatarLetter,
   coverValueFromChoice,
+  displayCommunityName,
   resolveCommunityAvatar,
   uploadCommunityAvatar,
 } from '../lib/communityAvatar'
@@ -212,17 +213,32 @@ function CommunityAvatarPicker({
   onClear,
 }: CommunityAvatarPickerProps) {
   const letter = communityAvatarLetter(name)
+  // Nama file yang dipilih di input foto (10 Des 2026): input file
+  // native menampilkan "Choose File / No file chosen" berbahasa Inggris
+  // di browser en-US, jadi inputnya disembunyikan dan diganti tombol
+  // "Pilih foto" + teks nama file berbahasa Indonesia.
+  const [fileName, setFileName] = useState<string | null>(null)
+  // Bila foto dihapus (uploadUrl kembali null), nama file ikut direset.
+  useEffect(() => {
+    if (!uploadUrl) setFileName(null)
+  }, [uploadUrl])
+  const selectedPreset = COMMUNITY_AVATAR_PRESETS.find((p) => p.id === presetId && !uploadUrl)
   return (
     <div>
-      <p style={{ fontWeight: 700, margin: '0 0 0.5rem' }}>Pilih avatar</p>
+      <p style={{ fontWeight: 700, margin: '0 0 0.5rem' }}>
+        Pilih avatar
+        {selectedPreset ? <span className="muted"> — {selectedPreset.label}</span> : null}
+      </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
         {COMMUNITY_AVATAR_PRESETS.map((p) => {
           const selected = presetId === p.id && !uploadUrl
-          // LB2: bila nama komunitas belum diketik, communityAvatarLetter
-          // mengembalikan '?' — semua tombol tampil "?" literal. Bila
-          // belum ada huruf, pakai huruf awal label preset supaya tiap
-          // tombol tetap berbeda dan bisa dipilih.
-          const shown = letter === '?' ? p.label.charAt(0).toUpperCase() : letter
+          // LB2 + 10 Des 2026: bila nama komunitas belum diketik,
+          // communityAvatarLetter mengembalikan '?' — semua tombol tampil
+          // "?" literal. Bila belum ada huruf, pakai DUA huruf awal label
+          // preset ("Se" vs "Sl" untuk Senja/Slate) supaya tiap tombol
+          // tetap berbeda dan bisa dibedakan. Nama warna yang terpilih
+          // juga ditampilkan di judul atas.
+          const shown = letter === '?' ? p.label.slice(0, 2) : letter
           return (
             <button
               key={p.id}
@@ -239,7 +255,7 @@ function CommunityAvatarPicker({
                 background: p.bg,
                 color: p.fg,
                 fontWeight: 800,
-                fontSize: '1.1rem',
+                fontSize: '1rem',
                 cursor: 'pointer',
                 outline: selected ? '2px solid #172438' : '2px solid transparent',
                 outlineOffset: 2,
@@ -264,11 +280,22 @@ function CommunityAvatarPicker({
         </div>
       ) : (
         <>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => onUploadFile(e.target.files?.[0] ?? null)}
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <label className="btn btn-secondary btn-small" style={{ cursor: 'pointer', margin: 0 }}>
+              Pilih foto
+              <input
+                type="file"
+                accept="image/*"
+                style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null
+                  setFileName(f ? f.name : null)
+                  onUploadFile(f)
+                }}
+              />
+            </label>
+            <span className="muted">{fileName ?? 'Belum ada file dipilih'}</span>
+          </div>
           {uploading && <p className="muted">Mengunggah foto…</p>}
         </>
       )}
@@ -1339,7 +1366,7 @@ export default function CommunityDetailPage() {
         <header className="chat-header">
           <div className="chat-header-icon" aria-hidden="true">
             {(() => {
-              const av = resolveCommunityAvatar(community.cover_url, community.name)
+              const av = resolveCommunityAvatar(community.cover_url, displayCommunityName(community.name))
               return av.kind === 'image' ? (
                 <img src={av.url} alt="" />
               ) : (
@@ -1348,7 +1375,7 @@ export default function CommunityDetailPage() {
             })()}
           </div>
           <div className="chat-header-main">
-            <h1 className="chat-header-title">{community.name}</h1>
+            <h1 className="chat-header-title">{displayCommunityName(community.name)}</h1>
             <p className="chat-header-sub">
               {community.description ??
                 (community.is_student_community

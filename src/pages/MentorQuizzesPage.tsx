@@ -129,7 +129,7 @@ export default function MentorQuizzesPage() {
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {rows.length === 0 ? (
-        <EmptyState message="Belum ada kuis. Buat kuis dari Course Builder di lesson masing-masing course." actionLabel="Buka Course Builder" actionTo="/mentor/course-builder" />
+        <EmptyState message="Belum ada kuis. Buat kuis dari Penyusun Kursus di pelajaran masing-masing kursus." actionLabel="Buka Penyusun Kursus" actionTo="/mentor/course-builder" />
       ) : (
         <div className="grade-table-wrap">
           <table className="grade-table">
@@ -156,7 +156,7 @@ export default function MentorQuizzesPage() {
                   <td>
                     <Link to={`/kuis/${quiz.id}`}>Lihat kuis</Link>
                     {' · '}
-                    <Link to={`/mentor/course/${course.id}`}>Kelola di Course Builder</Link>
+                    <Link to={`/mentor/course/${course.id}`}>Kelola di Penyusun Kursus</Link>
                   </td>
                 </tr>
               ))}

@@ -907,8 +907,8 @@ export default function AdminPage() {
       setCreatedCourseId(newId)
       setNotice(
         newCourseMentor
-          ? 'Course baru dibuat dengan mentor. Lengkapi section, lesson, dan durasi dari Course Builder.'
-          : 'Course baru dibuat (tanpa mentor — mentor bisa mengajukan lewat "Ajukan untuk Mengampu"). Lengkapi konten dari Course Builder.',
+          ? 'Course baru dibuat dengan mentor. Lengkapi section, lesson, dan durasi dari Penyusun Kursus.'
+          : 'Course baru dibuat (tanpa mentor — mentor bisa mengajukan lewat "Ajukan untuk Mengampu"). Lengkapi konten dari Penyusun Kursus.',
       )
       setNewCourseTitle('')
       setNewCourseDesc('')
@@ -1560,7 +1560,7 @@ export default function AdminPage() {
           {createdCourseId && (
             <p className="notice-box">
               Course dibuat. Lengkapi section, lesson, dan kontennya di{' '}
-              <Link to={`/mentor/course/${createdCourseId}`}>Course Builder →</Link>
+              <Link to={`/mentor/course/${createdCourseId}`}>Penyusun Kursus →</Link>
             </p>
           )}
         </form>

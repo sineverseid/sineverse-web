@@ -22,7 +22,7 @@ export interface WorkspaceNavGroup {
 // Siswa/Diskusi/Analitik/Office Hours dijangkau dari kartu di Overview.
 export const MENTOR_NAV: WorkspaceNavEntry[] = [
   { to: '/mentor', label: 'Ringkasan', icon: 'mentor', end: true },
-  { to: '/mentor/course-builder', label: 'Pembuat Course', icon: 'academy' },
+  { to: '/mentor/course-builder', label: 'Penyusun Kursus', icon: 'academy' },
   { to: '/proyek-akhir', label: 'Proyek Akhir', icon: 'project' },
   { to: '/mentor/materi', label: 'Materi', icon: 'book' },
   { to: '/mentor/video', label: 'Video', icon: 'film' },

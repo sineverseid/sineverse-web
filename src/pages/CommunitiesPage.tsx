@@ -24,6 +24,7 @@ import {
   COMMUNITY_AVATAR_PRESETS,
   communityAvatarLetter,
   coverValueFromChoice,
+  displayCommunityName,
   resolveCommunityAvatar,
   uploadCommunityAvatar,
 } from '../lib/communityAvatar'
@@ -138,17 +139,32 @@ function CommunityAvatarPicker({
   onClear,
 }: CommunityAvatarPickerProps) {
   const letter = communityAvatarLetter(name)
+  // Nama file yang dipilih di input foto (10 Des 2026): input file
+  // native menampilkan "Choose File / No file chosen" berbahasa Inggris
+  // di browser en-US, jadi inputnya disembunyikan dan diganti tombol
+  // "Pilih foto" + teks nama file berbahasa Indonesia.
+  const [fileName, setFileName] = useState<string | null>(null)
+  // Bila foto dihapus (uploadUrl kembali null), nama file ikut direset.
+  useEffect(() => {
+    if (!uploadUrl) setFileName(null)
+  }, [uploadUrl])
+  const selectedPreset = COMMUNITY_AVATAR_PRESETS.find((p) => p.id === presetId && !uploadUrl)
   return (
     <div>
-      <p style={{ fontWeight: 700, margin: '0 0 0.5rem' }}>Pilih avatar</p>
+      <p style={{ fontWeight: 700, margin: '0 0 0.5rem' }}>
+        Pilih avatar
+        {selectedPreset ? <span className="muted"> — {selectedPreset.label}</span> : null}
+      </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
         {COMMUNITY_AVATAR_PRESETS.map((p) => {
           const selected = presetId === p.id && !uploadUrl
-          // LB2: bila nama komunitas belum diketik, communityAvatarLetter
-          // mengembalikan '?' — semua tombol tampil "?" literal. Bila
-          // belum ada huruf, pakai huruf awal label preset supaya tiap
-          // tombol tetap berbeda dan bisa dipilih.
-          const shown = letter === '?' ? p.label.charAt(0).toUpperCase() : letter
+          // LB2 + 10 Des 2026: bila nama komunitas belum diketik,
+          // communityAvatarLetter mengembalikan '?' — semua tombol tampil
+          // "?" literal. Bila belum ada huruf, pakai DUA huruf awal label
+          // preset ("Se" vs "Sl" untuk Senja/Slate) supaya tiap tombol
+          // tetap berbeda dan bisa dibedakan. Nama warna yang terpilih
+          // juga ditampilkan di judul atas.
+          const shown = letter === '?' ? p.label.slice(0, 2) : letter
           return (
             <button
               key={p.id}
@@ -165,7 +181,7 @@ function CommunityAvatarPicker({
                 background: p.bg,
                 color: p.fg,
                 fontWeight: 800,
-                fontSize: '1.1rem',
+                fontSize: '1rem',
                 cursor: 'pointer',
                 outline: selected ? '2px solid #172438' : '2px solid transparent',
                 outlineOffset: 2,
@@ -190,11 +206,22 @@ function CommunityAvatarPicker({
         </div>
       ) : (
         <>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => onUploadFile(e.target.files?.[0] ?? null)}
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <label className="btn btn-secondary btn-small" style={{ cursor: 'pointer', margin: 0 }}>
+              Pilih foto
+              <input
+                type="file"
+                accept="image/*"
+                style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null
+                  setFileName(f ? f.name : null)
+                  onUploadFile(f)
+                }}
+              />
+            </label>
+            <span className="muted">{fileName ?? 'Belum ada file dipilih'}</span>
+          </div>
           {uploading && <p className="muted">Mengunggah foto…</p>}
         </>
       )}
@@ -886,7 +913,7 @@ export default function CommunitiesPage() {
               {items.map((c) => (
                 <li key={c.id} className="discussion-item">
                   <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
-                    <CommunityAvatarBadge coverUrl={c.cover_url} name={c.name} size={44} />
+                    <CommunityAvatarBadge coverUrl={c.cover_url} name={displayCommunityName(c.name)} size={44} />
                     <div style={{ minWidth: 0 }}>
                       <p className="discussion-meta">
                         {c.is_approved ? 'Disetujui' : 'Belum disetujui'} ·{' '}
@@ -895,7 +922,7 @@ export default function CommunitiesPage() {
                         {c.seeking_mentor ? ' · Mencari pembimbing' : ''}
                       </p>
                       <h3>
-                        <Link to={`/komunitas/${c.id}`}>{c.name}</Link>
+                        <Link to={`/komunitas/${c.id}`}>{displayCommunityName(c.name)}</Link>
                       </h3>
                       {c.description && <p>{c.description}</p>}
                     </div>
@@ -968,9 +995,9 @@ export default function CommunitiesPage() {
                 <li key={c.id} className="course-card">
                   <Link to={`/komunitas/${c.id}`}>
                     <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', padding: '1rem 1.25rem 0' }}>
-                      <CommunityAvatarBadge coverUrl={c.cover_url} name={c.name} size={48} />
+                      <CommunityAvatarBadge coverUrl={c.cover_url} name={displayCommunityName(c.name)} size={48} />
                       <div style={{ minWidth: 0 }}>
-                        <h3 style={{ margin: '0 0 0.25rem' }}>{c.name}</h3>
+                        <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}</h3>
                         <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas SINEVERSE.'}</p>
                         <p className="muted" style={{ margin: 0 }}>
                           Mencari pembimbing · {memberCountLabel(c.id)}
@@ -1003,9 +1030,9 @@ export default function CommunitiesPage() {
                 <li key={c.id} className="course-card">
                   <Link to={`/komunitas/${c.id}`}>
                     <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', padding: '1rem 1.25rem 0' }}>
-                      <CommunityAvatarBadge coverUrl={c.cover_url} name={c.name} size={48} />
+                      <CommunityAvatarBadge coverUrl={c.cover_url} name={displayCommunityName(c.name)} size={48} />
                       <div style={{ minWidth: 0 }}>
-                        <h3 style={{ margin: '0 0 0.25rem' }}>{c.name}</h3>
+                        <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}</h3>
                         <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas SINEVERSE.'}</p>
                         <p className="muted" style={{ margin: 0 }}>
                           Status: {memberRoleLabel(myRoles.get(c.id) ?? 'member')} ·{' '}
@@ -1033,7 +1060,7 @@ export default function CommunitiesPage() {
                       className="btn btn-secondary btn-small"
                       onClick={() => void toggleJoin(c.id, true, c.name)}
                     >
-                      Keluar
+                      Keluar dari Komunitas
                     </button>
                   </div>
                 </li>
@@ -1052,9 +1079,9 @@ export default function CommunitiesPage() {
                 <li key={c.id} className="course-card">
                   <Link to={`/komunitas/${c.id}`}>
                     <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', padding: '1rem 1.25rem 0' }}>
-                      <CommunityAvatarBadge coverUrl={c.cover_url} name={c.name} size={48} />
+                      <CommunityAvatarBadge coverUrl={c.cover_url} name={displayCommunityName(c.name)} size={48} />
                       <div style={{ minWidth: 0 }}>
-                        <h3 style={{ margin: '0 0 0.25rem' }}>{c.name}</h3>
+                        <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}</h3>
                         <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas SINEVERSE.'}</p>
                         <p className="muted" style={{ margin: 0 }}>
                           {memberCountLabel(c.id)}
@@ -1127,7 +1154,7 @@ export default function CommunitiesPage() {
       <PageHeader
         icon="community"
         title="Komunitas"
-        subtitle="Bergabung dengan komunitas filmmaker pelajar di seluruh Indonesia."
+        subtitle="Bergabung dengan komunitas pembuat film pelajar di seluruh Indonesia."
       />
       {notice && <p className="notice-box">{notice}</p>}
       {items.length === 0 ? (
@@ -1138,9 +1165,9 @@ export default function CommunitiesPage() {
             <li key={c.id} className="course-card">
               <Link to={`/komunitas/${c.id}`}>
                 <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', padding: '1rem 1.25rem 0' }}>
-                  <CommunityAvatarBadge coverUrl={c.cover_url} name={c.name} size={48} />
+                  <CommunityAvatarBadge coverUrl={c.cover_url} name={displayCommunityName(c.name)} size={48} />
                   <div style={{ minWidth: 0 }}>
-                    <h3 style={{ margin: '0 0 0.25rem' }}>{c.name}</h3>
+                    <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}</h3>
                     <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas SINEVERSE.'}</p>
                     <p className="muted" style={{ margin: 0 }}>
                       {memberCountLabel(c.id)}
@@ -1152,7 +1179,7 @@ export default function CommunitiesPage() {
               {user && (
                 <div style={{ padding: '0 1.25rem 1rem' }}>
                   <button type="button" className="btn btn-secondary btn-small" onClick={() => void toggleJoin(c.id, mine.has(c.id), c.name)}>
-                    {mine.has(c.id) ? 'Keluar' : 'Gabung'}
+                    {mine.has(c.id) ? 'Keluar dari Komunitas' : 'Gabung'}
                   </button>
                 </div>
               )}

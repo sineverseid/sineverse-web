@@ -693,7 +693,7 @@ export default function QuizPage() {
             terdaftar harus melihat pesan enrollment di bawah, bukan status
             kosong soal — walau soalnya ada. */}
         {totalQuestions === 0 && (isAdmin || isCourseMentor || enrolled !== false) ? (
-          <p className="empty">Belum ada soal untuk kuis ini. Mentor menambahkan soal lewat Course Builder.</p>
+          <p className="empty">Belum ada soal untuk kuis ini. Mentor menambahkan soal lewat Penyusun Kursus.</p>
         ) : isAdmin || isCourseMentor ? (
           <>
             <p className="muted">

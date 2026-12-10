@@ -223,7 +223,7 @@ export default function MentorMaterialsPage() {
         <Link className="pill-tab" to="/mentor/penilaian">Tugas</Link>
       </div>
       {groups.length === 0 ? (
-        <EmptyState message="Belum ada materi. Tambah materi dari Course Builder di lesson masing-masing course." actionLabel="Buka Course Builder" actionTo="/mentor/course-builder" />
+        <EmptyState message="Belum ada materi. Tambah materi dari Penyusun Kursus di pelajaran masing-masing kursus." actionLabel="Buka Penyusun Kursus" actionTo="/mentor/course-builder" />
       ) : (
         <>
           <p className="muted">{total} materi di {groups.length} lesson.</p>

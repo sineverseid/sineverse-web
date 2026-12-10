@@ -27,7 +27,7 @@ import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 
 const KURIKULUM_INTRO =
-  'Sepuluh course wajib sesuai SVS-SEM1 (20 minggu), semuanya sudah muncul di kurikulum. Course yang belum memiliki mentor belum dapat dimulai, tetapi kamu dapat mengikuti untuk bergabung dan akan diberi tahu begitu mentor ditetapkan.'
+  'Sepuluh kursus wajib sesuai SVS-SEM1 (20 minggu), semuanya sudah muncul di kurikulum. Kursus yang belum memiliki mentor belum dapat dimulai, tetapi kamu dapat mengikuti untuk bergabung dan akan diberi tahu begitu mentor ditetapkan.'
 
 export default function AkademiPage() {
   const { user, profile, loading: authLoading } = useAuth()
@@ -99,7 +99,7 @@ export default function AkademiPage() {
         }
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat course.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kursus.')
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -374,7 +374,7 @@ export default function AkademiPage() {
   if (loading || authLoading) {
     return (
       <div className="page">
-        <p className="muted">Memuat course…</p>
+        <p className="muted">Memuat kursus…</p>
       </div>
     )
   }
@@ -391,29 +391,29 @@ export default function AkademiPage() {
     <div className="page">
       <PageHeader
         icon="academy"
-        title="Academy"
+        title="Akademi"
         subtitle={
           isAdmin
             ? adminStats === null
-              ? 'Progres Academy, Memuat statistik…'
-              : `Progres Academy, ${courses.length} course · ${adminTotals.enrollments} enrollment · ${adminTotals.withoutMentor} tanpa mentor.`
+              ? 'Progres Akademi, Memuat statistik…'
+              : `Progres Akademi, ${courses.length} kursus · ${adminTotals.enrollments} pendaftaran · ${adminTotals.withoutMentor} tanpa mentor.`
             : isMentor
-              ? `Course yang kamu ampu, ${myCourses.length} course. Kategori → Course → Module → Lesson.`
-              : `Kurikulum Semester 1, ${courses.length} course. Kategori → Course → Module → Lesson.`
+              ? `Kursus yang kamu ampu, ${myCourses.length} kursus.`
+              : `Kurikulum Semester 1, ${courses.length} kursus.`
         }
       />
 
       {isAdmin && (
-        <section className="section" aria-label="Progres Academy">
+        <section className="section" aria-label="Progres Akademi">
           <div className="dash-section-head">
-            <h2>Progres Academy</h2>
+            <h2>Progres Akademi</h2>
           </div>
           <p className="muted">
-            {adminTotals.enrollments} enrollment · {adminTotals.completed} lesson diselesaikan ·{' '}
-            {adminTotals.withoutMentor} dari {courses.length} course belum punya mentor.
+            {adminTotals.enrollments} pendaftaran · {adminTotals.completed} pelajaran diselesaikan ·{' '}
+            {adminTotals.withoutMentor} dari {courses.length} kursus belum punya mentor.
           </p>
           {kurikulumCourses.length === 0 ? (
-            <p className="empty">Belum ada course di kurikulum.</p>
+            <p className="empty">Belum ada kursus di kurikulum.</p>
           ) : (
             <ol className="kurikulum-list">
               {kurikulumCourses.map((c, i) => {
@@ -442,7 +442,7 @@ export default function AkademiPage() {
                       <p className="kurikulum-status">
                         {mentorName ? `Mentor: ${mentorName}` : 'Belum ada mentor'} ·{' '}
                         {st
-                          ? `${st.students} siswa · ${st.completed} lesson selesai · ${st.total} lesson di course`
+                          ? `${st.students} siswa · ${st.completed} pelajaran selesai · ${st.total} pelajaran di kursus`
                           : 'Data progres belum tersedia'}{' '}
                         · {status}
                       </p>
@@ -470,12 +470,17 @@ export default function AkademiPage() {
       {isMentor && (
         <p>
           <Link to="/mentor/course-builder" className="btn btn-primary">
-            Course Builder
+            Penyusun Kursus
           </Link>
         </p>
       )}
 
-      {!isAdmin && kurikulumCourses.length > 0 && (
+      {/* Kurikulum hanya untuk siswa/admin: mentor sudah melihat kursusnya
+          sendiri di "Kursus Saya" di bawah — menampilkan daftar yang sama
+          dua kali (plus daftar Beranda jadi tiga kali) hanya duplikasi.
+          Copy intro kurikulum pun ditujukan ke siswa ("ikuti untuk
+          bergabung"). */}
+      {!isAdmin && !isMentor && kurikulumCourses.length > 0 && (
         <section className="section kurikulum" aria-label="Kurikulum Semester 1">
           <h2>Kurikulum Semester 1, Dasar-Dasar Perfilman</h2>
           <p className="muted">{KURIKULUM_INTRO}</p>
@@ -486,7 +491,7 @@ export default function AkademiPage() {
               const isMine = isMentor && c.mentor_id === user?.id
               const status = c.mentor_id
                 ? mentorName
-                  ? `Mentor: ${mentorName}, bisa dimulai`
+                  ? `Mentor: ${mentorName}`
                   : mentorNamesLoaded
                     ? 'Mentor: tidak diketahui'
                     : 'Memuat info mentor…'
@@ -542,7 +547,7 @@ export default function AkademiPage() {
             <h2>Pengajuan Mentor</h2>
           </div>
           <p className="muted">
-            Course yang belum memiliki mentor. Ajukan untuk mengampu dari halaman course.
+            Kursus yang belum memiliki mentor. Ajukan untuk mengampu dari halaman kursus.
           </p>
           <ol className="kurikulum-list">
             {mentorlessCourses.map((c, i) => {
@@ -594,7 +599,7 @@ export default function AkademiPage() {
           {myEnrolledIds === null || myCourseProgress === null ? (
             <p className="muted">Memuat kursus kamu…</p>
           ) : myCoursesList.length === 0 ? (
-            <EmptyState message="Kamu belum mengambil course apa pun. Lihat rekomendasi di bawah ini." />
+            <EmptyState message="Kamu belum mengambil kursus apa pun. Lihat rekomendasi di bawah ini." />
           ) : (
             <>
               <div className="pill-tabs" role="group" aria-label="Filter kursus saya">
@@ -618,8 +623,8 @@ export default function AkademiPage() {
               {myShownCourses.length === 0 ? (
                 <p className="empty">
                   {myTab === 'aktif'
-                    ? 'Tidak ada course aktif. Semua course kamu sudah selesai.'
-                    : 'Belum ada course yang selesai.'}
+                    ? 'Tidak ada kursus aktif. Semua kursus kamu sudah selesai.'
+                    : 'Belum ada kursus yang selesai.'}
                 </p>
               ) : (
                 <div className="course-list">
@@ -688,11 +693,11 @@ export default function AkademiPage() {
         </p>
       )}
 
-      <section id="semua-kursus" className="section" aria-label={isMentor ? 'Course Saya' : 'Semua Kursus'}>
+      <section id="semua-kursus" className="section" aria-label={isMentor ? 'Kursus Saya' : 'Semua Kursus'}>
         <div className="dash-section-head">
           {/* P37: untuk mentor visibleCourses hanya course miliknya — judul
               "Semua Kursus" menyesatkan, jadi "Course Saya". */}
-          <h2>{isMentor ? 'Course Saya' : 'Semua Kursus'}</h2>
+          <h2>{isMentor ? 'Kursus Saya' : 'Semua Kursus'}</h2>
         </div>
         {isAdmin && (
           <>
@@ -732,27 +737,32 @@ export default function AkademiPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari course…"
-            aria-label="Cari course"
+            placeholder="Cari kursus…"
+            aria-label="Cari kursus"
             className="search-input"
           />
-          <div className="chip-row" role="group" aria-label="Filter kategori">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                className={`chip chip-button ${category === cat ? 'chip-active' : ''}`}
-                onClick={() => setCategory(cat)}
-                aria-pressed={category === cat}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+          {/* Filter kategori hanya tampil bila ada >1 kategori nyata:
+              selama ini hanya ada "Perfilman", jadi "Semua / Perfilman"
+              tidak memfilter apa pun. */}
+          {categories.length > 2 && (
+            <div className="chip-row" role="group" aria-label="Filter kategori">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`chip chip-button ${category === cat ? 'chip-active' : ''}`}
+                  onClick={() => setCategory(cat)}
+                  aria-pressed={category === cat}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {!coursesLoaded ? (
-          <p className="muted">Memuat course…</p>
+          <p className="muted">Memuat kursus…</p>
         ) : filtered.length === 0 ? (
           <EmptyState
             message={
@@ -760,15 +770,41 @@ export default function AkademiPage() {
                 ? !user
                   ? // B30: tamu melihat katalog kosong karena RLS, bukan
                     // karena tidak ada course — ajak masuk, bukan klaim kosong.
-                    'Masuk untuk melihat katalog course.'
+                    'Masuk untuk melihat katalog kursus.'
                   : isMentor
-                    ? 'Kamu belum mengampu course apa pun.'
-                    : 'Belum ada course yang tersedia.'
-                : 'Tidak ada course yang cocok dengan pencarian kamu.'
+                    ? 'Kamu belum mengampu kursus apa pun.'
+                    : 'Belum ada kursus yang tersedia.'
+                : 'Tidak ada kursus yang cocok dengan pencarian kamu.'
             }
             actionLabel={!user && visibleCourses.length === 0 ? 'Masuk' : undefined}
             actionTo={!user && visibleCourses.length === 0 ? '/login' : undefined}
           />
+        ) : isMentor ? (
+          /* Daftar ringkas untuk mentor (10 Des 2026): satu baris per kursus
+             dengan tautan Kelola + Buku Nilai yang menempel — bukan kartu
+             besar ber-sampul dengan tombol putar ala siswa, dan bukan
+             daftar yang sama untuk ketiga kalinya. */
+          <ul className="list">
+            {filtered.map((c) => (
+              <li key={c.id} className="list-row">
+                <div className="list-row-main">
+                  <p className="list-row-title">
+                    <Link to={`/mentor/course/${c.id}`}>{c.title}</Link>
+                  </p>
+                  <p className="muted" style={{ margin: '0.25rem 0 0' }}>
+                    {c.category ?? 'Perfilman'}
+                    {rpsWeekLabel(c.id) ? ` · ${rpsWeekLabel(c.id)}` : ''}
+                  </p>
+                </div>
+                <Link
+                  to={`/course/${c.id}/gradebook`}
+                  style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+                >
+                  Buku Nilai →
+                </Link>
+              </li>
+            ))}
+          </ul>
         ) : (
           <div className="course-list">
             {filtered.map((c) => (
