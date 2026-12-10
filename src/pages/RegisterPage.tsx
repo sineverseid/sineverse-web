@@ -676,14 +676,6 @@ export default function RegisterPage() {
 
         <form className="form" onSubmit={handleSubmit}>
           <h2>{isMentorPath ? 'Daftar sebagai Mentor (Pengajar)' : 'Daftar sebagai Anggota (Siswa)'}</h2>
-          {/* Maskot Saka & Kirana menyapa (10 Des 2026). */}
-          <img
-            src="./maskot-sapa.webp"
-            alt="Saka dan Kirana melambaikan tangan menyambutmu"
-            className="mascot-greet-img"
-            loading="lazy"
-          />
-          <p className="mascot-greet-text">Halo! Saka &amp; Kirana menyambutmu di SINEVERSE.</p>
           {isMentorPath ? (
             <p className="muted">
               Buat akun dulu, verifikasi email, lalu lamaran mentor kamu dikirim otomatis.

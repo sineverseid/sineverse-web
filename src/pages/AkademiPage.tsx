@@ -403,23 +403,6 @@ export default function AkademiPage() {
         }
       />
 
-      {/* Pemandu Akademi: Saka & Kirana (10 Des 2026) */}
-      <section className="mascot-guide" aria-label="Pemandu Akademi">
-        <img
-          className="mascot-guide-img"
-          src="./maskot-pandu.webp"
-          alt="Saka menunjuk ke depan dan Kirana memegang clapperboard, memandu belajar di Akademi"
-          loading="lazy"
-        />
-        <div className="mascot-guide-text">
-          <h2>Saka &amp; Kirana menemanimu belajar</h2>
-          <p>
-            Ikuti alur kursus dari awal sampai akhir — Saka di balik kamera, Kirana membuka
-            setiap adegan. Pilih kursusmu dan mulai berkarya.
-          </p>
-        </div>
-      </section>
-
       {isAdmin && (
         <section className="section" aria-label="Progres Akademi">
           <div className="dash-section-head">

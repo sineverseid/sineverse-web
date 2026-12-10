@@ -1156,20 +1156,6 @@ export default function CommunitiesPage() {
         title="Komunitas"
         subtitle="Bergabung dengan komunitas pembuat film pelajar di seluruh Indonesia."
       />
-
-      {/* Sapaan Komunitas: Saka & Kirana (10 Des 2026) */}
-      <section className="mascot-community" aria-label="Sapaan Komunitas">
-        <img
-          className="mascot-community-img"
-          src="./maskot-ngobrol.webp"
-          alt="Saka dan Kirana sedang mengobrol dan tertawa bersama di Komunitas"
-          loading="lazy"
-        />
-        <p className="mascot-community-text">
-          Halo! Saka &amp; Kirana di sini — ngobrol, berbagi karya, dan belajar bareng pembuat film
-          pelajar dari seluruh Indonesia.
-        </p>
-      </section>
       {notice && <p className="notice-box">{notice}</p>}
       {items.length === 0 ? (
         <EmptyState message="Belum ada komunitas yang disetujui." />

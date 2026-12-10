@@ -610,33 +610,6 @@ export default function HomePage() {
             ))}
           </section>
 
-          {/* Maskot Saka & Kirana (10 Des 2026, pilihan Arif): seksi baru
-              di bawah hero — gambar + nama + peran singkat. */}
-          <section className="landing-mascot" aria-label="Maskot SINEVERSE">
-            <h2>Kenalan dengan Saka &amp; Kirana</h2>
-            <p className="landing-section-sub">
-              Maskot SINEVERSE — dua pelajar yang menemanimu dari kamera pertama sampai film pertamamu.
-            </p>
-            <div className="mascot-wrap">
-              <img
-                className="mascot-img"
-                src="./maskot-saka-kirana.webp"
-                alt="Maskot SINEVERSE: Saka memegang kamera sinema dan Kirana memegang clapperboard"
-                loading="lazy"
-              />
-              <div className="mascot-cards">
-                <div className="mascot-card">
-                  <h3>Saka</h3>
-                  <p>Kameramen — tiang penyangga tim di balik kamera.</p>
-                </div>
-                <div className="mascot-card">
-                  <h3>Kirana</h3>
-                  <p>Clapperboard — cahaya yang membuka setiap adegan.</p>
-                </div>
-              </div>
-            </div>
-          </section>
-
           {/* C. Apa Itu SINEVERSE?, 2 kolom (teks + ilustrasi) di semua
               lebar, sesuai acuan. Nilai LEARN/CREATE/COLLABORATE pindah
               ke dalam "Selengkapnya" agar tampilan awal sama seperti acuan. */}
@@ -2067,19 +2040,10 @@ function MentorHome(props: {
           <h2>Aktivitas &amp; Pengumuman</h2>
         </div>
         {activityEmpty ? (
-          <div className="mascot-empty">
-            {/* Maskot Saka & Kirana mengangkat bahu (10 Des 2026). */}
-            <img
-              src="./maskot-kosong.webp"
-              alt="Saka dan Kirana mengangkat bahu: belum ada aktivitas"
-              className="mascot-empty-img"
-              loading="lazy"
-            />
-            <p className="muted">
-              Belum ada aktivitas — tidak ada kursus tanpa mentor, tugas yang baru
-              dinilai, atau pengumuman baru.
-            </p>
-          </div>
+          <p className="muted">
+            Belum ada aktivitas — tidak ada kursus tanpa mentor, tugas yang baru
+            dinilai, atau pengumuman baru.
+          </p>
         ) : (
           <>
         <h3>Kursus Tanpa Pengampu</h3>

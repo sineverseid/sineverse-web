@@ -311,7 +311,6 @@ a.explore-card:hover {
 .landing-steps,
 .landing-journal,
 .landing-works,
-.landing-mascot,
 .landing-faq {
   margin-bottom: 2rem;
 }
@@ -320,7 +319,6 @@ a.explore-card:hover {
 .landing-steps h2,
 .landing-journal h2,
 .landing-works h2,
-.landing-mascot h2,
 .landing-faq h2 {
   font-size: 1.5rem;
   font-weight: 800;
@@ -335,44 +333,6 @@ a.explore-card:hover {
 .landing-section-more {
   margin: 1rem 0 0;
   font-weight: 700;
-}
-
-/* --- Maskot Saka & Kirana (10 Des 2026) --- */
-
-.mascot-wrap {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.75rem;
-  align-items: start;
-}
-
-.mascot-img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.mascot-cards {
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-}
-
-.mascot-card {
-  background: #fff;
-  border: 1px solid var(--light-grey);
-  border-radius: var(--radius);
-  padding: 0.9rem 1rem;
-}
-
-.mascot-card h3 {
-  margin: 0 0 0.25rem;
-  font-size: 1.1rem;
-}
-
-.mascot-card p {
-  margin: 0;
-  color: var(--muted);
 }
 
 /* --- F. Strip statistik platform --- */
@@ -677,11 +637,6 @@ a.journal-card:hover {
 @media (min-width: 640px) {
   .course-grid {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  .mascot-wrap {
-    grid-template-columns: minmax(0, 340px) 1fr;
-    gap: 1rem;
   }
 
   .steps-list {
