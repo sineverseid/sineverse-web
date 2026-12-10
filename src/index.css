@@ -552,6 +552,79 @@ p {
   margin: 0 0 1rem;
 }
 
+/* --- Maskot Saka & Kirana (10 Des 2026): sapaan, 404, kosong, rayakan.
+ * Pola sama seperti seksi maskot landing: kartu putih, border, radius. */
+
+.mascot-greet-img {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  margin: 0 auto 0.5rem;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+}
+
+.mascot-greet-text {
+  text-align: center;
+  color: var(--muted);
+  margin: 0 0 1rem;
+}
+
+.mascot-notfound-page {
+  text-align: center;
+}
+
+.mascot-notfound-img {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  margin: 0 auto 1rem;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+}
+
+.mascot-empty {
+  text-align: center;
+  padding: 0.5rem 0;
+}
+
+.mascot-empty-img {
+  display: block;
+  width: 100%;
+  max-width: 200px;
+  height: auto;
+  margin: 0 auto 0.75rem;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+}
+
+.mascot-celebrate {
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+  padding: 1rem;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+.mascot-celebrate-img {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  margin: 0 auto 0.75rem;
+  border-radius: var(--radius);
+}
+
+.mascot-celebrate p {
+  margin: 0;
+}
+
 /* --- Ilustrasi hero Beranda --- */
 .hero-img {
   display: block;

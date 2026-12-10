@@ -2067,10 +2067,19 @@ function MentorHome(props: {
           <h2>Aktivitas &amp; Pengumuman</h2>
         </div>
         {activityEmpty ? (
-          <p className="muted">
-            Belum ada aktivitas — tidak ada kursus tanpa mentor, tugas yang baru
-            dinilai, atau pengumuman baru.
-          </p>
+          <div className="mascot-empty">
+            {/* Maskot Saka & Kirana mengangkat bahu (10 Des 2026). */}
+            <img
+              src="./maskot-kosong.webp"
+              alt="Saka dan Kirana mengangkat bahu: belum ada aktivitas"
+              className="mascot-empty-img"
+              loading="lazy"
+            />
+            <p className="muted">
+              Belum ada aktivitas — tidak ada kursus tanpa mentor, tugas yang baru
+              dinilai, atau pengumuman baru.
+            </p>
+          </div>
         ) : (
           <>
         <h3>Kursus Tanpa Pengampu</h3>

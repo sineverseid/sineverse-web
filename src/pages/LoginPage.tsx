@@ -197,6 +197,14 @@ export default function LoginPage() {
         {mode === 'login' ? (
           <form className="form login-form" onSubmit={handleSubmit}>
             <h2>Masuk ke SINEVERSE</h2>
+            {/* Maskot Saka & Kirana menyapa (10 Des 2026). */}
+            <img
+              src="./maskot-sapa.webp"
+              alt="Saka dan Kirana melambaikan tangan menyambutmu"
+              className="mascot-greet-img"
+              loading="lazy"
+            />
+            <p className="mascot-greet-text">Halo! Saka &amp; Kirana menyambutmu kembali.</p>
             <p className="muted">
               Masuk dengan email dan kata sandi yang kamu buat saat pertama kali mendaftar. Setiap
               role memiliki dashboard dan hak akses berbeda — siswa tidak dapat menilai, mentor

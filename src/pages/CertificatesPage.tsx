@@ -230,6 +230,16 @@ export function CertificatesPage() {
           </>
         }
       />
+      {/* Maskot Saka & Kirana merayakan (10 Des 2026). */}
+      <div className="mascot-celebrate">
+        <img
+          src="./maskot-raya.webp"
+          alt="Saka dan Kirana merayakan bersama confetti"
+          className="mascot-celebrate-img"
+          loading="lazy"
+        />
+        <p className="muted">Setiap sertifikat adalah bukti perjalanan filmmu di SINEVERSE.</p>
+      </div>
       {certs.length === 0 ? (
         <p className="empty">
           {/* LC7: teks lama memakai bahasa siswa ("nilai akhirmu") untuk semua

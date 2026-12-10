@@ -100,8 +100,15 @@ const CoursePublicPage = lazy(() => import('./pages/CoursePublicPage').then((m) 
 
 function NotFoundPage() {
   return (
-    <div className="page">
-      <h1>Halaman tidak ditemukan</h1>
+    <div className="page mascot-notfound-page">
+      {/* Maskot Saka & Kirana kebingungan (10 Des 2026). */}
+      <img
+        src="./maskot-bingung.webp"
+        alt="Saka dan Kirana kebingungan mencari halaman yang hilang"
+        className="mascot-notfound-img"
+        loading="lazy"
+      />
+      <h1>Kamu nyasar?</h1>
       <p className="muted">Alamat yang kamu buka tidak ada di SINEVERSE.</p>
       <Link to="/" className="btn btn-primary">
         Kembali ke Beranda
