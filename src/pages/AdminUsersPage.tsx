@@ -3,6 +3,13 @@
 // semua profil, bisa memfilter per role dan mencari nama/email, dan
 // mengubah peran pengguna dari tabel (K18). Setiap perubahan peran
 // dicatat lewat logAudit; admin tidak bisa mengubah perannya sendiri.
+// Admin juga bisa MENGHAPUS pengguna siswa/mentor dari tabel (tombol
+// Hapus di kolom Aksi) — baris profiles terhapus dan semua data terkait
+// ikut terhapus lewat FK ON DELETE CASCADE (pendaftaran, tugas, dsb.),
+// sementara courses.mentor_id jadi NULL. Akun sendiri dan akun admin
+// lain TIDAK bisa dihapus. Penghapusan dicatat lewat logAudit
+// ('user.deleted'). Catatan: akun login di Auth (auth.users) TIDAK ikut
+// terhapus dari sini — lihat DEPLOY.md hapus-pengguna-2026-12-10.
 // Peran mentor juga tetap berubah otomatis lewat trigger database saat
 // lamaran mentor disetujui (lihat Admin Panel). Perubahan peran lewat
 // sini memakai jalur update profiles yang sama, dijaga trigger
@@ -53,6 +60,35 @@ export default function AdminUsersPage() {
     await logAudit('user.role_changed', 'profiles', p.id, { user_id: p.id, from: prevRole, to: nextRole })
     setProfiles((prev) => (prev ?? []).map((row) => (row.id === p.id ? { ...row, role: nextRole } : row)))
     setNotice(`Peran ${p.name ?? p.email ?? ''} diubah menjadi ${ROLE_LABEL[nextRole]}.`)
+    setBusyId(null)
+  }
+
+  async function handleDeleteUser(p: Profile) {
+    // Pengaman: akun sendiri dan semua akun admin tidak bisa dihapus.
+    if (!user || p.id === user.id || p.role === 'admin' || busyId) return
+    if (
+      !window.confirm(
+        `Hapus pengguna ${p.name ?? p.email ?? ''} (${p.email ?? 'tanpa email'}) secara permanen? Pendaftaran course, tugas, dan semua data terkait pengguna ini ikut terhapus dan tidak bisa dibatalkan.`,
+      )
+    )
+      return
+    setBusyId(p.id)
+    const { error: delErr } = await supabase.from('profiles').delete().eq('id', p.id)
+    if (delErr) {
+      setNotice(`Gagal menghapus pengguna: ${delErr.message}`)
+      setBusyId(null)
+      return
+    }
+    // Audit log best-effort (logAudit tidak pernah melempar).
+    await logAudit('user.deleted', 'profiles', p.id, { user_id: p.id, email: p.email ?? null, role: p.role })
+    setProfiles((prev) => (prev ?? []).filter((row) => row.id !== p.id))
+    setTotal((prev) => Math.max(0, prev - 1))
+    setRoleCounts((prev) => {
+      const next = { ...prev }
+      next[p.role] = Math.max(0, next[p.role] - 1)
+      return next
+    })
+    setNotice(`Pengguna ${p.name ?? p.email ?? ''} berhasil dihapus.`)
     setBusyId(null)
   }
 
@@ -143,10 +179,10 @@ export default function AdminUsersPage() {
       <PageHeader
         icon="community"
         title="Pengguna"
-        subtitle="Semua akun terdaftar di platform, per role. Admin dapat mengubah peran pengguna dari tabel; setiap perubahan tercatat di audit log."
+        subtitle="Semua akun terdaftar di platform, per role. Admin dapat mengubah peran dan menghapus pengguna (siswa/mentor) dari tabel; setiap perubahan dan penghapusan tercatat di audit log."
       />
       {notice && <p className="notice-box">{notice}</p>}
-      <p className="muted">Peranmu sendiri tidak bisa diubah dari halaman ini. Peran mentor juga berubah otomatis saat lamaran disetujui.</p>
+      <p className="muted">Peranmu sendiri tidak bisa diubah dari halaman ini. Peran mentor juga berubah otomatis saat lamaran disetujui. Akunmu sendiri dan akun admin lain tidak bisa dihapus.</p>
       {loading && <p className="muted">Memuat pengguna…</p>}
       {error && <p className="error-box">{error}</p>}
       {!loading && !error && profiles !== null && (
@@ -158,7 +194,7 @@ export default function AdminUsersPage() {
             <button type="button" className={filter === 'mentor' ? 'pill-tab active' : 'pill-tab'} onClick={() => { setFilter('mentor'); setPage(0) }}>Mentor ({counts.mentor})</button>
             <button type="button" className={filter === 'admin' ? 'pill-tab active' : 'pill-tab'} onClick={() => { setFilter('admin'); setPage(0) }}>Admin ({counts.admin})</button>
           </div>
-          <p className="muted">Pilih peran baru di kolom Peran untuk mengubahnya (konfirmasi dulu). Baris akunmu sendiri terkunci.</p>
+          <p className="muted">Pilih peran baru di kolom Peran untuk mengubahnya (konfirmasi dulu). Baris akunmu sendiri terkunci. Tombol Hapus di kolom Aksi hanya aktif untuk siswa/mentor — penghapusan bersifat permanen dan data terkait ikut terhapus.</p>
           <div className="form" style={{ marginBottom: '1rem' }}>
             <label>
               Cari nama / username / email / kota
@@ -188,6 +224,7 @@ export default function AdminUsersPage() {
                     <th>Kota</th>
                     <th>Sekolah / Kelas</th>
                     <th>Terdaftar</th>
+                    <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -224,6 +261,21 @@ export default function AdminUsersPage() {
                           month: 'short',
                           year: 'numeric',
                         })}
+                      </td>
+                      <td>
+                        {p.id === user?.id || p.role === 'admin' ? (
+                          <span className="muted">—</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-small"
+                            disabled={busyId === p.id}
+                            onClick={() => void handleDeleteUser(p)}
+                            aria-label={`Hapus pengguna ${p.name ?? p.email ?? ''}`}
+                          >
+                            Hapus
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
