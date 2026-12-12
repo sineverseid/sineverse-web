@@ -894,6 +894,36 @@ export interface Competition {
   criteria: { name: string; weight: number }[] | null
   created_by: string | null
   created_at: string
+  /** Migrasi 094 (Fase 6 jalur SMP): kategori jenjang kompetisi.
+   *  ['smp'] = kategori Film Pendek SMP, ['sma','smk'] = SMA/SMK,
+   *  null/absen = kompetisi lama era SMA/SMK. */
+  jenjang?: Jenjang[] | null
+}
+
+/** Migrasi 094 (Fase 6 jalur SMP): minat sekolah mitra dari formulir
+ *  publik /smp. Bukan pendaftaran siswa — jalur SMP dibuka bertahap
+ *  lewat sekolah mitra. Hanya admin yang bisa membaca barisnya. */
+export type SchoolPartnerInterestStatus =
+  | 'baru'
+  | 'dihubungi'
+  | 'pilot'
+  | 'selesai'
+  | 'tidak_lanjut'
+
+export interface SchoolPartnerInterest {
+  id: string
+  school_name: string
+  city: string
+  contact_name: string
+  contact_role: string | null
+  email: string
+  phone: string | null
+  estimated_students: number | null
+  message: string | null
+  status: SchoolPartnerInterestStatus
+  admin_note: string | null
+  created_at: string
+  updated_at: string
 }
 
 export interface CompetitionSubmission {

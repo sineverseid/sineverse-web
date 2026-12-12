@@ -6786,3 +6786,119 @@ a.file-row:hover {
   margin: 0.3rem 0 0;
   line-height: 1.6;
 }
+
+/* --- Fase 6 jalur SMP: bagian jenjang di landing + halaman publik /smp --- */
+.landing-jenjang {
+  margin-bottom: 2rem;
+}
+
+.landing-jenjang h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.jenjang-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.jenjang-card {
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.jenjang-card h3 {
+  color: var(--navy);
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.jenjang-card p {
+  color: var(--muted);
+  margin: 0;
+}
+
+.jenjang-card-tag {
+  background: var(--mint-soft);
+  color: var(--film-green);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+}
+
+.smp-public-lead {
+  font-size: 1.05rem;
+  color: var(--muted);
+  max-width: 46rem;
+}
+
+.smp-module-grid,
+.smp-safety-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.smp-module-card,
+.smp-safety-card {
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+}
+
+.smp-module-card h3,
+.smp-safety-card h3 {
+  color: var(--navy);
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+.smp-module-card p,
+.smp-safety-card p {
+  color: var(--muted);
+  margin: 0;
+}
+
+.smp-module-weeks {
+  color: var(--film-green) !important;
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.35rem !important;
+}
+
+/* Jebakan spam formulir minat sekolah: tidak terlihat manusia. */
+.smp-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.smp-interest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+@media (min-width: 720px) {
+  .jenjang-grid,
+  .smp-module-grid,
+  .smp-safety-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

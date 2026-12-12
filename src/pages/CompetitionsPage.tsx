@@ -10,7 +10,7 @@ import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import MigrationNotice from '../components/MigrationNotice'
 import { useAuth } from '../context/AuthContext'
-import { fmtDate, isMissingTableError } from '../lib/guarded'
+import { fmtDate, isMissingColumnError, isMissingTableError } from '../lib/guarded'
 import { fetchEnrollments, fetchProfileNames, notifyIfAllowed, supabase } from '../lib/supabase'
 import { issueWorkCertificate } from '../lib/certificates'
 import type { Competition, CompetitionScore, CompetitionStatus, CompetitionSubmission, CompetitionWinner } from '../lib/types'
@@ -40,6 +40,24 @@ function submissionStatusLabel(status: string): string {
   )[status] ?? status
 }
 
+// Kategori jenjang kompetisi (Fase 6 jalur SMP, migrasi 094):
+// ['smp'] = kategori Film Pendek SMP, ['sma','smk'] = SMA/SMK,
+// null/absen = kompetisi lama era SMA/SMK.
+function competitionJenjangLabel(c: Competition): string {
+  const j = c.jenjang ?? null
+  if (!j || j.length === 0) return 'SMA/SMK'
+  if (j.includes('smp') && !j.includes('sma') && !j.includes('smk')) {
+    return 'Film Pendek SMP'
+  }
+  if (j.includes('smp')) return 'SMP, SMA, dan SMK'
+  return 'SMA/SMK'
+}
+
+function isSmpOnlyCompetition(c: Competition): boolean {
+  const j = c.jenjang ?? null
+  return !!j && j.includes('smp') && !j.includes('sma') && !j.includes('smk')
+}
+
 export function CompetitionsPage() {
   const { user, profile } = useAuth()
   const [items, setItems] = useState<Competition[] | null>(null)
@@ -49,6 +67,10 @@ export function CompetitionsPage() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [deadline, setDeadline] = useState('')
+  // Kategori jenjang (Fase 6): 'sma_smk' bawaan lama, 'smp' kategori
+  // Film Pendek SMP. Disimpan ke competitions.jenjang (migrasi 094);
+  // sebelum migrasi diterapkan insert menurun tanpa kolom itu.
+  const [jenjangChoice, setJenjangChoice] = useState<'sma_smk' | 'smp'>('sma_smk')
 
   const canCreate = profile?.role === 'mentor' || profile?.role === 'admin'
 
@@ -85,13 +107,30 @@ export function CompetitionsPage() {
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
     if (!user || !title.trim()) return
-    const { error: insErr } = await supabase.from('competitions').insert({
+    const baseRow = {
       title: title.trim(),
       description: description.trim() || null,
       status: 'draft',
       deadline: deadline ? new Date(deadline).toISOString() : null,
       created_by: user.id,
+    }
+    let { error: insErr } = await supabase.from('competitions').insert({
+      ...baseRow,
+      jenjang: jenjangChoice === 'smp' ? ['smp'] : ['sma', 'smk'],
     })
+    if (insErr && isMissingColumnError(insErr)) {
+      // Migrasi 094 belum diterapkan: buat seperti sebelumnya. Kategori
+      // SMP baru benar-benar terpisah setelah 094 aktif — beri tahu.
+      ;({ error: insErr } = await supabase.from('competitions').insert(baseRow))
+      if (!insErr && jenjangChoice === 'smp') {
+        setNotice('Kompetisi dibuat sebagai draf, tetapi kategori SMP belum aktif di server (migrasi 094 belum diterapkan). Jangan dibuka untuk siswa SMP sebelum kategori jenjang aktif.')
+        setTitle('')
+        setDescription('')
+        setDeadline('')
+        await load()
+        return
+      }
+    }
     if (insErr) {
       setNotice('Gagal membuat kompetisi. Coba lagi nanti.')
       return
@@ -135,6 +174,16 @@ export function CompetitionsPage() {
               Tenggat pengiriman karya
               <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
             </label>
+            <label>
+              Kategori jenjang
+              <select
+                value={jenjangChoice}
+                onChange={(e) => setJenjangChoice(e.target.value as 'sma_smk' | 'smp')}
+              >
+                <option value="sma_smk">SMA/SMK</option>
+                <option value="smp">Film Pendek SMP (khusus siswa SMP)</option>
+              </select>
+            </label>
             <button type="submit" className="btn btn-primary">Buat Kompetisi (Draf)</button>
           </form>
         </section>
@@ -149,7 +198,7 @@ export function CompetitionsPage() {
                 <h3>{c.title}</h3>
                 <p>{c.description ?? ''}</p>
                 <p className="muted">
-                  Status: {effectiveStatusLabel(c)}
+                  Kategori: {competitionJenjangLabel(c)} · Status: {effectiveStatusLabel(c)}
                   {c.deadline ? ` · Tenggat: ${fmtDate(c.deadline)}` : ''}
                   {c.status === 'dibuka' && c.deadline && new Date(c.deadline).getTime() < Date.now()
                     ? ' · Pengiriman karya sudah melewati tenggat.'
@@ -297,6 +346,19 @@ export function CompetitionDetailPage() {
   const criteria: { name: string; weight: number }[] = Array.isArray(currentComp.criteria) ? currentComp.criteria : []
   const canSubmit =
     currentComp.status === 'dibuka' && (!currentComp.deadline || new Date() < new Date(currentComp.deadline))
+  // Penjaga kategori jenjang (Fase 6): siswa SMP hanya kategori SMP,
+  // bukan siswa SMP tidak masuk kategori SMP. Server menegakkan hal
+  // yang sama lewat trigger migrasi 094; pesan di sini supaya siswa
+  // tidak mengisi formulir yang pasti ditolak.
+  const isSmpStudent = profile?.role === 'siswa' && profile?.jenjang === 'smp'
+  const jenjangBlocked =
+    profile?.role !== 'siswa'
+      ? null
+      : isSmpStudent && !isSmpOnlyCompetition(currentComp)
+        ? 'Kategori kompetisi ini bukan untuk siswa SMP. Siswa SMP hanya dapat mengikuti kategori Film Pendek SMP.'
+        : !isSmpStudent && isSmpOnlyCompetition(currentComp)
+          ? 'Kategori Film Pendek SMP khusus untuk siswa SMP.'
+          : null
   const mySub = subs.find((s) => s.user_id === user?.id)
   const scoresVisible = currentComp.status === 'selesai'
   const totalFor = (subId: string) =>
@@ -307,6 +369,10 @@ export function CompetitionDetailPage() {
     if (!user) return
     if (!canSubmit) {
       setNotice('Pengiriman karya hanya dibuka saat kompetisi berstatus "dibuka" dan sebelum tenggat.')
+      return
+    }
+    if (jenjangBlocked) {
+      setNotice(jenjangBlocked)
       return
     }
     if (!copyright || !usage) {
@@ -521,11 +587,20 @@ export function CompetitionDetailPage() {
       <Link to="/kompetisi" className="back-link">← Semua Kompetisi</Link>
       <h1>{currentComp.title}</h1>
       <p className="muted">
-        Status: <strong>{effectiveStatusLabel(currentComp)}</strong>
+        Kategori: <strong>{competitionJenjangLabel(currentComp)}</strong> · Status:{' '}
+        <strong>{effectiveStatusLabel(currentComp)}</strong>
         {currentComp.deadline ? ` · Tenggat: ${fmtDate(currentComp.deadline)}` : ''}
         {criteria.length > 0 && ` · Kriteria: ${criteria.map((c) => `${c.name} (${c.weight}%)`).join(', ')}`}
       </p>
       <p>{currentComp.description ?? ''}</p>
+      {isSmpOnlyCompetition(currentComp) && (
+        <p className="notice-box">
+          Kategori ini khusus siswa SMP yang akunnya aktif (persetujuan orang tua/wali sudah
+          disetujui). Karya dinilai dari proses dan hasil: jurnal proses kelompok ikut
+          dikumpulkan bersama filmnya. Penayangan karya ke publik memerlukan izin orang tua
+          per karya, terpisah dari izin mengikuti kompetisi.
+        </p>
+      )}
       {notice && <p className="notice-box">{notice}</p>}
 
       {canManage && (
@@ -694,6 +769,8 @@ export function CompetitionDetailPage() {
           <p className="muted"><Link to="/login">Masuk</Link> untuk mengirim karya.</p>
         ) : mySub ? (
           <p className="notice-box">Kamu sudah mengirim karya untuk kompetisi ini (status: {submissionStatusLabel(mySub.status)}).</p>
+        ) : jenjangBlocked ? (
+          <p className="empty">{jenjangBlocked}</p>
         ) : !canSubmit ? (
           <p className="empty">
             Pengiriman karya {currentComp.status === 'dibuka' ? 'sudah melewati tenggat.' : `belum dibuka (status saat ini: ${effectiveStatusLabel(currentComp)}).`}

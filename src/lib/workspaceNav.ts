@@ -56,6 +56,7 @@ export const ADMIN_NAV_GROUPS: WorkspaceNavGroup[] = [
       { to: '/admin/acara', label: 'Acara & Festival', icon: 'event' },
       { to: '/admin/moderasi', label: 'Moderasi & Log Audit', icon: 'admin' },
       { to: '/admin/keamanan-smp', label: 'Keamanan SMP', icon: 'school' },
+      { to: '/admin/minat-sekolah', label: 'Minat Sekolah SMP', icon: 'school' },
     ],
   },
   {

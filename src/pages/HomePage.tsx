@@ -723,6 +723,48 @@ export default function HomePage() {
             )}
           </section>
 
+          {/* Dua jalur jenjang (Fase 6 jalur SMP): SMP dibuka bertahap
+              lewat sekolah mitra (halaman publik /smp + formulir minat
+              sekolah), SMA/SMK jalur yang sudah berjalan. Tanpa klaim
+              pendaftaran siswa SMP langsung. */}
+          <section className="landing-jenjang" aria-label="Dua jalur belajar SINEVERSE">
+            <h2>Dua Jalur Belajar</h2>
+            <div className="jenjang-grid">
+              <article className="jenjang-card">
+                <p className="jenjang-card-tag">SMP · Sekolah Mitra</p>
+                <h3>Membuat Film Pertamaku</h3>
+                <p>
+                  12 pertemuan dalam 12 minggu untuk siswa SMP: mengenal film, menulis
+                  cerita, kamera HP, editing dasar, lalu produksi film pendek kelompok
+                  1–3 menit. Akun siswa aktif setelah persetujuan orang tua/wali, komunitas
+                  tertutup satu sekolah, dan didampingi guru pendamping.
+                </p>
+                <p>
+                  Jalur ini dibuka bertahap lewat sekolah mitra. Sekolah dapat menyatakan
+                  minat untuk pilot satu kelas.
+                </p>
+                <Link to="/smp" className="btn btn-primary">
+                  Lihat Jalur SMP
+                  <span aria-hidden="true"> →</span>
+                </Link>
+              </article>
+              <article className="jenjang-card">
+                <p className="jenjang-card-tag">SMA/SMK</p>
+                <h3>Belajar Film dari Nol sampai Produksi</h3>
+                <p>
+                  10 kursus selama 20 minggu untuk pelajar SMA/SMK, dari dasar sinematografi
+                  sampai produksi dan akting di depan kamera, lengkap dengan komunitas,
+                  etalase karya, dan proyek akhir.
+                </p>
+                <p>Pelajar SMA/SMK dapat langsung membuat akun dan mulai belajar.</p>
+                <Link to="/register" className="btn btn-primary">
+                  Daftar Jalur SMA/SMK
+                  <span aria-hidden="true"> →</span>
+                </Link>
+              </article>
+            </div>
+          </section>
+
           {/* G. Grid 10 course (RPS SVS-SEM1) — data statis, lihat
               LANDING_COURSES. Kartu menaut ke halaman detail publik
               /kursus/:slug (CoursePublicPage, statis dari seed); TIDAK
