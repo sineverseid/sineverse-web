@@ -76,6 +76,20 @@ const QUICK_PROMPTS_BY_ROLE: Record<SinebotRole, readonly string[]> = {
 const WELCOME_TEXT =
   'Halo! Aku SINEBOT, asisten pembuatan film SINEVERSE. Tanya apa saja seputar kelas, tugas, sertifikat, atau kendala saat memakai platform ini.'
 
+/** Jalur SMP (keputusan Founder 12 Des 2026): SINEBOT tetap tampil untuk
+ *  siswa SMP dengan penyesuaian anak — pertanyaan cepat sederhana dan
+ *  sapaan yang mengingatkan peran guru pendamping/orang tua. */
+const QUICK_PROMPTS_SMP: readonly string[] = [
+  'Aku mulai belajar dari mana?',
+  'Cara mengumpulkan tugas',
+  'Badge itu apa?',
+  'Film kelompokku bagaimana?',
+  'Aku lupa kata sandi',
+]
+
+const WELCOME_TEXT_SMP =
+  'Halo! Aku SINEBOT, teman belajarmu membuat film. Tanya saja kalau bingung soal pertemuan, tugas, atau proyek kelompokmu. Kalau ada hal yang membuatmu tidak nyaman, ceritakan ke guru pendamping atau orang tuamu ya.'
+
 interface ChatMsg {
   id: string
   persistedId: string | null
@@ -181,7 +195,10 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
   const navigate = useNavigate()
   // Chip pertanyaan cepat mengikuti peran akun (tamu = belum login).
   const roleForPrompts = (profile?.role as SinebotRole | undefined) ?? 'guest'
-  const quickPrompts = QUICK_PROMPTS_BY_ROLE[roleForPrompts] ?? QUICK_PROMPTS_BY_ROLE.guest
+  const isSmpStudent = profile?.role === 'siswa' && profile?.jenjang === 'smp'
+  const quickPrompts = isSmpStudent
+    ? QUICK_PROMPTS_SMP
+    : QUICK_PROMPTS_BY_ROLE[roleForPrompts] ?? QUICK_PROMPTS_BY_ROLE.guest
   const [view, setView] = useState<'chat' | 'history'>('chat')
   const [conversations, setConversations] = useState<SinebotConversation[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
@@ -572,7 +589,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
               <>
                 {messages.length === 0 && (
                   <div className="sinebot-msg sinebot-msg-ai">
-                    <div className="sinebot-bubble">{WELCOME_TEXT}</div>
+                    <div className="sinebot-bubble">{isSmpStudent ? WELCOME_TEXT_SMP : WELCOME_TEXT}</div>
                     <div className="sinebot-quick" aria-label="Pertanyaan cepat">
                       {quickPrompts
                         .filter((q) => !(ticketingDisabled && q === 'Hubungi admin'))

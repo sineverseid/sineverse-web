@@ -121,9 +121,9 @@ export default function SmpPublicPage() {
       <div className="notice-box">
         <p>
           Jalur SMP dibuka <strong>bertahap lewat sekolah mitra</strong>, bukan pendaftaran
-          siswa langsung. Sekolah yang berminat menjadi mitra dapat menyatakan minat melalui
-          formulir di halaman ini; pengelola akan menghubungi sekolah untuk membicarakan
-          tahapan pilotnya.
+          siswa langsung, dan <strong>gratis untuk sekolah mitra</strong>. Sekolah yang berminat
+          menjadi mitra dapat menyatakan minat melalui formulir di halaman ini; pengelola akan
+          menghubungi sekolah untuk membicarakan tahapan pilotnya.
         </p>
       </div>
 
