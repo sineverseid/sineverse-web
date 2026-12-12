@@ -11,6 +11,14 @@ import { useAuth } from '../context/AuthContext'
 import { fmtDate, isMissingTableError, videoEmbed } from '../lib/guarded'
 import { fetchProfileNames, logAudit, supabase } from '../lib/supabase'
 import type { Film, FilmReview } from '../lib/types'
+import {
+  consentStatusLabel,
+  fetchFilmConsent,
+  isSmpStudent,
+  requestParentConsent,
+} from '../lib/childSafety'
+import type { GuardianInput, ParentConsent } from '../lib/childSafety'
+import { reportContent } from '../lib/moderation'
 
 function filmStatusLabel(status: string): string {
   if (status === 'draft') return 'Draft'
@@ -60,6 +68,13 @@ export default function FilmDetailPage() {
   const [reviewsError, setReviewsError] = useState<string | null>(null)
   const [rating, setRating] = useState(5)
   const [body, setBody] = useState('')
+  // Fase 2 SMP: izin tampil publik per karya + laporan karya.
+  const [filmConsent, setFilmConsent] = useState<ParentConsent | null | 'belum_aktif'>(null)
+  const [guardian, setGuardian] = useState<GuardianInput>({ name: '', relation: '', email: '', phone: '' })
+  const [allChildren, setAllChildren] = useState(false)
+  const [consentBusy, setConsentBusy] = useState(false)
+  const [reportReason, setReportReason] = useState('')
+  const [reportOpen, setReportOpen] = useState(false)
 
   async function loadReviews(filmId: string) {
     const { data, error: revErr } = await supabase.from('film_reviews').select('*').eq('film_id', filmId).order('created_at', { ascending: false })
@@ -99,6 +114,11 @@ export default function FilmDetailPage() {
         }
         if (cancelled) return
         setFilm(data as Film | null)
+        if (data && user && (data as Film).owner_id === user.id) {
+          fetchFilmConsent((data as Film).id)
+            .then(setFilmConsent)
+            .catch(() => setFilmConsent(null))
+        }
         if (data) {
           const f = data as Film
           const rows = (revData ?? []) as FilmReview[]
@@ -166,7 +186,7 @@ export default function FilmDetailPage() {
   const embed = film.film_url ? videoEmbed(film.film_url) : null
   // Formulir ulasan hanya untuk film yang sudah dipublikasikan dan publik,
   // pengunjung yang login, dan bukan pemilik film sendiri.
-  const canReview = film.status === 'published' && film.visibility === 'public' && !!user && !isOwner
+  const canReview = film.status === 'published' && film.visibility === 'public' && !!user && !isOwner && !isSmpStudent(profile)
 
   // Pengunjung (bukan pemilik/admin) yang membuka film draft/ditolak lewat
   // tautan langsung hanya melihat penjelasan, bukan isi film.
@@ -228,6 +248,14 @@ export default function FilmDetailPage() {
 
   async function handleVisibility() {
     const next = currentFilm.visibility === 'public' ? 'private' : 'public'
+    if (
+      next === 'public' &&
+      isSmpStudent(profile) &&
+      !(filmConsent && filmConsent !== 'belum_aktif' && filmConsent.status === 'disetujui')
+    ) {
+      setNotice('Karya siswa SMP hanya bisa publik setelah izin tampil orang tua/wali untuk karya ini disetujui.')
+      return
+    }
     // Menyembunyikan film yang sudah tampil di galeri publik butuh konfirmasi.
     if (next === 'private' && currentFilm.status === 'published') {
       if (!window.confirm('Film akan disembunyikan dari galeri publik. Lanjutkan?')) return
@@ -237,6 +265,48 @@ export default function FilmDetailPage() {
     else {
       setFilm({ ...currentFilm, visibility: next })
       setNotice(`Visibilitas diubah menjadi ${next === 'public' ? 'publik' : 'privat'}.`)
+    }
+  }
+
+  async function handleRequestFilmConsent(e: FormEvent) {
+    e.preventDefault()
+    if (!user || consentBusy) return
+    if (!allChildren) {
+      setNotice('Centang pernyataan semua anak yang muncul sudah berizin dulu.')
+      return
+    }
+    setConsentBusy(true)
+    try {
+      const result = await requestParentConsent({
+        studentId: user.id,
+        scope: 'tampil_publik',
+        guardian,
+        filmId: currentFilm.id,
+        allChildrenConsented: allChildren,
+      })
+      setNotice(
+        result.emailOk
+          ? `Tautan izin tampil terkirim ke ${guardian.email.trim()}. Karya tampil publik setelah orang tua/wali menyetujui dan admin mengkurasi.`
+          : result.emailError,
+      )
+      setFilmConsent(await fetchFilmConsent(currentFilm.id))
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Permintaan izin tampil gagal. Coba lagi.')
+    } finally {
+      setConsentBusy(false)
+    }
+  }
+
+  async function handleReportFilm(e: FormEvent) {
+    e.preventDefault()
+    if (!reportReason.trim()) return
+    try {
+      await reportContent('film', currentFilm.id, reportReason.trim())
+      setNotice('Laporan terkirim. Guru pendamping/admin akan meninjau karya ini.')
+      setReportOpen(false)
+      setReportReason('')
+    } catch {
+      setNotice('Laporan gagal terkirim. Coba lagi nanti.')
     }
   }
 
@@ -319,6 +389,84 @@ export default function FilmDetailPage() {
         </p>
       )}
       {notice && <p className="notice-box">{notice}</p>}
+
+      {isOwner && isSmpStudent(profile) && (
+        <section className="section">
+          <h2>Izin Tampil Publik Karya Ini</h2>
+          {filmConsent === 'belum_aktif' ? (
+            <p className="notice-box">Izin tampil belum aktif di server (migrasi 091 belum diterapkan). Karya tetap privat.</p>
+          ) : filmConsent ? (
+            <p className="notice-box">
+              Status izin tampil: <strong>{consentStatusLabel(filmConsent.status)}</strong> ·
+              orang tua/wali {filmConsent.guardian_name} ({filmConsent.guardian_email}).
+              {filmConsent.status === 'disetujui'
+                ? ' Kamu bisa mengubah visibilitas ke publik; kurasi admin tetap berlaku.'
+                : ' Karya belum bisa tampil publik sebelum izin disetujui.'}
+            </p>
+          ) : (
+            <p>Karya ini privat. Minta izin tampil publik kepada orang tua/wali khusus karya ini.</p>
+          )}
+          {filmConsent !== 'belum_aktif' &&
+            !(filmConsent && filmConsent.status === 'disetujui') && (
+              <form className="form" onSubmit={handleRequestFilmConsent}>
+                <label>
+                  Nama orang tua/wali
+                  <input value={guardian.name} onChange={(e) => setGuardian({ ...guardian, name: e.target.value })} required maxLength={120} />
+                </label>
+                <label>
+                  Hubungan dengan kamu
+                  <select value={guardian.relation} onChange={(e) => setGuardian({ ...guardian, relation: e.target.value })} required>
+                    <option value="" disabled>Pilih hubungan</option>
+                    <option value="Ayah">Ayah</option>
+                    <option value="Ibu">Ibu</option>
+                    <option value="Wali">Wali</option>
+                    <option value="Kakek/Nenek">Kakek/Nenek</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </label>
+                <label>
+                  Email orang tua/wali
+                  <input type="email" value={guardian.email} onChange={(e) => setGuardian({ ...guardian, email: e.target.value })} required maxLength={160} />
+                </label>
+                <label>
+                  Nomor HP orang tua/wali (opsional)
+                  <input value={guardian.phone} onChange={(e) => setGuardian({ ...guardian, phone: e.target.value })} maxLength={30} />
+                </label>
+                <label className="checkbox-item">
+                  <input type="checkbox" checked={allChildren} onChange={(e) => setAllChildren(e.target.checked)} required />
+                  <span>
+                    Saya menyatakan semua anak yang muncul atau terdengar di karya ini sudah
+                    berizin dari orang tua/wali masing-masing untuk ditayangkan publik.
+                  </span>
+                </label>
+                <button type="submit" className="btn btn-primary" disabled={consentBusy}>
+                  {consentBusy ? 'Mengirim…' : 'Kirim Tautan Izin Tampil'}
+                </button>
+              </form>
+            )}
+        </section>
+      )}
+
+      {user && !isOwner && (
+        <section className="section">
+          {!reportOpen ? (
+            <button type="button" className="btn btn-ghost btn-small" onClick={() => setReportOpen(true)}>
+              Laporkan Karya Ini
+            </button>
+          ) : (
+            <form className="form" onSubmit={handleReportFilm}>
+              <label>
+                Alasan laporan
+                <textarea value={reportReason} onChange={(e) => setReportReason(e.target.value)} rows={3} required maxLength={1000} placeholder="Jelaskan yang tidak aman/tidak pantas dari karya ini." />
+              </label>
+              <p style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <button type="submit" className="btn btn-primary btn-small">Kirim Laporan</button>
+                <button type="button" className="btn btn-ghost btn-small" onClick={() => setReportOpen(false)}>Batal</button>
+              </p>
+            </form>
+          )}
+        </section>
+      )}
 
       <section className="section">
         <h2>Ulasan</h2>

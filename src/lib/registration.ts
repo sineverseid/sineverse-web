@@ -31,6 +31,8 @@
 
 import { dataUrlToBlob } from './photo'
 import { isMissingColumnError } from './guarded'
+import { requestParentConsent } from './childSafety'
+import type { GuardianInput } from './childSafety'
 import { submitMentorApplication, submitSchoolSubmission, supabase, updatePhotoUrl, uploadToBucket } from './supabase'
 import type { Jenjang, MentorApplicationInput } from './types'
 
@@ -65,6 +67,9 @@ export interface RegistrationPayload {
   jenjang?: Jenjang | null
   /** Fase 1 jenjang: jenjang yang ingin diampu mentor (opsional). */
   jenjangDiampu?: Jenjang[]
+  /** Fase 2 SMP (migrasi 091): data orang tua/wali siswa SMP untuk
+   *  tautan persetujuan. Null untuk SMA/SMK/mentor/payload lama. */
+  parentGuardian?: GuardianInput | null
 }
 
 const KEY_PREFIX = 'sineverse-pending-registration:'
@@ -111,6 +116,9 @@ export interface CompletionResult {
   profileCompleted: boolean
   mentorApplied: boolean
   schoolSubmitted: boolean
+  /** Fase 2 SMP: permintaan persetujuan orang tua terkirim/dibuat. */
+  parentConsentRequested: boolean
+  parentConsentEmailOk: boolean
 }
 
 // Kunci antar-pemanggil: halaman verifikasi (jalur kode OTP) dan AuthProvider
@@ -144,7 +152,7 @@ export async function completePendingRegistration(
 async function runCompletion(userId: string, email: string): Promise<CompletionResult> {
   const payload = loadPendingRegistration(email)
   if (!payload) {
-    return { photoUploaded: false, profileCompleted: false, mentorApplied: false, schoolSubmitted: false }
+    return { photoUploaded: false, profileCompleted: false, mentorApplied: false, schoolSubmitted: false, parentConsentRequested: false, parentConsentEmailOk: false }
   }
 
   const result: CompletionResult = {
@@ -152,6 +160,8 @@ async function runCompletion(userId: string, email: string): Promise<CompletionR
     profileCompleted: false,
     mentorApplied: false,
     schoolSubmitted: false,
+    parentConsentRequested: false,
+    parentConsentEmailOk: false,
   }
 
   // 1. Foto file yang dititipkan -> unggah ke bucket (replace-only, upsert
@@ -282,6 +292,25 @@ async function runCompletion(userId: string, email: string): Promise<CompletionR
   await profileJob
   await mentorJob
   await schoolJob
+
+  // Fase 2 SMP: minta persetujuan orang tua/wali. Akun SMP menunggu
+  // persetujuan ini sebelum aktif. Bila migrasi 091 belum diterapkan,
+  // permintaan gagal jujur dicatat di hasil — pendaftaran tidak
+  // dibatalkan dan gerbang UI meminta data orang tua lagi nanti.
+  if (payload.role === 'siswa' && payload.jenjang === 'smp' && payload.parentGuardian) {
+    try {
+      const consent = await requestParentConsent({
+        studentId: userId,
+        scope: 'akun',
+        guardian: payload.parentGuardian,
+      })
+      result.parentConsentRequested = true
+      result.parentConsentEmailOk = consent.emailOk
+    } catch {
+      result.parentConsentRequested = false
+      result.parentConsentEmailOk = false
+    }
+  }
 
   clearPendingRegistration(email)
   return result

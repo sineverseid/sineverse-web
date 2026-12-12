@@ -112,6 +112,12 @@ export default function RegisterPage() {
   // Jalur mentor: jenjang yang ingin diampu (opsional, penanda saja).
   const [jenjangDiampu, setJenjangDiampu] = useState<Jenjang[]>([])
   const [interests, setInterests] = useState('')
+  // Fase 2 SMP (migrasi 091): data orang tua/wali untuk tautan
+  // persetujuan. Wajib hanya untuk siswa SMP.
+  const [guardianName, setGuardianName] = useState('')
+  const [guardianRelation, setGuardianRelation] = useState('')
+  const [guardianEmail, setGuardianEmail] = useState('')
+  const [guardianPhone, setGuardianPhone] = useState('')
   const [termsAgreed, setTermsAgreed] = useState(false)
   // Jalur mentor: nilai dari formulir bersama (mode tertanam).
   const [mentorValues, setMentorValues] = useState<MentorApplicationInput | null>(null)
@@ -402,6 +408,13 @@ export default function RegisterPage() {
       }
       if (!kelas) return 'Pilih kelas.'
       if (interests.trim().length < 2) return 'Isi minat kamu (mis. sinematografi, editing).'
+      if (jenjang === 'smp') {
+        if (guardianName.trim().length < 2) return 'Isi nama orang tua/wali kamu.'
+        if (!guardianRelation) return 'Pilih hubungan orang tua/wali dengan kamu.'
+        if (!guardianEmail.trim().includes('@')) {
+          return 'Isi email orang tua/wali yang benar — tautan persetujuan dikirim ke sana.'
+        }
+      }
     }
     return null
   }
@@ -465,6 +478,15 @@ export default function RegisterPage() {
       termsAgreed,
       jenjang: isMentorPath ? null : jenjang || null,
       jenjangDiampu: isMentorPath ? jenjangDiampu : [],
+      parentGuardian:
+        !isMentorPath && jenjang === 'smp'
+          ? {
+              name: guardianName.trim(),
+              relation: guardianRelation,
+              email: guardianEmail.trim(),
+              phone: guardianPhone.trim(),
+            }
+          : null,
     }
     setBusy(true)
     const { error: err, needsConfirmation } = await signUp({
@@ -1098,6 +1120,66 @@ export default function RegisterPage() {
                   placeholder="Mis. Sinematografi, penyutradaraan, editing (pisahkan dengan koma)"
                 />
               </label>
+              {jenjang === 'smp' && (
+                <>
+                  <div className="notice-box">
+                    <strong>Persetujuan orang tua/wali wajib untuk siswa SMP.</strong>{' '}
+                    Setelah kamu mendaftar dan memverifikasi email, tautan persetujuan
+                    dikirim ke email orang tua/walimu. Akunmu aktif setelah mereka
+                    menyetujui. Baca{' '}
+                    <Link to="/panduan-orang-tua">Panduan Orang Tua</Link>.
+                  </div>
+                  <label>
+                    Nama Orang Tua/Wali
+                    <input
+                      type="text"
+                      value={guardianName}
+                      onChange={(e) => setGuardianName(e.target.value)}
+                      required
+                      maxLength={120}
+                      placeholder="Nama ayah, ibu, atau wali"
+                    />
+                  </label>
+                  <label>
+                    Hubungan dengan Kamu
+                    <select
+                      value={guardianRelation}
+                      onChange={(e) => setGuardianRelation(e.target.value)}
+                      required
+                    >
+                      <option value="" disabled>
+                        Pilih hubungan
+                      </option>
+                      <option value="Ayah">Ayah</option>
+                      <option value="Ibu">Ibu</option>
+                      <option value="Wali">Wali</option>
+                      <option value="Kakek/Nenek">Kakek/Nenek</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                  </label>
+                  <label>
+                    Email Orang Tua/Wali
+                    <input
+                      type="email"
+                      value={guardianEmail}
+                      onChange={(e) => setGuardianEmail(e.target.value)}
+                      required
+                      maxLength={160}
+                      placeholder="email orang tua/wali"
+                    />
+                  </label>
+                  <label>
+                    Nomor HP Orang Tua/Wali (opsional)
+                    <input
+                      type="tel"
+                      value={guardianPhone}
+                      onChange={(e) => setGuardianPhone(e.target.value)}
+                      maxLength={30}
+                      placeholder="08…"
+                    />
+                  </label>
+                </>
+              )}
             </>
           )}
 

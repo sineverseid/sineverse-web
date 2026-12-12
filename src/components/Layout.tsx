@@ -22,6 +22,7 @@ import { BRAND } from '../lib/brand'
 import AdminSidebar from './AdminSidebar'
 import InstallPrompt from './InstallPrompt'
 import SinebotFab from './SinebotFab'
+import SmpConsentGate from './SmpConsentGate'
 
 type Role = 'siswa' | 'mentor' | 'admin'
 
@@ -505,12 +506,16 @@ export default function Layout() {
         <div className="admin-layout">
           <AdminSidebar />
           <main className="main">
-            <Outlet />
+            <SmpConsentGate>
+              <Outlet />
+            </SmpConsentGate>
           </main>
         </div>
       ) : (
         <main className="main">
-          <Outlet />
+          <SmpConsentGate>
+            <Outlet />
+          </SmpConsentGate>
         </main>
       )}
 

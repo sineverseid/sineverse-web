@@ -986,6 +986,8 @@ export default function LessonDetailPage() {
         <span className="chip">{roleBadge(r)}</span> ·{' '}
         {new Date(r.created_at).toLocaleString('id-ID')}
         {parent && parent.accepted_answer_id === r.id ? ' · Jawaban diterima' : ''}
+        {r.moderation_status === 'menunggu' ? ' · Menunggu moderasi guru pendamping/admin' : ''}
+        {r.moderation_status === 'ditolak' ? ' · Ditolak moderasi' : ''}
       </p>
       {attachmentBlock(attachmentFor(r.id))}
       {renderPostBody(r.body)}
@@ -1358,6 +1360,9 @@ export default function LessonDetailPage() {
       const row = await postDiscussion(l.id, user.id, newPost.trim(), null)
       row.author = { name: profile?.name ?? null, photo_url: profile?.photo_url ?? null, role: profile?.role ?? null }
       setDiscussions((d) => [...d, row])
+      if (row.moderation_status === 'menunggu') {
+        setNotice('Diskusimu masuk antrean moderasi guru pendamping/admin dan tampil setelah disetujui.')
+      }
       setNewPost('')
       setNewPostFile(null)
       if (file) {
@@ -1409,6 +1414,9 @@ export default function LessonDetailPage() {
       const row = await postDiscussion(l.id, user.id, replyBody.trim(), parentId)
       row.author = { name: profile?.name ?? null, photo_url: profile?.photo_url ?? null, role: profile?.role ?? null }
       setDiscussions((d) => [...d, row])
+      if (row.moderation_status === 'menunggu') {
+        setNotice('Balasanmu masuk antrean moderasi guru pendamping/admin dan tampil setelah disetujui.')
+      }
       setReplyBody('')
       setReplyTo(null)
       setReplyFile(null)

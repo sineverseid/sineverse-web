@@ -28,6 +28,7 @@ import { fetchProfileNames, logAudit, supabase, uploadToBucket } from '../lib/su
 import type { Film } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { isSmpStudent } from '../lib/childSafety'
 
 function filmStatusLabel(status: string): string {
   if (status === 'draft') return 'Draf'
@@ -85,6 +86,7 @@ export default function ShowcasePage() {
   const [posterError, setPosterError] = useState<string | null>(null)
 
   const isAdmin = profile?.role === 'admin'
+  const smp = isSmpStudent(profile)
 
   async function load() {
     try {
@@ -213,14 +215,16 @@ export default function ShowcasePage() {
       owner_id: user.id,
       film_url: filmUrl.trim() || null,
       poster_url: posterUrl,
-      visibility,
-      show_school: showSchool,
+      visibility: smp ? 'private' : visibility,
+      show_school: smp ? false : showSchool,
       status: 'draft',
     })
     if (insErr) setNotice(friendlyDbError(insErr))
     else {
       setNotice(
-        'Film dikirim untuk dinilai admin. Setelah disetujui, film akan tampil di Etalase.',
+        smp
+          ? 'Karya tersimpan privat. Untuk tampil publik, buka karya ini lalu minta izin tampil orang tua/wali khusus karya tersebut.'
+          : 'Film dikirim untuk dinilai admin. Setelah disetujui, film akan tampil di Etalase.',
       )
       setTitle('')
       setDesc('')
@@ -341,7 +345,7 @@ export default function ShowcasePage() {
       <PageHeader
         icon="showcase"
         title="Etalase"
-        subtitle="Film karya pelajar SMA/SMK dari seluruh Indonesia."
+        subtitle={smp ? "Karya siswa SMP hanya tampil publik dengan izin orang tua/wali per karya." : "Film karya pelajar SMA/SMK dari seluruh Indonesia."}
       />
       {notice && <p className="notice-box">{notice}</p>}
 
@@ -527,16 +531,24 @@ export default function ShowcasePage() {
                 Poster wajib diisi dengan poster film buatanmu sendiri (bukan ilustrasi).
               </p>
             )}
-            <label>
-              Visibilitas
-              <select value={visibility} onChange={(e) => setVisibility(e.target.value as 'public' | 'private')} style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}>
-                <option value="public">Publik, diajukan untuk tampil di Etalase</option>
-                <option value="private">Privat, hanya kamu (dan admin) yang melihat</option>
-              </select>
-            </label>
+            {smp ? (
+              <p className="notice-box">
+                Karya siswa SMP selalu mulai <strong>privat</strong>. Setelah tersimpan, buka
+                karya tersebut untuk meminta izin tampil publik kepada orang tua/wali —
+                izin berlaku per karya dan bisa ditarik kapan pun.
+              </p>
+            ) : (
+              <label>
+                Visibilitas
+                <select value={visibility} onChange={(e) => setVisibility(e.target.value as 'public' | 'private')} style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}>
+                  <option value="public">Publik, diajukan untuk tampil di Etalase</option>
+                  <option value="private">Privat, hanya kamu (dan admin) yang melihat</option>
+                </select>
+              </label>
+            )}
             {/* LB4: checkbox sekolah hanya bila pengguna benar-benar punya
                 sekolah (mentor/admin tanpa sekolah tidak melihatnya). */}
-            {(profile?.school?.trim() || profile?.school_id) && (
+            {!smp && (profile?.school?.trim() || profile?.school_id) && (
               <label style={{ flexDirection: 'row', alignItems: 'center', gap: '0.5rem' }}>
                 <input type="checkbox" checked={showSchool} onChange={(e) => setShowSchool(e.target.checked)} />
                 Tampilkan nama sekolah pada film ini

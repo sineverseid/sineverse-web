@@ -144,6 +144,8 @@ export interface StudentCommunityPost {
   is_hidden?: boolean
   hidden_by?: string | null
   hidden_at?: string | null
+  /** Fase 2 SMP (091): pra-moderasi komentar siswa SMP. */
+  moderation_status?: 'menunggu' | 'disetujui' | 'ditolak'
   /** Dilampirkan dari profiles (pola CommunityDetailPage). */
   author: StudentCommunityAuthor | null
 }
@@ -160,6 +162,7 @@ export interface StudentCommunityReply {
   is_hidden?: boolean
   hidden_by?: string | null
   hidden_at?: string | null
+  moderation_status?: 'menunggu' | 'disetujui' | 'ditolak'
   author: StudentCommunityAuthor | null
 }
 
@@ -197,6 +200,10 @@ function parsePostRow(row: Record<string, unknown>): StudentCommunityPost {
     is_hidden: row.is_hidden === true,
     hidden_by: typeof row.hidden_by === 'string' ? row.hidden_by : null,
     hidden_at: typeof row.hidden_at === 'string' ? row.hidden_at : null,
+    moderation_status:
+      row.moderation_status === 'menunggu' || row.moderation_status === 'ditolak'
+        ? row.moderation_status
+        : 'disetujui',
     author: null,
   }
 }
@@ -215,6 +222,10 @@ function parseReplyRow(row: Record<string, unknown>): StudentCommunityReply {
     is_hidden: row.is_hidden === true,
     hidden_by: typeof row.hidden_by === 'string' ? row.hidden_by : null,
     hidden_at: typeof row.hidden_at === 'string' ? row.hidden_at : null,
+    moderation_status:
+      row.moderation_status === 'menunggu' || row.moderation_status === 'ditolak'
+        ? row.moderation_status
+        : 'disetujui',
     author: null,
   }
 }

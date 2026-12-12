@@ -36,6 +36,7 @@ import type {
   ModerationReport,
 } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import { isSmpStudent } from '../lib/childSafety'
 import EmptyState from '../components/EmptyState'
 
 function memberRoleLabel(role: string | null): string {
@@ -1165,6 +1166,66 @@ export default function CommunitiesPage() {
         )}
 
         {myProposalsSection}
+      </div>
+    )
+  }
+
+  // --- Siswa SMP (Fase 2): hanya komunitas tertutup sekolah sendiri -----
+  if (isSmpStudent(profile)) {
+    const mineSchool = items.filter(
+      (c) => c.is_smp_school_community && c.school_id && c.school_id === profile?.school_id,
+    )
+    return (
+      <div className="page">
+        <PageHeader
+          icon="community"
+          title="Komunitas Sekolah"
+          subtitle="Ruang tertutup siswa SMP sekolahmu bersama guru pendamping. Tidak ada kontak dengan sekolah lain."
+        />
+        {notice && <p className="notice-box">{notice}</p>}
+        {mineSchool.length === 0 ? (
+          <p className="empty">
+            Komunitas sekolahmu belum disiapkan guru pendamping/admin, atau sekolahmu belum
+            terhubung ke akun. Minta guru pendamping menyiapkan komunitas sekolah dari menu
+            Pendamping SMP. Baca <Link to="/aturan-komunitas-smp">Aturan Komunitas Siswa SMP</Link>.
+          </p>
+        ) : (
+          <ul className="course-list">
+            {mineSchool.map((c) => (
+              <li key={c.id} className="course-card">
+                <Link to={`/komunitas/${c.id}`}>
+                  <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', padding: '1rem 1.25rem 0' }}>
+                    <CommunityAvatarBadge coverUrl={c.cover_url} name={displayCommunityName(c.name)} size={48} />
+                    <div style={{ minWidth: 0 }}>
+                      <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}</h3>
+                      <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas tertutup sekolahmu.'}</p>
+                      <p className="muted" style={{ margin: 0 }}>
+                        {memberCountLabel(c.id)} · Tertutup untuk sekolahmu
+                      </p>
+                    </div>
+                  </div>
+                </Link>
+                <div style={{ padding: '0 1.25rem 1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <Link to={`/komunitas/${c.id}`} className="btn btn-primary btn-small">
+                    Buka
+                  </Link>
+                  {!mine.has(c.id) && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-small"
+                      onClick={() => void toggleJoin(c.id, false, c.name)}
+                    >
+                      Gabung
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p>
+          <Link to="/aturan-komunitas-smp">Aturan Komunitas Siswa SMP</Link>
+        </p>
       </div>
     )
   }

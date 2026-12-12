@@ -361,6 +361,8 @@ export interface Discussion {
   // (D26) Role penulis (profiles.role) untuk badge peran forum —
   // siswa = "Siswa", mentor = "Mentor", admin = "Admin".
   author?: { name: string | null; photo_url: string | null; role?: Role | null } | null
+  // 091 (Fase 2 SMP): pra-moderasi diskusi siswa SMP.
+  moderation_status?: 'menunggu' | 'disetujui' | 'ditolak'
 }
 
 /**
@@ -516,6 +518,10 @@ export interface Community {
   // komunitas yang ditandai. Opsional karena kolom belum ada sebelum
   // migrasi 063 diterapkan.
   is_student_community?: boolean
+  // 091 (Fase 2 SMP): komunitas tertutup satu sekolah SMP.
+  school_id?: string | null
+  jenjang?: Jenjang | null
+  is_smp_school_community?: boolean
   created_at: string
 }
 
@@ -559,6 +565,8 @@ export interface CommunityPost {
   is_hidden?: boolean
   hidden_by?: string | null
   hidden_at?: string | null
+  // 091 (Fase 2 SMP): pra-moderasi komentar siswa SMP.
+  moderation_status?: 'menunggu' | 'disetujui' | 'ditolak'
   author?: { name: string | null; photo_url: string | null; role?: string | null } | null
 }
 
@@ -576,6 +584,7 @@ export interface CommunityPostReply {
   is_hidden?: boolean
   hidden_by?: string | null
   hidden_at?: string | null
+  moderation_status?: 'menunggu' | 'disetujui' | 'ditolak'
   author?: { name: string | null; photo_url: string | null; role?: string | null } | null
 }
 
@@ -779,6 +788,8 @@ export interface Film {
   reviewed_by?: string | null
   review_note?: string | null
   reviewed_at?: string | null
+  // 091 (Fase 2 SMP): disembunyikan guru pendamping/admin.
+  is_hidden?: boolean
   created_at: string
 }
 

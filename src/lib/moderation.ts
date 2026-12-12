@@ -19,6 +19,8 @@ export type ModerationTargetType =
   | 'community_reply'
   | 'project_chat_message'
   | 'announcement'
+  | 'film'
+  | 'discussion'
   | 'user';
 
 export interface UserBlock {
@@ -70,6 +72,7 @@ const CONTENT_TABLES = [
   'community_post_replies',
   'project_chat_messages',
   'announcements',
+  'films',
 ] as const;
 
 export type ContentTable = (typeof CONTENT_TABLES)[number];
@@ -80,6 +83,8 @@ export const TARGET_TABLE: Record<ModerationTargetType, ContentTable | null> = {
   community_reply: 'community_post_replies',
   project_chat_message: 'project_chat_messages',
   announcement: 'announcements',
+  film: 'films',
+  discussion: null,
   user: null,
 };
 
@@ -95,6 +100,10 @@ export function targetTypeLabel(t: string | null | undefined): string {
       return 'Pesan chat proyek';
     case 'announcement':
       return 'Pengumuman';
+    case 'film':
+      return 'Karya etalase';
+    case 'discussion':
+      return 'Diskusi pelajaran';
     case 'user':
       return 'Pengguna';
     case 'community':

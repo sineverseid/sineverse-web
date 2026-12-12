@@ -29,6 +29,7 @@ export const MENTOR_NAV: WorkspaceNavEntry[] = [
   { to: '/mentor/kuis', label: 'Kuis', icon: 'exam' },
   { to: '/mentor/rubrik', label: 'Rubrik', icon: 'grade' },
   { to: '/mentor/pengumuman', label: 'Pengumuman', icon: 'announcement' },
+  { to: '/mentor/pendamping-smp', label: 'Pendamping SMP', icon: 'school' },
 ]
 
 // Menu Admin Panel (master prompt §04), dikelompokkan untuk AdminSidebar
@@ -54,6 +55,7 @@ export const ADMIN_NAV_GROUPS: WorkspaceNavGroup[] = [
       { to: '/admin#komunitas', label: 'Komunitas', icon: 'community' },
       { to: '/admin/acara', label: 'Acara & Festival', icon: 'event' },
       { to: '/admin/moderasi', label: 'Moderasi & Log Audit', icon: 'admin' },
+      { to: '/admin/keamanan-smp', label: 'Keamanan SMP', icon: 'school' },
     ],
   },
   {

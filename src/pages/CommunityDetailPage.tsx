@@ -26,6 +26,7 @@ import {
   uploadCommunityAvatar,
 } from '../lib/communityAvatar'
 import { fmtDateOnly, isMissingTableError } from '../lib/guarded'
+import { moderateSmpContent } from '../lib/childSafety'
 import {
   fetchMyModerationPermission,
   logAdminViewPrivateRoom,
@@ -796,6 +797,9 @@ export default function CommunityDetailPage() {
         mentionedUserIds: mentionedInText(body, mentionedPostIds),
         file,
       })
+      if (post.moderation_status === 'menunggu') {
+        setNotice('Postinganmu masuk antrean moderasi guru pendamping/admin dan tampil setelah disetujui.')
+      }
       setPostCategory('General Discussion')
       setBody('')
       setFile(null)
@@ -833,6 +837,9 @@ export default function CommunityDetailPage() {
         parentId: replyParent?.id ?? null,
         mentionedUserIds: mentionedInText(replyBody, mentionedReplyIds),
       })
+      if (reply.moderation_status === 'menunggu') {
+        setNotice('Balasanmu masuk antrean moderasi guru pendamping/admin dan tampil setelah disetujui.')
+      }
       setReplyBody('')
       setReplyTo(null)
       setReplyParent(null)
@@ -1110,6 +1117,12 @@ export default function CommunityDetailPage() {
               {authorName}
               <RoleBadge role={reply.author?.role} />
               {reply.is_hidden ? <span className="chat-chip">Disembunyikan</span> : null}
+              {reply.moderation_status === 'menunggu' ? (
+                <span className="chat-chip">Menunggu moderasi</span>
+              ) : null}
+              {reply.moderation_status === 'ditolak' ? (
+                <span className="chat-chip">Ditolak moderasi</span>
+              ) : null}
             </p>
             <p className="chat-text">{renderBodyWithMentions(reply.body, memberNames)}</p>
             {renderReactions({ replyId: reply.id })}
@@ -1153,6 +1166,53 @@ export default function CommunityDetailPage() {
                       Hapus
                     </button>
                   ))}
+                {reply.moderation_status === 'menunggu' &&
+                  (profile?.role === 'mentor' || profile?.role === 'admin') && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-small"
+                        onClick={() =>
+                          void moderateSmpContent('community_reply', reply.id, 'setujui')
+                            .then(() => {
+                              setReplies((prev) =>
+                                prev.map((r) =>
+                                  r.id === reply.id ? { ...r, moderation_status: 'disetujui' } : r,
+                                ),
+                              )
+                              setNotice('Balasan disetujui dan tampil.')
+                            })
+                            .catch((err: unknown) =>
+                              setNotice(err instanceof Error ? err.message : 'Moderasi gagal.'),
+                            )
+                        }
+                      >
+                        Setujui
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-small"
+                        onClick={() =>
+                          void moderateSmpContent('community_reply', reply.id, 'tolak')
+                            .then(() => {
+                              setReplies((prev) =>
+                                prev.map((r) =>
+                                  r.id === reply.id
+                                    ? { ...r, moderation_status: 'ditolak', is_hidden: true }
+                                    : r,
+                                ),
+                              )
+                              setNotice('Balasan ditolak dan disembunyikan.')
+                            })
+                            .catch((err: unknown) =>
+                              setNotice(err instanceof Error ? err.message : 'Moderasi gagal.'),
+                            )
+                        }
+                      >
+                        Tolak
+                      </button>
+                    </>
+                  )}
                 {reply.user_id !== user?.id && (
                   <button
                     type="button"
@@ -1198,6 +1258,12 @@ export default function CommunityDetailPage() {
             <RoleBadge role={p.author?.role} />
             {p.is_pinned ? <span className="chat-chip">Disematkan</span> : null}
             {p.is_hidden ? <span className="chat-chip">Disembunyikan</span> : null}
+            {p.moderation_status === 'menunggu' ? (
+              <span className="chat-chip">Menunggu moderasi</span>
+            ) : null}
+            {p.moderation_status === 'ditolak' ? (
+              <span className="chat-chip">Ditolak moderasi</span>
+            ) : null}
             {p.category ? <span className="chat-chip">{p.category}</span> : null}
           </p>
           {p.title && (
@@ -1265,6 +1331,53 @@ export default function CommunityDetailPage() {
                     Hapus
                   </button>
                 ))}
+              {p.moderation_status === 'menunggu' &&
+                (profile?.role === 'mentor' || profile?.role === 'admin') && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-small"
+                      onClick={() =>
+                        void moderateSmpContent('community_post', p.id, 'setujui')
+                          .then(() => {
+                            setPosts((prev) =>
+                              (prev ?? []).map((x) =>
+                                x.id === p.id ? { ...x, moderation_status: 'disetujui' } : x,
+                              ),
+                            )
+                            setNotice('Postingan disetujui dan tampil.')
+                          })
+                          .catch((err: unknown) =>
+                            setNotice(err instanceof Error ? err.message : 'Moderasi gagal.'),
+                          )
+                      }
+                    >
+                      Setujui
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-small"
+                      onClick={() =>
+                        void moderateSmpContent('community_post', p.id, 'tolak')
+                          .then(() => {
+                            setPosts((prev) =>
+                              (prev ?? []).map((x) =>
+                                x.id === p.id
+                                  ? { ...x, moderation_status: 'ditolak', is_hidden: true }
+                                  : x,
+                              ),
+                            )
+                            setNotice('Postingan ditolak dan disembunyikan.')
+                          })
+                          .catch((err: unknown) =>
+                            setNotice(err instanceof Error ? err.message : 'Moderasi gagal.'),
+                          )
+                      }
+                    >
+                      Tolak
+                    </button>
+                  </>
+                )}
               {p.user_id !== user?.id && (
                 <button
                   type="button"

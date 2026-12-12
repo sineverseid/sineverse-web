@@ -1,0 +1,403 @@
+// SINEVERSE — halaman Guru Pendamping SMP (Fase 2, migrasi 091).
+// Mentor mengajukan diri mendampingi satu sekolah SMP, admin
+// memverifikasi. Guru pendamping terverifikasi melihat siswa
+// sekolahnya, menyiapkan komunitas tertutup sekolah, dan memoderasi
+// antrean komentar + laporan sekolahnya. Guru pendamping TIDAK
+// menggantikan persetujuan orang tua/wali.
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import PageHeader from '../components/PageHeader'
+import WorkspaceNav from '../components/WorkspaceNav'
+import { useAuth } from '../context/AuthContext'
+import { fmtDate } from '../lib/guarded'
+import { searchSchools } from '../lib/supabase'
+import type { School } from '../lib/types'
+import { MENTOR_NAV } from '../lib/workspaceNav'
+import {
+  consentStatusLabel,
+  ensureSmpSchoolCommunity,
+  fetchGuardianStudents,
+  fetchMyGuardianAssignments,
+  fetchOpenReports,
+  fetchPendingModeration,
+  moderateSmpContent,
+  requestGuardianAssignment,
+  resolveReport,
+} from '../lib/childSafety'
+import type {
+  GuardianStudent,
+  GuardianTeacher,
+  PendingModerationItem,
+  SmpReport,
+} from '../lib/childSafety'
+import { targetTypeLabel } from '../lib/moderation'
+
+export default function GuardianTeacherPage() {
+  const { user, profile } = useAuth()
+  const [assignments, setAssignments] = useState<GuardianTeacher[] | null>(null)
+  const [students, setStudents] = useState<Record<string, GuardianStudent[]>>({})
+  const [pending, setPending] = useState<PendingModerationItem[] | null>(null)
+  const [reports, setReports] = useState<SmpReport[] | null>(null)
+  const [schoolQuery, setSchoolQuery] = useState('')
+  const [schoolResults, setSchoolResults] = useState<School[]>([])
+  const [selectedSchool, setSelectedSchool] = useState<School | null>(null)
+  const [note, setNote] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    if (!user) return
+    setLoading(true)
+    try {
+      const [mine, queue, openReports] = await Promise.all([
+        fetchMyGuardianAssignments(user.id),
+        fetchPendingModeration(),
+        fetchOpenReports(),
+      ])
+      setAssignments(mine)
+      setPending(queue)
+      setReports(openReports)
+      const approved = (mine ?? []).filter((a) => a.status === 'disetujui')
+      const entries = await Promise.all(
+        approved.map(async (a) => {
+          try {
+            return [a.school_id, await fetchGuardianStudents(a.school_id)] as const
+          } catch {
+            return [a.school_id, []] as const
+          }
+        }),
+      )
+      setStudents(Object.fromEntries(entries))
+    } catch {
+      setError('Data guru pendamping gagal dimuat. Coba muat ulang halaman ini.')
+    } finally {
+      setLoading(false)
+    }
+  }, [user])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  useEffect(() => {
+    let cancelled = false
+    const q = schoolQuery.trim()
+    if (q.length < 2 || selectedSchool) {
+      setSchoolResults([])
+      return
+    }
+    const timer = window.setTimeout(() => {
+      searchSchools(q, undefined, 'smp')
+        .then((rows) => {
+          if (!cancelled) setSchoolResults(rows)
+        })
+        .catch(() => {
+          if (!cancelled) setSchoolResults([])
+        })
+    }, 300)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [schoolQuery, selectedSchool])
+
+  async function handleRequest() {
+    if (!user || !selectedSchool || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      await requestGuardianAssignment(user.id, selectedSchool.id, note)
+      setNotice(
+        `Pengajuan mendampingi ${selectedSchool.name} terkirim. Admin akan memverifikasi.`,
+      )
+      setSelectedSchool(null)
+      setSchoolQuery('')
+      setNote('')
+      await load()
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Pengajuan gagal. Mungkin kamu sudah mengajukan sekolah ini.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function act(fn: () => Promise<string>) {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      setNotice(await fn())
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Tindakan gagal. Coba lagi.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const approved = (assignments ?? []).filter((a) => a.status === 'disetujui')
+
+  return (
+    <div className="page">
+      <WorkspaceNav entries={MENTOR_NAV} />
+      <PageHeader
+        icon="school"
+        title="Pendamping SMP"
+        subtitle="Dampingi siswa SMP sekolahmu: komunitas tertutup, pra-moderasi komentar, dan laporan. Persetujuan orang tua/wali tetap wajib dan tidak digantikan guru."
+      />
+      {notice && <p className="notice-box">{notice}</p>}
+      {error && <p className="error-box">{error}</p>}
+      {loading ? (
+        <p className="muted">Memuat…</p>
+      ) : assignments === null ? (
+        <p className="notice-box">
+          Fitur guru pendamping belum aktif di server — migrasi 091 belum diterapkan.
+        </p>
+      ) : (
+        <>
+          <section className="section">
+            <h2>Sekolah Dampingan Saya</h2>
+            {assignments.length === 0 ? (
+              <p className="empty">Belum ada pengajuan. Ajukan sekolah SMP yang kamu dampingi di bawah.</p>
+            ) : (
+              <ul className="discussion-list">
+                {assignments.map((a) => (
+                  <li key={a.id} className="discussion-item">
+                    <p className="discussion-meta">
+                      {a.school_name} · {a.status}
+                      {a.verified_at ? ` · terverifikasi ${fmtDate(a.verified_at)}` : ''}
+                    </p>
+                    {a.status === 'disetujui' && (
+                      <>
+                        <p>
+                          Siswa SMP: {(students[a.school_id] ?? []).length} ·{' '}
+                          {(students[a.school_id] ?? [])
+                            .map(
+                              (s) =>
+                                `${s.student_name ?? 'Siswa'} (${s.kelas ?? '—'}, ${consentStatusLabel(s.consent_status)})`,
+                            )
+                            .join('; ') || 'belum ada siswa terdaftar'}
+                        </p>
+                        <p>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-small"
+                            disabled={busy}
+                            onClick={() =>
+                              void act(async () => {
+                                const communityId = await ensureSmpSchoolCommunity(a.school_id)
+                                return `Komunitas tertutup ${a.school_name} siap. Buka dari menu Komunitas (${communityId}).`
+                              })
+                            }
+                          >
+                            Siapkan Komunitas Sekolah
+                          </button>{' '}
+                          <Link to="/komunitas">Buka Komunitas</Link>
+                        </p>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {profile?.role === 'mentor' && (
+              <form
+                className="form"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void handleRequest()
+                }}
+              >
+                <h3>Ajukan Sekolah Dampingan</h3>
+                <label>
+                  Cari Sekolah SMP
+                  <input
+                    value={schoolQuery}
+                    onChange={(e) => {
+                      setSchoolQuery(e.target.value)
+                      setSelectedSchool(null)
+                    }}
+                    placeholder="Ketik nama sekolah SMP…"
+                    maxLength={120}
+                  />
+                  <span className="muted" style={{ fontWeight: 400 }}>
+                    {selectedSchool
+                      ? `Terpilih: ${selectedSchool.name}`
+                      : 'Hanya sekolah berjenjang SMP yang tampil.'}
+                  </span>
+                </label>
+                {schoolResults.length > 0 && (
+                  <ul className="school-results">
+                    {schoolResults.map((s) => (
+                      <li key={s.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedSchool(s)
+                            setSchoolQuery(s.name)
+                            setSchoolResults([])
+                          }}
+                        >
+                          {s.name}
+                          {s.npsn ? ` — NPSN ${s.npsn}` : ''}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <label>
+                  Catatan untuk Admin (opsional)
+                  <textarea
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    rows={2}
+                    maxLength={500}
+                    placeholder="Mis. Guru ekskul multimedia di sekolah ini."
+                  />
+                </label>
+                <button type="submit" className="btn btn-primary" disabled={busy || !selectedSchool}>
+                  Ajukan sebagai Guru Pendamping
+                </button>
+              </form>
+            )}
+          </section>
+
+          {approved.length > 0 && (
+            <>
+              <section className="section">
+                <h2>Antrean Pra-Moderasi Komentar ({pending?.length ?? 0})</h2>
+                {(pending ?? []).length === 0 ? (
+                  <p className="empty">Tidak ada komentar menunggu moderasi.</p>
+                ) : (
+                  <ul className="discussion-list">
+                    {(pending ?? []).map((item) => (
+                      <li key={`${item.targetType}-${item.id}`} className="discussion-item">
+                        <p className="discussion-meta">
+                          {item.authorName} · {item.context} · {fmtDate(item.createdAt)}
+                        </p>
+                        <p>{item.body}</p>
+                        <p style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-small"
+                            disabled={busy}
+                            onClick={() =>
+                              void act(async () => {
+                                await moderateSmpContent(item.targetType, item.id, 'setujui')
+                                return 'Komentar disetujui dan tampil.'
+                              })
+                            }
+                          >
+                            Setujui
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-small"
+                            disabled={busy}
+                            onClick={() =>
+                              void act(async () => {
+                                await moderateSmpContent(item.targetType, item.id, 'tolak')
+                                return 'Komentar ditolak dan disembunyikan.'
+                              })
+                            }
+                          >
+                            Tolak
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-small"
+                            disabled={busy}
+                            onClick={() => {
+                              if (!window.confirm('Hapus konten ini permanen?')) return
+                              void act(async () => {
+                                await moderateSmpContent(item.targetType, item.id, 'hapus')
+                                return 'Konten dihapus.'
+                              })
+                            }}
+                          >
+                            Hapus
+                          </button>
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="section">
+                <h2>Laporan Terbuka Sekolah Dampingan ({reports?.length ?? 0})</h2>
+                {(reports ?? []).length === 0 ? (
+                  <p className="empty">Tidak ada laporan terbuka.</p>
+                ) : (
+                  <ul className="discussion-list">
+                    {(reports ?? []).map((r) => (
+                      <li key={r.id} className="discussion-item">
+                        <p className="discussion-meta">
+                          {targetTypeLabel(r.target_type)} · dilaporkan {r.reporter_name} ·{' '}
+                          {fmtDate(r.created_at)}
+                        </p>
+                        <p>{r.reason || 'Tanpa alasan tertulis.'}</p>
+                        <p style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                          {r.target_id &&
+                            ['community_post', 'community_reply', 'discussion', 'film'].includes(
+                              r.target_type,
+                            ) && (
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-small"
+                                disabled={busy}
+                                onClick={() =>
+                                  void act(async () => {
+                                    await moderateSmpContent(
+                                      r.target_type,
+                                      r.target_id as string,
+                                      r.target_type === 'discussion' ? 'tolak' : 'sembunyikan',
+                                      r.reason ?? undefined,
+                                    )
+                                    if (user) await resolveReport(r.id, 'resolved', user.id)
+                                    return 'Konten disembunyikan/ditolak dan laporan diselesaikan.'
+                                  })
+                                }
+                              >
+                                Sembunyikan Konten + Selesaikan
+                              </button>
+                            )}
+                          {user && (
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-small"
+                              disabled={busy}
+                              onClick={() =>
+                                void act(async () => {
+                                  await resolveReport(r.id, 'dismissed', user.id)
+                                  return 'Laporan diabaikan.'
+                                })
+                              }
+                            >
+                              Abaikan
+                            </button>
+                          )}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </>
+          )}
+          <p>
+            <Link to="/panduan-guru-pendamping">Panduan Guru Pendamping</Link> ·{' '}
+            <Link to="/kebijakan-perlindungan-anak">Kebijakan Perlindungan Anak</Link>
+          </p>
+        </>
+      )}
+    </div>
+  )
+}

@@ -97,6 +97,12 @@ const JurnalArticlePage = lazy(() => import('./pages/JurnalPage').then((m) => ({
 // dibaca tamu tanpa login. Route /kursus/:slug (bukan /course/:slug supaya
 // tidak bentrok dengan /course/:id yang butuh login).
 const CoursePublicPage = lazy(() => import('./pages/CoursePublicPage').then((m) => ({ default: m.CoursePublicPage })))
+// Fase 2 jalur SMP (migrasi 091): persetujuan orang tua publik,
+// halaman kebijakan anak, panel keamanan SMP, guru pendamping.
+const ParentConsentPage = lazy(() => import('./pages/ParentConsentPage'))
+const ChildSafetyPolicyPage = lazy(() => import('./pages/ChildSafetyPolicyPage'))
+const AdminSmpSafetyPage = lazy(() => import('./pages/AdminSmpSafetyPage'))
+const GuardianTeacherPage = lazy(() => import('./pages/GuardianTeacherPage'))
 
 function NotFoundPage() {
   return (
@@ -126,6 +132,11 @@ export default function App() {
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
             <Route path="tentang" element={<AboutPage section="tentang" />} />
+            <Route path="persetujuan-orang-tua/:token" element={<ParentConsentPage />} />
+            <Route path="kebijakan-perlindungan-anak" element={<ChildSafetyPolicyPage section="perlindungan-anak" />} />
+            <Route path="aturan-komunitas-smp" element={<ChildSafetyPolicyPage section="aturan-komunitas-smp" />} />
+            <Route path="panduan-orang-tua" element={<ChildSafetyPolicyPage section="panduan-orang-tua" />} />
+            <Route path="panduan-guru-pendamping" element={<ChildSafetyPolicyPage section="panduan-guru-pendamping" />} />
             <Route path="privasi" element={<AboutPage section="privasi" />} />
             <Route path="syarat" element={<AboutPage section="syarat" />} />
             <Route path="jurnal" element={<JurnalPage />} />
@@ -306,6 +317,14 @@ export default function App() {
               }
             />
             <Route
+              path="mentor/pendamping-smp"
+              element={
+                <RoleRoute roles={['mentor', 'admin']}>
+                  <GuardianTeacherPage />
+                </RoleRoute>
+              }
+            />
+            <Route
               path="mentor/pengumuman"
               element={
                 <RoleRoute roles={['mentor', 'admin']}>
@@ -327,6 +346,14 @@ export default function App() {
               element={
                 <RoleRoute roles={['admin']}>
                   <ModerationPage />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="admin/keamanan-smp"
+              element={
+                <RoleRoute roles={['admin']}>
+                  <AdminSmpSafetyPage />
                 </RoleRoute>
               }
             />
