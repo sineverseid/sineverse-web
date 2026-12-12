@@ -106,6 +106,13 @@ const QUOTA_EXHAUSTED_REPLY =
   'Kamu bisa menghubungi admin di ' +
   `${ADMIN_EMAIL}, atau coba lagi nanti setelah kuota diperbarui. ` +
   'Terima kasih atas pengertiannya.';
+// Varian anak SMP: tidak pernah mengarahkan anak mengirim email ke admin.
+const NO_KB_REPLY_SMP =
+  'Maaf, aku belum tahu jawaban untuk itu. Coba tanyakan ke guru ' +
+  'pendamping di sekolahmu ya, beliau pasti bisa membantu.';
+const QUOTA_EXHAUSTED_REPLY_SMP =
+  'Maaf, aku sedang istirahat sebentar. Coba tanya lagi nanti, atau ' +
+  'tanyakan ke guru pendamping di sekolahmu ya.';
 
 // ---------------------------------------------------------------------------
 // System prompt (Bahasa Indonesia, Master Prompt §06 guardrails + §10)
@@ -1342,9 +1349,10 @@ Deno.serve(async (req) => {
 
   // --- 7. Tidak ada hasil KB yang relevan: jawab langsung, tanpa AI ---------
   if (kbHits.length === 0) {
-    await saveAiMessage(NO_KB_REPLY);
+    const noKbReply = isSmpStudent ? NO_KB_REPLY_SMP : NO_KB_REPLY;
+    await saveAiMessage(noKbReply);
     return json(req, {
-      reply: NO_KB_REPLY,
+      reply: noKbReply,
       sources: [],
       provider: null,
       conversation_id: conversationId,
@@ -1371,9 +1379,10 @@ Deno.serve(async (req) => {
 
   // --- 9. Semua provider gagal: pesan ramah + human handoff -----------------
   if (reply === null) {
-    await saveAiMessage(QUOTA_EXHAUSTED_REPLY, sources);
+    const quotaReply = isSmpStudent ? QUOTA_EXHAUSTED_REPLY_SMP : QUOTA_EXHAUSTED_REPLY;
+    await saveAiMessage(quotaReply, sources);
     return json(req, {
-      reply: QUOTA_EXHAUSTED_REPLY,
+      reply: quotaReply,
       sources,
       provider: null,
       conversation_id: conversationId,
@@ -1383,9 +1392,13 @@ Deno.serve(async (req) => {
   }
 
   // --- 10. Sukses ------------------------------------------------------------
-  await saveAiMessage(reply, sources);
+  // Penjaga terakhir jalur SMP: alamat email admin tidak pernah sampai ke anak.
+  const finalReply = isSmpStudent
+    ? reply.split(ADMIN_EMAIL).join('guru pendamping di sekolahmu')
+    : reply;
+  await saveAiMessage(finalReply, sources);
   return json(req, {
-    reply,
+    reply: finalReply,
     sources,
     provider,
     conversation_id: conversationId,
