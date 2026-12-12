@@ -10,6 +10,7 @@ import { avgOrNull } from '../lib/grading'
 import { fetchCourses, supabase } from '../lib/supabase'
 import type { Lesson, Module, Quiz, QuizAttempt } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import { friendlyError } from '../lib/friendlyError'
 
 interface QuizRow {
   quiz: Quiz
@@ -102,7 +103,7 @@ export default function AdminQuizzesPage() {
         )
         if (!cancelled) setRows(out)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat quiz.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat quiz.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

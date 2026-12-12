@@ -17,6 +17,7 @@ import {
   sendConsentEmail,
 } from '../lib/childSafety'
 import type { AccountConsentState, GuardianInput } from '../lib/childSafety'
+import { friendlyError } from '../lib/friendlyError'
 
 const ALLOWED_PREFIXES = [
   '/profil',
@@ -193,7 +194,7 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
       )
       setState(await fetchMyAccountConsent(profile))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Permintaan persetujuan gagal. Coba lagi.')
+      setError(friendlyError(err, 'Permintaan persetujuan gagal. Coba lagi.'))
     } finally {
       setBusy(false)
     }

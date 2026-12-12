@@ -19,6 +19,7 @@ import { useEffect, useState } from 'react'
 import { fmtDate } from '../lib/guarded'
 import { getSinebotQuality } from '../lib/sinebotAdmin'
 import type { SinebotQuality } from '../lib/sinebotAdmin'
+import { friendlyError } from '../lib/friendlyError'
 
 function formatPct(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return 'Belum ada data'
@@ -47,9 +48,7 @@ export default function AdminSinebotQualityTab() {
       setData(await getSinebotQuality())
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Data kualitas SINEBOT tidak bisa dimuat. Coba lagi nanti.',
+        friendlyError(err, 'Data kualitas SINEBOT tidak bisa dimuat. Coba lagi nanti.'),
       )
     } finally {
       setLoading(false)

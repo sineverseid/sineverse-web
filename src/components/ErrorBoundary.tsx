@@ -2,10 +2,11 @@
 // crash tidak mengosongkan seluruh aplikasi (layar putih tanpa pesan).
 // Dipasang di sekeliling <Suspense> di App.tsx — posisinya DI ATAS Suspense
 // supaya gagal muat chunk lazy (mis. modul gagal di-fetch) juga tertangkap.
-// Fallback menampilkan pesan error apa adanya + tombol muat ulang, sehingga
-// penyebab bisa dibaca langsung dari layar.
+// Fallback menampilkan pesan error berbahasa manusia (friendlyError) +
+// tombol muat ulang; detail teknisnya hanya ke console.
 import { Component } from 'react'
 import type { ReactNode } from 'react'
+import { friendlyError } from '../lib/friendlyError'
 
 type Props = { children: ReactNode }
 type State = { error: Error | null }
@@ -30,7 +31,7 @@ export default class ErrorBoundary extends Component<Props, State> {
       <div className="page">
         <h1>Terjadi kesalahan</h1>
         <p className="error-box">
-          Halaman ini gagal dimuat: {error.message || 'Kesalahan tidak diketahui.'}
+          {friendlyError(error, 'Terjadi kesalahan saat membuka halaman ini.')}
         </p>
         <p>
           <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>

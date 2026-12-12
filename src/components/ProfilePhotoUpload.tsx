@@ -9,6 +9,7 @@ import type { ChangeEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { dataUrlToBlob, photoToDataUrl } from '../lib/photo'
 import { updatePhotoUrl, uploadToBucket } from '../lib/supabase'
+import { friendlyError } from '../lib/friendlyError'
 
 export default function ProfilePhotoUpload() {
   const { user, profile, refreshProfile } = useAuth()
@@ -52,10 +53,10 @@ export default function ProfilePhotoUpload() {
             : 'Foto profil diunggah.',
         )
       } catch (err) {
-        setNotice(err instanceof Error ? err.message : 'Gagal menyimpan foto profil.')
+        setNotice(friendlyError(err, 'Gagal menyimpan foto profil.'))
       }
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Tidak dapat membaca file foto.')
+      setNotice(friendlyError(err, 'Tidak dapat membaca file foto.'))
     } finally {
       // B74: seluruh proses unggah (baca + konversi + upload) dibungkus
       // satu try/finally — tombol tidak pernah macet di "Mengunggah…".

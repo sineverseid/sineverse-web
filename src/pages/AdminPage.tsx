@@ -47,6 +47,7 @@ import type { EmailAttachment, EmailLog, EmailTemplate, EmailTemplateKey } from 
 import { decideMentorApplication, decideSchoolSubmission, fetchCourses, fetchMentorApplications, fetchProfileNames, fetchProvinces, fetchRefNameMap, fetchRegencies, fetchSchoolSubmissions, invalidateCatalogCache, logAudit, sendNotification, supabase } from '../lib/supabase'
 import type { Announcement, CommunityProposal, Course, CourseClaim, Jenjang, MentorApplication, RefProvince, RefRegency, School, SchoolSubmission } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import { friendlyError } from '../lib/friendlyError'
 
 // Direktori sekolah (Verifikasi Sekolah): 20 baris per halaman.
 const SCHOOL_PAGE_SIZE = 20
@@ -345,7 +346,7 @@ export default function AdminPage() {
         ] as const
       )
         .filter(([, e]) => e)
-        .map(([name, e]) => `${name} (${e?.message ?? 'gagal'})`)
+        .map(([name, e]) => `${name} (${friendlyError(e, 'gagal')})`)
       if (failed.length > 0) {
         throw new Error(`Gagal memuat progress/beban mentor: ${failed.join('; ')}.`)
       }
@@ -384,7 +385,7 @@ export default function AdminPage() {
       setSecondaryError(null)
     } catch (err) {
       if (seq !== secondarySeq.current) return
-      setSecondaryError(err instanceof Error ? err.message : 'Gagal memuat progress/beban mentor.')
+      setSecondaryError(friendlyError(err, 'Gagal memuat progress/beban mentor.'))
     } finally {
       if (seq === secondarySeq.current) setSecondaryLoading(false)
     }
@@ -441,7 +442,7 @@ export default function AdminPage() {
         ] as const
       )
         .filter(([, e]) => e)
-        .map(([name, e]) => `${name} (${e?.message ?? 'gagal'})`)
+        .map(([name, e]) => `${name} (${friendlyError(e, 'gagal')})`)
       if (failedSources.length > 0) {
         throw new Error(`Gagal memuat Panel Admin: ${failedSources.join('; ')}.`)
       }
@@ -480,7 +481,7 @@ export default function AdminPage() {
       setAnnouncements((annData ?? []) as Announcement[])
       setMentors(profs.filter((p) => p.role === 'mentor').map((p) => ({ id: p.id, name: p.name })))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat Panel Admin.')
+      setError(friendlyError(err, 'Gagal memuat Panel Admin.'))
     } finally {
       setLoading(false)
     }
@@ -617,7 +618,7 @@ export default function AdminPage() {
         setSchoolJenjangReady(true)
       }
       if (cancelled) return
-      if (qErr) setSchoolError(qErr.message)
+      if (qErr) setSchoolError(friendlyError(qErr, 'Gagal memuat daftar sekolah.', { context: true }))
       else {
         setSchoolRows((data ?? []) as School[])
         setSchoolTotal(count ?? 0)
@@ -750,7 +751,7 @@ export default function AdminPage() {
       try {
         await decideMentorApplication(app, decision, note, user.id)
       } catch (err) {
-        setNotice(err instanceof Error ? err.message : 'Gagal menyimpan keputusan. Coba lagi.')
+        setNotice(friendlyError(err, 'Gagal menyimpan keputusan. Coba lagi.'))
         return
       }
       const action =
@@ -774,7 +775,7 @@ export default function AdminPage() {
           if (sent.deduped) emailNote = ' Email sambutan sudah pernah terkirim sebelumnya.'
           else if (sent.status === 'sent') emailNote = ' Email sambutan terkirim.'
         } catch (err) {
-          emailNote = ` Email sambutan gagal dikirim (${err instanceof Error ? err.message : 'kesalahan layanan email'}) — cek Email History atau kirim ulang dari sana.`
+          emailNote = ` Email sambutan gagal dikirim (${friendlyError(err, 'kesalahan layanan email')}) — cek Email History atau kirim ulang dari sana.`
         }
       }
       setNotice(
@@ -803,7 +804,7 @@ export default function AdminPage() {
       setEmailNotice(`Template ${emailTemplateLabel(key)} disimpan.`)
       await loadEmail()
     } catch (err) {
-      setEmailNotice(err instanceof Error ? err.message : 'Gagal menyimpan template.')
+      setEmailNotice(friendlyError(err, 'Gagal menyimpan template.'))
     } finally {
       setBusyKey(null)
     }
@@ -821,7 +822,7 @@ export default function AdminPage() {
       )
       await loadEmail()
     } catch (err) {
-      setEmailNotice(err instanceof Error ? err.message : 'Gagal mengirim test email.')
+      setEmailNotice(friendlyError(err, 'Gagal mengirim test email.'))
     } finally {
       setBusyKey(null)
     }
@@ -836,7 +837,7 @@ export default function AdminPage() {
       setUploadFile(null)
       await loadEmail()
     } catch (err) {
-      setEmailNotice(err instanceof Error ? err.message : 'Gagal mengunggah lampiran.')
+      setEmailNotice(friendlyError(err, 'Gagal mengunggah lampiran.'))
     } finally {
       setBusyKey(null)
     }
@@ -850,7 +851,7 @@ export default function AdminPage() {
       setEmailNotice(`Lampiran ${att.file_name} dihapus.`)
       await loadEmail()
     } catch (err) {
-      setEmailNotice(err instanceof Error ? err.message : 'Gagal menghapus lampiran.')
+      setEmailNotice(friendlyError(err, 'Gagal menghapus lampiran.'))
     } finally {
       setBusyKey(null)
     }
@@ -869,7 +870,7 @@ export default function AdminPage() {
       )
       await loadEmail()
     } catch (err) {
-      setEmailNotice(err instanceof Error ? err.message : 'Gagal mengirim ulang.')
+      setEmailNotice(friendlyError(err, 'Gagal mengirim ulang.'))
     } finally {
       setBusyKey(null)
     }
@@ -882,7 +883,7 @@ export default function AdminPage() {
       setEmailNotice(`Antrean diproses: ${res.processed ?? 0} email.`)
       await loadEmail()
     } catch (err) {
-      setEmailNotice(err instanceof Error ? err.message : 'Gagal memproses antrean.')
+      setEmailNotice(friendlyError(err, 'Gagal memproses antrean.'))
     } finally {
       setBusyKey(null)
     }
@@ -910,7 +911,7 @@ export default function AdminPage() {
       try {
         await decideSchoolSubmission(sub, decision, note, user.id)
       } catch (err) {
-        setNotice(err instanceof Error ? err.message : 'Gagal menyimpan keputusan. Coba lagi.')
+        setNotice(friendlyError(err, 'Gagal menyimpan keputusan. Coba lagi.'))
         return
       }
       await logAudit(
@@ -987,7 +988,7 @@ export default function AdminPage() {
         })
         .eq('id', claim.id)
       if (updErr) {
-        setNotice(updErr.message)
+        setNotice(friendlyError(updErr, 'Gagal menyimpan keputusan klaim.', { context: true }))
         return
       }
       await logAudit(approve ? 'course_claim.approved' : 'course_claim.rejected', 'course_claims', claim.id, { course_id: claim.course_id, mentor_id: claim.mentor_id })
@@ -1008,7 +1009,7 @@ export default function AdminPage() {
             .eq('id', claim.course_id)
             .is('mentor_id', null)
           if (assignErr) {
-            setNotice(`Klaim disetujui, tetapi penetapan mentor gagal: ${assignErr.message}. Tetapkan manual di "Pembagian Mentor Kurikulum" di bawah.`)
+            setNotice(friendlyError(assignErr, 'Klaim disetujui, tetapi penetapan mentor gagal.', { context: true }) + ' Tetapkan manual di "Pembagian Mentor Kurikulum" di bawah.')
           } else {
             invalidateCatalogCache()
             setNotice('Klaim mengampu disetujui. Mentor otomatis ditetapkan untuk kursus ini.')
@@ -1044,7 +1045,7 @@ export default function AdminPage() {
       .from('courses')
       .update({ mentor_id: assignMentor || null })
       .eq('id', assignCourse)
-    if (updErr) setNotice(updErr.message)
+    if (updErr) setNotice(friendlyError(updErr, 'Gagal menetapkan mentor kursus.', { context: true }))
     else {
       await logAudit('course.mentor_assigned', 'courses', assignCourse, { mentor_id: assignMentor || null })
       invalidateCatalogCache()
@@ -1084,7 +1085,7 @@ export default function AdminPage() {
       delete row['jenjang']
       ;({ data, error: insErr } = await supabase.from('courses').insert(row).select('id').single())
     }
-    if (insErr) setNotice(insErr.message)
+    if (insErr) setNotice(friendlyError(insErr, 'Gagal menambah kursus.', { context: true }))
     else {
       invalidateCatalogCache()
       const newId = (data as { id: string } | null)?.id ?? null
@@ -1112,7 +1113,7 @@ export default function AdminPage() {
     // turun satu halaman supaya halaman tidak kosong.
     setConfirmUnverifyId(null)
     const { error: updErr } = await supabase.from('schools').update({ is_verified: verify }).eq('id', school.id)
-    if (updErr) setNotice(updErr.message)
+    if (updErr) setNotice(friendlyError(updErr, 'Gagal mengubah status verifikasi sekolah.', { context: true }))
     else {
       await logAudit(verify ? 'school.verified' : 'school.unverified', 'schools', school.id, {})
       // Perbarui baris di tempat — tanpa memuat ulang seluruh Admin
@@ -1159,7 +1160,7 @@ export default function AdminPage() {
         .eq('status', 'pending')
         .select('id')
       if (updErr) {
-        setNotice(updErr.message)
+        setNotice(friendlyError(updErr, 'Gagal menyimpan keputusan usulan komunitas.', { context: true }))
         return
       }
       if (!updated || updated.length === 0) {
@@ -1174,7 +1175,7 @@ export default function AdminPage() {
           .select()
           .single()
         if (cErr) {
-          setNotice(cErr.message)
+          setNotice(friendlyError(cErr, 'Gagal membuat komunitas.', { context: true }))
           return
         }
         // K11: kegagalan insert anggota JANGAN ditelan — komunitas setengah
@@ -1186,7 +1187,7 @@ export default function AdminPage() {
         })
         if (mErr) {
           setNotice(
-            `Komunitas "${p.name}" berhasil dibuat, tetapi pengusul gagal ditambahkan sebagai anggota: ${mErr.message}. Tambahkan pengusul dari halaman komunitas atau hapus komunitas ini dan putuskan ulang usulannya.`,
+            friendlyError(mErr, `Komunitas "${p.name}" berhasil dibuat, tetapi pengusul gagal ditambahkan sebagai anggota.`, { context: true }) + ' Tambahkan pengusul dari halaman komunitas atau hapus komunitas ini dan putuskan ulang usulannya.',
           )
           await load()
           return
@@ -1205,7 +1206,7 @@ export default function AdminPage() {
   async function handleDeleteCommunity(id: string, name: string) {
     const { error: delErr } = await supabase.from('communities').delete().eq('id', id)
     setConfirmDeleteCommunityId(null)
-    if (delErr) setNotice(delErr.message)
+    if (delErr) setNotice(friendlyError(delErr, 'Gagal menghapus komunitas.', { context: true }))
     else {
       await logAudit('community.deleted', 'communities', id, { name })
       invalidateCatalogCache()
@@ -1283,7 +1284,7 @@ export default function AdminPage() {
       resetAnnouncementForm()
       await load()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menyimpan pengumuman.')
+      setNotice(friendlyError(err, 'Gagal menyimpan pengumuman.'))
     }
   }
 
@@ -1311,7 +1312,7 @@ export default function AdminPage() {
       setNotice('Pengumuman dihapus.')
       await load()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menghapus pengumuman.')
+      setNotice(friendlyError(err, 'Gagal menghapus pengumuman.'))
     } finally {
       setBusyKey(null)
     }
@@ -1323,7 +1324,7 @@ export default function AdminPage() {
       const url = await signedAnnouncementUrl(a.attachment_path)
       window.open(url, '_blank', 'noopener,noreferrer')
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Lampiran tidak bisa dibuka saat ini.')
+      setNotice(friendlyError(err, 'Lampiran tidak bisa dibuka saat ini.'))
     }
   }
 

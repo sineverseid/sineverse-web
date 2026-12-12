@@ -19,6 +19,7 @@ import {
 } from '../lib/childSafety'
 import type { GuardianInput, ParentConsent } from '../lib/childSafety'
 import { reportContent } from '../lib/moderation'
+import { friendlyError } from '../lib/friendlyError'
 
 function filmStatusLabel(status: string): string {
   if (status === 'draft') return 'Draf'
@@ -42,11 +43,7 @@ function isSafeHttpUrl(url: string): boolean {
 // Pesan error Supabase mentah (bahasa Inggris, teknis) tidak pernah
 // ditampilkan ke pengguna, selalu diganti pesan ramah berbahasa Indonesia.
 function friendlyDbError(err: unknown): string {
-  const msg = err instanceof Error ? err.message : ''
-  if (/duplicate key|unique constraint/i.test(msg)) return 'Data yang sama sudah ada. Periksa kembali isianmu.'
-  if (/row-level security|permission denied|not authorized/i.test(msg)) return 'Kamu tidak punya izin untuk melakukan tindakan ini.'
-  if (/network|fetch failed|Failed to fetch/i.test(msg)) return 'Koneksi bermasalah. Periksa internetmu lalu coba lagi.'
-  return 'Terjadi kesalahan. Silakan coba lagi.'
+  return friendlyError(err, 'Terjadi kesalahan. Silakan coba lagi.')
 }
 
 export default function FilmDetailPage() {
@@ -291,7 +288,7 @@ export default function FilmDetailPage() {
       )
       setFilmConsent(await fetchFilmConsent(currentFilm.id))
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Permintaan izin tampil gagal. Coba lagi.')
+      setNotice(friendlyError(err, 'Permintaan izin tampil gagal. Coba lagi.'))
     } finally {
       setConsentBusy(false)
     }

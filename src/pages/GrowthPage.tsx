@@ -14,6 +14,7 @@ import { appBaseUrl, fetchCourses, fetchEnrollments, supabase } from '../lib/sup
 import type { Course, Project, School } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 type GrowthTab = 'rekomendasi' | 'kolaborasi' | 'integrasi' | 'pwa'
 
@@ -126,7 +127,7 @@ export default function GrowthPage() {
           setMyProjectIds(new Set(((mem.data ?? []) as { project_id: string }[]).map((m) => m.project_id)))
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat data Pertumbuhan.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat data Pertumbuhan.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

@@ -12,6 +12,7 @@ import { BRAND, GRADEBOOK_WEIGHTS, PASSING_GRADE } from '../lib/brand'
 import { isMissingTableError } from '../lib/guarded'
 import { logAudit, supabase } from '../lib/supabase'
 import type { Rps } from '../lib/types'
+import { friendlyError } from '../lib/friendlyError'
 
 export default function RpsEditorPage() {
   const { user, profile } = useAuth()
@@ -75,7 +76,7 @@ export default function RpsEditorPage() {
           setPassing(row.passing_grade ?? PASSING_GRADE)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat RPS.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat RPS.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -132,7 +133,7 @@ export default function RpsEditorPage() {
           updated_by: user?.id ?? null,
         })
         .eq('code', BRAND.rpsCode)
-      if (updErr) setNotice(updErr.message)
+      if (updErr) setNotice(friendlyError(updErr, 'Gagal menyimpan RPS.', { context: true }))
       else {
         await logAudit('rps.updated', 'rps', BRAND.rpsCode, { weights: newWeights, passing_grade: passing })
         setNotice('RPS diperbarui.')

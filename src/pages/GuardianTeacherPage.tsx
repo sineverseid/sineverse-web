@@ -28,6 +28,7 @@ import {
 } from '../lib/childSafety'
 import type { PendingModerationItem, SmpReport } from '../lib/childSafety'
 import { targetTypeLabel } from '../lib/moderation'
+import { friendlyError } from '../lib/friendlyError'
 
 export default function GuardianTeacherPage() {
   const { user } = useAuth()
@@ -108,7 +109,7 @@ export default function GuardianTeacherPage() {
       setNotice(await fn())
       await load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Tindakan gagal. Coba lagi.')
+      setError(friendlyError(err, 'Tindakan gagal. Coba lagi.'))
     } finally {
       setBusy(false)
     }
@@ -121,7 +122,7 @@ export default function GuardianTeacherPage() {
       <PageHeader
         icon="school"
         title="Moderator SMP"
-        subtitle="Awasi komunitas nasional pelajar SMP: pra-moderasi komentar dan laporan. Persetujuan orang tua/wali tetap wajib dan tidak digantikan moderator."
+        subtitle="Pra-moderasi komentar dan laporan komunitas nasional pelajar SMP. Persetujuan orang tua/wali tetap wajib."
       />
       {notice && <p className="notice-box">{notice}</p>}
       {error && <p className="error-box">{error}</p>}
@@ -263,8 +264,7 @@ export default function GuardianTeacherPage() {
               <p className="muted">Memuat rubrik…</p>
             ) : smpRubric.rubric === null ? (
               <p className="muted">
-                Rubrik proyek akhir belum tersedia di server — kursus SMP dan rubriknya masuk
-                lewat migrasi 092 yang belum diterapkan.
+                Rubrik proyek akhir belum tersedia. Hubungi admin bila perlu.
               </p>
             ) : (
               <>

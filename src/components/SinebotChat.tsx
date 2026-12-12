@@ -25,6 +25,7 @@ import {
   submitFeedback,
 } from '../lib/sinebot'
 import type { SinebotConversation, SinebotRole, SinebotSource } from '../lib/sinebot'
+import { friendlyError } from '../lib/friendlyError'
 
 /**
  * Pertanyaan cepat (chip) di panel SINEBOT — BERBEDA per peran akun
@@ -238,9 +239,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
       .catch((err: unknown) => {
         if (!cancelled) {
           setHistoryError(
-            err instanceof SinebotError
-              ? err.message
-              : 'Riwayat percakapan tidak bisa dimuat. Coba lagi nanti.',
+            friendlyError(err, 'Riwayat percakapan tidak bisa dimuat. Coba lagi nanti.'),
           )
         }
       })
@@ -352,9 +351,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
       if (activeId === id) startNewConversation()
     } catch (err: unknown) {
       setHistoryError(
-        err instanceof SinebotError
-          ? err.message
-          : 'Percakapan tidak bisa dihapus. Coba lagi nanti.',
+        friendlyError(err, 'Percakapan tidak bisa dihapus. Coba lagi nanti.'),
       )
     }
   }
@@ -688,7 +685,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
 
           {error && (
             <div className="sinebot-error" role="alert">
-              <p>{error.message}</p>
+              <p>{friendlyError(error)}</p>
               <div className="sinebot-error-actions">
                 {failedText && error.code !== 'not_active' && (
                   <button

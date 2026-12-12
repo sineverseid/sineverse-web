@@ -11,6 +11,7 @@ import PageHeader from '../components/PageHeader'
 import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 const KIND_LABELS: Record<string, string> = {
   quiz: 'Quiz',
@@ -98,7 +99,7 @@ export default function MentorQuizzesPage() {
         })
         if (!cancelled) setRows(out)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat daftar quiz.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat daftar quiz.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext'
 import { fetchCourses, fetchLessons, fetchModules, invalidateCatalogCache, supabase } from '../lib/supabase'
 import type { Course, Lesson, Module } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import { friendlyError } from '../lib/friendlyError'
 
 const WELCOME_TITLE = 'Selamat Datang di SINEVERSE'
 
@@ -50,7 +51,7 @@ export default function AdminSectionsPage() {
         setCourses(list)
         if (list.length > 0) setSelectedCourseId(list[0].id)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kursus.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat kursus.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -75,7 +76,7 @@ export default function AdminSectionsPage() {
         setModules(mods)
         setLessons(lessonLists.flat())
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat bagian dan pelajaran.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat bagian dan pelajaran.'))
       } finally {
         if (!cancelled) setLoadingCourse(false)
       }
@@ -94,7 +95,7 @@ export default function AdminSectionsPage() {
       setModules(mods)
       setLessons(lessonLists.flat())
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat ulang bagian dan pelajaran.')
+      setError(friendlyError(err, 'Gagal memuat ulang bagian dan pelajaran.'))
     }
   }
 
@@ -130,7 +131,7 @@ export default function AdminSectionsPage() {
       .update({ title: editTitle.trim(), content: editContent })
       .eq('id', lesson.id)
     if (updErr) {
-      setNotice(`Gagal menyimpan pelajaran: ${updErr.message}`)
+      setNotice(friendlyError(updErr, 'Gagal menyimpan pelajaran.', { context: true }))
       return
     }
     setNotice(`Pelajaran "${editTitle.trim()}" disimpan.`)
@@ -153,7 +154,7 @@ export default function AdminSectionsPage() {
       .update({ module_id: targetId, order_index: nextOrder })
       .eq('id', lesson.id)
     if (updErr) {
-      setNotice(`Gagal memindah pelajaran: ${updErr.message}`)
+      setNotice(friendlyError(updErr, 'Gagal memindah pelajaran.', { context: true }))
       return
     }
     setNotice(`Pelajaran "${lesson.title}" dipindah ke bagian tujuan (urutan akhir).`)
@@ -171,7 +172,7 @@ export default function AdminSectionsPage() {
     }
     const { error: delErr } = await supabase.from('lessons').delete().eq('id', lesson.id)
     if (delErr) {
-      setNotice(`Gagal menghapus pelajaran: ${delErr.message}`)
+      setNotice(friendlyError(delErr, 'Gagal menghapus pelajaran.', { context: true }))
       return
     }
     setNotice(`Pelajaran "${lesson.title}" dihapus.`)
@@ -194,7 +195,7 @@ export default function AdminSectionsPage() {
       .update({ title: editModuleTitle.trim() })
       .eq('id', mod.id)
     if (updErr) {
-      setNotice(`Gagal menyimpan bagian: ${updErr.message}`)
+      setNotice(friendlyError(updErr, 'Gagal menyimpan bagian.', { context: true }))
       return
     }
     setNotice(`Bagian "${editModuleTitle.trim()}" disimpan.`)
@@ -217,7 +218,7 @@ export default function AdminSectionsPage() {
       is_published: true,
     })
     if (insErr) {
-      setNotice(`Gagal menambah bagian: ${insErr.message}`)
+      setNotice(friendlyError(insErr, 'Gagal menambah bagian.', { context: true }))
       return
     }
     invalidateCatalogCache()
@@ -240,7 +241,7 @@ export default function AdminSectionsPage() {
       order_index: lessonsOf(moduleId).length,
     })
     if (insErr) {
-      setNotice(`Gagal menambah pelajaran: ${insErr.message}`)
+      setNotice(friendlyError(insErr, 'Gagal menambah pelajaran.', { context: true }))
       return
     }
     invalidateCatalogCache()

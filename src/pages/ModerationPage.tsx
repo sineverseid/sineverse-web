@@ -38,6 +38,7 @@ import type {
 } from '../lib/moderation'
 import { fetchProfileNames, logAudit, supabase } from '../lib/supabase'
 import type { AuditLogRow, DiscussionReport, ModerationReport } from '../lib/types'
+import { friendlyError } from '../lib/friendlyError'
 
 // Status laporan dalam Bahasa Indonesia (bukan mentah "open"/"resolved").
 function reportStatusLabel(status: string): string {
@@ -457,7 +458,7 @@ export default function ModerationPage() {
       }
       setTargetLabels(labels)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat moderasi.')
+      setError(friendlyError(err, 'Gagal memuat moderasi.'))
     } finally {
       setLoading(false)
     }
@@ -489,7 +490,7 @@ export default function ModerationPage() {
         .from('discussion_reports')
         .update({ status, resolved_by: user?.id ?? null, resolved_at: new Date().toISOString() })
         .eq('id', r.id)
-      if (updErr) setNotice(updErr.message)
+      if (updErr) setNotice(friendlyError(updErr, 'Gagal memperbarui laporan diskusi.', { context: true }))
       else {
         await logAudit(`discussion_report.${status}`, 'discussion_reports', r.id, { discussion_id: r.discussion_id })
         setNotice(`Laporan diskusi ${status === 'resolved' ? 'diselesaikan' : 'ditolak'}.`)
@@ -508,7 +509,7 @@ export default function ModerationPage() {
       .update({ status, resolved_by: user?.id ?? null, resolved_at: new Date().toISOString() })
       .eq('id', r.id)
     if (updErr) {
-      setNotice(updErr.message)
+      setNotice(friendlyError(updErr, 'Gagal memperbarui laporan moderasi.', { context: true }))
       return false
     }
     await logAudit(`moderation_report.${status}`, 'moderation_reports', r.id, { target_type: r.target_type, target_id: r.target_id })
@@ -565,7 +566,7 @@ export default function ModerationPage() {
         await load()
       }
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menyembunyikan konten.')
+      setNotice(friendlyError(err, 'Gagal menyembunyikan konten.'))
     } finally {
       setBusyKey(null)
     }
@@ -589,7 +590,7 @@ export default function ModerationPage() {
       setNotice('Konten ditampilkan kembali.')
       await load()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menampilkan kembali konten.')
+      setNotice(friendlyError(err, 'Gagal menampilkan kembali konten.'))
     } finally {
       setBusyKey(null)
     }
@@ -612,7 +613,7 @@ export default function ModerationPage() {
         await load()
       }
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menghapus konten.')
+      setNotice(friendlyError(err, 'Gagal menghapus konten.'))
     } finally {
       setBusyKey(null)
     }
@@ -635,7 +636,7 @@ export default function ModerationPage() {
         await load()
       }
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal mengirim peringatan.')
+      setNotice(friendlyError(err, 'Gagal mengirim peringatan.'))
     } finally {
       setBusyKey(null)
     }
@@ -658,7 +659,7 @@ export default function ModerationPage() {
         await load()
       }
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal memblokir pengguna.')
+      setNotice(friendlyError(err, 'Gagal memblokir pengguna.'))
     } finally {
       setBusyKey(null)
     }
@@ -674,7 +675,7 @@ export default function ModerationPage() {
       setNotice(`Blokir untuk ${b.blocked_name ?? 'pengguna'} dibuka.`)
       await load()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal membuka blokir.')
+      setNotice(friendlyError(err, 'Gagal membuka blokir.'))
     } finally {
       setBusyKey(null)
     }
@@ -692,7 +693,7 @@ export default function ModerationPage() {
       setNotice('Filter konten ditambahkan.')
       await load()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menambahkan filter.')
+      setNotice(friendlyError(err, 'Gagal menambahkan filter.'))
     } finally {
       setFilterBusy(false)
     }
@@ -708,7 +709,7 @@ export default function ModerationPage() {
       setNotice(`Filter "${f.pattern}" ${f.is_active ? 'dinonaktifkan' : 'diaktifkan'}.`)
       await load()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal mengubah filter.')
+      setNotice(friendlyError(err, 'Gagal mengubah filter.'))
     } finally {
       setBusyKey(null)
     }
@@ -723,7 +724,7 @@ export default function ModerationPage() {
       setNotice(`Filter "${f.pattern}" dihapus.`)
       await load()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menghapus filter.')
+      setNotice(friendlyError(err, 'Gagal menghapus filter.'))
     } finally {
       setBusyKey(null)
     }
@@ -743,7 +744,7 @@ export default function ModerationPage() {
       setNotice('Hak moderasi mentor diperbarui.')
       await load()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal memperbarui hak moderasi.')
+      setNotice(friendlyError(err, 'Gagal memperbarui hak moderasi.'))
     } finally {
       setBusyKey(null)
     }

@@ -10,6 +10,7 @@ import type { Course, OfficeHour, Profile } from '../lib/types'
 import Icon from '../components/icons'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 interface MentorRow {
   profile: Profile
@@ -111,7 +112,7 @@ export default function MentorsPage() {
         }))
         if (!cancelled) setRows(out)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat direktori mentor.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat direktori mentor.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

@@ -12,6 +12,7 @@ import PageHeader from '../components/PageHeader'
 import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 interface RubricRow {
   rubric: AssignmentRubric
@@ -121,7 +122,7 @@ export default function MentorRubricsPage() {
         })
         if (!cancelled) setRows(out)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat daftar rubrik.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat daftar rubrik.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

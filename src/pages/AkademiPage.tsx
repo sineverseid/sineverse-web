@@ -31,6 +31,7 @@ import {
 import type { Course, Jenjang } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 const KURIKULUM_INTRO =
   'Sepuluh kursus wajib dalam program 20 minggu, semuanya sudah muncul di kurikulum. Kursus yang belum memiliki mentor belum dapat dimulai, tetapi kamu dapat mengikuti untuk bergabung dan akan diberi tahu begitu mentor ditetapkan.'
@@ -107,7 +108,7 @@ export default function AkademiPage() {
         }
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kursus.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat kursus.'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)

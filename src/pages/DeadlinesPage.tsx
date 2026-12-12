@@ -19,6 +19,7 @@ import {
   fetchSubmissions,
 } from '../lib/supabase'
 import type { Assignment } from '../lib/types'
+import { friendlyError } from '../lib/friendlyError'
 
 type AssignmentRow = Assignment & { due_date?: string | null; rubric?: string | null }
 
@@ -103,7 +104,7 @@ export default function DeadlinesPage() {
         }
         if (!cancelled) setRows(allRows)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat tenggat.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat tenggat.'))
       }
     }
     void load()

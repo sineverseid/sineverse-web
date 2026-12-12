@@ -13,6 +13,7 @@ import PageHeader from '../components/PageHeader'
 import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 type VideoFilter = 'all' | 'with' | 'without'
 
@@ -78,7 +79,7 @@ export default function MentorVideosPage() {
       })
       setRows(out)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat daftar video.')
+      setError(friendlyError(err, 'Gagal memuat daftar video.'))
     } finally {
       setLoading(false)
     }
@@ -119,7 +120,7 @@ export default function MentorVideosPage() {
     if (updErr) {
       // B31: kegagalan simpan tampil sebagai notice inline — daftar video
       // tetap terlihat, bukan diganti kotak error seluruh halaman.
-      setNotice(`Gagal menyimpan video: ${updErr.message}`)
+      setNotice(friendlyError(updErr, 'Gagal menyimpan video.', { context: true }))
       return
     }
     setEditingId(null)

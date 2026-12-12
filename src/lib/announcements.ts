@@ -20,6 +20,7 @@
 // di sini TIDAK memfilter manual yang bertentangan dengan RLS, kecuali
 // filter status/publish_at untuk tampilan (belt-and-braces).
 import { checkTicketAttachmentContent, sanitizeTicketFileName } from './attachmentValidation'
+import { friendlyError as friendlyErrorMessage } from './friendlyError'
 import { isMissingTableError } from './guarded'
 import { logContentBlocked } from './moderation'
 import { supabase } from './supabase'
@@ -110,7 +111,7 @@ function friendlyError(err: unknown, fallback: string): AnnouncementError {
     if (/row-level security/i.test(msg) || /42501/.test(msg)) {
       return new AnnouncementError('unauthorized', 'Aksi ini hanya untuk admin.')
     }
-    return new AnnouncementError('generic', `${fallback} (${msg})`)
+    return new AnnouncementError('generic', friendlyErrorMessage(err, fallback, { context: true }))
   }
   return new AnnouncementError('generic', fallback)
 }

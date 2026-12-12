@@ -22,6 +22,7 @@ import {
 } from '../lib/supabase'
 import type { NotificationCategory } from '../lib/supabase'
 import type { AppNotification } from '../lib/types'
+import { friendlyError } from '../lib/friendlyError'
 
 const PAGE_SIZE = 30
 
@@ -321,8 +322,8 @@ export default function NotificationsPage() {
         pageRef.current = page
         void ensureNames(rows)
       } catch (err) {
-        if (reset) setError(err instanceof Error ? err.message : 'Gagal memuat notifikasi.')
-        else setNotice(err instanceof Error ? err.message : 'Gagal memuat notifikasi berikutnya.')
+        if (reset) setError(friendlyError(err, 'Gagal memuat notifikasi.'))
+        else setNotice(friendlyError(err, 'Gagal memuat notifikasi berikutnya.'))
       } finally {
         if (reset) setLoading(false)
         else setLoadingMore(false)
@@ -427,7 +428,7 @@ export default function NotificationsPage() {
       setUnread(next)
       broadcastUnread(next)
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menandai notifikasi sudah dibaca. Coba lagi.')
+      setNotice(friendlyError(err, 'Gagal menandai notifikasi sudah dibaca. Coba lagi.'))
     }
   }
 
@@ -440,7 +441,7 @@ export default function NotificationsPage() {
       setNotice('Semua notifikasi ditandai sudah dibaca.')
       broadcastUnread(0)
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menandai notifikasi.')
+      setNotice(friendlyError(err, 'Gagal menandai notifikasi.'))
     }
   }
 
@@ -473,7 +474,7 @@ export default function NotificationsPage() {
       // jadi muat ulang halaman pertama tanpa layar loading penuh.
       void refreshFirstPage()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal membersihkan notifikasi. Coba lagi.')
+      setNotice(friendlyError(err, 'Gagal membersihkan notifikasi. Coba lagi.'))
     } finally {
       setClearBusy(false)
     }

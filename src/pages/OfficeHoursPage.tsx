@@ -10,6 +10,7 @@ import { fetchProfileNames, supabase } from '../lib/supabase'
 import type { OfficeHour, OfficeHourBooking } from '../lib/types'
 import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
+import { friendlyError } from '../lib/friendlyError'
 
 export default function OfficeHoursPage() {
   const { user, profile } = useAuth()
@@ -60,7 +61,7 @@ export default function OfficeHoursPage() {
       // nama fallback "Siswa" dipakai bila lookup gagal.
       setNames(await fetchProfileNames([...new Set(bRows.map((b) => b.user_id))]).catch(() => new Map()))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat jam konsultasi.')
+      setError(friendlyError(err, 'Gagal memuat jam konsultasi.'))
     } finally {
       setLoading(false)
     }
@@ -97,7 +98,7 @@ export default function OfficeHoursPage() {
       ends_at: new Date(ends).toISOString(),
       capacity: cap,
     })
-    if (insErr) setNotice(insErr.message)
+    if (insErr) setNotice(friendlyError(insErr, 'Gagal membuat jam konsultasi.', { context: true }))
     else {
       setNotice('Jam konsultasi dibuat.')
       setTitle('')
@@ -128,7 +129,7 @@ export default function OfficeHoursPage() {
         user_id: user.id,
         status: 'booked',
       })
-      if (insErr) setNotice(insErr.message)
+      if (insErr) setNotice(friendlyError(insErr, 'Gagal memesan jam konsultasi.', { context: true }))
       else {
         setNotice('Kamu terdaftar di jam konsultasi ini.')
         await load()
@@ -146,7 +147,7 @@ export default function OfficeHoursPage() {
       .eq('office_hour_id', oh.id)
       .eq('user_id', user.id)
       .eq('status', 'booked')
-    if (updErr) setNotice(updErr.message)
+    if (updErr) setNotice(friendlyError(updErr, 'Gagal membatalkan pemesanan jam konsultasi.', { context: true }))
     else {
       setNotice('Pemesanan dibatalkan.')
       await load()
@@ -156,7 +157,7 @@ export default function OfficeHoursPage() {
   return (
     <div className="page">
       <h1>Jam Konsultasi</h1>
-      <WorkspaceNav entries={MENTOR_NAV} />
+      {isMentor && <WorkspaceNav entries={MENTOR_NAV} />}
       {notice && <p className="notice-box">{notice}</p>}
       {hours.length === 0 ? (
         <p className="empty">Belum ada jam konsultasi yang dijadwalkan. Jadwal baru akan tampil di sini.</p>

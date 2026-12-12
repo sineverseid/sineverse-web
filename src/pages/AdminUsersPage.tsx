@@ -22,6 +22,7 @@ import { jenjangLabel, JENJANG_OPTIONS } from '../lib/jenjang'
 import type { Jenjang, Profile, Role } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 const ROLE_LABEL: Record<Role, string> = { siswa: 'Siswa', mentor: 'Mentor', admin: 'Admin' }
 
@@ -59,7 +60,7 @@ export default function AdminUsersPage() {
     const prevRole = p.role
     const { error: updErr } = await supabase.from('profiles').update({ role: nextRole }).eq('id', p.id)
     if (updErr) {
-      setNotice(`Gagal mengubah peran: ${updErr.message}`)
+      setNotice(friendlyError(updErr, 'Gagal mengubah peran.', { context: true }))
       setBusyId(null)
       return
     }
@@ -81,7 +82,7 @@ export default function AdminUsersPage() {
       setNotice(
         isMissingColumnError(updErr)
           ? 'Penanda jenjang belum aktif di server (migrasi 090 belum diterapkan).'
-          : `Gagal mengubah jenjang: ${updErr.message}`,
+          : friendlyError(updErr, 'Gagal mengubah jenjang.', { context: true }),
       )
       setBusyId(null)
       return
@@ -115,7 +116,7 @@ export default function AdminUsersPage() {
       setNotice(
         isMissingColumnError(updErr)
           ? 'Penanda jenjang belum aktif di server (migrasi 090 belum diterapkan).'
-          : `Gagal mengubah jenjang yang diampu: ${updErr.message}`,
+          : friendlyError(updErr, 'Gagal mengubah jenjang yang diampu.', { context: true }),
       )
       setBusyId(null)
       return
@@ -145,7 +146,7 @@ export default function AdminUsersPage() {
     setBusyId(p.id)
     const { error: delErr } = await supabase.from('profiles').delete().eq('id', p.id)
     if (delErr) {
-      setNotice(`Gagal menghapus pengguna: ${delErr.message}`)
+      setNotice(friendlyError(delErr, 'Gagal menghapus pengguna.', { context: true }))
       setBusyId(null)
       return
     }
@@ -236,7 +237,7 @@ export default function AdminUsersPage() {
           })
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat pengguna.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat pengguna.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

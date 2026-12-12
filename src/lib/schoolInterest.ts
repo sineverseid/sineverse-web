@@ -1,10 +1,8 @@
-// SINEVERSE — minat sekolah mitra jalur SMP (Fase 6, migrasi 094).
+// SINEVERSE — arsip minat sekolah jalur SMP (Fase 6, migrasi 094).
 //
-// Formulir publik /smp adalah pernyataan minat SEKOLAH, bukan
-// pendaftaran siswa: jalur SMP dibuka bertahap lewat sekolah mitra dan
-// siswa SMP sungguhan belum diterima sebelum migrasi keamanan aktif +
-// persetujuan orang tua berjalan. Tamu hanya bisa menyisipkan baris;
-// membaca dan menindaklanjuti hanya admin (RLS 094).
+// Model lama sudah dicabut (Fase 7): jalur SMP terbuka nasional dan
+// dukungan sekolah bukan syarat. Formulir publiknya ditutup; tabel ini
+// tinggal arsip yang hanya dibaca admin (RLS 094).
 //
 // Penurunan aman: sebelum migrasi 094 diterapkan, tabel belum ada —
 // pengiriman mengembalikan status 'belum_aktif' supaya halaman publik

@@ -16,6 +16,7 @@ import { jenjangLabel, JENJANG_OPTIONS } from '../lib/jenjang'
 import type { ClubActivity, FilmClub, Jenjang, RefProvince, RefRegency, School } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 export default function SchoolsPage() {
   const { user, profile, refreshProfile } = useAuth()
@@ -141,7 +142,7 @@ export default function SchoolsPage() {
         setClubMembers(new Set(((cmRes.data ?? []) as { club_id: string }[]).map((m) => m.club_id)))
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat sekolah & klub.')
+      setError(friendlyError(err, 'Gagal memuat sekolah & klub.'))
     } finally {
       setLoading(false)
     }
@@ -201,11 +202,11 @@ export default function SchoolsPage() {
     if (!user) return
     if (joined) {
       const { error } = await supabase.from('school_members').delete().eq('school_id', id).eq('user_id', user.id)
-      if (error) setNotice(error.message)
+      if (error) setNotice(friendlyError(error, 'Gagal keluar dari sekolah.', { context: true }))
       else setMySchools((m) => { const n = new Set(m); n.delete(id); return n })
     } else {
       const { error } = await supabase.from('school_members').insert({ school_id: id, user_id: user.id })
-      if (error) setNotice(error.message)
+      if (error) setNotice(friendlyError(error, 'Gagal bergabung ke sekolah.', { context: true }))
       else setMySchools((m) => new Set(m).add(id))
     }
   }
@@ -238,11 +239,11 @@ export default function SchoolsPage() {
     if (!user) return
     if (joined) {
       const { error } = await supabase.from('club_members').delete().eq('club_id', id).eq('user_id', user.id)
-      if (error) setNotice(error.message)
+      if (error) setNotice(friendlyError(error, 'Gagal keluar dari klub.', { context: true }))
       else setClubMembers((m) => { const n = new Set(m); n.delete(id); return n })
     } else {
       const { error } = await supabase.from('club_members').insert({ club_id: id, user_id: user.id })
-      if (error) setNotice(error.message)
+      if (error) setNotice(friendlyError(error, 'Gagal bergabung ke klub.', { context: true }))
       else setClubMembers((m) => new Set(m).add(id))
     }
   }
@@ -293,7 +294,7 @@ export default function SchoolsPage() {
       description: clubDesc.trim() || null,
       created_by: user.id,
     })
-    if (error) setNotice(error.message)
+    if (error) setNotice(friendlyError(error, 'Gagal membuat klub.', { context: true }))
     else {
       setNotice('Klub film dibuat.')
       setClubName('')
@@ -324,7 +325,7 @@ export default function SchoolsPage() {
       starts_at: actDate ? new Date(actDate).toISOString() : null,
       created_by: user.id,
     })
-    if (error) setNotice(error.message)
+    if (error) setNotice(friendlyError(error, 'Gagal menambah kegiatan klub.', { context: true }))
     else {
       setNotice('Aktivitas klub dibuat.')
       setActTitle('')

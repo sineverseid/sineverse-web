@@ -21,7 +21,6 @@ import EmptyState from '../components/EmptyState'
 import Icon from '../components/icons'
 import { supabase } from '../lib/supabase'
 import {
-  SinebotError,
   createTicket,
   createTicketAttachmentUrl,
   deleteConversation,
@@ -44,6 +43,7 @@ import type {
   TicketPriority,
   TicketStatus,
 } from '../lib/sinebot'
+import { friendlyError } from '../lib/friendlyError'
 
 // Urutan tampil kategori. Nilai di sini HARUS sama persis dengan nilai
 // `category` di seed 049 (mis. 'Akun', bukan 'Akun & Login') — chip yang
@@ -294,9 +294,7 @@ export default function HelpCenterPage() {
           if (!cancelled) {
             setSearchResults([])
             setSearchError(
-              err instanceof SinebotError
-                ? err.message
-                : 'Pencarian tidak bisa dilakukan saat ini. Coba lagi sebentar lagi.',
+              friendlyError(err, 'Pencarian tidak bisa dilakukan saat ini. Coba lagi sebentar lagi.'),
             )
           }
         })
@@ -322,9 +320,7 @@ export default function HelpCenterPage() {
       .catch((err: unknown) => {
         if (!cancelled) {
           setHistoryError(
-            err instanceof SinebotError
-              ? err.message
-              : 'Riwayat percakapan tidak bisa dimuat. Coba lagi nanti.',
+            friendlyError(err, 'Riwayat percakapan tidak bisa dimuat. Coba lagi nanti.'),
           )
         }
       })
@@ -381,9 +377,7 @@ export default function HelpCenterPage() {
       setTickets(await listMyTickets())
     } catch (err: unknown) {
       setTicketsError(
-        err instanceof SinebotError
-          ? err.message
-          : 'Daftar tiket tidak bisa dimuat. Coba lagi nanti.',
+        friendlyError(err, 'Daftar tiket tidak bisa dimuat. Coba lagi nanti.'),
       )
     } finally {
       setTicketsLoading(false)
@@ -409,9 +403,7 @@ export default function HelpCenterPage() {
       setTicketDetail(await getTicket(id))
     } catch (err: unknown) {
       setDetailError(
-        err instanceof SinebotError
-          ? err.message
-          : 'Detail tiket tidak bisa dimuat. Coba lagi nanti.',
+        friendlyError(err, 'Detail tiket tidak bisa dimuat. Coba lagi nanti.'),
       )
     } finally {
       setDetailLoading(false)
@@ -496,9 +488,7 @@ export default function HelpCenterPage() {
       await openTicketDetail(id)
     } catch (err: unknown) {
       setFormError(
-        err instanceof SinebotError
-          ? err.message
-          : 'Tiket tidak bisa dibuat. Coba lagi sebentar lagi.',
+        friendlyError(err, 'Tiket tidak bisa dibuat. Coba lagi sebentar lagi.'),
       )
     } finally {
       setFormBusy(false)
@@ -522,9 +512,7 @@ export default function HelpCenterPage() {
       await openTicketDetail(selectedTicketId)
     } catch (err: unknown) {
       setReplyError(
-        err instanceof SinebotError
-          ? err.message
-          : 'Balasan tidak bisa dikirim. Coba lagi sebentar lagi.',
+        friendlyError(err, 'Balasan tidak bisa dikirim. Coba lagi sebentar lagi.'),
       )
     } finally {
       setReplyBusy(false)
@@ -541,9 +529,7 @@ export default function HelpCenterPage() {
       window.open(url, '_blank', 'noopener,noreferrer')
     } catch (err: unknown) {
       setDetailError(
-        err instanceof SinebotError
-          ? err.message
-          : 'Lampiran tidak bisa dibuka. Coba lagi nanti.',
+        friendlyError(err, 'Lampiran tidak bisa dibuka. Coba lagi nanti.'),
       )
     } finally {
       setAttachmentBusy(null)
@@ -557,9 +543,7 @@ export default function HelpCenterPage() {
       setConversations((rows) => rows.filter((c) => c.id !== id))
     } catch (err: unknown) {
       setHistoryError(
-        err instanceof SinebotError
-          ? err.message
-          : 'Percakapan tidak bisa dihapus. Coba lagi nanti.',
+        friendlyError(err, 'Percakapan tidak bisa dihapus. Coba lagi nanti.'),
       )
     }
   }

@@ -19,6 +19,7 @@ import type { Assignment, Course, RubricWithCriteria, Submission, SubmissionFile
 import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import Icon from '../components/icons'
+import { friendlyError } from '../lib/friendlyError'
 
 interface QueueRow {
   submission: Submission
@@ -279,7 +280,7 @@ export default function GradingQueuePage() {
         recent,
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat antrean penilaian.')
+      setError(friendlyError(err, 'Gagal memuat antrean penilaian.'))
     } finally {
       setLoading(false)
     }

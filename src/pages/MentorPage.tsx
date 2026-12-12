@@ -16,6 +16,7 @@ import PageHeader from '../components/PageHeader'
 import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import Icon from '../components/icons'
+import { friendlyError } from '../lib/friendlyError'
 
 interface MentorCourseRow {
   course: Course
@@ -144,7 +145,7 @@ export default function MentorPage() {
           setAllCourses(courses)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat Ruang Kerja Mentor.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat Ruang Kerja Mentor.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -303,7 +304,7 @@ export default function MentorPage() {
             {tab === 'pengajuan' && (
               <>
                 {claims.length === 0 ? (
-                  <p className="empty">Belum ada pengajuan mengampu kursus.</p>
+                  <p className="empty">Belum ada pengajuan mengampu kursus. Ajukan kursus tanpa mentor di bawah.</p>
                 ) : (
                   <ul className="list">
                     {claims.map((cl) => {
@@ -354,7 +355,7 @@ export default function MentorPage() {
               <Link to="/jam-kantor" className="btn btn-secondary">Jam Konsultasi</Link>
               {/* LC1: samakan gaya — sebelumnya btn-ghost (outline terang) di
                   antara tombol navy gelap. */}
-              <Link to="/rps" className="btn btn-secondary">Lihat RPS (read-only)</Link>
+              <Link to="/rps" className="btn btn-secondary">Lihat RPS (hanya baca)</Link>
             </div>
           </section>
 

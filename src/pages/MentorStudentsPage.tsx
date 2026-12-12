@@ -16,6 +16,7 @@ import PageHeader from '../components/PageHeader'
 import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 interface StudentRow {
   userId: string
@@ -198,7 +199,7 @@ export default function MentorStudentsPage() {
           setCourseProgress(progress)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat daftar siswa.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat daftar siswa.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -269,7 +270,7 @@ export default function MentorStudentsPage() {
           {courseProgress.length > 0 && (
             <section className="section">
               <div className="dash-section-head">
-                <h2>Progress per Kursus</h2>
+                <h2>Progres per Kursus</h2>
               </div>
               <ul className="list">
                 {courseProgress.map((cp) => (

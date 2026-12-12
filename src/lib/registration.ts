@@ -35,6 +35,7 @@ import { requestParentConsent } from './childSafety'
 import type { GuardianInput } from './childSafety'
 import { submitMentorApplication, submitSchoolSubmission, supabase, updatePhotoUrl, uploadToBucket } from './supabase'
 import type { Jenjang, MentorApplicationInput } from './types'
+import { friendlyError } from './friendlyError'
 
 export interface RegistrationPayload {
   name: string
@@ -246,7 +247,7 @@ async function runCompletion(userId: string, email: string): Promise<CompletionR
             'Username yang kamu pilih sudah dipakai pengguna lain. Silakan ubah username di halaman Profil.',
           )
         }
-        throw new Error(`Data profil belum tersimpan: ${error.message}`)
+        throw new Error(friendlyError(error, 'Data profil belum tersimpan.', { context: true }))
       }
       result.profileCompleted = true
     }
@@ -258,7 +259,7 @@ async function runCompletion(userId: string, email: string): Promise<CompletionR
         result.mentorApplied = true
       } catch (err) {
         throw new Error(
-          `Lamaran mentor belum terkirim: ${err instanceof Error ? err.message : 'Terjadi kesalahan.'}`,
+          friendlyError(err, 'Lamaran mentor belum terkirim.', { context: true }),
         )
       }
     }

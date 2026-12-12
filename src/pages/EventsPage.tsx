@@ -14,6 +14,7 @@ import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import { CompetitionsPage } from './CompetitionsPage'
 import { CertificatesPage } from './CertificatesPage'
+import { friendlyError } from '../lib/friendlyError'
 
 /** Perkecil poster di browser lalu unggah ke bucket event-posters.
  *  Mengembalikan URL publik, atau null bila bucket belum tersedia. */
@@ -651,7 +652,7 @@ export function EventDetailPage() {
     }
     const { error: updErr } = await supabase.from('events').update(patch).eq('id', currentEvent.id)
     if (updErr) {
-      setEditError(`Gagal menyimpan acara: ${updErr.message}`)
+      setEditError(friendlyError(updErr, 'Gagal menyimpan acara.', { context: true }))
       return
     }
     setEvent({ ...currentEvent, ...patch })
@@ -697,7 +698,7 @@ export function EventDetailPage() {
         .select()
         .single()
       if (insErr) {
-        setSesError(`Gagal menambah sesi: ${insErr.message}`)
+        setSesError(friendlyError(insErr, 'Gagal menambah sesi.', { context: true }))
         return
       }
       setSessions((prev) => [...prev, data as EventSession])
@@ -723,7 +724,7 @@ export function EventDetailPage() {
       return
     const { error: delErr } = await supabase.from('events').delete().eq('id', currentEvent.id)
     if (delErr) {
-      setNotice(`Gagal menghapus acara: ${delErr.message}`)
+      setNotice(friendlyError(delErr, 'Gagal menghapus acara.', { context: true }))
       return
     }
     navigate('/acara')

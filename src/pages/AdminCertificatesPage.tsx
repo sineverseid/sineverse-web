@@ -55,6 +55,7 @@ import type {
   Submission,
 } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import { friendlyError } from '../lib/friendlyError'
 
 const FALLBACK_WEIGHTS = { pretest: 5, posttest: 15, tugasMingguan: 30, tugasAkhir: 40, diskusi: 10 }
 const FALLBACK_PASSING = 70
@@ -282,7 +283,7 @@ function IssueCourseCertificateTab() {
         setCourses(visible)
         if (visible.length > 0) setSelectedCourseId(visible[0].id)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kursus.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat kursus.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -353,7 +354,7 @@ function IssueCourseCertificateTab() {
         setIssued(issuedRows)
         setNames(namesMap)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kelayakan sertifikat.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat kelayakan sertifikat.'))
       } finally {
         if (!cancelled) setLoadingCourse(false)
       }
@@ -398,7 +399,7 @@ function IssueCourseCertificateTab() {
       const refreshed = await fetchIssuedCourseCertificates(selectedCourseId)
       setIssued(refreshed)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menerbitkan sertifikat.')
+      setError(friendlyError(err, 'Gagal menerbitkan sertifikat.'))
     } finally {
       setIssuingUserId(null)
     }
@@ -438,7 +439,7 @@ function IssueCourseCertificateTab() {
       const refreshed = await fetchIssuedCourseCertificates(selectedCourseId)
       setIssued(refreshed)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menerbitkan sertifikat penyelesaian.')
+      setError(friendlyError(err, 'Gagal menerbitkan sertifikat penyelesaian.'))
     } finally {
       setIssuingUserId(null)
     }
@@ -751,7 +752,7 @@ export default function AdminCertificatesPage() {
           setMentorCourseId(courseList[0].id)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat sertifikat.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat sertifikat.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -844,7 +845,7 @@ export default function AdminCertificatesPage() {
       }
       await refreshCertificates()
     } catch (err) {
-      setMentorError(err instanceof Error ? err.message : 'Gagal menerbitkan sertifikat mentor.')
+      setMentorError(friendlyError(err, 'Gagal menerbitkan sertifikat mentor.'))
     } finally {
       setIssuingMentor(false)
     }
@@ -891,7 +892,7 @@ export default function AdminCertificatesPage() {
         setNames((prev) => new Map([...prev, ...m]))
       }
     } catch (err) {
-      setMgmtError(err instanceof Error ? err.message : 'Gagal memuat riwayat sertifikat.')
+      setMgmtError(friendlyError(err, 'Gagal memuat riwayat sertifikat.'))
     } finally {
       setAuditLoading(false)
     }
@@ -914,7 +915,7 @@ export default function AdminCertificatesPage() {
       setMgmtNotice('Sertifikat dicabut. QR lama tetap mengarah ke halaman verifikasi yang kini menampilkan status REVOKED.')
       await refreshCertificates()
     } catch (err) {
-      setMgmtError(err instanceof Error ? err.message : 'Gagal mencabut sertifikat.')
+      setMgmtError(friendlyError(err, 'Gagal mencabut sertifikat.'))
     } finally {
       setMgmtBusy(false)
     }
@@ -929,7 +930,7 @@ export default function AdminCertificatesPage() {
       setMgmtNotice('Sertifikat diaktifkan kembali (status VALID).')
       await refreshCertificates()
     } catch (err) {
-      setMgmtError(err instanceof Error ? err.message : 'Gagal mengaktifkan kembali sertifikat.')
+      setMgmtError(friendlyError(err, 'Gagal mengaktifkan kembali sertifikat.'))
     } finally {
       setMgmtBusy(false)
     }
@@ -988,7 +989,7 @@ export default function AdminCertificatesPage() {
       }
       await refreshCertificates()
     } catch (err) {
-      setAcademyError(err instanceof Error ? err.message : 'Gagal menerbitkan sertifikat Akademi.')
+      setAcademyError(friendlyError(err, 'Gagal menerbitkan sertifikat Akademi.'))
     } finally {
       setAcademyIssuing(false)
     }
@@ -1016,7 +1017,7 @@ export default function AdminCertificatesPage() {
       }
       await refreshCertificates()
     } catch (err) {
-      setEventError(err instanceof Error ? err.message : 'Gagal menerbitkan sertifikat acara.')
+      setEventError(friendlyError(err, 'Gagal menerbitkan sertifikat acara.'))
     } finally {
       setEventIssuing(false)
     }
@@ -1160,7 +1161,7 @@ export default function AdminCertificatesPage() {
         rows.sort((a, b) => b.components.final - a.components.final)
         if (!cancelled) setEligibility(rows)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kelayakan sertifikat.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat kelayakan sertifikat.'))
       } finally {
         if (!cancelled) setLoadingEligibility(false)
       }

@@ -16,6 +16,7 @@ import {
   completePendingRegistration,
   loadPendingRegistration,
 } from '../lib/registration'
+import { friendlyError } from '../lib/friendlyError'
 
 export interface SignUpInput {
   name: string
@@ -58,37 +59,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 function translateAuthError(message: string): string {
-  if (message.includes('Invalid login credentials')) {
-    return 'Email atau kata sandi salah. Periksa kembali lalu coba lagi.'
-  }
-  if (message.includes('Email not confirmed')) {
-    return 'Email belum dikonfirmasi. Periksa kotak masuk email kamu untuk tautan konfirmasi.'
-  }
-  if (message.includes('User already registered')) {
-    return 'Email ini sudah terdaftar. Silakan masuk.'
-  }
-  if (message.includes('Password should be at least')) {
-    return 'Kata sandi minimal 8 karakter.'
-  }
-  if (message.includes('Token has expired') || message.includes('expired')) {
-    return 'Kode sudah kedaluwarsa. Minta kode baru lewat tombol kirim ulang.'
-  }
-  if (
-    message.toLowerCase().includes('invalid') &&
-    (message.toLowerCase().includes('otp') || message.toLowerCase().includes('token'))
-  ) {
-    return 'Kode salah. Periksa lagi kode dari email kamu.'
-  }
-  if (message.includes('Email rate limit exceeded')) {
-    return 'Terlalu sering meminta email. Tunggu sebentar lalu coba lagi.'
-  }
-  if (message.includes('Unable to validate email address')) {
-    return 'Alamat email tidak valid.'
-  }
-  if (message.toLowerCase().includes('network') || message.toLowerCase().includes('fetch')) {
-    return 'Tidak dapat terhubung ke server. Periksa koneksi internet kamu.'
-  }
-  return message
+  return friendlyError(message)
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -168,9 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await loadProfile(u.id)
     } catch (err) {
       setRegistrationNotice(
-        err instanceof Error
-          ? err.message
-          : 'Pendaftaran belum lengkap. Lengkapi lewat menu Profil.',
+        friendlyError(err, 'Pendaftaran belum lengkap. Lengkapi lewat menu Profil.'),
       )
     }
   }, [loadProfile])

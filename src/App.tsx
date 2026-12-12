@@ -105,8 +105,8 @@ const ParentConsentPage = lazy(() => import('./pages/ParentConsentPage'))
 const ChildSafetyPolicyPage = lazy(() => import('./pages/ChildSafetyPolicyPage'))
 const AdminSmpSafetyPage = lazy(() => import('./pages/AdminSmpSafetyPage'))
 const GuardianTeacherPage = lazy(() => import('./pages/GuardianTeacherPage'))
-// Fase 6 jalur SMP (migrasi 094): halaman publik jalur SMP + formulir
-// minat sekolah mitra, panel admin tindak lanjutnya.
+// Fase 6/7 jalur SMP: halaman publik jalur SMP terbuka nasional +
+// panel admin arsip minat sekolah (model lama, bukan syarat).
 const SmpPublicPage = lazy(() => import('./pages/SmpPublicPage'))
 const AdminSchoolInterestsPage = lazy(() => import('./pages/AdminSchoolInterestsPage'))
 
@@ -143,8 +143,8 @@ export default function App() {
             <Route path="aturan-komunitas-smp" element={<ChildSafetyPolicyPage section="aturan-komunitas-smp" />} />
             <Route path="panduan-orang-tua" element={<ChildSafetyPolicyPage section="panduan-orang-tua" />} />
             <Route path="panduan-guru-pendamping" element={<ChildSafetyPolicyPage section="panduan-guru-pendamping" />} />
-            {/* Halaman publik jalur SMP (Fase 6): program + formulir
-                minat sekolah mitra, dibaca tamu tanpa login. */}
+            "{/* Halaman publik jalur SMP terbuka nasional (Fase 7),
+                dibaca tamu tanpa login. */}
             <Route path="smp" element={<SmpPublicPage />} />
             <Route path="privasi" element={<AboutPage section="privasi" />} />
             <Route path="syarat" element={<AboutPage section="syarat" />} />

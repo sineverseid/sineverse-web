@@ -41,6 +41,7 @@ import type {
 import PageHeader from '../components/PageHeader'
 import Icon from '../components/icons'
 import { isSmpCourse } from '../lib/jenjang'
+import { friendlyError } from '../lib/friendlyError'
 
 interface CourseGrade {
   course: Course
@@ -192,7 +193,7 @@ export default function GradebookPage() {
           setSmpCourseTitles(smpTitles)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat Gradebook.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat Gradebook.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

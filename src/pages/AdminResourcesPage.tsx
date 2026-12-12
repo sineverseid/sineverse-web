@@ -10,6 +10,7 @@ import { fetchCourses, supabase } from '../lib/supabase'
 import { deleteLessonFile } from '../lib/lessonResources'
 import type { Lesson, LessonResource, Module } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import { friendlyError } from '../lib/friendlyError'
 
 interface ResourceRow {
   resource: LessonResource
@@ -86,7 +87,7 @@ export default function AdminResourcesPage() {
       )
       setRows(out)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat materi pembelajaran.')
+      setError(friendlyError(err, 'Gagal memuat materi pembelajaran.'))
     } finally {
       setLoading(false)
     }
@@ -122,7 +123,7 @@ export default function AdminResourcesPage() {
     if (!window.confirm(`Hapus materi "${row.resource.title}" dari pelajaran "${row.lessonTitle}"? Tindakan ini tidak bisa dibatalkan.`)) return
     const { error: delErr } = await supabase.from('lesson_resources').delete().eq('id', row.resource.id)
     if (delErr) {
-      setNotice(`Gagal menghapus materi: ${delErr.message}`)
+      setNotice(friendlyError(delErr, 'Gagal menghapus materi.', { context: true }))
       return
     }
     // Hapus juga file di bucket (bila ada) — tanpa ini file jadi yatim.

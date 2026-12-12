@@ -1,6 +1,6 @@
 // SINEVERSE — Panel Admin Minat Sekolah SMP (Fase 6, migrasi 094):
-// daftar pernyataan minat sekolah mitra dari formulir publik /smp dan
-// tindak lanjutnya (status + catatan admin). Bukan pendaftaran siswa.
+// arsip pernyataan minat sekolah dari formulir publik lama /smp.
+// Model itu sudah dicabut (Fase 7) — dukungan sekolah bukan syarat.
 import { useCallback, useEffect, useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
@@ -15,6 +15,7 @@ import type {
   SchoolPartnerInterest,
   SchoolPartnerInterestStatus,
 } from '../lib/types'
+import { friendlyError } from '../lib/friendlyError'
 
 const STATUS_OPTIONS: SchoolPartnerInterestStatus[] = [
   'baru',
@@ -43,7 +44,7 @@ export default function AdminSchoolInterestsPage() {
         )
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Daftar minat sekolah gagal dimuat.')
+      setError(friendlyError(err, 'Daftar minat sekolah gagal dimuat.'))
     } finally {
       setLoading(false)
     }
@@ -61,7 +62,7 @@ export default function AdminSchoolInterestsPage() {
       setNotice(await fn())
       await load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Tindakan gagal. Coba lagi.')
+      setError(friendlyError(err, 'Tindakan gagal. Coba lagi.'))
     } finally {
       setBusyId(null)
     }

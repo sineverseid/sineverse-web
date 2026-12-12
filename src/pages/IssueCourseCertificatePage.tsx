@@ -15,6 +15,7 @@ import type { EligibilityRow } from '../lib/certificates'
 import { fetchCourses, fetchProfileNames, logAudit, notifyIfAllowed, supabase } from '../lib/supabase'
 import type { Certificate, Course } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import { friendlyError } from '../lib/friendlyError'
 
 function formatDate(value: string | null): string {
   if (!value) return '—'
@@ -71,7 +72,7 @@ export default function IssueCourseCertificatePage() {
         setCourses(visible)
         if (visible.length > 0) setSelectedCourseId(visible[0].id)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kursus.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat kursus.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -108,7 +109,7 @@ export default function IssueCourseCertificatePage() {
         setIssued(issuedRows)
         setNames(namesMap)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kelayakan sertifikat.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat kelayakan sertifikat.'))
       } finally {
         if (!cancelled) setLoadingCourse(false)
       }
@@ -153,7 +154,7 @@ export default function IssueCourseCertificatePage() {
       const refreshed = await fetchIssuedCourseCertificates(selectedCourseId)
       setIssued(refreshed)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menerbitkan sertifikat.')
+      setError(friendlyError(err, 'Gagal menerbitkan sertifikat.'))
     } finally {
       setIssuingUserId(null)
     }

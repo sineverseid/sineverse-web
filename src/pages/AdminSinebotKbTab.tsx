@@ -37,6 +37,7 @@ import type {
   KbKind,
   KbStatus,
 } from '../lib/sinebotKbAdmin'
+import { friendlyError } from '../lib/friendlyError'
 
 const PAGE_SIZE = 20
 
@@ -166,7 +167,7 @@ function KbSection({ kind, busyKey, setBusyKey }: KbSectionProps) {
       setHasMore(items.length > PAGE_SIZE)
       setRows(items.slice(0, PAGE_SIZE).map((item) => toRow(kind, item)))
     } catch (err) {
-      setError(err instanceof Error ? err.message : `Daftar ${title.toLowerCase()} tidak bisa dimuat.`)
+      setError(friendlyError(err, `Daftar ${title.toLowerCase()} tidak bisa dimuat.`))
     } finally {
       setLoading(false)
     }
@@ -228,7 +229,7 @@ function KbSection({ kind, busyKey, setBusyKey }: KbSectionProps) {
       }
       setFormOpen(true)
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Entri tidak bisa dibuka untuk diedit.')
+      setFormError(friendlyError(err, 'Entri tidak bisa dibuka untuk diedit.'))
     } finally {
       setFormLoading(false)
     }
@@ -284,7 +285,7 @@ function KbSection({ kind, busyKey, setBusyKey }: KbSectionProps) {
     } catch (err) {
       // Termasuk error validasi client-side dari lib (judul/isi kosong,
       // audience kosong) — tampil inline, tanpa menembak RPC.
-      setFormError(err instanceof Error ? err.message : `${title} tidak bisa disimpan. Coba lagi.`)
+      setFormError(friendlyError(err, `${title} tidak bisa disimpan. Coba lagi.`))
     } finally {
       setBusyKey(null)
     }
@@ -301,7 +302,7 @@ function KbSection({ kind, busyKey, setBusyKey }: KbSectionProps) {
       await loadList()
       await refreshHistoryIfOpen(id)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Status gagal diubah. Coba lagi.')
+      setError(friendlyError(err, 'Status gagal diubah. Coba lagi.'))
     } finally {
       setBusyKey(null)
     }
@@ -316,7 +317,7 @@ function KbSection({ kind, busyKey, setBusyKey }: KbSectionProps) {
     try {
       setHistory(await listKbHistory(kind, id, 10))
     } catch (err) {
-      setHistoryError(err instanceof Error ? err.message : 'Riwayat tidak bisa dimuat.')
+      setHistoryError(friendlyError(err, 'Riwayat tidak bisa dimuat.'))
     } finally {
       setHistoryLoading(false)
     }
@@ -337,7 +338,7 @@ function KbSection({ kind, busyKey, setBusyKey }: KbSectionProps) {
     try {
       setHistory(await listKbHistory(kind, id, 10))
     } catch (err) {
-      setHistoryError(err instanceof Error ? err.message : 'Riwayat tidak bisa dimuat.')
+      setHistoryError(friendlyError(err, 'Riwayat tidak bisa dimuat.'))
     } finally {
       setHistoryLoading(false)
     }

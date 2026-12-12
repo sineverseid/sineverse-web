@@ -12,6 +12,7 @@ import { supabase } from '../lib/supabase'
 import type { Announcement } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 export default function AnnouncementsPage() {
   const { user, profile } = useAuth()
@@ -55,7 +56,7 @@ export default function AnnouncementsPage() {
       const rows = ((data ?? []) as Announcement[]).filter((a) => a.scope === 'platform')
       if (!signal?.cancelled) setItems(rows)
     } catch (err) {
-      if (!signal?.cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat pengumuman.')
+      if (!signal?.cancelled) setError(friendlyError(err, 'Gagal memuat pengumuman.'))
     } finally {
       if (!signal?.cancelled) setLoading(false)
     }
@@ -83,7 +84,7 @@ export default function AnnouncementsPage() {
       const url = await signedAnnouncementUrl(a.attachment_path)
       window.open(url, '_blank', 'noopener,noreferrer')
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Lampiran tidak bisa dibuka saat ini.')
+      setNotice(friendlyError(err, 'Lampiran tidak bisa dibuka saat ini.'))
     }
   }
 
@@ -98,7 +99,7 @@ export default function AnnouncementsPage() {
       setNotice('Pengumuman ditampilkan kembali.')
       await load()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menampilkan kembali pengumuman.')
+      setNotice(friendlyError(err, 'Gagal menampilkan kembali pengumuman.'))
     } finally {
       setUnhideBusy(null)
     }
@@ -120,7 +121,7 @@ export default function AnnouncementsPage() {
       setReportReason('')
       setNotice('Laporan terkirim. Admin akan meninjaunya.')
     } catch (err) {
-      setReportError(err instanceof Error ? err.message : 'Gagal mengirim laporan.')
+      setReportError(friendlyError(err, 'Gagal mengirim laporan.'))
     } finally {
       setReportSending(false)
     }

@@ -32,6 +32,7 @@ import type {
 } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import Icon from '../components/icons'
+import { friendlyError } from '../lib/friendlyError'
 
 function finalFor(p: GradeBookParticipant) {
   const hasAnyGrade =
@@ -109,7 +110,7 @@ export default function CourseGradeBookPage() {
         setBook(b)
       } catch (err) {
         if (!cancelled)
-          setError(err instanceof Error ? err.message : 'Gagal memuat Gradebook.')
+          setError(friendlyError(err, 'Gagal memuat Gradebook.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -224,7 +225,7 @@ export default function CourseGradeBookPage() {
       </div>
 
       {book.participants.length === 0 ? (
-        <p className="empty">Belum ada peserta di kursus ini.</p>
+        <p className="empty">Belum ada peserta di kursus ini. Siswa yang mendaftar akan tampil di sini.</p>
       ) : (
         book.participants.map((p) => {
           const { hasAnyGrade, components } = finalFor(p)
@@ -249,8 +250,8 @@ export default function CourseGradeBookPage() {
                     <tr>
                       <th style={{ whiteSpace: 'nowrap' }}>Pretest</th>
                       <th style={{ whiteSpace: 'nowrap' }}>Posttest</th>
-                      <th style={{ whiteSpace: 'nowrap' }}>Penugasan</th>
-                      <th style={{ whiteSpace: 'nowrap' }}>Forum Diskusi</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Tugas</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Diskusi</th>
                       <th style={{ whiteSpace: 'nowrap' }}>Kuesioner</th>
                       <th style={{ whiteSpace: 'nowrap' }}>Materi</th>
                       <th style={{ whiteSpace: 'nowrap' }}>Nilai Akhir</th>
@@ -316,9 +317,10 @@ export default function CourseGradeBookPage() {
         sudah dibuka. Kuesioner menilai mentor, bukan materi.
       </p>
       <p className="muted">
-        {book.vcon_scheduled === 0
-          ? 'Tidak ada kelas daring yang dijadwalkan di kursus ini, jadi kolom Tautan Kelas Daring tidak ditampilkan.'
-          : `${book.vcon_scheduled} kelas daring terjadwal di kursus ini. Kehadirannya tidak tercatat, jadi kolom Tautan Kelas Daring tidak ditampilkan.`}
+        {book.vcon_scheduled > 0
+          ? `${book.vcon_scheduled} kelas daring terjadwal di kursus ini. `
+          : ''}
+        Kolom Tautan Kelas Daring tidak ditampilkan karena kehadiran tidak tercatat.
       </p>
       <p className="muted">
         Nilai Akhir = Pretest 5% + Posttest 15% + Tugas mingguan 30% + Tugas

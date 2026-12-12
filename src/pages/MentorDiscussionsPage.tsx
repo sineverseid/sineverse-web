@@ -11,6 +11,7 @@ import PageHeader from '../components/PageHeader'
 import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 const PAGE_SIZE = 20
 
@@ -93,7 +94,7 @@ export default function MentorDiscussionsPage() {
         if (!cancelled) setRows(out)
         if (!cancelled) setTotal(count ?? 0)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat diskusi.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat diskusi.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

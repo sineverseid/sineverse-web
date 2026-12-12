@@ -13,6 +13,7 @@
 // Cek magic byte gambar/PDF memakai ulang checkTicketAttachmentContent
 // dari lib/sinebot (temuan LMP-04 Tahap 6).
 import { checkTicketAttachmentContent, sanitizeTicketFileName } from './attachmentValidation'
+import { friendlyError } from './friendlyError'
 import { supabase } from './supabase'
 import type { LessonResource } from './types'
 
@@ -133,14 +134,12 @@ export async function uploadLessonFile(
     contentType: file.type,
   })
   if (error) {
-    // Tampilkan detail teknis dari Supabase — pesan generik saja pernah
-    // menyembunyikan penolakan RLS selama 3x percobaan gagal (migrasi 064).
-    const detail = (error as { message?: string }).message?.trim()
+    // Alasan penolakan tetap jelas (mis. izin/RLS diterjemahkan helper
+    // global) tanpa menampilkan pesan mentah Supabase; detail teknisnya
+    // dicatat friendlyError ke console untuk diagnosis (migrasi 064).
     throw new LessonResourceError(
       'generic',
-      detail
-        ? `File gagal diunggah (${detail}).`
-        : 'File gagal diunggah. Periksa koneksi internet lalu coba lagi.',
+      friendlyError(error, 'File gagal diunggah.', { context: true }),
     )
   }
   const { data } = supabase.storage.from(LESSON_RESOURCES_BUCKET).getPublicUrl(path)

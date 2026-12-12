@@ -10,6 +10,7 @@ import { countCourseEnrollments } from '../lib/counts'
 import { fetchCourses, fetchProfileNames, supabase } from '../lib/supabase'
 import type { Course, Enrollment } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import { friendlyError } from '../lib/friendlyError'
 
 interface WaitlistRow {
   id: string
@@ -56,7 +57,7 @@ export default function AdminEnrollmentsPage() {
         setSelectedCourseId((prev) => prev || courseList[0].id)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat pendaftaran.')
+      setError(friendlyError(err, 'Gagal memuat pendaftaran.'))
     } finally {
       setLoading(false)
     }
@@ -93,7 +94,7 @@ export default function AdminEnrollmentsPage() {
     if (!window.confirm(`Hapus pendaftaran ${name} dari kursus ini?`)) return
     const { error: delErr } = await supabase.from('enrollments').delete().eq('id', enr.id)
     if (delErr) {
-      setNotice(`Gagal menghapus pendaftaran: ${delErr.message}`)
+      setNotice(friendlyError(delErr, 'Gagal menghapus pendaftaran.', { context: true }))
       return
     }
     setNotice(`Pendaftaran ${name} dihapus.`)
@@ -111,12 +112,12 @@ export default function AdminEnrollmentsPage() {
       })
       if (insErr) {
         // Baris waitlist sengaja TIDAK dihapus bila insert gagal.
-        setNotice(`Gagal menerima ${name}: ${insErr.message}. Pendaftar tetap ada di waitlist.`)
+        setNotice(friendlyError(insErr, `Gagal menerima ${name}.`, { context: true }) + ' Pendaftar tetap ada di waitlist.')
         return
       }
       const { error: delErr } = await supabase.from('waitlist').delete().eq('id', row.id)
       if (delErr) {
-        setNotice(`${name} sudah terdaftar, tetapi baris waitlist gagal dihapus: ${delErr.message}. Hapus manual bila perlu.`)
+        setNotice(friendlyError(delErr, `${name} sudah terdaftar, tetapi baris waitlist gagal dihapus.`, { context: true }) + ' Hapus manual bila perlu.')
         await load()
         return
       }

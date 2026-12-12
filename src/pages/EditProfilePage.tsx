@@ -8,6 +8,7 @@ import ProfilePhotoUpload from '../components/ProfilePhotoUpload'
 import { fetchProvinces, fetchRegencies, searchSchools, updateProfile } from '../lib/supabase'
 import { JENJANG_OPTIONS } from '../lib/jenjang'
 import type { Jenjang, RefProvince, RefRegency, School } from '../lib/types'
+import { friendlyError } from '../lib/friendlyError'
 
 export default function EditProfilePage() {
   const { user, profile, refreshProfile } = useAuth()
@@ -246,7 +247,7 @@ export default function EditProfilePage() {
       await refreshProfile()
       navigate('/profil')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan profil. Coba lagi.')
+      setError(friendlyError(err, 'Gagal menyimpan profil. Coba lagi.'))
     } finally {
       setBusy(false)
     }

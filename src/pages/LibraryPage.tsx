@@ -11,6 +11,7 @@ import { fetchLibraryItems, invalidateCatalogCache, supabase } from '../lib/supa
 import type { LibraryItem } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 function isScript(item: LibraryItem): boolean {
   return (item.category ?? '').toLowerCase().includes('naskah')
@@ -304,7 +305,7 @@ export function LibraryDetailPage() {
           .from(LIBRARY_IMAGES_BUCKET)
           .upload(path, posterFile, { upsert: false, contentType: posterFile.type })
         if (upErr) {
-          setNotice(`Poster gagal diunggah (${upErr.message}).`)
+          setNotice(friendlyError(upErr, 'Poster gagal diunggah.', { context: true }))
           return
         }
         const { data } = supabase.storage.from(LIBRARY_IMAGES_BUCKET).getPublicUrl(path)

@@ -23,6 +23,7 @@ import type { ReactNode } from 'react'
 import { fmtDate } from '../lib/guarded'
 import { getSettings, setSetting } from '../lib/sinebotSettings'
 import type { AiSetting } from '../lib/sinebotSettings'
+import { friendlyError } from '../lib/friendlyError'
 
 const PROVIDERS = ['groq', 'openrouter', 'sambanova'] as const
 
@@ -223,7 +224,7 @@ export default function AdminSinebotSettingsTab() {
       setQuotaExhaustion(typeof qe === 'string' ? qe : DEFAULTS.quotaExhaustion)
       setFlags(parseFlags(find('feature_flags')))
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Pengaturan AI tidak bisa dimuat.')
+      setLoadError(friendlyError(err, 'Pengaturan AI tidak bisa dimuat.'))
     } finally {
       setLoading(false)
     }
@@ -266,7 +267,7 @@ export default function AdminSinebotSettingsTab() {
       })
       setRowNotice(key, 'Tersimpan.')
     } catch (err) {
-      setRowError(key, err instanceof Error ? err.message : 'Pengaturan gagal disimpan. Coba lagi.')
+      setRowError(key, friendlyError(err, 'Pengaturan gagal disimpan. Coba lagi.'))
     } finally {
       setBusyKey(null)
     }

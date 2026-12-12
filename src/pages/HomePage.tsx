@@ -6,7 +6,7 @@
 // - Pengguna login peran mentor: MentorHome, hero Mentor Workspace
 //   (course diampu, siswa, submission menunggu dinilai), Antrean
 //   Penilaian Terbaru, Kursus yang Kamu Ampu, Kursus Tanpa Pengampu
-//   (Ajukan untuk Mengampu), Baru Dinilai, Pesanan Mentoring Berikutnya
+//   (Ajukan untuk Mengampu), Baru Dinilai, Jam Konsultasi Berikutnya
 //   (bila ada), Pengumuman. Semua data dari Supabase.
 // - Pengguna login peran admin: AdminHome ringkas — hero ramping (sapaan +
 //   ringkasan pengguna/sekolah/kursus), 4 kartu angka (total pengguna,
@@ -1954,7 +1954,7 @@ function MentorHome(props: {
 
       <section className="section">
         <div className="dash-section-head">
-          <h2>Kursus Anda</h2>
+          <h2>Kursus Saya</h2>
         </div>
         {rows.length === 0 ? (
           <p className="empty">
@@ -2130,7 +2130,7 @@ function MentorHome(props: {
 
         {bookings.length > 0 && (
           <>
-            <h3 style={{ marginTop: '1.25rem' }}>Pesanan Mentoring Berikutnya</h3>
+            <h3 style={{ marginTop: '1.25rem' }}>Jam Konsultasi Berikutnya</h3>
             <ul className="discussion-list">
               {bookings.map((b) => (
                 <li key={b.booking.id} className="discussion-item">

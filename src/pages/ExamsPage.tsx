@@ -14,6 +14,7 @@ import { fetchCompetencyExams, fetchCourses, fetchEnrollment, fetchEnrollments, 
 import type { CompetencyExam, ExamAttempt } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 interface ExamQuestion {
   id: string
@@ -68,7 +69,7 @@ export function ExamsPage() {
           }
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat ujian.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat ujian.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -239,7 +240,7 @@ export function ExamPage() {
           }
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat ujian.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat ujian.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -338,7 +339,7 @@ export function ExamPage() {
       const atts = await fetchExamAttempts(user.id)
       setAttempts(atts.filter((a) => a.exam_id === currentExam.id))
     } catch (err) {
-      setResult({ score: null, passed: null, serial: null, note: err instanceof Error ? err.message : 'Gagal mengirim jawaban.' })
+      setResult({ score: null, passed: null, serial: null, note: friendlyError(err, 'Gagal mengirim jawaban.') })
     } finally {
       setSubmitting(false)
     }

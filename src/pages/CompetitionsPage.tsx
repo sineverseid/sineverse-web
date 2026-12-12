@@ -16,6 +16,7 @@ import { issueWorkCertificate } from '../lib/certificates'
 import type { Competition, CompetitionScore, CompetitionStatus, CompetitionSubmission, CompetitionWinner } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 // Status efektif: kompetisi 'dibuka' yang tenggatnya sudah lewat tampil
 // sebagai "Tenggat lewat", bukan "Dibuka", agar tidak menyesatkan.
@@ -452,7 +453,7 @@ export function CompetitionDetailPage() {
       .eq('id', currentComp.id)
     setBusy(false)
     if (updErr) {
-      setNotice(`Gagal mengubah status: ${updErr.message}`)
+      setNotice(friendlyError(updErr, 'Gagal mengubah status.', { context: true }))
       return
     }
     setComp({ ...currentComp, status: newStatus })
@@ -479,7 +480,7 @@ export function CompetitionDetailPage() {
       .eq('id', currentComp.id)
     setBusy(false)
     if (updErr) {
-      setNotice(`Gagal menyimpan kriteria: ${updErr.message}`)
+      setNotice(friendlyError(updErr, 'Gagal menyimpan kriteria.', { context: true }))
       return
     }
     setComp({ ...currentComp, criteria: clean, categories })
@@ -501,7 +502,7 @@ export function CompetitionDetailPage() {
       setNotice(
         insErr.message.toLowerCase().includes('duplicate')
           ? 'Pengguna itu sudah menjadi juri kompetisi ini.'
-          : `Gagal menambah juri: ${insErr.message}`,
+          : friendlyError(insErr, 'Gagal menambah juri.', { context: true }),
       )
       return
     }
@@ -519,7 +520,7 @@ export function CompetitionDetailPage() {
     const { error: delErr } = await supabase.from('competition_judges').delete().eq('id', judgeRow.id)
     setBusy(false)
     if (delErr) {
-      setNotice(`Gagal menghapus juri: ${delErr.message}`)
+      setNotice(friendlyError(delErr, 'Gagal menghapus juri.', { context: true }))
       return
     }
     setJudges((prev) => prev.filter((j) => j.id !== judgeRow.id))
@@ -569,7 +570,7 @@ export function CompetitionDetailPage() {
             : `${name}, ${result.serial}`,
         )
       } catch (err) {
-        failed.push(`${name}: gagal diterbitkan (${err instanceof Error ? err.message : 'coba lagi'}).`)
+        failed.push(`${name}: gagal diterbitkan (${friendlyError(err, 'coba lagi')}).`)
       }
     }
     setNotice(

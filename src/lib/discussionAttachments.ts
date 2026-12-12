@@ -16,6 +16,7 @@
 // 20 MB (sama dengan batas tugas Mentari). Cek magic byte gambar/PDF memakai
 // ulang checkTicketAttachmentContent dari lib/sinebot (temuan LMP-04 Tahap 6).
 import { checkTicketAttachmentContent, sanitizeTicketFileName } from './attachmentValidation'
+import { friendlyError } from './friendlyError'
 import { supabase } from './supabase'
 import type { DiscussionAttachment } from './types'
 
@@ -91,12 +92,9 @@ export async function uploadDiscussionAttachment(
     .from(DISCUSSION_ATTACHMENTS_BUCKET)
     .upload(path, file, { upsert: false, contentType: file.type })
   if (upErr) {
-    const detail = (upErr as { message?: string }).message?.trim()
     throw new DiscussionAttachmentError(
       'generic',
-      detail
-        ? `Lampiran gagal diunggah (${detail}).`
-        : 'Lampiran gagal diunggah. Periksa koneksi internet lalu coba lagi.',
+      friendlyError(upErr, 'Lampiran gagal diunggah.', { context: true }),
     )
   }
   const { data: urlData } = supabase.storage

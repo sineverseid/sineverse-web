@@ -25,6 +25,7 @@ import type {
   SmpReport,
 } from '../lib/childSafety'
 import { targetTypeLabel } from '../lib/moderation'
+import { friendlyError } from '../lib/friendlyError'
 
 export default function AdminSmpSafetyPage() {
   const { user } = useAuth()
@@ -66,7 +67,7 @@ export default function AdminSmpSafetyPage() {
       setNotice(await fn())
       await load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Tindakan gagal. Coba lagi.')
+      setError(friendlyError(err, 'Tindakan gagal. Coba lagi.'))
     } finally {
       setBusyId(null)
     }

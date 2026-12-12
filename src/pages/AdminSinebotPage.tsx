@@ -36,6 +36,7 @@ import type {
 import { ticketStatusLabel } from '../lib/sinebotTicketsAdmin'
 import AdminSinebotKbTab from './AdminSinebotKbTab'
 import AdminSinebotQualityTab from './AdminSinebotQualityTab'
+import { friendlyError } from '../lib/friendlyError'
 
 const TABS = [
   { id: 'overview', label: 'Ringkasan' },
@@ -91,7 +92,7 @@ function OverviewTab() {
       setOverview(ov)
       setTimeseries(ts)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat ringkasan SINEBOT.')
+      setError(friendlyError(err, 'Gagal memuat ringkasan SINEBOT.'))
     } finally {
       setLoading(false)
     }
@@ -297,7 +298,7 @@ function ConversationsTab() {
         setNames(map)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat daftar percakapan.')
+      setError(friendlyError(err, 'Gagal memuat daftar percakapan.'))
     } finally {
       setLoading(false)
     }
@@ -325,7 +326,7 @@ function ConversationsTab() {
     try {
       setMessages(await getSupportMessages(c.id))
     } catch (err) {
-      setMessagesError(err instanceof Error ? err.message : 'Gagal memuat pesan percakapan.')
+      setMessagesError(friendlyError(err, 'Gagal memuat pesan percakapan.'))
     } finally {
       setMessagesLoading(false)
       setBusyKey(null)

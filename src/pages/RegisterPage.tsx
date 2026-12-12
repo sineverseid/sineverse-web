@@ -49,6 +49,7 @@ import type {
   RefRegency,
   School,
 } from '../lib/types'
+import { friendlyError } from '../lib/friendlyError'
 
 // Batas tanggal lahir (hari ini) — konstanta modul, bukan hasil render.
 const TODAY = new Date().toISOString().slice(0, 10)
@@ -272,7 +273,7 @@ export default function RegisterPage() {
     completePendingRegistration(user.id, registeredEmail)
       .then((done) => setCompletion(done))
       .catch((err) =>
-        setCompletionError(err instanceof Error ? err.message : 'Penyelesaian pendaftaran gagal.'),
+        setCompletionError(friendlyError(err, 'Penyelesaian pendaftaran gagal.')),
       )
   }, [verified, user, registeredEmail])
 
@@ -328,7 +329,7 @@ export default function RegisterPage() {
       const dataUrl = await photoToDataUrl(file)
       setPhotoFile({ dataUrl, ext: photoExtFromFile(file) })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Tidak dapat membaca file foto.')
+      setError(friendlyError(err, 'Tidak dapat membaca file foto.'))
     }
   }
 
@@ -511,7 +512,7 @@ export default function RegisterPage() {
     try {
       savePendingRegistration(payload)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan data pendaftaran. Coba lagi.')
+      setError(friendlyError(err, 'Gagal menyimpan data pendaftaran. Coba lagi.'))
       return
     }
     setRegisteredRole(payload.role)
@@ -560,7 +561,7 @@ export default function RegisterPage() {
         const done = await completePendingRegistration(verifiedUser.id, registeredEmail)
         setCompletion(done)
       } catch (err) {
-        setCompletionError(err instanceof Error ? err.message : 'Penyelesaian pendaftaran gagal.')
+        setCompletionError(friendlyError(err, 'Penyelesaian pendaftaran gagal.'))
       }
     }
   }

@@ -12,6 +12,7 @@ import { dataUrlToBlob, photoToDataUrl } from '../lib/photo'
 import type { Competition, SineEvent } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 /** Perkecil poster di browser lalu unggah ke bucket event-posters.
  *  Mengembalikan URL publik, atau null bila bucket belum tersedia. */
@@ -67,7 +68,7 @@ export default function AdminEventsPage() {
       setEvents((ev ?? []) as SineEvent[])
       setCompetitions((comp ?? []) as Competition[])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat acara & kompetisi.')
+      setError(friendlyError(err, 'Gagal memuat acara & kompetisi.'))
     } finally {
       setLoading(false)
     }
@@ -126,7 +127,7 @@ export default function AdminEventsPage() {
       created_by: user.id,
     })
     if (insErr) {
-      setNotice(insErr.message)
+      setNotice(friendlyError(insErr, 'Gagal menambah acara.', { context: true }))
       return
     }
     setNotice('Acara eksternal ditambahkan. Pendaftaran peserta dilakukan di situs resmi penyelenggara.')

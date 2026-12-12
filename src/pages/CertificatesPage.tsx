@@ -25,6 +25,7 @@ import {
 } from '../lib/certificates'
 import type { Certificate, Course, VerificationResult } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import { friendlyError } from '../lib/friendlyError'
 
 /** Salin teks ke clipboard; fallback ke execCommand bila API clipboard
  *  tidak tersedia (mis. konteks non-HTTPS). */
@@ -175,7 +176,7 @@ export function CertificatesPage() {
           setMentorNames(namesMap)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat sertifikat.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat sertifikat.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -208,7 +209,7 @@ export function CertificatesPage() {
     try {
       await downloadCertificatePng({ cert, ownerName, courseTitle, mentorName })
     } catch (err) {
-      setDownloadError(err instanceof Error ? err.message : 'Gagal mengunduh sertifikat.')
+      setDownloadError(friendlyError(err, 'Gagal mengunduh sertifikat.'))
     } finally {
       setDownloadingSerial(null)
     }
@@ -362,7 +363,7 @@ export function VerifyCertificatePage() {
       const found = await verifyByToken(value)
       await applyResult(found)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memverifikasi sertifikat.')
+      setError(friendlyError(err, 'Gagal memverifikasi sertifikat.'))
     } finally {
       setBusy(false)
     }
@@ -380,7 +381,7 @@ export function VerifyCertificatePage() {
       const found = await verifyBySerial(value)
       await applyResult(found)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memverifikasi sertifikat.')
+      setError(friendlyError(err, 'Gagal memverifikasi sertifikat.'))
     } finally {
       setBusy(false)
     }
@@ -446,7 +447,7 @@ export function VerifyCertificatePage() {
         mentorName,
       })
     } catch (err) {
-      setDownloadError(err instanceof Error ? err.message : 'Gagal mengunduh sertifikat.')
+      setDownloadError(friendlyError(err, 'Gagal mengunduh sertifikat.'))
     } finally {
       setDownloading(false)
     }

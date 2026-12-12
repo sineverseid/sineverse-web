@@ -15,6 +15,7 @@ import PageHeader from '../components/PageHeader'
 import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 export default function MentorAnnouncementsPage() {
   const { user, profile } = useAuth()
@@ -50,7 +51,7 @@ export default function MentorAnnouncementsPage() {
       if (qErr) throw qErr
       setItems((data ?? []) as CourseAnnouncement[])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat pengumuman.')
+      setError(friendlyError(err, 'Gagal memuat pengumuman.'))
     } finally {
       setLoading(false)
     }
@@ -89,7 +90,7 @@ export default function MentorAnnouncementsPage() {
       const url = await signedAnnouncementUrl(a.attachment_path)
       window.open(url, '_blank', 'noopener,noreferrer')
     } catch (err) {
-      setAdminNotice(err instanceof Error ? err.message : 'Lampiran tidak bisa dibuka saat ini.')
+      setAdminNotice(friendlyError(err, 'Lampiran tidak bisa dibuka saat ini.'))
     }
   }
 
@@ -114,7 +115,7 @@ export default function MentorAnnouncementsPage() {
     setSaving(false)
     if (insErr) {
       // B31: kegagalan kirim tampil sebagai notice inline, daftar tetap terlihat.
-      setNotice(`Gagal mengirim pengumuman: ${insErr.message}`)
+      setNotice(friendlyError(insErr, 'Gagal mengirim pengumuman.', { context: true }))
       return
     }
     setNotice('Pengumuman terkirim ke siswa kursus itu.')
@@ -134,7 +135,7 @@ export default function MentorAnnouncementsPage() {
     const { error: delErr } = await supabase.from('course_announcements').delete().eq('id', a.id)
     if (delErr) {
       // B31: kegagalan hapus tampil sebagai notice inline, daftar tetap terlihat.
-      setNotice(`Gagal menghapus pengumuman: ${delErr.message}`)
+      setNotice(friendlyError(delErr, 'Gagal menghapus pengumuman.', { context: true }))
       return
     }
     setNotice(`Pengumuman "${a.title}" dihapus.`)

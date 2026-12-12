@@ -11,6 +11,7 @@ import { acceptForKind, deleteLessonFile, fileMatchesKind, formatFileSize, kindF
 import type { Assignment, AssignmentKind, CompetencyExam, Course, Lesson, LessonResource, LiveClass, Module, Quiz, QuizKind } from '../lib/types'
 import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
+import { friendlyError } from '../lib/friendlyError'
 
 /** Baris kriteria di editor rubrik (belum tentu sudah tersimpan). */
 interface RubricDraftCriterion {
@@ -250,7 +251,7 @@ export default function CourseBuilderPage() {
           await refresh(courseId)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kursus.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat kursus.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -334,7 +335,7 @@ export default function CourseBuilderPage() {
     { order: 2, title: 'Bagian 2 — Minggu 2' },
   ].filter((s) => !sectionOrderTaken.has(s.order))
   const ok = (msg: string) => setNotice(msg)
-  const fail = (err: unknown) => setNotice(err instanceof Error ? err.message : 'Gagal menyimpan.')
+  const fail = (err: unknown) => setNotice(friendlyError(err, 'Gagal menyimpan.'))
 
   // (D27) Nomor Pertemuan = posisi lesson dalam daftar datar semua
   // lesson (modul lalu lesson) — sama seperti halaman course

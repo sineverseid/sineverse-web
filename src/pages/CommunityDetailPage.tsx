@@ -60,6 +60,7 @@ import type {
 } from '../lib/studentCommunity'
 import { invalidateCatalogCache, logAudit, supabase } from '../lib/supabase'
 import type { Community } from '../lib/types'
+import { friendlyError } from '../lib/friendlyError'
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -819,7 +820,7 @@ export default function CommunityDetailPage() {
         setReplies((prev) => [...prev, ...reps])
       }
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal mengirim postingan. Coba lagi nanti.')
+      setNotice(friendlyError(err, 'Gagal mengirim postingan. Coba lagi nanti.'))
     } finally {
       setPosting(false)
     }
@@ -847,7 +848,7 @@ export default function CommunityDetailPage() {
       setMentionedReplyIds([])
       setReplies((prev) => (prev.some((r) => r.id === reply.id) ? prev : [...prev, reply]))
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal mengirim balasan. Coba lagi nanti.')
+      setNotice(friendlyError(err, 'Gagal mengirim balasan. Coba lagi nanti.'))
     } finally {
       setReplying(false)
     }
@@ -879,7 +880,7 @@ export default function CommunityDetailPage() {
       setPosts((prev) => (prev ?? []).filter((p) => p.id !== post.id))
       setReplies((prev) => prev.filter((r) => r.post_id !== post.id))
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menghapus postingan. Coba lagi nanti.')
+      setNotice(friendlyError(err, 'Gagal menghapus postingan. Coba lagi nanti.'))
     } finally {
       setBusyAction(null)
     }
@@ -894,7 +895,7 @@ export default function CommunityDetailPage() {
       setConfirmDeleteReplyId(null)
       setReplies((prev) => prev.filter((r) => r.id !== reply.id))
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menghapus balasan. Coba lagi nanti.')
+      setNotice(friendlyError(err, 'Gagal menghapus balasan. Coba lagi nanti.'))
     } finally {
       setBusyAction(null)
     }
@@ -916,7 +917,7 @@ export default function CommunityDetailPage() {
       setReportReason('')
       setNotice('Laporan terkirim. Admin akan meninjaunya.')
     } catch (err) {
-      setReportError(err instanceof Error ? err.message : 'Gagal mengirim laporan.')
+      setReportError(friendlyError(err, 'Gagal mengirim laporan.'))
     } finally {
       setReportSending(false)
     }
@@ -997,7 +998,7 @@ export default function CommunityDetailPage() {
         return next
       })
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal mengubah reaksi. Coba lagi nanti.')
+      setNotice(friendlyError(err, 'Gagal mengubah reaksi. Coba lagi nanti.'))
     } finally {
       setBusyAction(null)
     }
@@ -1184,7 +1185,7 @@ export default function CommunityDetailPage() {
                               setNotice('Balasan disetujui dan tampil.')
                             })
                             .catch((err: unknown) =>
-                              setNotice(err instanceof Error ? err.message : 'Moderasi gagal.'),
+                              setNotice(friendlyError(err, 'Moderasi gagal.')),
                             )
                         }
                       >
@@ -1206,7 +1207,7 @@ export default function CommunityDetailPage() {
                               setNotice('Balasan ditolak dan disembunyikan.')
                             })
                             .catch((err: unknown) =>
-                              setNotice(err instanceof Error ? err.message : 'Moderasi gagal.'),
+                              setNotice(friendlyError(err, 'Moderasi gagal.')),
                             )
                         }
                       >
@@ -1349,7 +1350,7 @@ export default function CommunityDetailPage() {
                             setNotice('Postingan disetujui dan tampil.')
                           })
                           .catch((err: unknown) =>
-                            setNotice(err instanceof Error ? err.message : 'Moderasi gagal.'),
+                            setNotice(friendlyError(err, 'Moderasi gagal.')),
                           )
                       }
                     >
@@ -1371,7 +1372,7 @@ export default function CommunityDetailPage() {
                             setNotice('Postingan ditolak dan disembunyikan.')
                           })
                           .catch((err: unknown) =>
-                            setNotice(err instanceof Error ? err.message : 'Moderasi gagal.'),
+                            setNotice(friendlyError(err, 'Moderasi gagal.')),
                           )
                       }
                     >

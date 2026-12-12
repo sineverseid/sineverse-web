@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext'
 import { fetchCourses, supabase } from '../lib/supabase'
 import type { Assignment, Lesson, Module, Submission } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import { friendlyError } from '../lib/friendlyError'
 
 interface AssignmentRow {
   assignment: Assignment
@@ -101,7 +102,7 @@ export default function AdminAssignmentsPage() {
         )
         if (!cancelled) setRows(out)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat tugas.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat tugas.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

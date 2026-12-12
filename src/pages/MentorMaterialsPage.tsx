@@ -14,6 +14,7 @@ import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
 import Icon from '../components/icons'
+import { friendlyError } from '../lib/friendlyError'
 
 const KIND_LABELS: Record<LessonResource['kind'], string> = {
   reading: 'Bacaan',
@@ -111,7 +112,7 @@ export default function MentorMaterialsPage() {
       }
       setGroups(out)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat materi pembelajaran.')
+      setError(friendlyError(err, 'Gagal memuat materi pembelajaran.'))
     } finally {
       setLoading(false)
     }
@@ -157,7 +158,7 @@ export default function MentorMaterialsPage() {
     if (updErr) {
       // B31: kegagalan simpan tampil sebagai notice inline — daftar materi
       // tetap terlihat, bukan diganti kotak error seluruh halaman.
-      setNotice(`Gagal menyimpan materi: ${updErr.message}`)
+      setNotice(friendlyError(updErr, 'Gagal menyimpan materi.', { context: true }))
       return
     }
     setEditingId(null)
@@ -181,7 +182,7 @@ export default function MentorMaterialsPage() {
     const { error: delErr } = await supabase.from('lesson_resources').delete().eq('id', r.id)
     if (delErr) {
       // B31: kegagalan hapus tampil sebagai notice inline, daftar tetap terlihat.
-      setNotice(`Gagal menghapus materi: ${delErr.message}`)
+      setNotice(friendlyError(delErr, 'Gagal menghapus materi.', { context: true }))
       return
     }
     // Hapus juga file di bucket (bila ada) — tanpa ini file jadi yatim.

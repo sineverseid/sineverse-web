@@ -12,6 +12,7 @@ import { fetchEnrollment, fetchSubmissions, supabase, uploadToBucket, addSubmiss
 import { isSmpCourse } from '../lib/jenjang'
 import { SMP_RUBRIC_LEVELS, smpRubricLevelLabel } from '../lib/smpBadges'
 import type { Assignment, Course, RubricWithCriteria, Submission, SubmissionFile } from '../lib/types'
+import { friendlyError } from '../lib/friendlyError'
 
 type AssignmentRow = Assignment & { due_date?: string | null; rubric?: string | null }
 type SubmissionRow = Submission & { is_draft?: boolean | null; version?: number | null; is_late?: boolean | null }
@@ -145,7 +146,7 @@ export default function AssignmentPage() {
         const saved = draftKey ? localStorage.getItem(draftKey) : null
         if (saved) setContent(saved)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat tugas.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat tugas.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -316,7 +317,7 @@ export default function AssignmentPage() {
           : `Terkirim sebagai versi ${nextVersion}.`) + filesNote,
       )
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal mengirim tugas.')
+      setNotice(friendlyError(err, 'Gagal mengirim tugas.'))
     } finally {
       setBusy(false)
     }

@@ -11,6 +11,7 @@ import {
   revokeParentConsentByToken,
 } from '../lib/childSafety'
 import type { ConsentByToken } from '../lib/childSafety'
+import { friendlyError } from '../lib/friendlyError'
 
 export default function ParentConsentPage() {
   const { token } = useParams<{ token: string }>()
@@ -60,7 +61,7 @@ export default function ParentConsentPage() {
           : 'Permintaan ditolak dan sudah tercatat. Akun/karya tidak akan diaktifkan.',
       )
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Keputusan gagal disimpan. Coba lagi.')
+      setError(friendlyError(err, 'Keputusan gagal disimpan. Coba lagi.'))
     } finally {
       setBusy(false)
     }
@@ -76,7 +77,7 @@ export default function ParentConsentPage() {
       setConsent((prev) => (prev ? { ...prev, status: 'dicabut' } : prev))
       setNotice('Persetujuan sudah ditarik. Akses terkait dihentikan.')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Penarikan gagal. Coba lagi.')
+      setError(friendlyError(err, 'Penarikan gagal. Coba lagi.'))
     } finally {
       setBusy(false)
     }

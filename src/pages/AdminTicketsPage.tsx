@@ -41,6 +41,7 @@ import type {
   TicketReplyAttachment,
   TicketStatus,
 } from '../lib/sinebotTicketsAdmin'
+import { friendlyError } from '../lib/friendlyError'
 
 const PAGE_SIZE = 20
 
@@ -97,7 +98,7 @@ export default function AdminTicketsPage() {
         setNames(map)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat daftar tiket.')
+      setError(friendlyError(err, 'Gagal memuat daftar tiket.'))
     } finally {
       setLoading(false)
     }
@@ -139,7 +140,7 @@ export default function AdminTicketsPage() {
         setNames((prev) => new Map([...prev, ...map]))
       }
     } catch (err) {
-      setDetailError(err instanceof Error ? err.message : 'Gagal membuka tiket.')
+      setDetailError(friendlyError(err, 'Gagal membuka tiket.'))
     } finally {
       setDetailLoading(false)
     }
@@ -150,7 +151,7 @@ export default function AdminTicketsPage() {
     try {
       setDetail(await getTicket(detail.ticket.id))
     } catch (err) {
-      setDetailError(err instanceof Error ? err.message : 'Gagal memuat ulang tiket.')
+      setDetailError(friendlyError(err, 'Gagal memuat ulang tiket.'))
     }
   }
 
@@ -165,7 +166,7 @@ export default function AdminTicketsPage() {
       const url = await signedAttachmentUrl(path)
       window.open(url, '_blank', 'noopener,noreferrer')
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : `Lampiran "${label}" tidak bisa dibuka.`)
+      setNotice(friendlyError(err, `Lampiran "${label}" tidak bisa dibuka.`))
     } finally {
       setOpeningAttachment(null)
     }
@@ -209,7 +210,7 @@ export default function AdminTicketsPage() {
       await reloadDetail()
       await loadList()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Balasan gagal terkirim. Coba lagi.')
+      setNotice(friendlyError(err, 'Balasan gagal terkirim. Coba lagi.'))
     } finally {
       setBusyKey(null)
     }
@@ -225,7 +226,7 @@ export default function AdminTicketsPage() {
       await reloadDetail()
       await loadList()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Status gagal diubah. Coba lagi.')
+      setNotice(friendlyError(err, 'Status gagal diubah. Coba lagi.'))
     } finally {
       setBusyKey(null)
     }
@@ -242,7 +243,7 @@ export default function AdminTicketsPage() {
       await reloadDetail()
       await loadList()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Tiket gagal ditugaskan. Coba lagi.')
+      setNotice(friendlyError(err, 'Tiket gagal ditugaskan. Coba lagi.'))
     } finally {
       setBusyKey(null)
     }
@@ -258,7 +259,7 @@ export default function AdminTicketsPage() {
       await reloadDetail()
       await loadList()
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Prioritas gagal diubah. Coba lagi.')
+      setNotice(friendlyError(err, 'Prioritas gagal diubah. Coba lagi.'))
     } finally {
       setBusyKey(null)
     }

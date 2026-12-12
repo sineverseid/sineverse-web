@@ -902,9 +902,9 @@ export interface Competition {
   jenjang?: Jenjang[] | null
 }
 
-/** Migrasi 094 (Fase 6 jalur SMP): minat sekolah mitra dari formulir
- *  publik /smp. Bukan pendaftaran siswa — jalur SMP dibuka bertahap
- *  lewat sekolah mitra. Hanya admin yang bisa membaca barisnya. */
+/** Migrasi 094 (Fase 6 jalur SMP): arsip minat sekolah dari formulir
+ *  publik lama /smp. Model itu sudah dicabut (Fase 7) — dukungan
+ *  sekolah bukan syarat. Hanya admin yang bisa membaca barisnya. */
 export type SchoolPartnerInterestStatus =
   | 'baru'
   | 'dihubungi'

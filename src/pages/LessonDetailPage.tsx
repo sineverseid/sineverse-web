@@ -68,6 +68,7 @@ import type {
   Quiz,
   QuizAttempt,
 } from '../lib/types'
+import { friendlyError } from '../lib/friendlyError'
 
 function videoEmbed(url: string): { kind: 'youtube' | 'vimeo' | 'link'; embedUrl?: string } {
   const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/)
@@ -1205,7 +1206,7 @@ export default function LessonDetailPage() {
     } catch (err) {
       setNotice(
         err instanceof Error
-          ? `Gagal menyimpan tanggal penutupan: ${err.message}`
+          ? friendlyError(err, 'Gagal menyimpan tanggal penutupan.', { context: true })
           : 'Gagal menyimpan tanggal penutupan forum. Periksa koneksi lalu coba lagi.',
       )
     } finally {
@@ -1425,7 +1426,7 @@ export default function LessonDetailPage() {
         } catch (err) {
           setNotice(
             err instanceof DiscussionAttachmentError
-              ? `Diskusi terkirim, tetapi lampiran gagal diunggah: ${err.message}`
+              ? friendlyError(err, 'Diskusi terkirim, tetapi lampiran gagal diunggah.', { context: true })
               : 'Diskusi terkirim, tetapi lampiran gagal diunggah.',
           )
         }
@@ -1480,7 +1481,7 @@ export default function LessonDetailPage() {
         } catch (err) {
           setNotice(
             err instanceof DiscussionAttachmentError
-              ? `Balasan terkirim, tetapi lampiran gagal diunggah: ${err.message}`
+              ? friendlyError(err, 'Balasan terkirim, tetapi lampiran gagal diunggah.', { context: true })
               : 'Balasan terkirim, tetapi lampiran gagal diunggah.',
           )
         }

@@ -11,6 +11,7 @@ import { invalidateCatalogCache, supabase } from '../lib/supabase'
 import type { LibraryItem } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 const LIBRARY_IMAGES_BUCKET = 'library-images'
 const LIBRARY_FILES_BUCKET = 'library-files'
@@ -64,7 +65,7 @@ export default function AdminLibraryPage() {
       if (qErr) throw qErr
       setItems((data ?? []) as LibraryItem[])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat Pustaka.')
+      setError(friendlyError(err, 'Gagal memuat Pustaka.'))
     } finally {
       setLoading(false)
     }
@@ -159,7 +160,7 @@ export default function AdminLibraryPage() {
             .from(LIBRARY_IMAGES_BUCKET)
             .upload(path, imageFile, { upsert: false, contentType: imageFile.type })
           if (upErr) {
-            setNotice(`Gambar gagal diunggah (${upErr.message}).`)
+            setNotice(friendlyError(upErr, 'Gambar gagal diunggah.', { context: true }))
             return
           }
           const { data } = supabase.storage.from(LIBRARY_IMAGES_BUCKET).getPublicUrl(path)
@@ -171,7 +172,7 @@ export default function AdminLibraryPage() {
             .from(LIBRARY_FILES_BUCKET)
             .upload(path, attachmentFile, { upsert: false, contentType: attachmentFile.type })
           if (upErr) {
-            setNotice(`Lampiran gagal diunggah (${upErr.message}).`)
+            setNotice(friendlyError(upErr, 'Lampiran gagal diunggah.', { context: true }))
             return
           }
           const { data } = supabase.storage.from(LIBRARY_FILES_BUCKET).getPublicUrl(path)
@@ -195,7 +196,7 @@ export default function AdminLibraryPage() {
       attachment_name: attachmentNameToSave,
     })
     if (insErr) {
-      setNotice(insErr.message)
+      setNotice(friendlyError(insErr, 'Gagal menambah materi Pustaka.', { context: true }))
       return
     }
     invalidateCatalogCache()
@@ -217,7 +218,7 @@ export default function AdminLibraryPage() {
     if (!window.confirm(`Hapus "${itemTitle}" dari Pustaka? Tindakan ini tidak bisa dibatalkan.`)) return
     const { error: delErr } = await supabase.from('library_items').delete().eq('id', id)
     if (delErr) {
-      setNotice(delErr.message)
+      setNotice(friendlyError(delErr, 'Gagal menghapus materi Pustaka.', { context: true }))
       return
     }
     // Best-effort: hapus juga file gambar/lampirannya dari bucket bila berasal dari sana.

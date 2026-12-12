@@ -43,7 +43,7 @@ const MODULE_BADGE_LABELS: Record<number, { label: string; description: string }
   },
   5: {
     label: 'Pembuat Film',
-    description: 'Selesai Modul 5 — Produksi Film Pendek: merencanakan, syuting, dan tayang kelas.',
+    description: 'Selesai Modul 5 — Produksi Film Pendek: merencanakan, syuting, dan tampil di Etalase SMP.',
   },
 }
 

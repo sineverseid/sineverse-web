@@ -44,6 +44,7 @@ import type {
   ProjectChatMessage,
   ProjectChatReactionSummary,
 } from '../lib/projectChat'
+import { friendlyError } from '../lib/friendlyError'
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -240,7 +241,7 @@ export default function ProjectChatPage() {
       requestAnimationFrame(scrollToBottom)
     } catch (err) {
       if (isMissingTableError(err)) setMissingTable(true)
-      else setError(err instanceof Error ? err.message : 'Gagal memuat percakapan.')
+      else setError(friendlyError(err, 'Gagal memuat percakapan.'))
     } finally {
       setLoading(false)
     }
@@ -334,7 +335,7 @@ export default function ProjectChatPage() {
       setReactions((prev) => new Map([...prev, ...rx]))
       setHasMore(older.length >= PROJECT_CHAT_PAGE_SIZE)
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal memuat pesan lama.')
+      setNotice(friendlyError(err, 'Gagal memuat pesan lama.'))
     } finally {
       setLoadingMore(false)
     }
@@ -359,7 +360,7 @@ export default function ProjectChatPage() {
       setSearchTerm(q)
       setHasMore(false)
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Pencarian gagal.')
+      setNotice(friendlyError(err, 'Pencarian gagal.'))
     } finally {
       setSearching(false)
     }
@@ -442,7 +443,7 @@ export default function ProjectChatPage() {
       setMentionedIds([])
       requestAnimationFrame(scrollToBottom)
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : 'Gagal mengirim pesan.')
+      setSendError(friendlyError(err, 'Gagal mengirim pesan.'))
     } finally {
       setSending(false)
     }
@@ -486,7 +487,7 @@ export default function ProjectChatPage() {
       await toggleReaction(messageId, user.id, emoji)
       await refreshReactionsFor(messageId)
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal mengubah reaksi.')
+      setNotice(friendlyError(err, 'Gagal mengubah reaksi.'))
     }
   }
 
@@ -511,7 +512,7 @@ export default function ProjectChatPage() {
         ),
       )
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal mengubah sematan.')
+      setNotice(friendlyError(err, 'Gagal mengubah sematan.'))
     } finally {
       setBusyAction(null)
     }
@@ -529,7 +530,7 @@ export default function ProjectChatPage() {
       )
       setPinned((prev) => prev.filter((x) => x.id !== m.id))
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menghapus pesan.')
+      setNotice(friendlyError(err, 'Gagal menghapus pesan.'))
     } finally {
       setBusyAction(null)
     }
@@ -551,7 +552,7 @@ export default function ProjectChatPage() {
       setReportReason('')
       setNotice('Laporan terkirim. Admin akan meninjaunya.')
     } catch (err) {
-      setReportError(err instanceof Error ? err.message : 'Gagal mengirim laporan.')
+      setReportError(friendlyError(err, 'Gagal mengirim laporan.'))
     } finally {
       setReportSending(false)
     }
@@ -564,7 +565,7 @@ export default function ProjectChatPage() {
       const url = await signedChatAttachmentUrl(m.attachment_path)
       window.open(url, '_blank', 'noopener')
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Lampiran tidak bisa dibuka.')
+      setNotice(friendlyError(err, 'Lampiran tidak bisa dibuka.'))
     } finally {
       setAttachmentOpening(null)
     }

@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { fetchCourses, fetchProfileNames, supabase } from '../lib/supabase'
 import PageHeader from '../components/PageHeader'
+import { friendlyError } from '../lib/friendlyError'
 
 interface TurnaroundRow {
   courseId: string
@@ -222,7 +223,7 @@ export default function AdminAcademyAnalyticsPage() {
             ] as const
           )
             .filter(([, e]) => e)
-            .map(([name, e]) => `${name} (${e?.message ?? 'gagal'})`)
+            .map(([name, e]) => `${name} (${friendlyError(e, 'gagal')})`)
           if (failed.length > 0) {
             throw new Error(`Gagal memuat analitik akademi: ${failed.join('; ')}.`)
           }
@@ -252,7 +253,7 @@ export default function AdminAcademyAnalyticsPage() {
           .from('assignments')
           .select('id,lesson_id,due_date')
           .in('lesson_id', lessonIds.length > 0 ? lessonIds : noId)
-        if (assignErr) throw new Error(`Gagal memuat analitik akademi: tugas (${assignErr.message}).`)
+        if (assignErr) throw new Error(friendlyError(assignErr, 'Gagal memuat analitik akademi: tugas.', { context: true }))
         const assignRows = (assignRowsRaw ?? []) as {
           id: string
           lesson_id: string
@@ -420,7 +421,7 @@ export default function AdminAcademyAnalyticsPage() {
           profs.filter((p) => p.role === 'mentor' && !mentorCourseIds.has(p.id)).length,
         )
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat analitik.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat analitik.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

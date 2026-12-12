@@ -12,6 +12,7 @@ import { isMissingTableError } from '../lib/guarded'
 import { fetchCourses, fetchEnrollments, fetchLessonProgress, fetchMyCertificates, fetchPublicProfile, supabase } from '../lib/supabase'
 import type { Certificate, PortfolioItem } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import { friendlyError } from '../lib/friendlyError'
 
 const KINDS = [
   { value: 'work', label: 'Karya' },
@@ -174,7 +175,7 @@ export default function PortfolioPage() {
           if (!cancelled) setCerts(myCerts)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat portofolio.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat portofolio.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

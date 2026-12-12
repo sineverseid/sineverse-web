@@ -18,6 +18,7 @@ import { useAuth } from '../context/AuthContext'
 import { isMissingTableError } from '../lib/guarded'
 import { fetchEnrollment, fetchQuizAttempts, fetchQuizQuestions, supabase } from '../lib/supabase'
 import type { Quiz, QuizAttempt, QuizKind, QuizQuestion } from '../lib/types'
+import { friendlyError } from '../lib/friendlyError'
 
 /** Label jenis kuis (migrasi 015): kuis lama tanpa kind dibaca sebagai 'Quiz'. */
 function quizKindLabel(kind?: QuizKind): string {
@@ -225,7 +226,7 @@ export default function QuizPage() {
       } catch (err) {
         if (!cancelled) {
           if (isMissingTableError(err)) setMissing(true)
-          else setError(err instanceof Error ? err.message : 'Gagal memuat quiz.')
+          else setError(friendlyError(err, 'Gagal memuat quiz.'))
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -433,7 +434,7 @@ export default function QuizPage() {
       // Kembali ke tampilan detail dengan hasil terbaru.
       setShowQuestions(false)
     } catch (err) {
-      setResult({ score: null, note: err instanceof Error ? err.message : 'Gagal mengirim jawaban.' })
+      setResult({ score: null, note: friendlyError(err, 'Gagal mengirim jawaban.') })
     } finally {
       setSubmitting(false)
     }

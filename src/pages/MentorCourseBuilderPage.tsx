@@ -16,6 +16,7 @@ import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
 import Icon from '../components/icons'
+import { friendlyError } from '../lib/friendlyError'
 
 export default function MentorCourseBuilderPage() {
   const { user, profile } = useAuth()
@@ -37,7 +38,7 @@ export default function MentorCourseBuilderPage() {
         setCourses(mine)
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kursus.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat kursus.'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)

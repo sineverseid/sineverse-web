@@ -13,6 +13,7 @@ import { fetchCourses, supabase } from '../lib/supabase'
 import type { Rps, RpsWeek } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 export default function RpsPage() {
   const { profile } = useAuth()
@@ -65,7 +66,7 @@ export default function RpsPage() {
         })
         setFallbackWeeks(weeks)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat RPS.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat RPS.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

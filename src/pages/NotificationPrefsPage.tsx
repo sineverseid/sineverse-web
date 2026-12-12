@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import MigrationNotice from '../components/MigrationNotice'
 import { useAuth } from '../context/AuthContext'
 import { fetchNotificationPrefs, saveNotificationPrefs } from '../lib/supabase'
+import { friendlyError } from '../lib/friendlyError'
 
 const CATEGORIES = [
   { key: 'pengumuman', label: 'Pengumuman platform & kursus' },
@@ -57,7 +58,7 @@ export default function NotificationPrefsPage() {
       } catch (err) {
         // K9: gagal memuat (bukan tabel hilang) tampil sebagai error,
         // bukan sebagai MigrationNotice — keduanya beda penyebab.
-        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Gagal memuat preferensi.')
+        if (!cancelled) setLoadError(friendlyError(err, 'Gagal memuat preferensi.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -76,7 +77,7 @@ export default function NotificationPrefsPage() {
       await saveNotificationPrefs(user.id, { in_app: inApp, categories: cats })
       setNotice('Preferensi notifikasi tersimpan.')
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Gagal menyimpan preferensi.')
+      setNotice(friendlyError(err, 'Gagal menyimpan preferensi.'))
     } finally {
       setBusy(false)
     }

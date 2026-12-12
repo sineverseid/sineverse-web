@@ -77,6 +77,7 @@ import type {
   QuizAttempt,
   Submission,
 } from '../lib/types'
+import { friendlyError } from '../lib/friendlyError'
 
 /** Lencana tenggat tugas dari due_date asli: terlewat (merah), dekat
  *  (≤3 hari, kuning), jauh (hijau), atau tanpa tenggat (abu-abu). */
@@ -885,7 +886,7 @@ export default function CourseDetailPage() {
     const quizAction = (list: Quiz[]) =>
       list.length > 0 ? (
         <Link to={`/kuis/${list[0].id}`} className="btn btn-primary btn-small">
-          KUIS ›
+          QUIZ ›
         </Link>
       ) : undefined
     return (
@@ -1041,7 +1042,7 @@ export default function CourseDetailPage() {
       setCodeError(
         msg.includes('daftar tunggu')
           ? msg
-          : 'Gagal mendaftar ke kursus. Periksa koneksi lalu coba lagi.',
+          : friendlyError(err, 'Gagal mendaftar ke kursus.'),
       )
     } finally {
       setBusy(false)

@@ -25,6 +25,7 @@ import PageHeader from '../components/PageHeader'
 import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
+import { friendlyError } from '../lib/friendlyError'
 
 interface CourseStats {
   courseId: string
@@ -306,7 +307,7 @@ export default function MentorAnalyticsPage() {
           setPassingGrade(pass)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat analitik.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat analitik.'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -322,7 +323,7 @@ export default function MentorAnalyticsPage() {
       <PageHeader
         icon="chart"
         title="Analitik Kursus"
-        subtitle="Pendaftaran, penyelesaian pelajaran, hasil quiz, penilaian, rata-rata komponen nilai, dan partisipasi diskusi per kursus yang kamu ampu."
+        subtitle="Progres, quiz, nilai, dan diskusi per kursus yang kamu ampu."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {loading && <p className="muted">Memuat analitik…</p>}
@@ -416,8 +417,7 @@ export default function MentorAnalyticsPage() {
         </>
       )}
       <p className="muted">
-        Angka dihitung langsung dari pendaftaran, progres pelajaran, percobaan quiz, pengumpulan, dan
-        diskusi yang tersimpan. Tidak ada angka contoh.
+        Angka dihitung langsung dari data yang tersimpan.
       </p>
     </div>
   )

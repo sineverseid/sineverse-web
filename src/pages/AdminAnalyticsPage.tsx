@@ -28,6 +28,7 @@ import {
 import { BRAND, PASSING_GRADE } from '../lib/brand'
 import PageHeader from '../components/PageHeader'
 import AdminAcademyAnalyticsPage from './AdminAcademyAnalyticsPage'
+import { friendlyError } from '../lib/friendlyError'
 
 const FALLBACK_WEIGHTS = { pretest: 5, posttest: 15, tugas_mingguan: 30, tugas_akhir: 40, diskusi: 10 }
 
@@ -230,7 +231,7 @@ export default function AdminAnalyticsPage() {
             ] as const
           )
             .filter(([, e]) => e)
-            .map(([name, e]) => `${name} (${e?.message ?? 'gagal'})`)
+            .map(([name, e]) => `${name} (${friendlyError(e, 'gagal')})`)
           if (failed.length > 0) {
             throw new Error(`Gagal memuat analitik: ${failed.join('; ')}.`)
           }
@@ -285,7 +286,7 @@ export default function AdminAnalyticsPage() {
             ] as const
           )
             .filter(([, e]) => e)
-            .map(([name, e]) => `${name} (${e?.message ?? 'gagal'})`)
+            .map(([name, e]) => `${name} (${friendlyError(e, 'gagal')})`)
           if (failed.length > 0) {
             throw new Error(`Gagal memuat analitik: ${failed.join('; ')}.`)
           }
@@ -314,7 +315,7 @@ export default function AdminAnalyticsPage() {
             ] as const
           )
             .filter(([, e]) => e)
-            .map(([name, e]) => `${name} (${e?.message ?? 'gagal'})`)
+            .map(([name, e]) => `${name} (${friendlyError(e, 'gagal')})`)
           if (failed.length > 0) {
             throw new Error(`Gagal memuat analitik: ${failed.join('; ')}.`)
           }
@@ -529,7 +530,7 @@ export default function AdminAnalyticsPage() {
           discussionPosts: discRows.length,
         })
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat analitik.')
+        if (!cancelled) setError(friendlyError(err, 'Gagal memuat analitik.'))
       } finally {
         if (!cancelled) setLoading(false)
       }

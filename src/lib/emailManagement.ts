@@ -13,6 +13,7 @@
 // registrasi / keputusan lamaran.
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, supabase } from './supabase'
 import { checkTicketAttachmentContent, sanitizeTicketFileName } from './attachmentValidation'
+import { friendlyError } from './friendlyError'
 
 export const EMAIL_ATTACHMENTS_BUCKET = 'email-attachments'
 export const EMAIL_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
@@ -179,7 +180,7 @@ export async function fetchTemplates(): Promise<EmailTemplate[]> {
     .from('email_templates')
     .select('id,key,subject,body_html,is_active,updated_at')
     .order('key')
-  if (error) throw new EmailManagementError(error.message)
+  if (error) throw new EmailManagementError(friendlyError(error, 'Gagal memuat template email.', { context: true }))
   return (data ?? []) as EmailTemplate[]
 }
 
@@ -191,7 +192,7 @@ export async function updateTemplate(
     .from('email_templates')
     .update({ ...patch, updated_at: new Date().toISOString() })
     .eq('key', key)
-  if (error) throw new EmailManagementError(error.message)
+  if (error) throw new EmailManagementError(friendlyError(error, 'Gagal menyimpan template email.', { context: true }))
 }
 
 export async function fetchLogs(limit = 50): Promise<EmailLog[]> {
@@ -200,7 +201,7 @@ export async function fetchLogs(limit = 50): Promise<EmailLog[]> {
     .select('id,user_id,event,template_key,recipient_email,status,provider_message_id,error,attempts,created_at')
     .order('created_at', { ascending: false })
     .limit(limit)
-  if (error) throw new EmailManagementError(error.message)
+  if (error) throw new EmailManagementError(friendlyError(error, 'Gagal memuat riwayat email.', { context: true }))
   return (data ?? []) as EmailLog[]
 }
 
@@ -212,7 +213,7 @@ export async function fetchAttachments(
     .select('id,template_key,course_id,file_path,file_name,file_size,created_at')
     .eq('template_key', templateKey)
     .order('created_at')
-  if (error) throw new EmailManagementError(error.message)
+  if (error) throw new EmailManagementError(friendlyError(error, 'Gagal memuat lampiran email.', { context: true }))
   return (data ?? []) as EmailAttachment[]
 }
 
@@ -248,7 +249,7 @@ export async function uploadAttachment(
   const { error: upErr } = await supabase.storage
     .from(EMAIL_ATTACHMENTS_BUCKET)
     .upload(path, file, { contentType: 'application/pdf', upsert: false })
-  if (upErr) throw new EmailManagementError(upErr.message)
+  if (upErr) throw new EmailManagementError(friendlyError(upErr, 'Gagal mengunggah lampiran email.', { context: true }))
 
   // Ganti lampiran lama dengan nama file yang sama di scope yang sama.
   let oldQuery = supabase
@@ -278,7 +279,7 @@ export async function uploadAttachment(
     .single()
   if (error) {
     await supabase.storage.from(EMAIL_ATTACHMENTS_BUCKET).remove([path])
-    throw new EmailManagementError(error.message)
+    throw new EmailManagementError(friendlyError(error, 'Gagal mencatat lampiran email.', { context: true }))
   }
   return data as EmailAttachment
 }
@@ -291,7 +292,7 @@ export async function deleteAttachment(id: string): Promise<void> {
     .maybeSingle()
   const filePath = (data as { file_path?: string } | null)?.file_path
   const { error } = await supabase.from('email_attachments').delete().eq('id', id)
-  if (error) throw new EmailManagementError(error.message)
+  if (error) throw new EmailManagementError(friendlyError(error, 'Gagal menghapus lampiran email.', { context: true }))
   if (filePath) {
     await supabase.storage.from(EMAIL_ATTACHMENTS_BUCKET).remove([filePath])
   }
