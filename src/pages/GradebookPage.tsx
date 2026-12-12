@@ -40,6 +40,7 @@ import type {
 } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import Icon from '../components/icons'
+import { isSmpCourse } from '../lib/jenjang'
 
 interface CourseGrade {
   course: Course
@@ -103,6 +104,9 @@ function computeGradeComponents(
 export default function GradebookPage() {
   const { user } = useAuth()
   const [grades, setGrades] = useState<CourseGrade[]>([])
+  // Fase 3 SMP: kursus SMP tidak masuk buku nilai persentase — dinilai
+  // rubrik + badge. Judulnya dicatat untuk penjelasan di halaman.
+  const [smpCourseTitles, setSmpCourseTitles] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -147,9 +151,14 @@ export default function GradebookPage() {
           assignByLesson.set(a.lesson_id, arr)
         }
         const rows: CourseGrade[] = []
+        const smpTitles: string[] = []
         for (const enr of enrollments) {
           const course = byId.get(enr.course_id)
           if (!course) continue
+          if (isSmpCourse(course)) {
+            smpTitles.push(course.title)
+            continue
+          }
           const entry = lessonsPerCourse.find((x) => x.courseId === enr.course_id)
           const lessons = entry?.lessons ?? []
           const courseLessonIds = lessons.map((l) => l.id)
@@ -178,7 +187,10 @@ export default function GradebookPage() {
             ),
           })
         }
-        if (!cancelled) setGrades(rows)
+        if (!cancelled) {
+          setGrades(rows)
+          setSmpCourseTitles(smpTitles)
+        }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat nilai.')
       } finally {
@@ -241,8 +253,19 @@ export default function GradebookPage() {
       <PageHeader
         icon="grade"
         title="Nilai Saya"
-        subtitle={`Bobot: Pretest 5% · Posttest 15% · Tugas mingguan 30% · Tugas praktik akhir 40% · Diskusi 10% · Nilai lulus: ${PASSING_GRADE}. Hanya nilai kamu sendiri yang ditampilkan di sini.`}
+        subtitle={
+          grades.length === 0 && smpCourseTitles.length > 0
+            ? 'Kursus SMP dinilai dengan rubrik dan badge, bukan nilai persentase.'
+            : `Bobot: Pretest 5% · Posttest 15% · Tugas mingguan 30% · Tugas praktik akhir 40% · Diskusi 10% · Nilai lulus: ${PASSING_GRADE}. Hanya nilai kamu sendiri yang ditampilkan di sini.`
+        }
       />
+      {smpCourseTitles.length > 0 && (
+        <p className="notice-box">
+          Kursus SMP kamu ({smpCourseTitles.join(', ')}) tidak memakai nilai persentase.
+          Kemajuanmu terlihat dari badge modul dan rubrik proyek akhir di halaman kursus dan{' '}
+          <Link to="/profil">profilmu</Link>.
+        </p>
+      )}
       {avg !== null && (
         <div className="grade-hero">
           <span className="grade-trophy">
@@ -261,10 +284,12 @@ export default function GradebookPage() {
         </div>
       )}
       {grades.length === 0 ? (
-        <p className="empty">
-          Kamu belum mengambil kursus apa pun.{' '}
-          <Link to="/akademi">Jelajahi Akademi</Link> untuk memulai.
-        </p>
+        smpCourseTitles.length > 0 ? null : (
+          <p className="empty">
+            Kamu belum mengambil kursus apa pun.{' '}
+            <Link to="/akademi">Jelajahi Akademi</Link> untuk memulai.
+          </p>
+        )
       ) : (
         <>
           <div className="dash-section-head">

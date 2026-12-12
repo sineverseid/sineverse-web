@@ -51,6 +51,7 @@ import {
   uploadDiscussionAttachment,
 } from '../lib/discussionAttachments'
 import { isMissingTableError } from '../lib/guarded'
+import { isSmpCourse } from '../lib/jenjang'
 import type {
   Assignment,
   Discussion,
@@ -128,6 +129,9 @@ export default function LessonDetailPage() {
   const [resources, setResources] = useState<LessonResource[]>([])
   const [resourcesError, setResourcesError] = useState<string | null>(null)
   const [sequentialLocked, setSequentialLocked] = useState(false)
+  const [sequentialLockText, setSequentialLockText] = useState(
+    'Bagian 2 terkunci. Selesaikan dulu seluruh pelajaran di Bagian 1.',
+  )
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -426,11 +430,34 @@ export default function LessonDetailPage() {
             // Kunci Section 2 (mode 'sequential'): Section 2 (modul
             // order_index 2) terkunci sampai seluruh lesson Section 1
             // (modul order_index 1) selesai.
+            // Fase 3 SMP: kursus jenjang SMP memakai kunci berurutan
+            // per pertemuan — pertemuan ini terbuka setelah tugas
+            // pertemuan sebelumnya dikumpulkan (cerminan detail kursus,
+            // supaya akses langsung via URL tidak melewati urutan).
             try {
               if (!user || profile?.role === 'admin') return
               const course = await fetchCourse(courseInfo.courseId)
-              if (!course || (course.access_mode ?? 'direct') !== 'sequential') return
-              if (course.mentor_id === user.id) return
+              if (!course || course.mentor_id === user.id) return
+              if (isSmpCourse(course)) {
+                const ordered = await fetchCourseLessons(courseInfo.courseId)
+                const idx = ordered.findIndex((x) => x.id === l.id)
+                if (idx <= 0) return
+                const prev = ordered[idx - 1]
+                const prevAssignments = await fetchAssignmentsForLessons([prev.id])
+                if (prevAssignments.length === 0) return
+                const subs = await fetchSubmissions(user.id)
+                const submitted = new Set(subs.map((s) => s.assignment_id))
+                if (!prevAssignments.every((a) => submitted.has(a.id))) {
+                  seqLocked = true
+                  if (!cancelled) {
+                    setSequentialLockText(
+                      `Pertemuan ini terkunci. Kumpulkan dulu tugas Pertemuan ${idx} (${prev.title}) untuk membukanya.`,
+                    )
+                  }
+                }
+                return
+              }
+              if ((course.access_mode ?? 'direct') !== 'sequential') return
               const mods = await fetchModules(courseInfo.courseId)
               const myMod = mods.find((m) => m.id === l.module_id)
               if (!myMod || myMod.order_index !== 2) return
@@ -609,7 +636,7 @@ export default function LessonDetailPage() {
   if (sequentialLocked) {
     return (
       <div className="page">
-        <p className="error-box">Bagian 2 terkunci. Selesaikan dulu seluruh pelajaran di Bagian 1.</p>
+        <p className="error-box">{sequentialLockText}</p>
         {courseId ? (
           <Link to={`/course/${courseId}`}>
             Buka halaman kursus{courseTitle ? `: ${courseTitle}` : ''}

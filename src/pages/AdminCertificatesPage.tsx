@@ -29,14 +29,17 @@ import {
   fetchCertificateAuditLog,
   fetchCourseEligibility,
   fetchIssuedCourseCertificates,
+  fetchSmpCompletionEligibility,
   issueAcademyCertificate,
   issueCourseCertificate,
   issueEventCertificate,
   issueMentorCertificate,
+  issueSmpCompletionCertificate,
   reactivateCertificate,
   revokeCertificate,
 } from '../lib/certificates'
-import type { EligibilityRow as CourseEligibilityRow } from '../lib/certificates'
+import type { EligibilityRow as CourseEligibilityRow, SmpCompletionRow } from '../lib/certificates'
+import { isSmpCourse } from '../lib/jenjang'
 import type {
   Assignment,
   Certificate,
@@ -234,6 +237,10 @@ function IssueCourseCertificateTab() {
   const [courses, setCourses] = useState<Course[]>([])
   const [selectedCourseId, setSelectedCourseId] = useState('')
   const [eligibility, setEligibility] = useState<CourseEligibilityRow[] | null>(null)
+  // Fase 3 SMP: kursus jenjang SMP memakai kelayakan penyelesaian
+  // (semua tugas terkumpul), bukan nilai akhir persentase.
+  const [smpSelected, setSmpSelected] = useState(false)
+  const [smpEligibility, setSmpEligibility] = useState<SmpCompletionRow[] | null>(null)
   const [issued, setIssued] = useState<Certificate[]>([])
   const [names, setNames] = useState<Map<string, string>>(new Map())
   const [weightsNote, setWeightsNote] = useState('')
@@ -292,9 +299,43 @@ function IssueCourseCertificateTab() {
     async function loadCourse() {
       setLoadingCourse(true)
       setEligibility(null)
+      setSmpEligibility(null)
       setIssued([])
       setWeightsNote('')
       try {
+        // Jenjang kursus terpilih menentukan jalur kelayakan. Query
+        // terpisah + penurunan aman: kolom jenjang belum ada (migrasi
+        // 090 belum diterapkan) = jalur lama persis.
+        let isSmp = false
+        try {
+          const { data: jRow, error: jErr } = await supabase
+            .from('courses')
+            .select('jenjang')
+            .eq('id', selectedCourseId)
+            .maybeSingle()
+          if (!jErr && jRow) {
+            isSmp = isSmpCourse({ jenjang: (jRow as { jenjang?: Course['jenjang'] }).jenjang })
+          }
+        } catch {
+          isSmp = false
+        }
+        if (cancelled) return
+        setSmpSelected(isSmp)
+        if (isSmp) {
+          const [rows, issuedRows] = await Promise.all([
+            fetchSmpCompletionEligibility(selectedCourseId),
+            fetchIssuedCourseCertificates(selectedCourseId),
+          ])
+          const userIds = [
+            ...new Set([...rows.map((r) => r.userId), ...issuedRows.map((c) => c.user_id)]),
+          ]
+          const namesMap = await fetchProfileNames(userIds)
+          if (cancelled) return
+          setSmpEligibility(rows)
+          setIssued(issuedRows)
+          setNames(namesMap)
+          return
+        }
         const [result, issuedRows] = await Promise.all([
           fetchCourseEligibility(selectedCourseId),
           fetchIssuedCourseCertificates(selectedCourseId),
@@ -363,6 +404,46 @@ function IssueCourseCertificateTab() {
     }
   }
 
+  // Fase 3 SMP: terbitkan sertifikat penyelesaian (semua tugas
+  // terkumpul, tanpa nilai persentase) via RPC migrasi 092.
+  async function handleIssueSmp(row: SmpCompletionRow) {
+    if (!selectedCourseId || issuingUserId) return
+    setIssuingUserId(row.userId)
+    setNotice(null)
+    setError(null)
+    try {
+      const result = await issueSmpCompletionCertificate(selectedCourseId, row.userId)
+      void logAudit('certificate.issued', 'certificates', result.serial, {
+        course_id: selectedCourseId,
+        user_id: row.userId,
+        jalur: 'smp-penyelesaian',
+      })
+      if (!result.alreadyIssued) {
+        const courseTitle = courses.find((c) => c.id === selectedCourseId)?.title ?? 'Kursus'
+        void notifyIfAllowed(
+          row.userId,
+          'nilai',
+          'certificate',
+          `Sertifikat penyelesaian terbit: "${courseTitle}"`,
+          `Selamat! Kamu menyelesaikan kursus "${courseTitle}". Sertifikat penyelesaianmu sudah terbit — lihat dan unduh di halaman Sertifikat.`,
+          { certificate_serial: result.serial, certificate_type: 'course', course_id: selectedCourseId },
+        ).catch(() => undefined)
+      }
+      setNotice(
+        result.alreadyIssued
+          ? `Sertifikat penyelesaian sudah pernah terbit: ${result.serial}.`
+          : `Sertifikat penyelesaian terbit: ${result.serial}.`,
+      )
+      setSmpEligibility((prev) => (prev ?? []).filter((r) => r.userId !== row.userId))
+      const refreshed = await fetchIssuedCourseCertificates(selectedCourseId)
+      setIssued(refreshed)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal menerbitkan sertifikat penyelesaian.')
+    } finally {
+      setIssuingUserId(null)
+    }
+  }
+
   if (authLoading) return <p className="muted">Memuat…</p>
   if (!isAllowed) {
     return <p className="empty">Tab ini hanya untuk admin dan mentor.</p>
@@ -375,8 +456,9 @@ function IssueCourseCertificateTab() {
   return (
     <>
       <p className="muted">
-        Terbitkan sertifikat kursus (SVS-CRS) untuk siswa yang sudah lulus. Nilai akhir dihitung
-        dari lima komponen dan dicek ulang di server sebelum sertifikat terbit.
+        {smpSelected
+          ? 'Terbitkan sertifikat penyelesaian kursus SMP untuk siswa yang semua tugasnya sudah terkumpul, termasuk film akhir dan jurnal proses. Jalur SMP dinilai dengan rubrik kualitatif dan badge — tidak ada nilai persentase.'
+          : 'Terbitkan sertifikat kursus (SVS-CRS) untuk siswa yang sudah lulus. Nilai akhir dihitung dari lima komponen dan dicek ulang di server sebelum sertifikat terbit.'}
       </p>
       {courses.length === 0 ? (
         <p className="empty">
@@ -397,7 +479,7 @@ function IssueCourseCertificateTab() {
                 {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
               </select>
             </label>
-            <p className="muted">Bobot dan ambang lulus: {weightsNote || 'memuat…'}</p>
+            {!smpSelected && <p className="muted">Bobot dan ambang lulus: {weightsNote || 'memuat…'}</p>}
             {profile?.role === 'mentor' && (
               <p className="muted">
                 Daftar ini menampilkan kursus dengan kamu sebagai mentor utama atau sebagai
@@ -406,16 +488,57 @@ function IssueCourseCertificateTab() {
               </p>
             )}
             <p className="muted">
-              Hanya siswa terdaftar yang belum punya sertifikat kursus di kursus ini yang dinilai.
-              Tombol "Terbitkan" hanya muncul untuk siswa yang nilainya sudah lulus.
+              {smpSelected
+                ? 'Hanya siswa terdaftar yang belum punya sertifikat penyelesaian di kursus ini yang ditampilkan. Tombol "Terbitkan" hanya muncul untuk siswa yang semua tugasnya terkumpul.'
+                : 'Hanya siswa terdaftar yang belum punya sertifikat kursus di kursus ini yang dinilai. Tombol "Terbitkan" hanya muncul untuk siswa yang nilainya sudah lulus.'}
             </p>
             {notice && <p className="notice-box">{notice}</p>}
             {error && <p className="error-box">{error}</p>}
             {loadingCourse && <p className="muted">Memuat…</p>}
-            {!loadingCourse && eligibility !== null && eligibility.length === 0 && (
+            {smpSelected && !loadingCourse && smpEligibility !== null && smpEligibility.length === 0 && (
+              <p className="empty">Semua siswa terdaftar di kursus SMP ini sudah punya sertifikat penyelesaian, atau belum ada siswa terdaftar.</p>
+            )}
+            {smpSelected && !loadingCourse && smpEligibility !== null && smpEligibility.length > 0 && (
+              <div className="grade-table-wrap">
+                <table className="grade-table">
+                  <thead>
+                    <tr>
+                      <th>Siswa</th>
+                      <th>Tugas Terkumpul</th>
+                      <th>Film Akhir</th>
+                      <th>Status</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {smpEligibility.map((r) => (
+                      <tr key={r.userId}>
+                        <td>{names.get(r.userId) ?? 'Siswa'}</td>
+                        <td>{r.submittedCount} dari {r.totalAssignments}</td>
+                        <td>{r.finalSubmitted ? 'Terkumpul' : 'Belum'}</td>
+                        <td>{r.eligible ? 'Selesai — layak' : 'Belum lengkap'}</td>
+                        <td>
+                          {r.eligible && (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-small"
+                              disabled={issuingUserId === r.userId}
+                              onClick={() => void handleIssueSmp(r)}
+                            >
+                              {issuingUserId === r.userId ? 'Menerbitkan…' : 'Terbitkan'}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {!smpSelected && !loadingCourse && eligibility !== null && eligibility.length === 0 && (
               <p className="empty">Semua siswa terdaftar di kursus ini sudah punya sertifikat kursus, atau belum ada siswa terdaftar.</p>
             )}
-            {!loadingCourse && eligibility !== null && eligibility.length > 0 && (
+            {!smpSelected && !loadingCourse && eligibility !== null && eligibility.length > 0 && (
               <div className="grade-table-wrap">
                 <table className="grade-table">
                   <thead>

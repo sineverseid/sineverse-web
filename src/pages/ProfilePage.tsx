@@ -1,13 +1,27 @@
 // SINEVERSE, Profil: foto (bila ada), data diri, ganti kata sandi.
+// Siswa SMP juga melihat badge modul + proyek akhir (Fase 3 kurikulum
+// SMP — penilaian kualitatif, bukan nilai persentase).
 // Upload foto profil: bucket profile-photos, replace-only (tidak bisa hapus).
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/icons'
 import type { IconName } from '../components/icons'
 import ProfilePhotoUpload from '../components/ProfilePhotoUpload'
+import SmpBadgeGrid from '../components/SmpBadgeGrid'
 import { useAuth } from '../context/AuthContext'
 import PageHeader from '../components/PageHeader'
+import { isSmpCourse } from '../lib/jenjang'
+import { computeSmpBadges } from '../lib/smpBadges'
+import type { SmpBadge } from '../lib/smpBadges'
+import {
+  fetchAssignmentsForLessons,
+  fetchCourseLessons,
+  fetchCourses,
+  fetchEnrollments,
+  fetchModules,
+  fetchSubmissions,
+} from '../lib/supabase'
 
 export default function ProfilePage() {
   const { user, profile, changePassword, refreshProfile, signOut } = useAuth()
@@ -18,6 +32,55 @@ export default function ProfilePage() {
   const [pwError, setPwError] = useState<string | null>(null)
   const [pwBusy, setPwBusy] = useState(false)
   const [refreshMessage, setRefreshMessage] = useState<string | null>(null)
+  // Badge SMP (Fase 3): null = belum dimuat / bukan siswa SMP.
+  const [smpBadgeGroups, setSmpBadgeGroups] = useState<
+    { courseTitle: string; badges: SmpBadge[] }[] | null
+  >(null)
+  const [smpBadgeError, setSmpBadgeError] = useState(false)
+
+  const isSmpStudent = profile?.role === 'siswa' && profile?.jenjang === 'smp'
+
+  useEffect(() => {
+    if (!user || !isSmpStudent) return
+    let cancelled = false
+    async function loadBadges() {
+      try {
+        const [enrollments, courses, submissions] = await Promise.all([
+          fetchEnrollments(user!.id),
+          fetchCourses(),
+          fetchSubmissions(user!.id),
+        ])
+        const enrolledIds = new Set(enrollments.map((e) => e.course_id))
+        const smpCourses = courses.filter((c) => enrolledIds.has(c.id) && isSmpCourse(c))
+        const submittedIds = new Set(submissions.map((s) => s.assignment_id))
+        const groups = await Promise.all(
+          smpCourses.map(async (course) => {
+            const [mods, lessons] = await Promise.all([
+              fetchModules(course.id),
+              fetchCourseLessons(course.id),
+            ])
+            const assignments = await fetchAssignmentsForLessons(lessons.map((l) => l.id))
+            const modulesWithLessons = mods.map((m) => ({
+              ...m,
+              lessons: lessons.filter((l) => l.module_id === m.id),
+            }))
+            return {
+              courseTitle: course.title,
+              badges: computeSmpBadges(modulesWithLessons, assignments, submittedIds),
+            }
+          }),
+        )
+        if (!cancelled) setSmpBadgeGroups(groups)
+      } catch {
+        // Badge gagal dimuat tidak boleh merusak halaman profil.
+        if (!cancelled) setSmpBadgeError(true)
+      }
+    }
+    void loadBadges()
+    return () => {
+      cancelled = true
+    }
+  }, [user, isSmpStudent])
 
   async function handleChangePassword(e: FormEvent) {
     e.preventDefault()
@@ -148,6 +211,31 @@ export default function ProfilePage() {
           </button>
         </li>
       </ul>
+
+      {isSmpStudent && (
+        <section className="section" aria-label="Badge Saya">
+          <div className="dash-section-head">
+            <h2>Badge Saya</h2>
+          </div>
+          {smpBadgeError ? (
+            <p className="muted">Badge belum bisa dimuat. Coba muat ulang halaman ini.</p>
+          ) : smpBadgeGroups === null ? (
+            <p className="muted">Memuat badge…</p>
+          ) : smpBadgeGroups.length === 0 ? (
+            <p className="muted">
+              Kamu belum mengambil kursus SMP. Badge modul dan proyek akhir akan tampil di sini
+              setelah kamu mulai belajar.
+            </p>
+          ) : (
+            smpBadgeGroups.map((g) => (
+              <div key={g.courseTitle}>
+                <h3>{g.courseTitle}</h3>
+                <SmpBadgeGrid badges={g.badges} />
+              </div>
+            ))
+          )}
+        </section>
+      )}
 
       <section className="section">
         <div className="dash-section-head">

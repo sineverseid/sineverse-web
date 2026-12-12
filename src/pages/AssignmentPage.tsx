@@ -9,7 +9,9 @@ import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { fmtDate, fmtSize } from '../lib/guarded'
 import { fetchEnrollment, fetchSubmissions, supabase, uploadToBucket, addSubmissionFiles, fetchRubricForAssignment, fetchSubmissionFiles } from '../lib/supabase'
-import type { Assignment, RubricWithCriteria, Submission, SubmissionFile } from '../lib/types'
+import { isSmpCourse } from '../lib/jenjang'
+import { SMP_RUBRIC_LEVELS, smpRubricLevelLabel } from '../lib/smpBadges'
+import type { Assignment, Course, RubricWithCriteria, Submission, SubmissionFile } from '../lib/types'
 
 type AssignmentRow = Assignment & { due_date?: string | null; rubric?: string | null }
 type SubmissionRow = Submission & { is_draft?: boolean | null; version?: number | null; is_late?: boolean | null }
@@ -38,6 +40,9 @@ export default function AssignmentPage() {
   // mentor course hanya membaca (menilai lewat Antrean Penilaian).
   const [enrolled, setEnrolled] = useState<boolean | null>(null)
   const [isCourseMentor, setIsCourseMentor] = useState(false)
+  // Fase 3 SMP: tugas kursus SMP dinilai rubrik empat tingkat, bukan
+  // nilai angka/persen. Kolom jenjang belum ada = bukan SMP.
+  const [smpAssignment, setSmpAssignment] = useState(false)
   // Signed URL per file lampiran (bucket submission-files privat).
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({})
 
@@ -99,6 +104,24 @@ export default function AssignmentPage() {
             if (!cancelled) {
               setEnrolled(enr !== null)
               setIsCourseMentor((cRow as { mentor_id?: string } | null)?.mentor_id === currentUser.id)
+            }
+            // Jenjang kursus (migrasi 090): query terpisah supaya kolom
+            // yang belum ada tidak menggagalkan cek enrollment di atas.
+            try {
+              const { data: jRow, error: jErr } = await supabase
+                .from('courses')
+                .select('jenjang')
+                .eq('id', resolvedCourseId)
+                .maybeSingle()
+              if (!cancelled && !jErr && jRow) {
+                setSmpAssignment(
+                  isSmpCourse({
+                    jenjang: (jRow as { jenjang?: Course['jenjang'] }).jenjang,
+                  }),
+                )
+              }
+            } catch {
+              // Bukan SMP / kolom belum ada: tampilan lama.
             }
           } catch {
             if (!cancelled) setEnrolled(false)
@@ -304,7 +327,9 @@ export default function AssignmentPage() {
       <Link to="/akademi" className="back-link">← Akademi</Link>
       <h1>{assignment.title}</h1>
       <p className="muted">
-        Nilai maks.: {assignment.max_score}
+        {smpAssignment
+          ? `Dinilai dengan rubrik empat tingkat: ${Object.values(SMP_RUBRIC_LEVELS).join(' · ')}.`
+          : `Nilai maks.: ${assignment.max_score}`}
         {' · '}Tenggat:{' '}
         {assignment.due_date ? fmtDate(assignment.due_date) : 'belum ada tenggat yang tercatat untuk tugas ini'}
         {isLate ? ' · Sudah lewat tenggat — pengiriman akan ditandai terlambat.' : ''}
@@ -320,7 +345,8 @@ export default function AssignmentPage() {
             <ul>
               {rubric.criteria.map((c) => (
                 <li key={c.id}>
-                  <strong>{c.title}</strong> (maks. {c.max_score})
+                  <strong>{c.title}</strong>
+                  {smpAssignment ? '' : ` (maks. ${c.max_score})`}
                   {c.description ? `: ${c.description}` : ''}
                 </li>
               ))}
@@ -336,7 +362,10 @@ export default function AssignmentPage() {
           <p>
             Versi {latest.version ?? 1} · {fmtDate(latest.submitted_at)}
             {latest.is_late ? ' · Terlambat' : ''}
-            {' · '}Nilai: {latest.score === null ? 'belum dinilai' : `${latest.score} / ${assignment.max_score}`}
+            {' · '}
+            {smpAssignment
+              ? `Hasil rubrik: ${latest.score === null ? 'belum dinilai' : (smpRubricLevelLabel(latest.score) ?? 'sudah dinilai')}`
+              : `Nilai: ${latest.score === null ? 'belum dinilai' : `${latest.score} / ${assignment.max_score}`}`}
           </p>
           {latest.feedback && <p>Umpan balik mentor: {latest.feedback}</p>}
           {renderSubmissionFiles(latest)}
@@ -395,7 +424,10 @@ export default function AssignmentPage() {
               <li key={s.id}>
                 Versi {s.version ?? 1} · {fmtDate(s.submitted_at)}
                 {s.is_late ? ' · Terlambat' : ''}
-                {' — '}Nilai: {s.score === null ? 'belum dinilai' : s.score}
+                {' — '}
+                {smpAssignment
+                  ? `Hasil rubrik: ${s.score === null ? 'belum dinilai' : (smpRubricLevelLabel(s.score) ?? 'sudah dinilai')}`
+                  : `Nilai: ${s.score === null ? 'belum dinilai' : s.score}`}
                 {s.feedback ? ` · Umpan balik: ${s.feedback}` : ''}
                 {renderSubmissionFiles(s)}
               </li>

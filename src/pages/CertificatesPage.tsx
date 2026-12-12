@@ -252,6 +252,13 @@ export function CertificatesPage() {
               Akademi diterbitkan admin setelah siswa memegang sertifikat dari kesepuluh kursus.
               Sertifikat acara diterbitkan admin untuk partisipasi acara.
             </>
+          ) : profile?.role === 'siswa' && profile?.jenjang === 'smp' ? (
+            <>
+              Belum ada sertifikat. Di jalur SMP kamu dinilai dengan rubrik dan badge, bukan
+              angka persen. Setelah semua tugas kursusmu terkumpul dan film akhir kelompokmu
+              tayang di kelas, mentor atau admin menerbitkan sertifikat penyelesaian untukmu —
+              sertifikat itu akan tampil di sini dan bisa kamu unduh.
+            </>
           ) : (
             <>
               Belum ada sertifikat. Sertifikat kursus diterbitkan mentor atau admin setelah nilai

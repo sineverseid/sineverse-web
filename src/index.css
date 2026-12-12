@@ -6237,3 +6237,98 @@ a.file-row:hover {
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* --- Badge jalur SMP (Fase 3 kurikulum SMP) ---
+   Kartu badge modul + proyek akhir di detail kursus SMP dan profil
+   siswa SMP. Brand: Deep Navy #172438, Film Green, Mint, Soft White.
+   Badge belum diraih tampil redup, bukan disembunyikan — anak melihat
+   tujuan berikutnya. Mobile-first: satu kolom, melebar jadi grid. */
+.smp-badge-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (min-width: 640px) {
+  .smp-badge-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .smp-badge-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.smp-badge-card {
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+}
+
+.smp-badge-card.earned {
+  border-color: var(--film-green);
+  background: var(--notice-bg);
+}
+
+.smp-badge-card .smp-badge-medal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 999px;
+  background: var(--light-grey);
+  color: var(--muted);
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+}
+
+.smp-badge-card.earned .smp-badge-medal {
+  background: #172438;
+  color: var(--mint);
+}
+
+.smp-badge-card h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.smp-badge-card p {
+  margin: 0 0 0.25rem;
+}
+
+.smp-badge-card .smp-badge-progress {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.smp-badge-card.earned .smp-badge-progress {
+  color: #0c5c40;
+}
+
+/* Kepala modul di tab Materi kursus SMP (pengelompokan 5 modul). */
+.smp-module-head {
+  margin: 1.5rem 0 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: #172438;
+  color: #f5f7fa;
+}
+
+.smp-module-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.smp-module-head p {
+  margin: 0.15rem 0 0;
+  color: var(--mint);
+  font-size: 0.9rem;
+}

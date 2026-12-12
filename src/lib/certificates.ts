@@ -239,6 +239,122 @@ export async function issueCourseCertificate(
   return { serial: row.serial, score: row.score, alreadyIssued: row.already_issued }
 }
 
+// ---------------------------------------------------------------------------
+// Sertifikat penyelesaian SMP (Fase 3 kurikulum SMP, migrasi 092).
+// Jalur SMP tidak memakai nilai persentase: kelayakan = semua tugas
+// kursus terkumpul (termasuk film akhir + jurnal proses). Penerbitan
+// memakai tabel/serial/audit sertifikat kursus yang sama lewat RPC
+// issue_smp_completion_certificate(), yang memeriksa ulang syaratnya
+// di server. Skor sertifikat SMP kosong (null) — bukan angka karangan.
+// ---------------------------------------------------------------------------
+
+export interface SmpCompletionRow {
+  userId: string
+  submittedCount: number
+  totalAssignments: number
+  finalSubmitted: boolean
+  eligible: boolean
+}
+
+/** Kelayakan sertifikat penyelesaian SMP untuk siswa terdaftar yang
+ *  belum punya sertifikat kursus valid di kursus ini. */
+export async function fetchSmpCompletionEligibility(
+  courseId: string,
+): Promise<SmpCompletionRow[]> {
+  const { data: enrData, error: enrErr } = await supabase
+    .from('enrollments')
+    .select('*')
+    .eq('course_id', courseId)
+  if (enrErr) throw enrErr
+  const enrRows = (enrData ?? []) as Enrollment[]
+  const { data: certData, error: certErr } = await supabase
+    .from('certificates')
+    .select('user_id')
+    .eq('course_id', courseId)
+    .eq('type', 'course')
+    .eq('status', 'valid')
+  if (certErr) throw certErr
+  const certified = new Set(((certData ?? []) as { user_id: string }[]).map((c) => c.user_id))
+  const pending = enrRows.filter((e) => !certified.has(e.user_id))
+  if (pending.length === 0) return []
+
+  const { data: mods, error: modsErr } = await supabase
+    .from('modules')
+    .select('id')
+    .eq('course_id', courseId)
+  if (modsErr) throw modsErr
+  const modIds = ((mods ?? []) as Module[]).map((m) => m.id)
+  let lessonIds: string[] = []
+  if (modIds.length > 0) {
+    const { data: lessons, error: lessonsErr } = await supabase
+      .from('lessons')
+      .select('id')
+      .in('module_id', modIds)
+    if (lessonsErr) throw lessonsErr
+    lessonIds = ((lessons ?? []) as Lesson[]).map((l) => l.id)
+  }
+  let assignments: Assignment[] = []
+  if (lessonIds.length > 0) {
+    const { data, error } = await supabase
+      .from('assignments')
+      .select('*')
+      .in('lesson_id', lessonIds)
+    if (error) throw error
+    assignments = (data ?? []) as Assignment[]
+  }
+  const assignmentIds = assignments.map((a) => a.id)
+  const finalIds = new Set(
+    assignments.filter((a) => a.kind === 'final_practice').map((a) => a.id),
+  )
+  let submissions: Submission[] = []
+  if (assignmentIds.length > 0) {
+    const { data, error } = await supabase
+      .from('submissions')
+      .select('id,assignment_id,user_id,score')
+      .in('assignment_id', assignmentIds)
+    if (error) throw error
+    submissions = (data ?? []) as Submission[]
+  }
+
+  const rows = pending.map((enr) => {
+    const mine = new Set(
+      submissions.filter((s) => s.user_id === enr.user_id).map((s) => s.assignment_id),
+    )
+    const submittedCount = assignmentIds.filter((id) => mine.has(id)).length
+    const finalSubmitted =
+      finalIds.size > 0 && [...finalIds].every((id) => mine.has(id))
+    return {
+      userId: enr.user_id,
+      submittedCount,
+      totalAssignments: assignmentIds.length,
+      finalSubmitted,
+      eligible:
+        assignmentIds.length > 0 && submittedCount >= assignmentIds.length && finalSubmitted,
+    }
+  })
+  rows.sort((a, b) => b.submittedCount - a.submittedCount)
+  return rows
+}
+
+/** Terbitkan sertifikat penyelesaian SMP via RPC (migrasi 092). RPC
+ *  menolak bila kursus bukan jenjang SMP atau tugas belum lengkap. */
+export async function issueSmpCompletionCertificate(
+  courseId: string,
+  userId: string,
+): Promise<{ serial: string; alreadyIssued: boolean }> {
+  const { data, error } = await supabase.rpc('issue_smp_completion_certificate', {
+    p_course_id: courseId,
+    p_user_id: userId,
+  })
+  if (error) throw error
+  const row = (Array.isArray(data) ? data[0] : data) as {
+    serial: string
+    already_issued: boolean
+  } | null
+  if (!row) throw new Error('RPC issue_smp_completion_certificate tidak mengembalikan data.')
+  return { serial: row.serial, alreadyIssued: row.already_issued }
+}
+
 /** Terbitkan sertifikat apresiasi mentor via RPC (migrasi 023). Hanya admin;
  *  RPC menolak bila penerima bukan mentor atau bukan pengampu course itu.
  *  Bila sertifikat mentor sudah ada untuk (mentor, course), RPC

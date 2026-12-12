@@ -23,13 +23,16 @@
 // Nilai per Komponen dan Kelas Live tetap memakai data asli yang
 // sudah dimuat sebelumnya. Gate §3: lesson terkunci untuk siswa bila
 // course belum punya mentor, termasuk peserta yang sudah terdaftar.
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import CourseIndexDrawer from '../components/CourseIndexDrawer'
 import Icon from '../components/icons'
+import SmpBadgeGrid from '../components/SmpBadgeGrid'
 import { useAuth } from '../context/AuthContext'
 import { courseIllustration, GRADEBOOK_WEIGHTS, PASSING_GRADE, rpsWeekLabel } from '../lib/brand'
+import { isSmpCourse } from '../lib/jenjang'
+import { computeSmpBadges, SMP_RUBRIC_LEVELS } from '../lib/smpBadges'
 import {
   avgOrNull,
   bestScoresByQuiz,
@@ -566,13 +569,18 @@ export default function CourseDetailPage() {
   const hasKey = Boolean(course.enrollment_key)
   const noMentor = course.mentor_id === null
   const week = rpsWeekLabel(course.id)
+  // Fase 3 kurikulum SMP: kursus jenjang SMP murni memakai rubrik
+  // kualitatif + badge, kunci berurutan per pertemuan, dan tampilan
+  // modul/pertemuan sederhana. Alur SMA/SMK tidak berubah.
+  const smpCourse = isSmpCourse(course)
   const isCourseMentor = user !== null && course.mentor_id !== null && course.mentor_id === user.id
   const isOtherMentor =
     profile?.role === 'mentor' && course.mentor_id !== null && course.mentor_id !== user?.id
   // B21: Blok nilai hanya untuk siswa terdaftar. Mentor pengampu dan
   // admin melihat ringkasan kelas (Total Siswa + Tingkat Selesai) di
-  // stat-grid, bukan nilai diri sendiri yang kosong.
-  const showGrades = enrolled
+  // stat-grid, bukan nilai diri sendiri yang kosong. Kursus SMP tidak
+  // memakai nilai persentase sama sekali (rubrik + badge, Fase 3).
+  const showGrades = enrolled && !smpCourse
   const hasAnyGrade =
     gradeComponents !== null &&
     [
@@ -594,8 +602,9 @@ export default function CourseDetailPage() {
     .map((m) => {
       const done = m.lessons.filter((l) => doneIds.has(l.id)).length
       const total = m.lessons.length
-      const label =
-        m.order_index === 0
+      const label = smpCourse
+        ? m.title
+        : m.order_index === 0
           ? 'Orientasi'
           : m.order_index === 1
             ? 'Bagian 1'
@@ -639,6 +648,25 @@ export default function CourseDetailPage() {
   const lessonProgressById = new Map(progress.map((p) => [p.lesson_id, p.status]))
   const releaseLabelById = new Map(modules.map((m) => [m.id, m.release_label ?? '']))
   const applyStepLocks = !!user && !isAdmin && course.mentor_id !== user?.id
+
+  // Fase 3 SMP: kunci berurutan per pertemuan — pertemuan berikutnya
+  // terbuka setelah tugas pertemuan sebelumnya dikumpulkan. Fail-open
+  // bila data langkah gagal dimuat (stepsFailed), sama seperti kunci
+  // langkah lama; mentor pengampu dan admin tidak dikunci.
+  const submittedAssignmentIds = new Set(mySubmissions.map((s) => s.assignment_id))
+  const smpLessonLocked = (index: number): boolean => {
+    if (!smpCourse || !applyStepLocks || stepsFailed || index <= 0) return false
+    const prev = allLessons[index - 1]
+    const prevAssignments = courseAssignments.filter((a) => a.lesson_id === prev.id)
+    if (prevAssignments.length === 0) return false
+    return !prevAssignments.every((a) => submittedAssignmentIds.has(a.id))
+  }
+  const smpBadges = smpCourse
+    ? computeSmpBadges(modules, courseAssignments, submittedAssignmentIds)
+    : []
+  const smpFinalAssignment = smpCourse
+    ? (courseAssignments.find((a) => a.kind === 'final_practice') ?? null)
+    : null
 
   // Ikon per langkah — sama dengan kartu lesson (D24.1): "?" untuk kuis,
   // dokumen untuk materi, clipboard untuk tugas, tautan untuk VCON,
@@ -775,6 +803,75 @@ export default function CourseDetailPage() {
     const lockedDiskusi = applyStepLocks && !vconDone
     const lockedPosttest = applyStepLocks && !diskusiDone
     const lockedKuesioner = applyStepLocks && !posttestDone
+    // Fase 3 SMP: kartu pertemuan sederhana — Materi, Video Pendamping,
+    // Tugas Pertemuan, Diskusi. Tanpa pretest/posttest/kuesioner dan
+    // tanpa nilai persentase; urutan dijaga kunci per pertemuan.
+    if (smpCourse) {
+      const tugasTerkumpul =
+        lessonAssignments.length > 0 &&
+        lessonAssignments.every((a) => submittedAssignmentIds.has(a.id))
+      return (
+        <>
+          {meetingStepCard(
+            lesson.id, 1, 'Materi Pertemuan', materiDone, false, '',
+            lesson.content ? (
+              <p>
+                {lesson.content.length > 200 ? `${lesson.content.slice(0, 200)}…` : lesson.content}
+              </p>
+            ) : (
+              <p className="no-content">Belum ada konten</p>
+            ),
+            <Link to={`/lesson/${lesson.id}`} className="btn btn-primary btn-small">
+              BACA MATERI ›
+            </Link>,
+          )}
+          {meetingStepCard(
+            lesson.id, 2, 'Video Pendamping', materiDone, false, '',
+            !lesson.video_url && video.length === 0 ? (
+              <p className="no-content">Video pendamping pertemuan ini sedang disiapkan.</p>
+            ) : (
+              <>
+                {lesson.video_url ? (
+                  <p style={{ margin: '0 0 0.5rem' }}>
+                    Tautan :{' '}
+                    <a href={lesson.video_url} target="_blank" rel="noreferrer">
+                      <Icon name="link" size={16} /> Buka Video
+                    </a>
+                  </p>
+                ) : null}
+                {video.length > 0 && resourceRows(video)}
+              </>
+            ),
+          )}
+          {meetingStepCard(
+            lesson.id, 6, 'Tugas Pertemuan', tugasTerkumpul, false, '',
+            lessonAssignments.length === 0 ? (
+              <p className="no-content">Belum ada tugas di pertemuan ini.</p>
+            ) : (
+              <ul className="list">
+                {lessonAssignments.map((a) => (
+                  <li key={a.id}>
+                    <Link to={`/tugas/${a.id}`}><strong>{a.title}</strong></Link>
+                    {submittedAssignmentIds.has(a.id) ? ' — sudah dikumpulkan ✓' : ''}
+                  </li>
+                ))}
+              </ul>
+            ),
+          )}
+          {meetingStepCard(
+            lesson.id, 8, 'Diskusi', myCount > 0, false, '',
+            <p style={{ margin: 0 }}>
+              {myCount > 0
+                ? `Kamu sudah ikut diskusi pertemuan ini (${myCount} tanggapan).`
+                : 'Ceritakan hasil praktikmu dan tanggapi temanmu. Komentar tampil setelah dilihat guru pendamping.'}
+            </p>,
+            <Link to={`/lesson/${lesson.id}`} className="btn btn-primary btn-small">
+              DISKUSI ›
+            </Link>,
+          )}
+        </>
+      )
+    }
     const quizBody = (list: Quiz[]) => (
       <>
         {list.map((q) => (
@@ -1196,12 +1293,27 @@ export default function CourseDetailPage() {
           // boleh memulai course sebelum mentor ditetapkan. Peserta yang
           // sudah terdaftar pun terkunci bila mentor course hilang;
           // mentor pengampu dan admin tetap bisa membuka lesson.
-          const locked =
+          const mentorLocked =
             (!enrolled || noMentor) &&
             course.mentor_id !== user?.id &&
             profile?.role !== 'admin'
+          // Fase 3 SMP: kunci berurutan — pertemuan ini terbuka setelah
+          // tugas pertemuan sebelumnya dikumpulkan.
+          const seqLocked = enrolled && !mentorLocked && smpLessonLocked(i)
+          const locked = mentorLocked || seqLocked
           const isOpen = expandedMeetingId === l.id
+          // Kepala modul SMP: tampil sebelum pertemuan pertama tiap modul.
+          const moduleOfLesson = modules.find((m) => m.id === l.module_id)
+          const showModuleHead =
+            smpCourse && moduleOfLesson && moduleOfLesson.lessons[0]?.id === l.id
           return (
+            <Fragment key={l.id}>
+              {showModuleHead && moduleOfLesson && (
+                <div className="smp-module-head">
+                  <h3>{moduleOfLesson.title}</h3>
+                  {moduleOfLesson.release_label && <p>{moduleOfLesson.release_label}</p>}
+                </div>
+              )}
             <div key={l.id} className="meeting-section" id={`pertemuan-${meetingNumber}`}>
               <button
                 type="button"
@@ -1224,13 +1336,16 @@ export default function CourseDetailPage() {
               </button>
               {locked && (
                 <p className="muted" style={{ marginBottom: 0 }}>
-                  {noMentor
-                    ? 'Menunggu mentor — pelajaran belum bisa dimulai.'
-                    : 'Daftar dulu untuk membuka.'}
+                  {seqLocked
+                    ? `Terkunci. Kumpulkan dulu tugas Pertemuan ${meetingNumber - 1} untuk membuka pertemuan ini.`
+                    : noMentor
+                      ? 'Menunggu mentor — pelajaran belum bisa dimulai.'
+                      : 'Daftar dulu untuk membuka.'}
                 </p>
               )}
               {isOpen && !locked && meetingCards(l, meetingNumber)}
             </div>
+            </Fragment>
           )
         })
       )}
@@ -1356,6 +1471,32 @@ export default function CourseDetailPage() {
     </section>
   ) : null
 
+  // Fase 3 SMP: pengganti blok nilai persentase — badge modul + proyek
+  // akhir, penjelasan rubrik 4 tingkat, dan sertifikat penyelesaian.
+  const smpProgressSection = smpCourse && enrolled ? (
+    <section className="section" aria-label="Badge dan Rubrik">
+      <h2>Badge Kamu</h2>
+      <p>
+        Di kursus ini kamu tidak dinilai dengan angka persen. Setiap modul yang tugasnya lengkap
+        memberimu badge, dan film akhir kelompokmu dinilai dengan rubrik empat tingkat:{' '}
+        {Object.values(SMP_RUBRIC_LEVELS).join(' · ')}.
+      </p>
+      <SmpBadgeGrid badges={smpBadges} />
+      {smpFinalAssignment && (
+        <p style={{ marginTop: '1rem' }}>
+          Rubrik lengkap proyek akhir bisa kamu baca sejak awal di halaman{' '}
+          <Link to={`/tugas/${smpFinalAssignment.id}`}>{smpFinalAssignment.title}</Link>, supaya
+          kelompokmu tahu apa yang dinilai sebelum mulai syuting.
+        </p>
+      )}
+      <p className="muted">
+        Setelah semua tugas terkumpul dan film akhir tayang di kelas, mentor atau admin
+        menerbitkan sertifikat penyelesaian kursus ini untukmu. Sertifikatmu tampil di halaman{' '}
+        <Link to="/sertifikat">Sertifikat Saya</Link>.
+      </p>
+    </section>
+  ) : null
+
   const liveSection = (
     <section className="section" aria-label="Kelas Live">
       <h2>Kelas Live</h2>
@@ -1462,7 +1603,9 @@ export default function CourseDetailPage() {
         // dengan bar 0% yang tidak terlihat.
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', margin: '0.75rem 0' }}>
           <p className="muted" style={{ margin: 0, whiteSpace: 'nowrap' }}>
-            {doneCount} dari {allLessons.length} materi · {percent}%
+            {smpCourse
+              ? `${doneCount} dari ${allLessons.length} pertemuan selesai`
+              : `${doneCount} dari ${allLessons.length} materi · ${percent}%`}
           </p>
           <div
             className="progress-track"
@@ -1508,9 +1651,12 @@ export default function CourseDetailPage() {
         <button type="button" className="btn btn-ghost btn-small" onClick={() => setIndexOpen(true)}>
           ☰ Indeks Kursus
         </button>
-        <Link to={`/course/${course.id}/gradebook`} className="btn btn-ghost btn-small">
-          Buku Nilai
-        </Link>
+        {/* Kursus SMP tidak memakai buku nilai persentase (Fase 3). */}
+        {!smpCourse && (
+          <Link to={`/course/${course.id}/gradebook`} className="btn btn-ghost btn-small">
+            Buku Nilai
+          </Link>
+        )}
       </div>
 
       <div className="detail-tabs" role="tablist" aria-label="Bagian kursus">
@@ -1536,6 +1682,7 @@ export default function CourseDetailPage() {
           {canSeeCourseContent && activeTabId === 'tugas' && tugasPanel}
           {canSeeCourseContent && activeTabId === 'diskusi' && diskusiPanel}
           {gradesSection}
+          {smpProgressSection}
           {/* K6: tautan Meet Kelas Live hanya untuk peserta + mentor course. */}
           {canSeeCourseContent ? (
             liveSection

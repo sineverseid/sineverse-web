@@ -10,8 +10,16 @@ import PageHeader from '../components/PageHeader'
 import WorkspaceNav from '../components/WorkspaceNav'
 import { useAuth } from '../context/AuthContext'
 import { fmtDate } from '../lib/guarded'
-import { searchSchools } from '../lib/supabase'
-import type { School } from '../lib/types'
+import { isSmpCourse } from '../lib/jenjang'
+import { SMP_RUBRIC_LEVELS } from '../lib/smpBadges'
+import {
+  fetchAssignmentsForLessons,
+  fetchCourseLessons,
+  fetchCourses,
+  fetchRubricForAssignment,
+  searchSchools,
+} from '../lib/supabase'
+import type { RubricWithCriteria, School } from '../lib/types'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import {
   consentStatusLabel,
@@ -46,6 +54,14 @@ export default function GuardianTeacherPage() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Rubrik proyek akhir SMP (Fase 3): guru pendamping membaca rubrik
+  // yang sama dengan yang dilihat siswa. null = belum dimuat;
+  // { rubric: null } = kursus/rubrik belum tersedia di server.
+  const [smpRubric, setSmpRubric] = useState<{
+    courseTitle: string
+    assignmentTitle: string
+    rubric: RubricWithCriteria | null
+  } | null>(null)
 
   const load = useCallback(async () => {
     if (!user) return
@@ -80,6 +96,39 @@ export default function GuardianTeacherPage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  // Rubrik proyek akhir kursus SMP dimuat terpisah: kegagalannya (mis.
+  // migrasi 092 belum diterapkan) hanya mengosongkan bagian rubrik.
+  useEffect(() => {
+    let cancelled = false
+    async function loadRubric() {
+      try {
+        const courses = await fetchCourses()
+        const smp = courses.find((c) => isSmpCourse(c))
+        if (!smp) {
+          if (!cancelled) setSmpRubric({ courseTitle: '', assignmentTitle: '', rubric: null })
+          return
+        }
+        const lessons = await fetchCourseLessons(smp.id)
+        const assignments = await fetchAssignmentsForLessons(lessons.map((l) => l.id))
+        const final = assignments.find((a) => a.kind === 'final_practice')
+        const rubric = final ? await fetchRubricForAssignment(final.id) : null
+        if (!cancelled) {
+          setSmpRubric({
+            courseTitle: smp.title,
+            assignmentTitle: final?.title ?? '',
+            rubric,
+          })
+        }
+      } catch {
+        if (!cancelled) setSmpRubric({ courseTitle: '', assignmentTitle: '', rubric: null })
+      }
+    }
+    void loadRubric()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -392,6 +441,38 @@ export default function GuardianTeacherPage() {
               </section>
             </>
           )}
+          <section className="section">
+            <h2>Rubrik Proyek Akhir SMP</h2>
+            <p>
+              Penilaian SMP bersifat kualitatif dengan rubrik empat tingkat:{' '}
+              {Object.values(SMP_RUBRIC_LEVELS).join(' · ')}. Tidak ada nilai persentase.
+              Siswa membaca rubrik yang sama sejak awal kursus.
+            </p>
+            {smpRubric === null ? (
+              <p className="muted">Memuat rubrik…</p>
+            ) : smpRubric.rubric === null ? (
+              <p className="muted">
+                Rubrik proyek akhir belum tersedia di server — kursus SMP dan rubriknya masuk
+                lewat migrasi 092 yang belum diterapkan.
+              </p>
+            ) : (
+              <>
+                <p className="muted">
+                  {smpRubric.courseTitle} · {smpRubric.assignmentTitle}
+                </p>
+                <h3>{smpRubric.rubric.rubric.title}</h3>
+                <ul>
+                  {smpRubric.rubric.criteria.map((c) => (
+                    <li key={c.id}>
+                      <strong>{c.title}</strong>
+                      {c.description ? `: ${c.description}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+
           <p>
             <Link to="/panduan-guru-pendamping">Panduan Guru Pendamping</Link> ·{' '}
             <Link to="/kebijakan-perlindungan-anak">Kebijakan Perlindungan Anak</Link>

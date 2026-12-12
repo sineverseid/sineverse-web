@@ -53,6 +53,16 @@ export function courseJenjang(course: Course): Jenjang[] {
   return clean.length > 0 ? clean : ['sma', 'smk']
 }
 
+/** Kursus jalur SMP murni (Fase 3 kurikulum SMP): jenjangnya memuat
+ *  'smp' dan tidak memuat 'sma'/'smk'. Kursus bersama SMP+SMA kelak
+ *  tidak ikut aturan SMP (rubrik kualitatif, kunci berurutan per
+ *  pertemuan) karena siswa SMA/SMK di dalamnya tetap jalur lama.
+ *  Kolom jenjang belum ada (migrasi 090 belum diterapkan) = bukan SMP. */
+export function isSmpCourse(course: Pick<Course, 'jenjang'>): boolean {
+  const clean = (course.jenjang ?? []).filter(isJenjang)
+  return clean.includes('smp') && !clean.includes('sma') && !clean.includes('smk')
+}
+
 /** Bolehkan profil ini melihat kursus ini di katalog? Mentor/admin
  *  selalu boleh; siswa mengikuti jenjangnya (null = jalur SMA/SMK). */
 export function courseVisibleForProfile(
