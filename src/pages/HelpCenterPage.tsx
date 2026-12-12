@@ -792,7 +792,7 @@ export default function HelpCenterPage() {
           )
         ) : (
           <p className="muted">
-            <Link to="/login">Login</Link> untuk menyimpan dan melihat riwayat percakapanmu
+            <Link to="/login">Masuk</Link> untuk menyimpan dan melihat riwayat percakapanmu
             dengan SINEBOT.
           </p>
         )}
@@ -1132,7 +1132,7 @@ export default function HelpCenterPage() {
           </>
         ) : (
           <p className="muted">
-            <Link to="/login">Login</Link> untuk membuat tiket dukungan dan melihat tiketmu —
+            <Link to="/login">Masuk</Link> untuk membuat tiket dukungan dan melihat tiketmu —
             admin SINEVERSE akan menindaklanjutinya.
           </p>
         )}

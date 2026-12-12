@@ -1,6 +1,6 @@
 // SINEVERSE — Fase 2 jalur SMP: keamanan anak + persetujuan orang tua
 // (migrasi 091). Klien untuk parent_consents, guardian_teachers,
-// komunitas sekolah tertutup, antrean pra-moderasi, dan izin tampil
+// komunitas pelajar SMP tertutup, antrean pra-moderasi, dan izin tampil
 // karya. Penegakan ada di server (RLS + RPC security definer); file
 // ini hanya memanggilnya.
 //
@@ -64,7 +64,7 @@ export interface GuardianStudent {
 }
 
 export interface PendingModerationItem {
-  targetType: 'community_post' | 'community_reply' | 'discussion'
+  targetType: 'community_post' | 'community_reply' | 'discussion' | 'project_chat'
   id: string
   body: string
   authorId: string
@@ -346,7 +346,7 @@ export async function decideGuardianTeacher(
 }
 
 // ---------------------------------------------------------------------------
-// Guru pendamping
+// Mentor moderator
 // ---------------------------------------------------------------------------
 
 export async function fetchMyGuardianAssignments(
@@ -407,11 +407,11 @@ export async function ensureSmpSchoolCommunity(schoolId: string): Promise<string
 }
 
 // ---------------------------------------------------------------------------
-// Antrean pra-moderasi + laporan (guru pendamping / admin; RLS menyaring)
+// Antrean pra-moderasi + laporan (mentor moderator / admin; RLS menyaring)
 // ---------------------------------------------------------------------------
 
 export async function fetchPendingModeration(): Promise<PendingModerationItem[] | null> {
-  const [postsRes, repliesRes, discussionsRes] = await Promise.all([
+  const [postsRes, repliesRes, discussionsRes, projectChatRes] = await Promise.all([
     supabase
       .from('community_posts')
       .select('id,body,user_id,community_id,created_at')
@@ -430,8 +430,15 @@ export async function fetchPendingModeration(): Promise<PendingModerationItem[] 
       .eq('moderation_status', 'menunggu')
       .order('created_at', { ascending: true })
       .limit(100),
+    supabase
+      .from('project_chat_messages')
+      .select('id,body,sender_id,project_id,created_at')
+      .eq('moderation_status', 'menunggu')
+      .order('created_at', { ascending: true })
+      .limit(100),
   ])
-  const firstError = postsRes.error ?? repliesRes.error ?? discussionsRes.error
+  const firstError =
+    postsRes.error ?? repliesRes.error ?? discussionsRes.error ?? projectChatRes.error
   if (firstError && isMissingRpcError(firstError)) return null
   if (firstError) throw firstError
 
@@ -439,10 +446,18 @@ export async function fetchPendingModeration(): Promise<PendingModerationItem[] 
   const posts = (postsRes.data ?? []) as (Row & { community_id: string })[]
   const replies = (repliesRes.data ?? []) as (Row & { post_id: string })[]
   const discussions = (discussionsRes.data ?? []) as (Row & { lesson_id: string })[]
+  const projectChats = ((projectChatRes.data ?? []) as {
+    id: string
+    body: string
+    sender_id: string
+    project_id: string
+    created_at: string
+  }[]).map((r) => ({ ...r, user_id: r.sender_id }))
   const names = await fetchProfileNames([
     ...posts.map((r) => r.user_id),
     ...replies.map((r) => r.user_id),
     ...discussions.map((r) => r.user_id),
+    ...projectChats.map((r) => r.user_id),
   ]).catch(() => new Map<string, string>())
 
   const items: PendingModerationItem[] = [
@@ -453,7 +468,7 @@ export async function fetchPendingModeration(): Promise<PendingModerationItem[] 
       authorId: r.user_id,
       authorName: names.get(r.user_id) ?? 'Siswa',
       createdAt: r.created_at,
-      context: 'Postingan komunitas sekolah',
+      context: 'Postingan komunitas pelajar SMP',
     })),
     ...replies.map((r) => ({
       targetType: 'community_reply' as const,
@@ -462,7 +477,16 @@ export async function fetchPendingModeration(): Promise<PendingModerationItem[] 
       authorId: r.user_id,
       authorName: names.get(r.user_id) ?? 'Siswa',
       createdAt: r.created_at,
-      context: 'Balasan komunitas sekolah',
+      context: 'Balasan komunitas pelajar SMP',
+    })),
+    ...projectChats.map((r) => ({
+      targetType: 'project_chat' as const,
+      id: r.id,
+      body: r.body,
+      authorId: r.user_id,
+      authorName: names.get(r.user_id) ?? 'Siswa',
+      createdAt: r.created_at,
+      context: 'Diskusi proyek kelompok SMP',
     })),
     ...discussions.map((r) => ({
       targetType: 'discussion' as const,

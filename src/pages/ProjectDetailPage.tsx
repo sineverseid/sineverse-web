@@ -575,7 +575,7 @@ export default function ProjectDetailPage() {
       user_id: user.id,
       body: updateBody.trim(),
     })
-    if (insErr) setNotice('Gagal mengirim update. Coba lagi.')
+    if (insErr) setNotice('Gagal mengirim kabar produksi. Coba lagi.')
     else {
       setUpdateBody('')
       await refresh()
@@ -903,7 +903,7 @@ export default function ProjectDetailPage() {
           </section>
 
           <section className="section">
-            <h2>Update Produksi</h2>
+            <h2>Kabar Produksi</h2>
             {sectionErrors.updates && <p className="notice-box">{SECTION_FAILED}</p>}
             <form className="form" onSubmit={handleAddUpdate}>
               <label>

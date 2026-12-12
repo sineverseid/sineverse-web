@@ -147,7 +147,7 @@ export async function loadSmpHomeData(userId: string): Promise<SmpHomeData> {
 }
 
 /** Pengumuman untuk siswa SMP: pengumuman platform + pengumuman kursus
- *  SMP yang diambil (mekanisme pengumuman yang ada; guru pendamping /
+ *  SMP yang diambil (mekanisme pengumuman yang ada; mentor moderator /
  *  mentor kursus memakainya lewat target peserta kursus). Draf, jadwal
  *  yang belum tiba, dan yang disembunyikan tidak ditampilkan. */
 export async function fetchSmpAnnouncements(
@@ -258,8 +258,8 @@ export function smpFilmDisplayStatus(
 ): SmpFilmDisplayStatus {
   if (film.is_hidden) {
     return {
-      label: 'Disembunyikan guru pendamping/admin',
-      hint: 'Karya ini sedang tidak ditampilkan. Tanyakan ke guru pendampingmu bila perlu.',
+      label: 'Disembunyikan mentor moderator/admin',
+      hint: 'Karya ini sedang tidak ditampilkan. Tanyakan ke mentor moderatormu bila perlu.',
       tone: 'ditolak',
     }
   }
@@ -275,7 +275,7 @@ export function smpFilmDisplayStatus(
       label: 'Belum bisa tampil',
       hint: film.review_note?.trim()
         ? `Catatan kurasi: ${film.review_note.trim()}`
-        : 'Karya ini belum lolos kurasi. Perbaiki lalu kirim lagi bersama guru pendamping.',
+        : 'Karya ini belum lolos kurasi. Perbaiki lalu kirim lagi bersama mentor moderator.',
       tone: 'ditolak',
     }
   }
@@ -303,13 +303,13 @@ export function smpFilmDisplayStatus(
   if (consent?.status === 'ditolak' || consent?.status === 'dicabut') {
     return {
       label: 'Privat — izin tampil belum diberikan',
-      hint: 'Tidak apa-apa. Karya tetap aman tersimpan privat untuk kamu dan guru pendamping.',
+      hint: 'Tidak apa-apa. Karya tetap aman tersimpan privat untuk kamu dan mentor moderator.',
       tone: 'privat',
     }
   }
   return {
     label: 'Privat',
-    hint: 'Hanya kamu dan guru pendamping yang bisa melihat karya ini. Buka karya untuk meminta izin tampil publik.',
+    hint: 'Hanya kamu dan mentor moderator yang bisa melihat karya ini. Buka karya untuk meminta izin tampil publik.',
     tone: 'privat',
   }
 }

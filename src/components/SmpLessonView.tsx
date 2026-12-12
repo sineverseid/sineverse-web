@@ -148,7 +148,7 @@ export default function SmpLessonView({
         {sections.materi ? (
           <Paragraphs text={sections.materi} />
         ) : (
-          <p>Materi pertemuan ini sedang disiapkan guru pendampingmu.</p>
+          <p>Materi pertemuan ini sedang disiapkan mentor moderatormu.</p>
         )}
         {otherResources.length > 0 && (
           <>
@@ -236,8 +236,8 @@ export default function SmpLessonView({
         )}
         <p className="muted">
           Ada yang ingin ditanyakan? Bertanya dan berdiskusi di{' '}
-          <Link to="/komunitas">komunitas sekolahmu</Link> bersama guru pendamping. Komentar
-          siswa SMP dibaca guru pendamping dulu sebelum tampil, jadi tunggu sebentar ya.
+          <Link to="/komunitas">komunitas pelajar SMP Indonesia</Link> bersama mentor moderator. Komentar
+          siswa SMP dibaca mentor moderator dulu sebelum tampil, jadi tunggu sebentar ya.
         </p>
       </StepSection>
 

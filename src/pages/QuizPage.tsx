@@ -4,7 +4,7 @@
 // tetap tersimpan sebagai percobaan tanpa nilai + pesan jujur.
 //
 // Tampilan diselaraskan dengan referensi Mentari (pretest + layar soal):
-// kartu "Detail Pengerjaan Quiz", banner "Quiz Sudah Selesai", satu soal
+// kartu "Detail Pengerjaan Kuis", banner "Kuis Sudah Selesai", satu soal
 // per layar dengan navigasi PREV/NEXT, dan seksi "List Data Peserta".
 // Identitas SINEVERSE tidak berubah: warna/font/class CSS yang ada dipakai
 // ulang — tombol utama Mentari yang biru dipetakan ke .btn-primary
@@ -30,7 +30,7 @@ function quizKindLabel(kind?: QuizKind): string {
 function questionKindLabel(kind: QuizQuestion['kind']): string {
   if (kind === 'true_false') return 'Benar / Salah'
   if (kind === 'short') return 'Jawaban Singkat'
-  return 'Multiple Choice'
+  return 'Pilihan Ganda'
 }
 
 /** Format detik menjadi MM:SS untuk timer hitung naik. */
@@ -509,7 +509,7 @@ export default function QuizPage() {
     return (
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', marginTop: '1rem' }}>
         <button type="button" className="btn btn-ghost" onClick={goPrev} disabled={safeIndex === 0}>
-          ← PREV
+          ← Sebelumnya
         </button>
         {isLast ? (
           interactive ? (
@@ -518,7 +518,7 @@ export default function QuizPage() {
             </button>
           ) : (
             <button type="button" className="btn btn-ghost" disabled>
-              NEXT →
+              Berikutnya →
             </button>
           )
         ) : (
@@ -528,7 +528,7 @@ export default function QuizPage() {
             style={{ color: 'var(--film-green)', borderColor: 'var(--film-green)' }}
             onClick={goNext}
           >
-            NEXT →
+            Berikutnya →
           </button>
         )}
       </div>
@@ -610,7 +610,7 @@ export default function QuizPage() {
       )}
       {blocked && <p className="error-box">Batas percobaan kuis ini sudah tercapai ({maxAttempts} kali).</p>}
 
-      {/* (b) Kartu "Detail Pengerjaan Quiz" di atas form. */}
+      {/* (b) Kartu "Detail Pengerjaan Kuis" di atas form. */}
       <section
         style={{
           border: '1px solid var(--light-grey)',
@@ -620,18 +620,18 @@ export default function QuizPage() {
           background: '#fff',
         }}
       >
-        <h2 style={{ marginTop: 0 }}>Detail Pengerjaan Quiz</h2>
+        <h2 style={{ marginTop: 0 }}>Detail Pengerjaan Kuis</h2>
         {/* Pil status gaya OUTLINE di kanan atas (ala kartu Mentari):
             hijau outline bila sudah, outline redup bila belum. */}
         <p style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <strong>Quiz</strong>
+          <strong>Kuis</strong>
           {hasAttempts ? (
-            <span className="badge-outline-pass">Sudah Mengerjakan Quiz</span>
+            <span className="badge-outline-pass">Sudah Mengerjakan Kuis</span>
           ) : (
-            <span className="badge-outline-idle">Belum Mengerjakan Quiz</span>
+            <span className="badge-outline-idle">Belum Mengerjakan Kuis</span>
           )}
         </p>
-        <p className="muted" style={{ marginBottom: 0 }}>Grade</p>
+        <p className="muted" style={{ marginBottom: 0 }}>Nilai</p>
         <p style={{ marginTop: 0 }}><strong>{best !== null ? best : '—'}</strong></p>
         <p className="muted" style={{ marginBottom: 0 }}>Selesai</p>
         <p style={{ marginTop: 0 }}>{latestAttempt ? new Date(latestAttempt.attempted_at).toLocaleString('id-ID') : '—'}</p>
@@ -650,11 +650,11 @@ export default function QuizPage() {
         </button>
       </section>
 
-      {/* (c) Banner "Quiz Sudah Selesai" bila sudah ada percobaan
+      {/* (c) Banner "Kuis Sudah Selesai" bila sudah ada percobaan
           (tampil sebelum kerjakan ulang; setelah submit, kotak hasil
           di atas yang berbicara). */}
       {hasAttempts && result === null && (
-        <p className="notice-box">Quiz Sudah Selesai</p>
+        <p className="notice-box">Kuis Sudah Selesai</p>
       )}
         </>
       )}
@@ -686,7 +686,7 @@ export default function QuizPage() {
           </div>
           {lessonLabel && <p className="muted">{lessonLabel}</p>}
           {hasAttempts && result === null && (
-            <p className="notice-box">Quiz Sudah Selesai</p>
+            <p className="notice-box">Kuis Sudah Selesai</p>
           )}
           {/* K3: "Belum ada soal" hanya tampil untuk yang memang boleh melihat
             soal (admin / mentor course / siswa terdaftar). Siswa belum
@@ -753,7 +753,7 @@ export default function QuizPage() {
           tidak punya kolom NIM. */}
       {showParticipants && (
         <section className="section">
-          <h2>List Data Peserta</h2>
+          <h2>Daftar Peserta</h2>
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
             <input
               value={pSearch}
@@ -765,14 +765,14 @@ export default function QuizPage() {
                 label "Status Quiz" / "Urut Berdasarkan" menempel di garis
                 atas border select (class .field-float di index.css). */}
             <div className="field-float">
-              <label htmlFor="quiz-filter-status">Status Quiz</label>
+              <label htmlFor="quiz-filter-status">Status Kuis</label>
               <select
                 id="quiz-filter-status"
                 value={pStatus}
                 onChange={(e) => setPStatus(e.target.value as 'all' | 'done' | 'not')}
-                aria-label="Status Quiz"
+                aria-label="Status Kuis"
               >
-                <option value="all">Semua Status Quiz</option>
+                <option value="all">Semua Status Kuis</option>
                 <option value="done">Sudah Mengerjakan</option>
                 <option value="not">Belum Mengerjakan</option>
               </select>
@@ -814,14 +814,14 @@ export default function QuizPage() {
                       Selesai + Waktu Penyelesaian (ala kartu Mentari). */}
                   <div style={{ border: '1px solid var(--light-grey)', borderRadius: 8, padding: '0.75rem' }}>
                     <p style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', margin: '0 0 0.5rem' }}>
-                      <strong>Quiz</strong>
+                      <strong>Kuis</strong>
                       {p.has_attempt ? (
-                        <span className="badge-outline-pass">Sudah Mengerjakan Quiz</span>
+                        <span className="badge-outline-pass">Sudah Mengerjakan Kuis</span>
                       ) : (
-                        <span className="badge-outline-idle">Belum Mengerjakan Quiz</span>
+                        <span className="badge-outline-idle">Belum Mengerjakan Kuis</span>
                       )}
                     </p>
-                    <p className="muted" style={{ marginBottom: 0 }}>Grade</p>
+                    <p className="muted" style={{ marginBottom: 0 }}>Nilai</p>
                     <p style={{ marginTop: 0 }}><strong>{p.score === null ? '—' : p.score}</strong></p>
                     <p className="muted" style={{ marginBottom: 0 }}>Selesai</p>
                     <p style={{ marginTop: 0 }}>{p.attempted_at ? new Date(p.attempted_at).toLocaleString('id-ID') : '—'}</p>

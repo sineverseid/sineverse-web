@@ -1,6 +1,6 @@
 // SINEVERSE — Panel Admin Keamanan SMP (Fase 2, migrasi 091):
 // status persetujuan orang tua per siswa SMP, kirim ulang / tautan
-// manual / tarik persetujuan, verifikasi guru pendamping, antrean
+// manual / tarik persetujuan, verifikasi mentor moderator, antrean
 // pra-moderasi komentar SMP, dan laporan terbuka.
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -85,7 +85,7 @@ export default function AdminSmpSafetyPage() {
           <PageHeader
             icon="school"
             title="Keamanan SMP"
-            subtitle="Persetujuan orang tua/wali, guru pendamping, pra-moderasi komentar, dan laporan jalur SMP."
+            subtitle="Persetujuan orang tua/wali, mentor moderator, pra-moderasi komentar, dan laporan jalur SMP."
           />
           {notice && <p className="notice-box">{notice}</p>}
           {error && <p className="error-box">{error}</p>}
@@ -176,9 +176,9 @@ export default function AdminSmpSafetyPage() {
               </section>
 
               <section className="section">
-                <h2>Guru Pendamping ({guardians?.length ?? 0})</h2>
+                <h2>Mentor Moderator Terdaftar ({guardians?.length ?? 0})</h2>
                 {(guardians ?? []).length === 0 ? (
-                  <p className="empty">Belum ada pengajuan guru pendamping.</p>
+                  <p className="empty">Belum ada pengajuan mentor moderator.</p>
                 ) : (
                   <ul className="discussion-list">
                     {(guardians ?? []).map((g) => (
@@ -198,7 +198,7 @@ export default function AdminSmpSafetyPage() {
                                 onClick={() =>
                                   void act(g.id, async () => {
                                     await decideGuardianTeacher(g.id, 'disetujui', user.id)
-                                    return 'Guru pendamping terverifikasi.'
+                                    return 'Mentor moderator terverifikasi.'
                                   })
                                 }
                               >
@@ -211,7 +211,7 @@ export default function AdminSmpSafetyPage() {
                                 onClick={() =>
                                   void act(g.id, async () => {
                                     await decideGuardianTeacher(g.id, 'ditolak', user.id)
-                                    return 'Pengajuan guru pendamping ditolak.'
+                                    return 'Pengajuan mentor moderator ditolak.'
                                   })
                                 }
                               >
@@ -232,7 +232,7 @@ export default function AdminSmpSafetyPage() {
                                   })
                                 }
                               >
-                                Siapkan Komunitas Sekolah
+                                Siapkan Komunitas Pelajar SMP
                               </button>
                               {user && (
                                 <button
@@ -242,7 +242,7 @@ export default function AdminSmpSafetyPage() {
                                   onClick={() =>
                                     void act(g.id, async () => {
                                       await decideGuardianTeacher(g.id, 'dicabut', user.id)
-                                      return 'Status guru pendamping dicabut.'
+                                      return 'Status mentor moderator dicabut.'
                                     })
                                   }
                                 >
@@ -392,7 +392,7 @@ export default function AdminSmpSafetyPage() {
                   </ul>
                 )}
                 <p>
-                  <Link to="/panduan-guru-pendamping">Panduan Guru Pendamping</Link> ·{' '}
+                  <Link to="/panduan-guru-pendamping">Panduan Moderator/Mentor</Link> ·{' '}
                   <Link to="/kebijakan-perlindungan-anak">Kebijakan Perlindungan Anak</Link>
                 </p>
               </section>

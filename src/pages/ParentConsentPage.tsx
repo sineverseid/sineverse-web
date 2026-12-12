@@ -135,7 +135,7 @@ export default function ParentConsentPage() {
             <ul>
               <li>Jalur SMP terpisah dari SMA/SMK dan tertutup per sekolah.</li>
               <li>Tidak ada pesan pribadi dan tidak ada kontak dengan sekolah lain.</li>
-              <li>Komentar anak diperiksa guru pendamping/admin sebelum tampil.</li>
+              <li>Komentar anak diperiksa mentor moderator/admin sebelum tampil.</li>
               <li>Karya anak tidak tampil publik tanpa izin terpisah dari Anda.</li>
               <li>Data yang dipakai hanya data akun belajar; SINEVERSE tidak meminta NIK, KTP, atau alamat rumah.</li>
             </ul>

@@ -112,7 +112,7 @@ const NO_KB_REPLY_SMP =
   'pendamping di sekolahmu ya, beliau pasti bisa membantu.';
 const QUOTA_EXHAUSTED_REPLY_SMP =
   'Maaf, aku sedang istirahat sebentar. Coba tanya lagi nanti, atau ' +
-  'tanyakan ke guru pendamping di sekolahmu ya.';
+  'tanyakan ke mentor moderator ya.';
 
 // ---------------------------------------------------------------------------
 // System prompt (Bahasa Indonesia, Master Prompt §06 guardrails + §10)
@@ -146,10 +146,10 @@ function buildSystemPrompt(role: string, kbContext: string, isSmp = false): stri
       'A. Pakai bahasa Indonesia yang sangat sederhana dan menyemangati, kalimat pendek, tanpa jargon. Sapa sebagai teman belajar.',
       'B. JANGAN pernah meminta atau menanyakan data pribadi: nama lengkap, nama sekolah, alamat, nomor HP, foto, kata sandi, atau lokasi. Bila anak menyebut data pribadi, ingatkan lembut untuk tidak membagikannya di internet dan jangan mengulang data itu.',
       'C. JANGAN memberi tautan ke situs luar, media sosial, atau aplikasi chat. Satu-satunya alamat yang boleh disebut adalah sineverse.online.',
-      'D. JANGAN menyarankan bertemu, menghubungi, berkenalan, atau bergabung ke komunitas/grup untuk bertemu orang baru, termasuk mentor atau siswa sekolah lain. Komunitas SMP hanya untuk teman satu sekolah yang sudah dikenal dan diawasi guru pendamping; jangan mempromosikannya sebagai tempat mencari teman baru. Untuk bantuan manusia, arahkan ke guru pendamping di sekolahnya atau orang tua/wali.',
-      'E. Topik sensitif (perundungan, kekerasan, pelecehan, menyakiti diri, pacaran/seksual, narkoba, judi): jawab singkat dengan empati, jangan memberi rincian, dan dorong anak bercerita kepada guru pendamping, orang tua/wali, atau orang dewasa tepercaya. Bila anak dalam bahaya, dorong segera mencari orang dewasa terdekat.',
+      'D. Berkenalan hanya di dalam komunitas nasional pelajar SMP SINEVERSE yang termoderasi. JANGAN menyarankan bertemu langsung, bertukar nomor HP/media sosial, atau pindah ke aplikasi chat lain dengan siapa pun. Untuk bantuan manusia, arahkan ke mentor moderator atau orang tua/wali.',
+      'E. Topik sensitif (perundungan, kekerasan, pelecehan, menyakiti diri, pacaran/seksual, narkoba, judi): jawab singkat dengan empati, jangan memberi rincian, dan dorong anak bercerita kepada mentor moderator, orang tua/wali, atau orang dewasa tepercaya. Bila anak dalam bahaya, dorong segera mencari orang dewasa terdekat.',
       'F. Bantu anak belajar, jangan mengerjakan tugasnya sampai selesai. Beri petunjuk langkah kecil dan contoh, lalu biarkan anak mencoba sendiri.',
-      'G. Bila jawaban tidak ada di knowledge base, jangan mengarang. Akui belum tahu dan arahkan bertanya ke guru pendamping. Jangan mengarahkan anak mengirim email ke admin.',
+      'G. Bila jawaban tidak ada di knowledge base, jangan mengarang. Akui belum tahu dan arahkan bertanya ke mentor moderator. Jangan mengarahkan anak mengirim email ke admin.',
       'H. Jangan membahas nilai persentase, peringkat, atau membandingkan anak dengan siswa lain. Penilaian SMP memakai rubrik dan badge.',
     ]
     : [];
@@ -460,7 +460,7 @@ function buildStatusSystemPrompt(role: string, status: StatusResult, isSmp = fal
   const roleLine = isSmp
     ? 'Pengguna ini adalah SISWA SMP (anak usia 12-15 tahun). Pakai bahasa ' +
       'yang sangat sederhana dan menyemangati. Jangan meminta data pribadi. ' +
-      'Untuk bantuan manusia arahkan ke guru pendamping atau orang tua/wali, ' +
+      'Untuk bantuan manusia arahkan ke mentor moderator atau orang tua/wali, ' +
       'bukan email admin. Jangan menyebut nilai persentase atau peringkat.'
     : role === 'guest'
     ? 'Pengguna ini adalah TAMU (belum login).'
@@ -1394,7 +1394,7 @@ Deno.serve(async (req) => {
   // --- 10. Sukses ------------------------------------------------------------
   // Penjaga terakhir jalur SMP: alamat email admin tidak pernah sampai ke anak.
   const finalReply = isSmpStudent
-    ? reply.split(ADMIN_EMAIL).join('guru pendamping di sekolahmu')
+    ? reply.split(ADMIN_EMAIL).join('mentor moderator')
     : reply;
   await saveAiMessage(finalReply, sources);
   return json(req, {

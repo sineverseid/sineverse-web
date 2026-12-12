@@ -1450,16 +1450,16 @@ export async function saveNotificationPrefs(
  * difilter berdasarkan lokasi — kode wilayah sudah bersifat publik
  * (kota/regency juga tampil sebagai teks di kartu kru). */
 export async function fetchCrewProfiles(): Promise<
-  Pick<Profile, 'id' | 'name' | 'photo_url' | 'city' | 'province' | 'regency' | 'bio' | 'skills' | 'interests' | 'availability' | 'is_open_to_crew'>[]
+  Pick<Profile, 'id' | 'name' | 'photo_url' | 'city' | 'province' | 'regency' | 'bio' | 'skills' | 'interests' | 'availability' | 'is_open_to_crew' | 'jenjang'>[]
 > {
   const { data, error } = await supabase
     .from('public_profiles')
-    .select('id,name,photo_url,city,province,regency,bio,skills,interests,availability,is_open_to_crew')
+    .select('id,name,photo_url,city,province,regency,bio,skills,interests,availability,is_open_to_crew,jenjang')
     .eq('is_open_to_crew', true)
   if (error) throw error
   return (data ?? []) as Pick<
     Profile,
-    'id' | 'name' | 'photo_url' | 'city' | 'province' | 'regency' | 'bio' | 'skills' | 'interests' | 'availability' | 'is_open_to_crew'
+    'id' | 'name' | 'photo_url' | 'city' | 'province' | 'regency' | 'bio' | 'skills' | 'interests' | 'availability' | 'is_open_to_crew' | 'jenjang'
   >[]
 }
 

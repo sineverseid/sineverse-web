@@ -268,7 +268,7 @@ export default function PortfolioPage() {
       )}
 
       <section className="section">
-        <h2>Item Portofolio</h2>
+        <h2>Karya & Prestasi</h2>
         {items.length === 0 ? (
           <p className="empty">Belum ada item portofolio yang bisa kamu lihat.</p>
         ) : (
@@ -288,7 +288,7 @@ export default function PortfolioPage() {
 
       {isOwner && (
         <section className="section">
-          <h2>Tambah Item Portofolio</h2>
+          <h2>Tambah Karya/Prestasi</h2>
           <form className="form" onSubmit={handleAdd}>
             <label>
               Judul
@@ -313,7 +313,7 @@ export default function PortfolioPage() {
                 <option value="private">Privat, hanya saya (dan admin)</option>
               </select>
             </label>
-            <button type="submit" className="btn btn-primary">Tambah Item</button>
+            <button type="submit" className="btn btn-primary">Tambah Karya/Prestasi</button>
           </form>
         </section>
       )}

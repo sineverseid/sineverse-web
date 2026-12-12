@@ -44,6 +44,7 @@ import {
   fetchReactions,
   fetchReplies,
   roleBadgeLabel,
+  studentCommunityCategoryLabel,
   sendPost,
   sendReply,
   signedPostAttachmentUrl,
@@ -798,7 +799,7 @@ export default function CommunityDetailPage() {
         file,
       })
       if (post.moderation_status === 'menunggu') {
-        setNotice('Postinganmu masuk antrean moderasi guru pendamping/admin dan tampil setelah disetujui.')
+        setNotice('Postinganmu masuk antrean moderasi mentor moderator/admin dan tampil setelah disetujui.')
       }
       setPostCategory('General Discussion')
       setBody('')
@@ -838,7 +839,7 @@ export default function CommunityDetailPage() {
         mentionedUserIds: mentionedInText(replyBody, mentionedReplyIds),
       })
       if (reply.moderation_status === 'menunggu') {
-        setNotice('Balasanmu masuk antrean moderasi guru pendamping/admin dan tampil setelah disetujui.')
+        setNotice('Balasanmu masuk antrean moderasi mentor moderator/admin dan tampil setelah disetujui.')
       }
       setReplyBody('')
       setReplyTo(null)
@@ -1264,7 +1265,7 @@ export default function CommunityDetailPage() {
             {p.moderation_status === 'ditolak' ? (
               <span className="chat-chip">Ditolak moderasi</span>
             ) : null}
-            {p.category ? <span className="chat-chip">{p.category}</span> : null}
+            {p.category ? <span className="chat-chip">{studentCommunityCategoryLabel(p.category)}</span> : null}
           </p>
           {p.title && (
             <p className="chat-text" style={{ fontWeight: 700 }}>
@@ -1732,7 +1733,7 @@ export default function CommunityDetailPage() {
                     >
                       {categories.map((c) => (
                         <option key={c} value={c}>
-                          {c}
+                          {studentCommunityCategoryLabel(c)}
                         </option>
                       ))}
                     </select>

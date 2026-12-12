@@ -100,7 +100,7 @@ const JurnalArticlePage = lazy(() => import('./pages/JurnalPage').then((m) => ({
 // tidak bentrok dengan /course/:id yang butuh login).
 const CoursePublicPage = lazy(() => import('./pages/CoursePublicPage').then((m) => ({ default: m.CoursePublicPage })))
 // Fase 2 jalur SMP (migrasi 091): persetujuan orang tua publik,
-// halaman kebijakan anak, panel keamanan SMP, guru pendamping.
+// halaman kebijakan anak, panel keamanan SMP, mentor moderator.
 const ParentConsentPage = lazy(() => import('./pages/ParentConsentPage'))
 const ChildSafetyPolicyPage = lazy(() => import('./pages/ChildSafetyPolicyPage'))
 const AdminSmpSafetyPage = lazy(() => import('./pages/AdminSmpSafetyPage'))

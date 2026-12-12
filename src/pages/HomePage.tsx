@@ -169,7 +169,7 @@ const LANDING_COURSES: { id: string; slug: string; title: string; desc: string }
   { id: '10000000-0000-4000-8000-000000000005', slug: 'editing-film', title: 'Editing Film', desc: 'Merangkai gambar dan suara menjadi cerita yang utuh dengan ritme yang tepat.' },
   { id: '10000000-0000-4000-8000-000000000006', slug: 'tata-suara-musik-film', title: 'Tata Suara & Musik Film', desc: 'Merekam, menata, dan memilih suara serta musik untuk memperkuat cerita.' },
   { id: '10000000-0000-4000-8000-000000000007', slug: 'film-dokumenter', title: 'Film Dokumenter', desc: 'Menceritakan kisah nyata: riset, observasi, dan wawancara di lapangan.' },
-  { id: '10000000-0000-4000-8000-000000000008', slug: 'mengenal-jobdesk-crew-film', title: 'Mengenal Jobdesk Crew Film', desc: 'Mengenal peran dan tanggung jawab setiap kru dalam produksi film.' },
+  { id: '10000000-0000-4000-8000-000000000008', slug: 'mengenal-jobdesk-crew-film', title: 'Mengenal Peran Kru Film', desc: 'Mengenal peran dan tanggung jawab setiap kru dalam produksi film.' },
   { id: '10000000-0000-4000-8000-000000000009', slug: 'produksi-manajemen-film', title: 'Produksi & Manajemen Film', desc: 'Merencanakan jadwal, anggaran, dan logistik produksi film dari awal sampai akhir.' },
   { id: '10000000-0000-4000-8000-00000000000a', slug: 'akting-untuk-kamera', title: 'Akting untuk Kamera', desc: 'Teknik akting di depan kamera: ekspresi, blocking, dan konsistensi adegan.' },
 ]
@@ -213,7 +213,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Siapa yang bisa bergabung?',
-    a: 'Pelajar di seluruh Indonesia, baik yang baru mengenal film maupun yang sudah berkarya. Pelajar SMA/SMK dapat langsung membuat akun; pelajar SMP bergabung lewat sekolah mitra dengan persetujuan orang tua/wali. Mentor dan praktisi film dapat bergabung sebagai pengajar setelah diverifikasi admin, dan sekolah dapat mendaftarkan klub filmnya.',
+    a: 'Pelajar di seluruh Indonesia, baik yang baru mengenal film maupun yang sudah berkarya. Pelajar SMA/SMK dapat langsung membuat akun; pelajar SMP juga dapat langsung membuat akun dengan persetujuan orang tua/wali. Mentor dan praktisi film dapat bergabung sebagai pengajar setelah diverifikasi admin, dan sekolah dapat mendaftarkan klub filmnya.',
   },
   {
     q: 'Bagaimana sistem belajarnya?',
@@ -707,7 +707,7 @@ export default function HomePage() {
                 <p>
                   Pelajar di seluruh Indonesia, baik yang baru mengenal film maupun yang sudah
                   berkarya. Pelajar SMA/SMK dapat langsung membuat akun; pelajar SMP bergabung
-                  lewat sekolah mitra dengan persetujuan orang tua/wali. Mentor dan praktisi film
+                  dengan persetujuan orang tua/wali. Mentor dan praktisi film
                   dapat bergabung sebagai pengajar setelah diverifikasi admin. Sekolah dapat
                   mendaftarkan klub filmnya.
                 </p>
@@ -725,25 +725,27 @@ export default function HomePage() {
             )}
           </section>
 
-          {/* Dua jalur jenjang (Fase 6 jalur SMP): SMP dibuka bertahap
-              lewat sekolah mitra (halaman publik /smp + formulir minat
-              sekolah), SMA/SMK jalur yang sudah berjalan. Tanpa klaim
-              pendaftaran siswa SMP langsung. */}
+          {/* Dua jalur jenjang: SMP adalah ruang belajar film online
+              nasional yang terbuka untuk pelajar SMP Indonesia — daftar
+              langsung gratis dengan persetujuan orang tua/wali, komunitas
+              nasional termoderasi tanpa pesan pribadi (halaman publik
+              /smp). SMA/SMK jalur yang sudah berjalan. */}
           <section className="landing-jenjang" aria-label="Dua jalur belajar SINEVERSE">
             <h2>Dua Jalur Belajar</h2>
             <div className="jenjang-grid">
               <article className="jenjang-card">
-                <p className="jenjang-card-tag">SMP · Sekolah Mitra</p>
+                <p className="jenjang-card-tag">SMP · Terbuka Nasional</p>
                 <h3>Membuat Film Pertamaku</h3>
                 <p>
-                  12 pertemuan dalam 12 minggu untuk siswa SMP: mengenal film, menulis
-                  cerita, kamera HP, editing dasar, lalu produksi film pendek kelompok
-                  1–3 menit. Akun siswa aktif setelah persetujuan orang tua/wali, komunitas
-                  tertutup satu sekolah, dan didampingi guru pendamping.
+                  12 pertemuan dalam 12 minggu untuk pelajar SMP di seluruh Indonesia:
+                  mengenal film, menulis cerita, kamera HP, editing dasar, lalu produksi
+                  film pendek kelompok 1–3 menit. Belajar dan berkenalan dengan teman
+                  lintas daerah di komunitas SMP nasional yang termoderasi, tanpa pesan
+                  pribadi.
                 </p>
                 <p>
-                  Jalur ini dibuka bertahap lewat sekolah mitra. Sekolah dapat menyatakan
-                  minat untuk pilot satu kelas.
+                  Terbuka untuk pelajar SMP Indonesia — daftar langsung dan gratis, akun
+                  aktif setelah persetujuan orang tua/wali.
                 </p>
                 <Link to="/smp" className="btn btn-primary">
                   Lihat Jalur SMP
@@ -1138,7 +1140,7 @@ function SiswaHome(props: SiswaHomeProps) {
             <span className="ring-num">{progressPct === null ? '—' : `${progressPct}%`}</span>
           </div>
           <div className="ring-body">
-            <h3>Progress Belajar</h3>
+            <h3>Progres Belajar</h3>
             <p>
               {progressPct === null
                 ? 'Kursus yang kamu ikuti belum punya materi.'
@@ -2427,7 +2429,7 @@ function AdminHome(props: { profileName: string; courses: Course[] }) {
           <span className="admin-home-stat-num">
             {failed('klaim mengampu') ? '—' : formatCountId(counts.pendingClaims)}
           </span>
-          <span className="admin-home-stat-label">Klaim Mengampu Menunggu</span>
+          <span className="admin-home-stat-label">Pengajuan Mengampu Menunggu</span>
           <span className="admin-home-stat-sub">
             {failed('klaim mengampu') ? 'tidak dapat dimuat' : 'Menunggu persetujuan admin'}
           </span>

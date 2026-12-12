@@ -1039,7 +1039,7 @@ export default function LessonDetailPage() {
         <span className="chip">{roleBadge(r)}</span> ·{' '}
         {new Date(r.created_at).toLocaleString('id-ID')}
         {parent && parent.accepted_answer_id === r.id ? ' · Jawaban diterima' : ''}
-        {r.moderation_status === 'menunggu' ? ' · Menunggu moderasi guru pendamping/admin' : ''}
+        {r.moderation_status === 'menunggu' ? ' · Menunggu moderasi mentor moderator/admin' : ''}
         {r.moderation_status === 'ditolak' ? ' · Ditolak moderasi' : ''}
       </p>
       {attachmentBlock(attachmentFor(r.id))}
@@ -1077,7 +1077,7 @@ export default function LessonDetailPage() {
       {user && !isAdmin && reportingId === r.id && reportForm(r.id)}
       {user && !isAdmin && replyTo !== r.id && (
         <button type="button" className="btn btn-primary btn-small" onClick={() => setReplyTo(r.id)}>
-          ↩ REPLY
+          ↩ Balas
         </button>
       )}
       {user && !isAdmin && replyTo === r.id && replyFormFor(r.id)}
@@ -1414,7 +1414,7 @@ export default function LessonDetailPage() {
       row.author = { name: profile?.name ?? null, photo_url: profile?.photo_url ?? null, role: profile?.role ?? null }
       setDiscussions((d) => [...d, row])
       if (row.moderation_status === 'menunggu') {
-        setNotice('Diskusimu masuk antrean moderasi guru pendamping/admin dan tampil setelah disetujui.')
+        setNotice('Diskusimu masuk antrean moderasi mentor moderator/admin dan tampil setelah disetujui.')
       }
       setNewPost('')
       setNewPostFile(null)
@@ -1468,7 +1468,7 @@ export default function LessonDetailPage() {
       row.author = { name: profile?.name ?? null, photo_url: profile?.photo_url ?? null, role: profile?.role ?? null }
       setDiscussions((d) => [...d, row])
       if (row.moderation_status === 'menunggu') {
-        setNotice('Balasanmu masuk antrean moderasi guru pendamping/admin dan tampil setelah disetujui.')
+        setNotice('Balasanmu masuk antrean moderasi mentor moderator/admin dan tampil setelah disetujui.')
       }
       setReplyBody('')
       setReplyTo(null)
@@ -1994,7 +1994,7 @@ export default function LessonDetailPage() {
                   {user && !isAdmin && reportingId === selectedThread.id && reportForm(selectedThread.id)}
                   {user && !isAdmin && replyTo !== selectedThread.id && (
                     <button type="button" className="btn btn-primary btn-small" onClick={() => setReplyTo(selectedThread.id)}>
-                      ↩ REPLY
+                      ↩ Balas
                     </button>
                   )}
                   {user && !isAdmin && replyTo === selectedThread.id && replyFormFor(selectedThread.id)}
@@ -2044,7 +2044,7 @@ export default function LessonDetailPage() {
                   ) : null}
                   {user && !isAdmin && replyTo !== 'prompt' && (
                     <button type="button" className="btn btn-primary btn-small" onClick={() => setReplyTo('prompt')}>
-                      ↩ REPLY
+                      ↩ Balas
                     </button>
                   )}
                   {user && !isAdmin && replyTo === 'prompt' && replyFormFor(null)}

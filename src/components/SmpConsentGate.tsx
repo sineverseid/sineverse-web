@@ -32,16 +32,18 @@ const ALLOWED_PREFIXES = [
 ]
 
 // Ruang kontak bebas yang tetap tertutup untuk siswa SMP walau
-// persetujuan sudah disetujui: chat proyek, pencari kru, direktori
-// mentor, jam kantor. Komunitas SMP hanya komunitas sekolah sendiri.
-const SMP_BLOCKED_PREFIXES = ['/kru', '/mentors', '/jam-kantor']
+// persetujuan sudah disetujui: direktori mentor dan jam kantor
+// (kontak bebas 1-1). Fase 7: komunitas nasional SMP, pencari kru,
+// dan proyek lintas sekolah dibuka; diskusi proyek kelompok
+// pra-moderasi, tanpa DM 1-1.
+const SMP_BLOCKED_PREFIXES = ['/mentors', '/jam-kantor']
 
-// Fase 4 tampilan siswa SMP: menu ramping 6 (Beranda, Belajar, Proyek,
-// Karya, Komunitas, Profil). Rute di luar menu itu juga tertutup untuk
-// akses langsung via URL — Pencari Kru, Sekolah, Pertumbuhan, Mentor,
-// Portofolio, Acara, Pustaka, Etalase umum, Proyek umum/akhir,
-// kompetisi, ujian, nilai, tenggat, RPS, dan halaman perkenalan publik.
-// Detail karya /showcase/:id TETAP terbuka (formulir izin tampil Fase 2
+// Fase 7 SMP terbuka: menu Beranda, Belajar, Komunitas, Proyek,
+// Karya, Pencari Kru, Profil. Rute di luar menu tetap tertutup untuk
+// akses langsung via URL — Sekolah, Pertumbuhan, Mentor, Portofolio,
+// Acara, Pustaka, Etalase umum, Proyek Akhir, kompetisi, ujian,
+// nilai, tenggat, RPS, dan halaman perkenalan publik.
+// Detail karya /showcase/:id TETAP terbuka (formulir izin tampil
 // ada di sana, dijangkau dari halaman Karya SMP).
 const SMP_CLOSED_PREFIXES = [
   ...SMP_BLOCKED_PREFIXES,
@@ -60,17 +62,13 @@ const SMP_CLOSED_PREFIXES = [
 const SMP_CLOSED_EXACT = [
   '/showcase',
   '/showcase/perkenalan',
-  '/proyek',
-  '/proyek/perkenalan',
   '/akademi/perkenalan',
   '/komunitas/perkenalan',
+  '/proyek/perkenalan',
 ]
 
 function isSmpClosedRoute(path: string): boolean {
   if (SMP_CLOSED_EXACT.includes(path)) return true
-  // Detail/chat proyek umum (/proyek/:id) tertutup; /proyek-smp adalah
-  // rute berbeda dan tidak ikut tertutup (batas segmen).
-  if (path.startsWith('/proyek/')) return true
   return SMP_CLOSED_PREFIXES.some(
     (prefix) => path === prefix || path.startsWith(`${prefix}/`),
   )
@@ -137,9 +135,9 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
       <div className="page">
         <h1>Ruang ini tertutup untuk siswa SMP</h1>
         <p className="notice-box">
-          Untuk keamananmu, siswa SMP memakai enam menu saja: Beranda, Belajar, Proyek,
-          Karya, Komunitas, dan Profil. Berdiskusilah di komunitas sekolahmu bersama guru
-          pendamping.
+          Untuk keamananmu, siswa SMP memakai menu Beranda, Belajar, Komunitas, Proyek,
+          Karya, Pencari Kru, dan Profil. Berdiskusilah di komunitas pelajar SMP Indonesia
+          bersama mentor moderator.
         </p>
         <p>
           <Link to="/" className="btn btn-primary">
@@ -152,7 +150,7 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
             Karya
           </Link>{' '}
           <Link to="/komunitas" className="btn btn-secondary">
-            Komunitas Sekolah
+            Komunitas Pelajar SMP
           </Link>
         </p>
         <p>

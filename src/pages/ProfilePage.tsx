@@ -214,7 +214,7 @@ export default function ProfilePage() {
         {role === 'siswa' && !isSmpStudent && (
           <>
             {menuItem('/profil/edit', 'user', 'Data Akun')}
-            {menuItem('/growth', 'chart', 'Progress Belajar')}
+            {menuItem('/growth', 'chart', 'Pertumbuhan')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
             {menuItem('/notifikasi/pengaturan', 'settings', 'Pengaturan')}
             {menuItem('/bantuan', 'info', 'Bantuan & FAQ')}

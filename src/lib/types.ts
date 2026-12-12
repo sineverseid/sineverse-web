@@ -522,6 +522,8 @@ export interface Community {
   school_id?: string | null
   jenjang?: Jenjang | null
   is_smp_school_community?: boolean
+  // 097 (SMP terbuka): satu komunitas nasional pelajar SMP Indonesia.
+  is_smp_national_community?: boolean
   created_at: string
 }
 
@@ -788,7 +790,7 @@ export interface Film {
   reviewed_by?: string | null
   review_note?: string | null
   reviewed_at?: string | null
-  // 091 (Fase 2 SMP): disembunyikan guru pendamping/admin.
+  // 091 (Fase 2 SMP): disembunyikan mentor moderator/admin.
   is_hidden?: boolean
   /** 093 (Fase 4 SMP): jenjang pemilik karya. null/undefined = karya
    *  lama belum ditandai (jalur SMA/SMK). Etalase SMP hanya 'smp';

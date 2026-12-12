@@ -21,7 +21,7 @@ import type { GuardianInput, ParentConsent } from '../lib/childSafety'
 import { reportContent } from '../lib/moderation'
 
 function filmStatusLabel(status: string): string {
-  if (status === 'draft') return 'Draft'
+  if (status === 'draft') return 'Draf'
   if (status === 'published') return 'Dipublikasikan'
   if (status === 'rejected') return 'Ditolak'
   return status
@@ -302,7 +302,7 @@ export default function FilmDetailPage() {
     if (!reportReason.trim()) return
     try {
       await reportContent('film', currentFilm.id, reportReason.trim())
-      setNotice('Laporan terkirim. Guru pendamping/admin akan meninjau karya ini.')
+      setNotice('Laporan terkirim. Mentor moderator/admin akan meninjau karya ini.')
       setReportOpen(false)
       setReportReason('')
     } catch {

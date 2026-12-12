@@ -1,8 +1,8 @@
 // SINEVERSE — halaman Guru Pendamping SMP (Fase 2, migrasi 091).
 // Mentor mengajukan diri mendampingi satu sekolah SMP, admin
-// memverifikasi. Guru pendamping terverifikasi melihat siswa
+// memverifikasi. Mentor moderator terverifikasi melihat siswa
 // sekolahnya, menyiapkan komunitas tertutup sekolah, dan memoderasi
-// antrean komentar + laporan sekolahnya. Guru pendamping TIDAK
+// antrean komentar + laporan sekolahnya. Mentor moderator TIDAK
 // menggantikan persetujuan orang tua/wali.
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -54,7 +54,7 @@ export default function GuardianTeacherPage() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // Rubrik proyek akhir SMP (Fase 3): guru pendamping membaca rubrik
+  // Rubrik proyek akhir SMP (Fase 3): mentor moderator membaca rubrik
   // yang sama dengan yang dilihat siswa. null = belum dimuat;
   // { rubric: null } = kursus/rubrik belum tersedia di server.
   const [smpRubric, setSmpRubric] = useState<{
@@ -87,7 +87,7 @@ export default function GuardianTeacherPage() {
       )
       setStudents(Object.fromEntries(entries))
     } catch {
-      setError('Data guru pendamping gagal dimuat. Coba muat ulang halaman ini.')
+      setError('Data mentor moderator gagal dimuat. Coba muat ulang halaman ini.')
     } finally {
       setLoading(false)
     }
@@ -197,8 +197,8 @@ export default function GuardianTeacherPage() {
       <WorkspaceNav entries={MENTOR_NAV} />
       <PageHeader
         icon="school"
-        title="Pendamping SMP"
-        subtitle="Dampingi siswa SMP sekolahmu: komunitas tertutup, pra-moderasi komentar, dan laporan. Persetujuan orang tua/wali tetap wajib dan tidak digantikan guru."
+        title="Moderator SMP"
+        subtitle="Awasi komunitas nasional pelajar SMP: pra-moderasi komentar dan laporan. Persetujuan orang tua/wali tetap wajib dan tidak digantikan moderator."
       />
       {notice && <p className="notice-box">{notice}</p>}
       {error && <p className="error-box">{error}</p>}
@@ -206,12 +206,12 @@ export default function GuardianTeacherPage() {
         <p className="muted">Memuat…</p>
       ) : assignments === null ? (
         <p className="notice-box">
-          Fitur guru pendamping belum aktif di server — migrasi 091 belum diterapkan.
+          Fitur mentor moderator belum aktif di server — migrasi 091 belum diterapkan.
         </p>
       ) : (
         <>
           <section className="section">
-            <h2>Sekolah Dampingan Saya</h2>
+            <h2>Sekolah Asal Siswa (opsional)</h2>
             {assignments.length === 0 ? (
               <p className="empty">Belum ada pengajuan. Ajukan sekolah SMP yang kamu dampingi di bawah.</p>
             ) : (
@@ -245,7 +245,7 @@ export default function GuardianTeacherPage() {
                               })
                             }
                           >
-                            Siapkan Komunitas Sekolah
+                            Siapkan Komunitas Pelajar SMP
                           </button>{' '}
                           <Link to="/komunitas">Buka Komunitas</Link>
                         </p>
@@ -381,7 +381,7 @@ export default function GuardianTeacherPage() {
               </section>
 
               <section className="section">
-                <h2>Laporan Terbuka Sekolah Dampingan ({reports?.length ?? 0})</h2>
+                <h2>Laporan Terbuka ({reports?.length ?? 0})</h2>
                 {(reports ?? []).length === 0 ? (
                   <p className="empty">Tidak ada laporan terbuka.</p>
                 ) : (
@@ -474,7 +474,7 @@ export default function GuardianTeacherPage() {
           </section>
 
           <p>
-            <Link to="/panduan-guru-pendamping">Panduan Guru Pendamping</Link> ·{' '}
+            <Link to="/panduan-guru-pendamping">Panduan Moderator/Mentor</Link> ·{' '}
             <Link to="/kebijakan-perlindungan-anak">Kebijakan Perlindungan Anak</Link>
           </p>
         </>

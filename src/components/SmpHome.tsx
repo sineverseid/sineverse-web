@@ -18,7 +18,7 @@ const QUICK_MENU: { to: string; label: string; hint: string; icon: IconName }[] 
   { to: '/akademi', label: 'Belajar', hint: 'Pertemuan dan materi kursusmu', icon: 'academy' },
   { to: '/proyek-smp', label: 'Proyek', hint: 'Film kelompok dan jurnal proses', icon: 'project' },
   { to: '/karya-smp', label: 'Karya', hint: 'Karyamu dan Etalase SMP', icon: 'showcase' },
-  { to: '/komunitas', label: 'Komunitas', hint: 'Ruang sekolahmu bersama guru pendamping', icon: 'community' },
+  { to: '/komunitas', label: 'Komunitas', hint: 'Berkenalan dengan pelajar SMP seluruh Indonesia', icon: 'community' },
 ]
 
 function firstName(name: string | null | undefined): string {
@@ -243,11 +243,11 @@ export default function SmpHome({
           <h2>Kursus SMP sedang disiapkan</h2>
           <p>
             Kursus untuk jenjang SMP belum dibuka. Kamu akan diberi tahu begitu kursusnya siap
-            — sambil menunggu, kenalan dulu dengan komunitas sekolahmu.
+            — sambil menunggu, kenalan dulu dengan komunitas pelajar SMP Indonesia.
           </p>
           <p>
             <Link to="/komunitas" className="btn btn-secondary">
-              Ke Komunitas Sekolah
+              Ke Komunitas Pelajar SMP
             </Link>
           </p>
         </section>

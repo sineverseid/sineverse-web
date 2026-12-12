@@ -143,6 +143,8 @@ export interface ProjectChatMessage {
   is_hidden?: boolean
   hidden_by?: string | null
   hidden_at?: string | null
+  /** Fase 7 SMP terbuka: pesan siswa SMP pra-moderasi. */
+  moderation_status?: string
   /** Dilampirkan dari profiles (pola MentorGroupPage). */
   sender: ProjectChatSender | null
 }
@@ -172,6 +174,7 @@ function parseMessageRow(row: Record<string, unknown>): ProjectChatMessage {
     deleted_at: typeof row.deleted_at === 'string' ? row.deleted_at : null,
     created_at: typeof row.created_at === 'string' ? row.created_at : '',
     is_hidden: row.is_hidden === true,
+    moderation_status: typeof row.moderation_status === 'string' ? row.moderation_status : 'disetujui',
     hidden_by: typeof row.hidden_by === 'string' ? row.hidden_by : null,
     hidden_at: typeof row.hidden_at === 'string' ? row.hidden_at : null,
     sender: null,

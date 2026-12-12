@@ -1412,7 +1412,7 @@ export default function AdminPage() {
             {pendingClaims > 0 && (
               <li className="list-row">
                 <div className="list-row-main">
-                  <p className="list-row-title">Klaim Mengampu — {pendingClaims} menunggu keputusan</p>
+                  <p className="list-row-title">Pengajuan Mengampu — {pendingClaims} menunggu keputusan</p>
                   <p className="muted">{claims.filter((c) => c.status === 'pending').slice(0, 3).map((c) => courses.find((x) => x.id === c.course_id)?.title ?? 'Kursus').join(', ')}{pendingClaims > 3 ? ` +${pendingClaims - 3} lagi` : ''}</p>
                 </div>
                 <Link className="btn btn-primary btn-small list-row-action" to="/admin#klaim-mengampu">Lihat →</Link>
@@ -1622,7 +1622,7 @@ export default function AdminPage() {
       </section>
 
       <section className="section" id="klaim-mengampu">
-        <div className="dash-section-head"><h2>Klaim Mengampu ({claims.filter((c) => c.status === 'pending').length} menunggu)</h2></div>
+        <div className="dash-section-head"><h2>Pengajuan Mengampu ({claims.filter((c) => c.status === 'pending').length} menunggu)</h2></div>
         {claims.filter((c) => c.status === 'pending').length === 0 ? <p className="empty">Tidak ada klaim mengampu yang menunggu.</p> : (
           <ul className="list">
             {claims.filter((c) => c.status === 'pending').map((c) => {

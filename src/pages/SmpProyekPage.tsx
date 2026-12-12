@@ -5,9 +5,9 @@
 // tugas kursus SMP, jurnal proses dari pengumpulan tugas Modul 5,
 // dan kelompok dari proyek akhir (final_projects + anggota) bila
 // sudah dibentuk. Bila kelompok belum tercatat di sistem, halaman
-// menjelaskan kelompok dibentuk bersama guru pendamping di kelas —
+// menjelaskan kelompok dibentuk bersama mentor moderator di kelas —
 // tidak mengarang anggota. Tanpa chat proyek (tertutup untuk SMP,
-// Fase 2); diskusi lewat komunitas sekolah.
+// Fase 2); diskusi lewat komunitas pelajar SMP.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
@@ -144,14 +144,17 @@ export default function SmpProyekPage() {
         {projects.length === 0 ? (
           <>
             <p>
-              Kelompokmu belum tercatat di sini. Kelompok dibentuk bersama guru pendamping di
-              kelas — 4 sampai 6 siswa, lalu pembagian tugasnya (sutradara, juru kamera,
-              pemain, penyunting, pencatat jurnal) ditulis di jurnal proses Pertemuan 10.
+              Kelompokmu belum tercatat di sini. Bentuk kelompok 4 sampai 6 pelajar SMP —
+              boleh lintas sekolah dan daerah. Cari teman lewat{' '}
+              <Link to="/kru">Pencari Kru</Link> atau berkenalan di{' '}
+              <Link to="/komunitas">komunitas pelajar SMP Indonesia</Link>, lalu pembagian
+              tugasnya (sutradara, juru kamera, pemain, penyunting, pencatat jurnal) ditulis
+              di jurnal proses Pertemuan 10.
             </p>
             <p className="muted">
-              Berdiskusi dengan kelompokmu di kelas dan di{' '}
-              <Link to="/komunitas">komunitas sekolah</Link>. Siswa SMP tidak memakai chat
-              pribadi, supaya semua percakapan aman dan terbaca guru pendamping.
+              Berdiskusi dengan kelompokmu di halaman proyek dan di{' '}
+              <Link to="/komunitas">komunitas pelajar SMP</Link>. Siswa SMP tidak memakai
+              pesan pribadi 1-1, supaya semua percakapan aman dan terbaca mentor moderator.
             </p>
           </>
         ) : (
@@ -208,7 +211,7 @@ export default function SmpProyekPage() {
             belajar.
           </p>
         ) : module5.length === 0 ? (
-          <p>Tahapan Modul 5 belum tersedia di kursusmu. Tanyakan ke guru pendamping, ya.</p>
+          <p>Tahapan Modul 5 belum tersedia di kursusmu. Tanyakan ke mentor moderator, ya.</p>
         ) : (
           <ol className="smp-stage-list">
             {module5.map((stage) => (
@@ -290,7 +293,7 @@ export default function SmpProyekPage() {
         {deadlines.length === 0 ? (
           <p className="muted">
             Belum ada tenggat tercatat untuk tahapan proyek. Jadwal syuting kelompokmu
-            disepakati bersama guru pendamping dan ditulis di jurnal.
+            disepakati bersama kelompok dan ditulis di jurnal.
           </p>
         ) : (
           <ul className="smp-task-list">

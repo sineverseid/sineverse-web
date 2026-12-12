@@ -167,7 +167,7 @@ export default function AssignmentPage() {
   function handleSaveDraft() {
     if (!draftKey) return
     localStorage.setItem(draftKey, content)
-    setNotice('Draft tersimpan di perangkat ini.')
+    setNotice('Draf tersimpan di perangkat ini.')
   }
 
   /** Muat daftar file lampiran tiap submission; gagal muat tidak merusak
@@ -408,7 +408,7 @@ export default function AssignmentPage() {
             {busy ? 'Mengirim…' : subs.length > 0 ? `Kirim Ulang (versi ${nextVersion})` : 'Kirim Tugas'}
           </button>
           <button type="button" className="btn btn-ghost" onClick={handleSaveDraft}>
-            Simpan Draft
+            Simpan Draf
           </button>
         </div>
       </form>

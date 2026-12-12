@@ -1170,24 +1170,21 @@ export default function CommunitiesPage() {
     )
   }
 
-  // --- Siswa SMP (Fase 2): hanya komunitas tertutup sekolah sendiri -----
+  // --- Siswa SMP (Fase 7): satu komunitas nasional pelajar SMP -----
   if (isSmpStudent(profile)) {
-    const mineSchool = items.filter(
-      (c) => c.is_smp_school_community && c.school_id && c.school_id === profile?.school_id,
-    )
+    const mineSchool = items.filter((c) => c.is_smp_national_community)
     return (
       <div className="page">
         <PageHeader
           icon="community"
-          title="Komunitas Sekolah"
-          subtitle="Ruang tertutup siswa SMP sekolahmu bersama guru pendamping. Tidak ada kontak dengan sekolah lain."
+          title="Komunitas Pelajar SMP"
+          subtitle="Ruang belajar dan berkenalan pelajar SMP dari seluruh Indonesia, diawasi mentor moderator. Tanpa pesan pribadi."
         />
         {notice && <p className="notice-box">{notice}</p>}
         {mineSchool.length === 0 ? (
           <p className="empty">
-            Komunitas sekolahmu belum disiapkan guru pendamping/admin, atau sekolahmu belum
-            terhubung ke akun. Minta guru pendamping menyiapkan komunitas sekolah dari menu
-            Pendamping SMP. Baca <Link to="/aturan-komunitas-smp">Aturan Komunitas Siswa SMP</Link>.
+            Komunitas nasional pelajar SMP sedang disiapkan. Baca{' '}
+            <Link to="/aturan-komunitas-smp">Aturan Komunitas Siswa SMP</Link>.
           </p>
         ) : (
           <ul className="course-list">
@@ -1198,9 +1195,9 @@ export default function CommunitiesPage() {
                     <CommunityAvatarBadge coverUrl={c.cover_url} name={displayCommunityName(c.name)} size={48} />
                     <div style={{ minWidth: 0 }}>
                       <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}</h3>
-                      <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas tertutup sekolahmu.'}</p>
+                      <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas pelajar SMP Indonesia.'}</p>
                       <p className="muted" style={{ margin: 0 }}>
-                        {memberCountLabel(c.id)} · Tertutup untuk sekolahmu
+                        {memberCountLabel(c.id)} · Pelajar SMP seluruh Indonesia
                       </p>
                     </div>
                   </div>

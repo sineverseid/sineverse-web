@@ -92,20 +92,17 @@ const SISWA_TOPNAV_SECONDARY = new Set([
   '/portofolio',
 ])
 
-// Menu siswa SMP (Fase 4 tampilan siswa SMP): ramping 6 — Beranda,
-// Belajar, Proyek, Karya, Komunitas, Profil — di topnav desktop dan
-// bottomnav mobile (tanpa lembar "Lainnya"). Menu lain (Pencari Kru,
-// Sekolah, Pertumbuhan, Mentor, Portofolio, Acara, Pustaka, Etalase
-// umum, Proyek Akhir) tidak tampil untuk SMP, selaras penutupan
-// Fase 2; rute langsungnya ditutup SmpConsentGate. Belajar/Komunitas
-// langsung ke halaman fitur (tanpa halaman perkenalan publik).
-// Siswa SMA/SMK tetap menu 8 utama + Lainnya seperti semula.
+// Menu siswa SMP (Fase 7 SMP terbuka nasional): Beranda, Belajar,
+// Komunitas nasional, Proyek, Karya, Pencari Kru, Profil — selaras
+// pengalaman SMA/SMK, bahasa sederhana. Direktori mentor + jam kantor
+// tetap tertutup (kontak bebas); rute tertutup lain di SmpConsentGate.
 const SMP_NAV_ITEMS: NavEntry[] = [
   { to: '/', label: 'Beranda', icon: 'home', end: true },
   { to: '/akademi', label: 'Belajar', icon: 'academy', activePrefixes: ['/akademi', '/course', '/lesson', '/tugas'] },
-  { to: '/proyek-smp', label: 'Proyek', icon: 'project' },
-  { to: '/karya-smp', label: 'Karya', icon: 'showcase', activePrefixes: ['/karya-smp', '/showcase/'] },
   { to: '/komunitas', label: 'Komunitas', icon: 'community', activePrefix: '/komunitas' },
+  { to: '/proyek-smp', label: 'Proyek', icon: 'project', activePrefixes: ['/proyek-smp', '/proyek'] },
+  { to: '/karya-smp', label: 'Karya', icon: 'showcase', activePrefixes: ['/karya-smp', '/showcase/'] },
+  { to: '/kru', label: 'Pencari Kru', icon: 'crew' },
   { to: '/profil', label: 'Profil', icon: 'user', activePrefix: '/profil' },
 ]
 

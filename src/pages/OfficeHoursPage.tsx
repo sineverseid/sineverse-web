@@ -99,7 +99,7 @@ export default function OfficeHoursPage() {
     })
     if (insErr) setNotice(insErr.message)
     else {
-      setNotice('Office hour dibuat.')
+      setNotice('Jam konsultasi dibuat.')
       setTitle('')
       setStarts('')
       setEnds('')

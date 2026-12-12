@@ -863,7 +863,7 @@ export default function CourseDetailPage() {
             <p style={{ margin: 0 }}>
               {myCount > 0
                 ? `Kamu sudah ikut diskusi pertemuan ini (${myCount} tanggapan).`
-                : 'Ceritakan hasil praktikmu dan tanggapi temanmu. Komentar tampil setelah dilihat guru pendamping.'}
+                : 'Ceritakan hasil praktikmu dan tanggapi temanmu. Komentar tampil setelah dilihat mentor moderator.'}
             </p>,
             <Link to={`/lesson/${lesson.id}`} className="btn btn-primary btn-small">
               DISKUSI ›
@@ -885,7 +885,7 @@ export default function CourseDetailPage() {
     const quizAction = (list: Quiz[]) =>
       list.length > 0 ? (
         <Link to={`/kuis/${list[0].id}`} className="btn btn-primary btn-small">
-          QUIZ ›
+          KUIS ›
         </Link>
       ) : undefined
     return (
@@ -941,7 +941,7 @@ export default function CourseDetailPage() {
           lain.length === 0 ? <p className="no-content">Belum ada konten</p> : resourceRows(lain),
         )}
         {meetingStepCard(
-          lesson.id, 6, 'Penugasan Terstruktur', tugasDone, lockedTugas, 'Materi',
+          lesson.id, 6, 'Tugas', tugasDone, lockedTugas, 'Materi',
           lessonAssignments.length === 0 ? (
             <p className="no-content">Belum ada konten</p>
           ) : (
@@ -956,7 +956,7 @@ export default function CourseDetailPage() {
           ),
         )}
         {meetingStepCard(
-          lesson.id, 7, 'Tautan Kelas Daring', vconDone, lockedVcon, 'Penugasan Terstruktur',
+          lesson.id, 7, 'Tautan Kelas Daring', vconDone, lockedVcon, 'Tugas',
           upcomingLive.length === 0 ? (
             <p className="no-content">Belum ada konten</p>
           ) : (
@@ -973,7 +973,7 @@ export default function CourseDetailPage() {
                       <p style={{ margin: 0 }}>
                         Tautan :{' '}
                         <a href={lc.meet_url} target="_blank" rel="noreferrer">
-                          <Icon name="link" size={16} /> Gabung Kelas Live
+                          <Icon name="link" size={16} /> Gabung Kelas Daring
                         </a>
                       </p>
                     ) : (
@@ -1464,7 +1464,7 @@ export default function CourseDetailPage() {
           </p>
           <p className="muted">
             Nilai akhir dihitung ulang dari komponen yang sudah ada nilainya saja;{' '}
-            <Link to="/nilai">lihat semua nilai kamu di Gradebook</Link>.
+            <Link to="/nilai">lihat semua nilai kamu di Buku Nilai</Link>.
           </p>
         </>
       )}
@@ -1498,8 +1498,8 @@ export default function CourseDetailPage() {
   ) : null
 
   const liveSection = (
-    <section className="section" aria-label="Kelas Live">
-      <h2>Kelas Live</h2>
+    <section className="section" aria-label="Kelas Daring">
+      <h2>Kelas Daring</h2>
       {liveError && <p className="error-box">{liveError}</p>}
       {liveClasses.length === 0 ? (
         <p className="empty">Segera hadir — belum ada kelas live yang dijadwalkan untuk kursus ini.</p>
@@ -1687,8 +1687,8 @@ export default function CourseDetailPage() {
           {canSeeCourseContent ? (
             liveSection
           ) : (
-            <section className="section" aria-label="Kelas Live">
-              <h2>Kelas Live</h2>
+            <section className="section" aria-label="Kelas Daring">
+              <h2>Kelas Daring</h2>
               <p className="muted">
                 Kelas live dan tautan Meet hanya tersedia untuk siswa yang terdaftar di kursus ini.
                 {!user ? (

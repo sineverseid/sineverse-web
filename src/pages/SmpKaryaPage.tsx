@@ -212,7 +212,7 @@ export default function SmpKaryaPage() {
         posterFile,
       )
       if (!posterUrl) {
-        setPosterError('Poster belum terunggah. Coba lagi nanti atau tanyakan ke guru pendamping.')
+        setPosterError('Poster belum terunggah. Coba lagi nanti atau tanyakan ke mentor moderator.')
         return
       }
       // Karya SMP selalu mulai privat dan tanpa nama sekolah (Fase 2).
@@ -228,7 +228,7 @@ export default function SmpKaryaPage() {
         status: 'draft',
       })
       if (insErr) {
-        setNotice('Karya belum tersimpan. Coba lagi, atau tanyakan ke guru pendamping.')
+        setNotice('Karya belum tersimpan. Coba lagi, atau tanyakan ke mentor moderator.')
         return
       }
       setNotice(
@@ -346,7 +346,7 @@ export default function SmpKaryaPage() {
                 />
               </label>
               <label>
-                Tautan film (bila sudah diunggah guru pendamping)
+                Tautan film (bila sudah diunggah mentor moderator)
                 <input
                   value={filmUrl}
                   onChange={(e) => setFilmUrl(e.target.value)}

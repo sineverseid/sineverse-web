@@ -646,6 +646,9 @@ export default function ProjectChatPage() {
             <span className="chat-chip">{senderBadge(m)}</span>
             {m.is_pinned ? <span className="chat-chip">Disematkan</span> : null}
             {m.is_hidden ? <span className="chat-chip">Disembunyikan</span> : null}
+            {m.moderation_status === 'menunggu' ? (
+              <span className="chat-chip">Menunggu moderasi</span>
+            ) : null}
           </p>
           {replyTarget ? (
             <p className="chat-quote">

@@ -78,7 +78,7 @@ const WELCOME_TEXT =
 
 /** Jalur SMP (keputusan Founder 12 Des 2026): SINEBOT tetap tampil untuk
  *  siswa SMP dengan penyesuaian anak — pertanyaan cepat sederhana dan
- *  sapaan yang mengingatkan peran guru pendamping/orang tua. */
+ *  sapaan yang mengingatkan peran mentor moderator/orang tua. */
 const QUICK_PROMPTS_SMP: readonly string[] = [
   'Aku mulai belajar dari mana?',
   'Cara mengumpulkan tugas',
@@ -88,7 +88,7 @@ const QUICK_PROMPTS_SMP: readonly string[] = [
 ]
 
 const WELCOME_TEXT_SMP =
-  'Halo! Aku SINEBOT, teman belajarmu membuat film. Tanya saja kalau bingung soal pertemuan, tugas, atau proyek kelompokmu. Kalau ada hal yang membuatmu tidak nyaman, ceritakan ke guru pendamping atau orang tuamu ya.'
+  'Halo! Aku SINEBOT, teman belajarmu membuat film. Tanya saja kalau bingung soal pertemuan, tugas, atau proyek kelompokmu. Kalau ada hal yang membuatmu tidak nyaman, ceritakan ke mentor moderator atau orang tuamu ya.'
 
 interface ChatMsg {
   id: string

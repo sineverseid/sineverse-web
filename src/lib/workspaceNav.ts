@@ -29,7 +29,7 @@ export const MENTOR_NAV: WorkspaceNavEntry[] = [
   { to: '/mentor/kuis', label: 'Kuis', icon: 'exam' },
   { to: '/mentor/rubrik', label: 'Rubrik', icon: 'grade' },
   { to: '/mentor/pengumuman', label: 'Pengumuman', icon: 'announcement' },
-  { to: '/mentor/pendamping-smp', label: 'Pendamping SMP', icon: 'school' },
+  { to: '/mentor/pendamping-smp', label: 'Moderator SMP', icon: 'school' },
 ]
 
 // Menu Admin Panel (master prompt §04), dikelompokkan untuk AdminSidebar

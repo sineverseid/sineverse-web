@@ -35,6 +35,27 @@ export const STUDENT_COMMUNITY_CATEGORIES = [
 
 export const STUDENT_COMMUNITY_BUCKET = 'community-post-files'
 
+/** Label tampil kategori (nilai tersimpan tetap Inggris lama).
+ *  Editing/Sound Design dipertahankan: istilah perfilman lazim. */
+export const STUDENT_COMMUNITY_CATEGORY_LABELS: Record<string, string> = {
+  'General Discussion': 'Diskusi Umum',
+  Filmmaking: 'Membuat Film',
+  Cinematography: 'Sinematografi',
+  Screenwriting: 'Penulisan Skenario',
+  Directing: 'Penyutradaraan',
+  Editing: 'Editing',
+  'Sound Design': 'Sound Design',
+  'Film Production': 'Produksi Film',
+  'Film Review': 'Ulasan Film',
+  Collaboration: 'Kolaborasi',
+  'Sharing Works': 'Berbagi Karya',
+}
+
+export function studentCommunityCategoryLabel(category: string | null | undefined): string {
+  if (!category) return ''
+  return STUDENT_COMMUNITY_CATEGORY_LABELS[category] ?? category
+}
+
 /** Emoji reaksi yang tersedia (tetap — tidak ada emoji bebas). */
 export const STUDENT_COMMUNITY_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const
 
@@ -114,10 +135,10 @@ function friendlyError(error: { message: string; code?: string }, action: string
 }
 
 /** Label badge peran (Master Prompt: Student / Mentor / Admin terlihat). */
-export function roleBadgeLabel(role: string | null | undefined): 'Student' | 'Mentor' | 'Admin' {
+export function roleBadgeLabel(role: string | null | undefined): 'Siswa' | 'Mentor' | 'Admin' {
   if (role === 'mentor') return 'Mentor'
   if (role === 'admin') return 'Admin'
-  return 'Student'
+  return 'Siswa'
 }
 
 export interface StudentCommunityAuthor {

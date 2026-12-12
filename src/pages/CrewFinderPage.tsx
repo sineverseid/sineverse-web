@@ -61,7 +61,7 @@ function initials(name: string | null | undefined): string {
 }
 
 export default function CrewFinderPage() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const [rows, setRows] = useState<CrewRow[] | null>(null)
   const [missing, setMissing] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -157,8 +157,16 @@ export default function CrewFinderPage() {
 
   const needle = q.trim().toLowerCase()
   const selectedRegencyName = regencies.find((g) => g.code === regency)?.name ?? ''
+  // Fase 7: pencari kru terpisah per kelompok jenjang siswa —
+  // SMP hanya melihat SMP, SMA/SMK tidak melihat SMP.
+  const viewerIsSmp = profile?.role === 'siswa' && profile?.jenjang === 'smp'
+  const viewerIsStudent = profile?.role === 'siswa'
   const filtered = (rows ?? []).filter((r) => {
     if (r.id === user?.id) return false
+    if (viewerIsStudent && roles.get(r.id) === 'siswa') {
+      const rowIsSmp = r.jenjang === 'smp'
+      if (viewerIsSmp !== rowIsSmp) return false
+    }
     if (needle) {
       const role = roles.get(r.id) ?? ''
       const roleLabel = ROLE_LABEL[role] ?? role
@@ -187,12 +195,12 @@ export default function CrewFinderPage() {
           className="search-input"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari nama, peran, skill, minat, kota…"
+          placeholder="Cari nama, peran, keahlian, minat, kota…"
           aria-label="Cari kru"
         />
         <div className="chip-row">
-          <select value={skill} onChange={(e) => setSkill(e.target.value)} aria-label="Filter skill" style={{ fontFamily: 'inherit', padding: '0.5rem 0.7rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}>
-            <option value="">Semua skill</option>
+          <select value={skill} onChange={(e) => setSkill(e.target.value)} aria-label="Filter keahlian" style={{ fontFamily: 'inherit', padding: '0.5rem 0.7rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}>
+            <option value="">Semua keahlian</option>
             {allSkills.map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
