@@ -686,7 +686,7 @@ export default function RegisterPage() {
         <p className="login-eyebrow">YOUR WORLD OF FILMMAKING</p>
         <h1 className="login-title">SINEVERSE</h1>
         <p className="login-desc">
-          Platform nasional untuk pelajar SMA/SMK Indonesia: belajar film di Akademi, berdiskusi
+          Platform nasional untuk pelajar Indonesia: belajar film di Akademi, berdiskusi
           di setiap pelajaran, membuat proyek lintas sekolah, dan memamerkan karya di Etalase.
         </p>
         <p className="login-slogan-pill">{BRAND.slogan}</p>

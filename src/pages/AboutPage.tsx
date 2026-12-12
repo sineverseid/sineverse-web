@@ -43,7 +43,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
         <div className="about-body">
           <p>
             SINEVERSE adalah platform pendidikan dan komunitas perfilman yang dirancang untuk
-            pelajar SMA/SMK di seluruh Indonesia.
+            pelajar di seluruh Indonesia.
           </p>
           <p>
             SINEVERSE menjadi ruang bagi generasi muda untuk belajar pembuatan film, mengembangkan
@@ -58,7 +58,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <h2>Latar Belakang</h2>
           <p>
             SINEVERSE dibangun dari keyakinan bahwa belajar film tidak seharusnya hanya bisa
-            diakses segelintir orang. Banyak pelajar SMA/SMK yang tertarik dengan dunia film —
+            diakses segelintir orang. Banyak pelajar yang tertarik dengan dunia film —
             menonton, merekam, mengedit — tetapi belum punya ruang terarah untuk belajar dari
             dasar, berlatih bersama mentor, dan berkarya dalam tim. SINEVERSE hadir untuk
             mengisi ruang itu: satu tempat untuk belajar, berkarya, dan berkolaborasi.
@@ -81,9 +81,10 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           </p>
           <h2>Siapa yang Dapat Bergabung</h2>
           <p>
-            Pelajar SMA/SMK di seluruh Indonesia, baik yang baru mengenal film maupun yang sudah
-            berkarya. Mentor dan praktisi film dapat bergabung sebagai pengajar setelah
-            diverifikasi admin. Sekolah dapat mendaftarkan klub filmnya.
+            Pelajar di seluruh Indonesia, baik yang baru mengenal film maupun yang sudah berkarya.
+            Pelajar SMA/SMK dapat langsung membuat akun; pelajar SMP bergabung lewat sekolah
+            mitra dengan persetujuan orang tua/wali. Mentor dan praktisi film dapat bergabung
+            sebagai pengajar setelah diverifikasi admin. Sekolah dapat mendaftarkan klub filmnya.
           </p>
           <h2>Manfaat</h2>
           <ul>
@@ -120,7 +121,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           </ul>
           <h2>Pengguna di Bawah 18 Tahun</h2>
           <p>
-            SINEVERSE dirancang untuk pelajar SMA/SMK, dan sebagian anggota berusia di bawah 18
+            SINEVERSE dirancang untuk pelajar, dan sebagian besar anggota berusia di bawah 18
             tahun. Untuk mereka berlaku perlindungan tambahan:
           </p>
           <ul>

@@ -187,7 +187,7 @@ const HOW_STEPS = [
   {
     n: '1',
     title: 'Daftar',
-    desc: 'Buat akun gratis sebagai pelajar SMA/SMK — tanpa syarat pengalaman membuat film.',
+    desc: 'Buat akun gratis sebagai pelajar — tanpa syarat pengalaman membuat film.',
   },
   {
     n: '2',
@@ -209,11 +209,11 @@ const HOW_STEPS = [
 const FAQ_ITEMS = [
   {
     q: 'Apakah belajar di SINEVERSE gratis?',
-    a: 'Ya. SINEVERSE menyediakan pembelajaran pembuatan film gratis dan terstruktur untuk pelajar SMA/SMK — dari dasar hingga lanjutan, termasuk materi, video, modul, dan bimbingan mentor.',
+    a: 'Ya. SINEVERSE menyediakan pembelajaran pembuatan film gratis dan terstruktur untuk pelajar — dari dasar hingga lanjutan, termasuk materi, video, modul, dan bimbingan mentor.',
   },
   {
     q: 'Siapa yang bisa bergabung?',
-    a: 'Pelajar SMA/SMK di seluruh Indonesia, baik yang baru mengenal film maupun yang sudah berkarya. Mentor dan praktisi film dapat bergabung sebagai pengajar setelah diverifikasi admin, dan sekolah dapat mendaftarkan klub filmnya.',
+    a: 'Pelajar di seluruh Indonesia, baik yang baru mengenal film maupun yang sudah berkarya. Pelajar SMA/SMK dapat langsung membuat akun; pelajar SMP bergabung lewat sekolah mitra dengan persetujuan orang tua/wali. Mentor dan praktisi film dapat bergabung sebagai pengajar setelah diverifikasi admin, dan sekolah dapat mendaftarkan klub filmnya.',
   },
   {
     q: 'Bagaimana sistem belajarnya?',
@@ -582,7 +582,7 @@ export default function HomePage() {
               <p className="landing-hero-eyebrow">YOUR WORLD OF FILMMAKING</p>
               <h1 className="landing-hero-title">Temukan Dunia Kreatifmu di Balik Layar.</h1>
               <p className="landing-hero-sub">
-                Platform belajar dan komunitas perfilman bagi pelajar SMA/SMK.
+                Platform belajar dan komunitas perfilman bagi pelajar Indonesia.
               </p>
               <div className="landing-hero-actions">
                 <Link to="/register" className="btn btn-hero">
@@ -651,7 +651,7 @@ export default function HomePage() {
               <div className="landing-about-more">
                 <p>
                   SINEVERSE adalah platform pendidikan dan komunitas perfilman yang dirancang
-                  untuk pelajar SMA/SMK di seluruh Indonesia.
+                  untuk pelajar di seluruh Indonesia.
                 </p>
                 <p>
                   SINEVERSE menjadi ruang bagi generasi muda untuk belajar pembuatan film,
@@ -680,7 +680,7 @@ export default function HomePage() {
                 <h3>Latar Belakang</h3>
                 <p>
                   SINEVERSE dibangun dari keyakinan bahwa belajar film tidak seharusnya hanya
-                  bisa diakses segelintir orang. Banyak pelajar SMA/SMK yang tertarik dengan
+                  bisa diakses segelintir orang. Banyak pelajar yang tertarik dengan
                   dunia film, menonton, merekam, mengedit, tetapi belum punya ruang terarah
                   untuk belajar dari dasar, berlatih bersama mentor, dan berkarya dalam tim.
                   SINEVERSE hadir untuk mengisi ruang itu: satu tempat untuk belajar, berkarya,
@@ -705,9 +705,11 @@ export default function HomePage() {
                 </p>
                 <h3>Siapa yang Dapat Bergabung</h3>
                 <p>
-                  Pelajar SMA/SMK di seluruh Indonesia, baik yang baru mengenal film maupun yang
-                  sudah berkarya. Mentor dan praktisi film dapat bergabung sebagai pengajar
-                  setelah diverifikasi admin. Sekolah dapat mendaftarkan klub filmnya.
+                  Pelajar di seluruh Indonesia, baik yang baru mengenal film maupun yang sudah
+                  berkarya. Pelajar SMA/SMK dapat langsung membuat akun; pelajar SMP bergabung
+                  lewat sekolah mitra dengan persetujuan orang tua/wali. Mentor dan praktisi film
+                  dapat bergabung sebagai pengajar setelah diverifikasi admin. Sekolah dapat
+                  mendaftarkan klub filmnya.
                 </p>
                 <h3>Manfaat</h3>
                 <ul>

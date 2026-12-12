@@ -349,7 +349,7 @@ export default function ShowcasePage() {
       <PageHeader
         icon="showcase"
         title="Etalase"
-        subtitle={smp ? "Karya siswa SMP hanya tampil publik dengan izin orang tua/wali per karya." : "Film karya pelajar SMA/SMK dari seluruh Indonesia."}
+        subtitle={smp ? "Karya siswa SMP hanya tampil publik dengan izin orang tua/wali per karya." : "Film karya pelajar dari seluruh Indonesia."}
       />
       {notice && <p className="notice-box">{notice}</p>}
 

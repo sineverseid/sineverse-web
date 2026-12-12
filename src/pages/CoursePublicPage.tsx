@@ -214,7 +214,7 @@ export function CoursePublicPage() {
       <div className="course-cta">
         <h3>Siap membuat filmmu sendiri?</h3>
         <p>
-          {course.title} terbuka untuk semua pelajar SMA/SMK — tanpa biaya, tanpa pengalaman
+          {course.title} terbuka untuk semua pelajar — tanpa biaya, tanpa pengalaman
           sebelumnya. Daftar gratis sekarang dan mulai belajar minggu ini.
         </p>
         <Link to="/register" className="btn btn-primary">
