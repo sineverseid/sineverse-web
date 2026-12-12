@@ -169,7 +169,7 @@ const LANDING_COURSES: { id: string; slug: string; title: string; desc: string }
   { id: '10000000-0000-4000-8000-000000000005', slug: 'editing-film', title: 'Editing Film', desc: 'Merangkai gambar dan suara menjadi cerita yang utuh dengan ritme yang tepat.' },
   { id: '10000000-0000-4000-8000-000000000006', slug: 'tata-suara-musik-film', title: 'Tata Suara & Musik Film', desc: 'Merekam, menata, dan memilih suara serta musik untuk memperkuat cerita.' },
   { id: '10000000-0000-4000-8000-000000000007', slug: 'film-dokumenter', title: 'Film Dokumenter', desc: 'Menceritakan kisah nyata: riset, observasi, dan wawancara di lapangan.' },
-  { id: '10000000-0000-4000-8000-000000000008', slug: 'mengenal-jobdesk-crew-film', title: 'Mengenal Peran Kru Film', desc: 'Mengenal peran dan tanggung jawab setiap kru dalam produksi film.' },
+  { id: '10000000-0000-4000-8000-000000000008', slug: 'mengenal-jobdesk-crew-film', title: 'Mengenal Jobdesk Crew Film', desc: 'Mengenal peran dan tanggung jawab setiap kru dalam produksi film.' },
   { id: '10000000-0000-4000-8000-000000000009', slug: 'produksi-manajemen-film', title: 'Produksi & Manajemen Film', desc: 'Merencanakan jadwal, anggaran, dan logistik produksi film dari awal sampai akhir.' },
   { id: '10000000-0000-4000-8000-00000000000a', slug: 'akting-untuk-kamera', title: 'Akting untuk Kamera', desc: 'Teknik akting di depan kamera: ekspresi, blocking, dan konsistensi adegan.' },
 ]

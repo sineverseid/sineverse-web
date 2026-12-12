@@ -1,9 +1,9 @@
-// SINEVERSE — halaman Guru Pendamping SMP (Fase 2, migrasi 091).
-// Mentor mengajukan diri mendampingi satu sekolah SMP, admin
-// memverifikasi. Mentor moderator terverifikasi melihat siswa
-// sekolahnya, menyiapkan komunitas tertutup sekolah, dan memoderasi
-// antrean komentar + laporan sekolahnya. Mentor moderator TIDAK
-// menggantikan persetujuan orang tua/wali.
+// SINEVERSE — halaman Moderator SMP (model terbuka nasional).
+// Mentor moderator memoderasi antrean pra-moderasi + laporan komunitas
+// nasional pelajar SMP. Model sekolah dampingan sudah dicabut dari UI
+// (keputusan Founder 12 Des 2026); tabel guardian_teachers tetap di DB
+// sebagai kompatibilitas. Moderator TIDAK menggantikan persetujuan
+// orang tua/wali.
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
@@ -17,39 +17,22 @@ import {
   fetchCourseLessons,
   fetchCourses,
   fetchRubricForAssignment,
-  searchSchools,
 } from '../lib/supabase'
-import type { RubricWithCriteria, School } from '../lib/types'
+import type { RubricWithCriteria } from '../lib/types'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import {
-  consentStatusLabel,
-  ensureSmpSchoolCommunity,
-  fetchGuardianStudents,
-  fetchMyGuardianAssignments,
   fetchOpenReports,
   fetchPendingModeration,
   moderateSmpContent,
-  requestGuardianAssignment,
   resolveReport,
 } from '../lib/childSafety'
-import type {
-  GuardianStudent,
-  GuardianTeacher,
-  PendingModerationItem,
-  SmpReport,
-} from '../lib/childSafety'
+import type { PendingModerationItem, SmpReport } from '../lib/childSafety'
 import { targetTypeLabel } from '../lib/moderation'
 
 export default function GuardianTeacherPage() {
-  const { user, profile } = useAuth()
-  const [assignments, setAssignments] = useState<GuardianTeacher[] | null>(null)
-  const [students, setStudents] = useState<Record<string, GuardianStudent[]>>({})
+  const { user } = useAuth()
   const [pending, setPending] = useState<PendingModerationItem[] | null>(null)
   const [reports, setReports] = useState<SmpReport[] | null>(null)
-  const [schoolQuery, setSchoolQuery] = useState('')
-  const [schoolResults, setSchoolResults] = useState<School[]>([])
-  const [selectedSchool, setSelectedSchool] = useState<School | null>(null)
-  const [note, setNote] = useState('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -67,25 +50,12 @@ export default function GuardianTeacherPage() {
     if (!user) return
     setLoading(true)
     try {
-      const [mine, queue, openReports] = await Promise.all([
-        fetchMyGuardianAssignments(user.id),
+      const [queue, openReports] = await Promise.all([
         fetchPendingModeration(),
         fetchOpenReports(),
       ])
-      setAssignments(mine)
       setPending(queue)
       setReports(openReports)
-      const approved = (mine ?? []).filter((a) => a.status === 'disetujui')
-      const entries = await Promise.all(
-        approved.map(async (a) => {
-          try {
-            return [a.school_id, await fetchGuardianStudents(a.school_id)] as const
-          } catch {
-            return [a.school_id, []] as const
-          }
-        }),
-      )
-      setStudents(Object.fromEntries(entries))
     } catch {
       setError('Data mentor moderator gagal dimuat. Coba muat ulang halaman ini.')
     } finally {
@@ -130,52 +100,6 @@ export default function GuardianTeacherPage() {
     }
   }, [])
 
-  useEffect(() => {
-    let cancelled = false
-    const q = schoolQuery.trim()
-    if (q.length < 2 || selectedSchool) {
-      setSchoolResults([])
-      return
-    }
-    const timer = window.setTimeout(() => {
-      searchSchools(q, undefined, 'smp')
-        .then((rows) => {
-          if (!cancelled) setSchoolResults(rows)
-        })
-        .catch(() => {
-          if (!cancelled) setSchoolResults([])
-        })
-    }, 300)
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-    }
-  }, [schoolQuery, selectedSchool])
-
-  async function handleRequest() {
-    if (!user || !selectedSchool || busy) return
-    setBusy(true)
-    setError(null)
-    try {
-      await requestGuardianAssignment(user.id, selectedSchool.id, note)
-      setNotice(
-        `Pengajuan mendampingi ${selectedSchool.name} terkirim. Admin akan memverifikasi.`,
-      )
-      setSelectedSchool(null)
-      setSchoolQuery('')
-      setNote('')
-      await load()
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Pengajuan gagal. Mungkin kamu sudah mengajukan sekolah ini.',
-      )
-    } finally {
-      setBusy(false)
-    }
-  }
-
   async function act(fn: () => Promise<string>) {
     if (busy) return
     setBusy(true)
@@ -190,7 +114,6 @@ export default function GuardianTeacherPage() {
     }
   }
 
-  const approved = (assignments ?? []).filter((a) => a.status === 'disetujui')
 
   return (
     <div className="page">
@@ -204,123 +127,12 @@ export default function GuardianTeacherPage() {
       {error && <p className="error-box">{error}</p>}
       {loading ? (
         <p className="muted">Memuat…</p>
-      ) : assignments === null ? (
+      ) : pending === null && reports === null ? (
         <p className="notice-box">
           Fitur mentor moderator belum aktif. Coba lagi nanti — bila terus muncul, hubungi admin.
         </p>
       ) : (
         <>
-          <section className="section">
-            <h2>Sekolah Asal Siswa (opsional)</h2>
-            {assignments.length === 0 ? (
-              <p className="empty">Belum ada pengajuan. Ajukan sekolah SMP yang kamu dampingi di bawah.</p>
-            ) : (
-              <ul className="discussion-list">
-                {assignments.map((a) => (
-                  <li key={a.id} className="discussion-item">
-                    <p className="discussion-meta">
-                      {a.school_name} · {a.status}
-                      {a.verified_at ? ` · terverifikasi ${fmtDate(a.verified_at)}` : ''}
-                    </p>
-                    {a.status === 'disetujui' && (
-                      <>
-                        <p>
-                          Siswa SMP: {(students[a.school_id] ?? []).length} ·{' '}
-                          {(students[a.school_id] ?? [])
-                            .map(
-                              (s) =>
-                                `${s.student_name ?? 'Siswa'} (${s.kelas ?? '—'}, ${consentStatusLabel(s.consent_status)})`,
-                            )
-                            .join('; ') || 'belum ada siswa terdaftar'}
-                        </p>
-                        <p>
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-small"
-                            disabled={busy}
-                            onClick={() =>
-                              void act(async () => {
-                                const communityId = await ensureSmpSchoolCommunity(a.school_id)
-                                void communityId
-                                return `Komunitas ${a.school_name} siap. Buka dari menu Komunitas.`
-                              })
-                            }
-                          >
-                            Siapkan Komunitas Pelajar SMP
-                          </button>{' '}
-                          <Link to="/komunitas">Buka Komunitas</Link>
-                        </p>
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {profile?.role === 'mentor' && (
-              <form
-                className="form"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void handleRequest()
-                }}
-              >
-                <h3>Ajukan Sekolah Dampingan</h3>
-                <label>
-                  Cari Sekolah SMP
-                  <input
-                    value={schoolQuery}
-                    onChange={(e) => {
-                      setSchoolQuery(e.target.value)
-                      setSelectedSchool(null)
-                    }}
-                    placeholder="Ketik nama sekolah SMP…"
-                    maxLength={120}
-                  />
-                  <span className="muted" style={{ fontWeight: 400 }}>
-                    {selectedSchool
-                      ? `Terpilih: ${selectedSchool.name}`
-                      : 'Hanya sekolah berjenjang SMP yang tampil.'}
-                  </span>
-                </label>
-                {schoolResults.length > 0 && (
-                  <ul className="school-results">
-                    {schoolResults.map((s) => (
-                      <li key={s.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedSchool(s)
-                            setSchoolQuery(s.name)
-                            setSchoolResults([])
-                          }}
-                        >
-                          {s.name}
-                          {s.npsn ? ` — NPSN ${s.npsn}` : ''}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <label>
-                  Catatan untuk Admin (opsional)
-                  <textarea
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    rows={2}
-                    maxLength={500}
-                    placeholder="Mis. Guru ekskul multimedia di sekolah ini."
-                  />
-                </label>
-                <button type="submit" className="btn btn-primary" disabled={busy || !selectedSchool}>
-                  Ajukan Sekolah Dampingan
-                </button>
-              </form>
-            )}
-          </section>
-
-          {approved.length > 0 && (
-            <>
               <section className="section">
                 <h2>Antrean Pra-Moderasi Komentar ({pending?.length ?? 0})</h2>
                 {(pending ?? []).length === 0 ? (
@@ -440,8 +252,6 @@ export default function GuardianTeacherPage() {
                   </ul>
                 )}
               </section>
-            </>
-          )}
           <section className="section">
             <h2>Rubrik Proyek Akhir SMP</h2>
             <p>

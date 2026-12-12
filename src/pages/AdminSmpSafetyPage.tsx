@@ -1,7 +1,8 @@
-// SINEVERSE — Panel Admin Keamanan SMP (Fase 2, migrasi 091):
+// SINEVERSE — Panel Admin Keamanan SMP (model terbuka nasional):
 // status persetujuan orang tua per siswa SMP, kirim ulang / tautan
-// manual / tarik persetujuan, verifikasi mentor moderator, antrean
-// pra-moderasi komentar SMP, dan laporan terbuka.
+// manual / tarik persetujuan, antrean pra-moderasi, laporan terbuka.
+// Bagian mentor moderator sekolah dampingan dicabut dari UI
+// (keputusan Founder 12 Des 2026); tabel lama tetap di DB.
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
@@ -11,10 +12,7 @@ import {
   adminConsentLink,
   adminRevokeConsent,
   consentStatusLabel,
-  decideGuardianTeacher,
-  ensureSmpSchoolCommunity,
   fetchAllConsents,
-  fetchGuardianTeachers,
   fetchOpenReports,
   fetchPendingModeration,
   moderateSmpContent,
@@ -22,7 +20,6 @@ import {
   sendConsentEmail,
 } from '../lib/childSafety'
 import type {
-  GuardianTeacher,
   ParentConsent,
   PendingModerationItem,
   SmpReport,
@@ -32,7 +29,6 @@ import { targetTypeLabel } from '../lib/moderation'
 export default function AdminSmpSafetyPage() {
   const { user } = useAuth()
   const [consents, setConsents] = useState<ParentConsent[] | null>(null)
-  const [guardians, setGuardians] = useState<GuardianTeacher[] | null>(null)
   const [pending, setPending] = useState<PendingModerationItem[] | null>(null)
   const [reports, setReports] = useState<SmpReport[] | null>(null)
   const [loading, setLoading] = useState(true)
@@ -43,14 +39,12 @@ export default function AdminSmpSafetyPage() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [c, g, p, r] = await Promise.all([
+      const [c, p, r] = await Promise.all([
         fetchAllConsents(),
-        fetchGuardianTeachers(),
         fetchPendingModeration(),
         fetchOpenReports(),
       ])
       setConsents(c)
-      setGuardians(g)
       setPending(p)
       setReports(r)
     } catch {
@@ -78,14 +72,14 @@ export default function AdminSmpSafetyPage() {
     }
   }
 
-  const notActive = consents === null && guardians === null && pending === null
+  const notActive = consents === null && pending === null
 
   return (
         <div className="page">
           <PageHeader
             icon="school"
             title="Keamanan SMP"
-            subtitle="Persetujuan orang tua/wali, mentor moderator, pra-moderasi komentar, dan laporan jalur SMP."
+            subtitle="Persetujuan orang tua/wali, pra-moderasi komentar, dan laporan jalur SMP."
           />
           {notice && <p className="notice-box">{notice}</p>}
           {error && <p className="error-box">{error}</p>}
@@ -93,9 +87,7 @@ export default function AdminSmpSafetyPage() {
             <p className="muted">Memuat…</p>
           ) : notActive ? (
             <p className="notice-box">
-              Fitur keamanan SMP belum aktif di server — migrasi 091 belum diterapkan.
-              Jalankan migrasi 089, 090, lalu 091 di Supabase SQL Editor, dan deploy Edge
-              Function send-parent-consent-email.
+              Fitur keamanan SMP belum aktif di server. Coba lagi nanti — bila terus muncul, hubungi pengelola platform.
             </p>
           ) : (
             <>
@@ -167,89 +159,6 @@ export default function AdminSmpSafetyPage() {
                             >
                               Tarik Persetujuan
                             </button>
-                          )}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-
-              <section className="section">
-                <h2>Mentor Moderator Terdaftar ({guardians?.length ?? 0})</h2>
-                {(guardians ?? []).length === 0 ? (
-                  <p className="empty">Belum ada pengajuan mentor moderator.</p>
-                ) : (
-                  <ul className="discussion-list">
-                    {(guardians ?? []).map((g) => (
-                      <li key={g.id} className="discussion-item">
-                        <p className="discussion-meta">
-                          {g.profile_name} · {g.school_name} · {g.status} ·{' '}
-                          {fmtDate(g.created_at)}
-                        </p>
-                        {g.note && <p>{g.note}</p>}
-                        <p style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                          {g.status === 'menunggu' && user && (
-                            <>
-                              <button
-                                type="button"
-                                className="btn btn-primary btn-small"
-                                disabled={busyId === g.id}
-                                onClick={() =>
-                                  void act(g.id, async () => {
-                                    await decideGuardianTeacher(g.id, 'disetujui', user.id)
-                                    return 'Mentor moderator terverifikasi.'
-                                  })
-                                }
-                              >
-                                Verifikasi
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-small"
-                                disabled={busyId === g.id}
-                                onClick={() =>
-                                  void act(g.id, async () => {
-                                    await decideGuardianTeacher(g.id, 'ditolak', user.id)
-                                    return 'Pengajuan mentor moderator ditolak.'
-                                  })
-                                }
-                              >
-                                Tolak
-                              </button>
-                            </>
-                          )}
-                          {g.status === 'disetujui' && (
-                            <>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-small"
-                                disabled={busyId === g.id}
-                                onClick={() =>
-                                  void act(g.id, async () => {
-                                    const communityId = await ensureSmpSchoolCommunity(g.school_id)
-                                    return `Komunitas sekolah tertutup siap (${communityId}).`
-                                  })
-                                }
-                              >
-                                Siapkan Komunitas Pelajar SMP
-                              </button>
-                              {user && (
-                                <button
-                                  type="button"
-                                  className="btn btn-ghost btn-small"
-                                  disabled={busyId === g.id}
-                                  onClick={() =>
-                                    void act(g.id, async () => {
-                                      await decideGuardianTeacher(g.id, 'dicabut', user.id)
-                                      return 'Status mentor moderator dicabut.'
-                                    })
-                                  }
-                                >
-                                  Cabut
-                                </button>
-                              )}
-                            </>
                           )}
                         </p>
                       </li>

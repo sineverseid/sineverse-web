@@ -51,19 +51,17 @@ import type {
 // konten. Hanya kategori yang masih punya konten SETELAH filter role yang
 // dirender (lihat visibleCategories di bawah); kategori kosong tidak
 // ditampilkan sama sekali.
-// Label tampil kategori: nilai kategori di basis data tetap 'Academy' /
-// 'Showcase' (seed 049), yang ditampilkan ke pengguna adalah padanannya.
-const CATEGORY_LABELS: Record<string, string> = {
-  Academy: 'Akademi',
-  Showcase: 'Etalase',
-}
+// Kategori di basis data sudah bahasa Indonesia (migrasi 099:
+// Academy->Akademi, Showcase->Etalase). Label tampil = nilai kategori.
+const CATEGORY_LABELS: Record<string, string> = {}
 
 const CATEGORY_ORDER = [
   'Akun',
-  'Academy',
+  'Akademi',
   'Penilaian',
   'Sertifikat',
-  'Showcase',
+  'Etalase',
+  'Jalur SMP',
   'Proyek',
   'Komunitas',
   'Acara',
