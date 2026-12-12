@@ -638,7 +638,7 @@ export default function MentorGroupPage() {
                 className="btn btn-ghost btn-small"
                 onClick={() => setReplyTo(m)}
               >
-                Balas
+                Reply
               </button>
               <button
                 type="button"

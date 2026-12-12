@@ -373,7 +373,7 @@ export default function LessonDetailPage() {
 
       // 3. Companion fetch, masing-masing independen dan PARALEL.
       // Satu gagal hanya menampilkan notice kecil di seksinya, bukan
-      // error halaman. Kuis/tugas dibutuhkan tahap berikutnya, jadi
+      // error halaman. Quiz/tugas dibutuhkan tahap berikutnya, jadi
       // hasilnya disimpan ke variabel lokal juga.
       let assigns: Assignment[] = []
       // Thread diskusi + kuesioner lesson disimpan ke variabel lokal juga:
@@ -410,7 +410,7 @@ export default function LessonDetailPage() {
               if (!cancelled) setQuizzes(q)
               return q
             } catch {
-              if (!cancelled) setQuizError('Kuis gagal dimuat. Coba muat ulang halaman.')
+              if (!cancelled) setQuizError('Quiz gagal dimuat. Coba muat ulang halaman.')
               return [] as Quiz[]
             }
           })(),
@@ -708,7 +708,7 @@ export default function LessonDetailPage() {
       })
     : topLevel
 
-  // Kuis dipisah menurut jenisnya (migrasi 015): kuis lama tanpa kind
+  // Quiz dipisah menurut jenisnya (migrasi 015): kuis lama tanpa kind
   // dibaca sebagai 'quiz'. Satu kuis hanya muncul di satu seksi.
   const pretests = quizzes.filter((q) => (q.kind ?? 'quiz') === 'pretest')
   const posttests = quizzes.filter((q) => (q.kind ?? 'quiz') === 'posttest')
@@ -2314,7 +2314,7 @@ export default function LessonDetailPage() {
 
       {plainQuizzes.length > 0 && (
         <section className="section" aria-label="Cek pemahaman">
-          <h2>Cek, Kuis</h2>
+          <h2>Cek, Quiz</h2>
           {quizError ? (
             <p className="error-box">{quizError}</p>
           ) : (

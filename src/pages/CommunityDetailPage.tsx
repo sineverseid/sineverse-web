@@ -1137,7 +1137,7 @@ export default function CommunityDetailPage() {
                     setReplyParent(reply)
                   }}
                 >
-                  Balas
+                  Reply
                 </button>
                 {canDelete &&
                   (confirmDeleteReplyId === reply.id ? (
@@ -1292,7 +1292,7 @@ export default function CommunityDetailPage() {
                     setReplyParent(null)
                   }}
                 >
-                  Balas
+                  Reply
                 </button>
               )}
               {canPinPost && (
@@ -1402,7 +1402,7 @@ export default function CommunityDetailPage() {
                 <p className="muted" style={{ margin: 0 }}>
                   Membalas {replyParent.author?.name ?? 'balasan'} ·{' '}
                   <button type="button" className="btn btn-ghost btn-small" onClick={() => setReplyParent(null)}>
-                    Balas ke postingan saja
+                    Reply ke postingan saja
                   </button>
                 </p>
               )}

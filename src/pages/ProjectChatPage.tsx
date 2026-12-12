@@ -699,7 +699,7 @@ export default function ProjectChatPage() {
                 className="btn btn-ghost btn-small"
                 onClick={() => setReplyTo(m)}
               >
-                Balas
+                Reply
               </button>
               <button
                 type="button"

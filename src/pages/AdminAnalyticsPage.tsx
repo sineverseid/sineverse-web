@@ -351,7 +351,7 @@ export default function AdminAnalyticsPage() {
           completedByCourse.set(cid, (completedByCourse.get(cid) ?? 0) + 1)
         }
 
-        // Kuis per course per jenis.
+        // Quiz per course per jenis.
         const pretestIdsByCourse = new Map<string, Set<string>>()
         const posttestIdsByCourse = new Map<string, Set<string>>()
         for (const q of quizRows) {

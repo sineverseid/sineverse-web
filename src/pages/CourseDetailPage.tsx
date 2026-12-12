@@ -94,7 +94,7 @@ function deadlineInfo(dueDate: string | null | undefined): { cls: string; text: 
 }
 
 /** Lima komponen nilai satu course untuk satu pengguna — perhitungan yang
- *  sama dengan GradebookPage (formula master prompt Tahap 3). Kuis biasa
+ *  sama dengan GradebookPage (formula master prompt Tahap 3). Quiz biasa
  *  (kind='quiz') tidak masuk komponen mana pun; tugas lama tanpa kind
  *  dibaca sebagai tugas mingguan. */
 function computeGradeComponents(
@@ -1464,7 +1464,7 @@ export default function CourseDetailPage() {
           </p>
           <p className="muted">
             Nilai akhir dihitung ulang dari komponen yang sudah ada nilainya saja;{' '}
-            <Link to="/nilai">lihat semua nilai kamu di Buku Nilai</Link>.
+            <Link to="/nilai">lihat semua nilai kamu di Gradebook</Link>.
           </p>
         </>
       )}
@@ -1654,7 +1654,7 @@ export default function CourseDetailPage() {
         {/* Kursus SMP tidak memakai buku nilai persentase (Fase 3). */}
         {!smpCourse && (
           <Link to={`/course/${course.id}/gradebook`} className="btn btn-ghost btn-small">
-            Buku Nilai
+            Gradebook
           </Link>
         )}
       </div>

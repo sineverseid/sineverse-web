@@ -148,7 +148,7 @@ export default function RpsPage() {
             </>
           ) : (
             <>
-              <li>Kuis: {weights.kuis}%</li>
+              <li>Quiz: {weights.kuis}%</li>
               <li>Tugas: {weights.tugas}%</li>
               <li>Ujian: {weights.ujian}%</li>
             </>

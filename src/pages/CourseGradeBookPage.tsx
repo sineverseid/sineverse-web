@@ -109,7 +109,7 @@ export default function CourseGradeBookPage() {
         setBook(b)
       } catch (err) {
         if (!cancelled)
-          setError(err instanceof Error ? err.message : 'Gagal memuat Buku Nilai.')
+          setError(err instanceof Error ? err.message : 'Gagal memuat Gradebook.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -123,7 +123,7 @@ export default function CourseGradeBookPage() {
   if (loading) {
     return (
       <div className="page">
-        <p className="muted">Memuat Buku Nilai…</p>
+        <p className="muted">Memuat Gradebook…</p>
       </div>
     )
   }
@@ -131,7 +131,7 @@ export default function CourseGradeBookPage() {
   if (error || !book || !course) {
     return (
       <div className="page">
-        <p className="error-box">{error ?? 'Buku Nilai tidak ditemukan.'}</p>
+        <p className="error-box">{error ?? 'Gradebook tidak ditemukan.'}</p>
         <p>
           <Link to="/akademi">Kembali ke Akademi</Link>
         </p>
@@ -186,14 +186,14 @@ export default function CourseGradeBookPage() {
         ] as XlsxCell[]
       }),
     ]
-    downloadXlsx(`grade-book-${slugify(book.course_title)}-${today}.xlsx`, 'Buku Nilai', rows)
+    downloadXlsx(`grade-book-${slugify(book.course_title)}-${today}.xlsx`, 'Gradebook', rows)
   }
 
   return (
     <div className="page">
       <PageHeader
         icon="grade"
-        title={`Buku Nilai — ${book.course_title}`}
+        title={`Gradebook — ${book.course_title}`}
         subtitle={
           book.viewer_scope === 'all'
             ? `Rekap nilai per aktivitas untuk ${book.participants.length} peserta (${book.lessons_total} pertemuan). Mentor/admin melihat semua peserta.`
@@ -216,7 +216,7 @@ export default function CourseGradeBookPage() {
           <Link className="pill-tab" to={`/course/${book.course_id}`}>
             Kursus
           </Link>
-          <span className="pill-tab active">Buku Nilai</span>
+          <span className="pill-tab active">Gradebook</span>
         </div>
         <button type="button" className="btn btn-primary" onClick={downloadExcel}>
           <Icon name="download" size={18} /> Download Excel

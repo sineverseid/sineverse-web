@@ -7,7 +7,7 @@
 //   (tetap terpisah di ExamsPage).
 // Sumber: quiz_attempts (pretest/posttest, skor terbaik per kuis),
 // submissions (tugas yang sudah dinilai), discussions (partisipasi).
-// Kuis biasa (kind='quiz') tidak lagi masuk nilai. Komponen yang belum
+// Quiz biasa (kind='quiz') tidak lagi masuk nilai. Komponen yang belum
 // ada datanya bernilai null dan ditampilkan "—".
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -49,7 +49,7 @@ interface CourseGrade {
 
 /** Lima komponen nilai satu course untuk satu pengguna, dari data mentah
  *  course itu (kuis + tugas + percobaan + pengumpulan + postingan diskusi
- *  pengguna). Kuis biasa (kind='quiz') tidak masuk komponen mana pun;
+ *  pengguna). Quiz biasa (kind='quiz') tidak masuk komponen mana pun;
  *  tugas lama tanpa kind dibaca sebagai tugas mingguan. */
 function computeGradeComponents(
   quizzes: Quiz[],
@@ -333,7 +333,7 @@ export default function GradebookPage() {
                         to={`/course/${g.course.id}/gradebook`}
                         style={{ fontSize: '0.85rem' }}
                       >
-                        Buku Nilai — rekap per aktivitas
+                        Gradebook — rekap per aktivitas
                       </Link>
                     </td>
                     <td>

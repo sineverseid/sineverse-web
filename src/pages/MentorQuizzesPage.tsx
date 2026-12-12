@@ -1,5 +1,5 @@
-// SINEVERSE — Mentor Workspace: Daftar Kuis.
-// Semua kuis di course yang diampu mentor: jenis (Kuis / Pretest /
+// SINEVERSE — Mentor Workspace: Daftar Quiz.
+// Semua kuis di course yang diampu mentor: jenis (Quiz / Pretest /
 // Posttest), passing score, dan jumlah attempt. Mentor hanya melihat
 // kuis di course-nya sendiri; admin melihat semua.
 import { useEffect, useState } from 'react'
@@ -13,7 +13,7 @@ import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
 
 const KIND_LABELS: Record<string, string> = {
-  quiz: 'Kuis',
+  quiz: 'Quiz',
   pretest: 'Pretest',
   posttest: 'Posttest',
 }
@@ -113,7 +113,7 @@ export default function MentorQuizzesPage() {
   if (!isMentor) {
     return (
       <div className="page">
-        <h1>Daftar Kuis</h1>
+        <h1>Daftar Quiz</h1>
         <p className="empty">Halaman ini hanya untuk mentor.</p>
       </div>
     )
@@ -124,7 +124,7 @@ export default function MentorQuizzesPage() {
     <div className="page">
       <PageHeader
         icon="exam"
-        title="Daftar Kuis"
+        title="Daftar Quiz"
         subtitle="Semua kuis, pretest, dan posttest di kursus yang kamu ampu."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
@@ -137,7 +137,7 @@ export default function MentorQuizzesPage() {
               <tr>
                 <th>Kursus</th>
                 <th>Pelajaran</th>
-                <th>Kuis</th>
+                <th>Quiz</th>
                 <th>Jenis</th>
                 <th>Nilai Lulus</th>
                 <th>Percobaan</th>
@@ -150,7 +150,7 @@ export default function MentorQuizzesPage() {
                   <td>{course.title}</td>
                   <td>{lesson.title}</td>
                   <td>{quiz.title}</td>
-                  <td>{KIND_LABELS[quiz.kind ?? 'quiz'] ?? 'Kuis'}</td>
+                  <td>{KIND_LABELS[quiz.kind ?? 'quiz'] ?? 'Quiz'}</td>
                   <td>{quiz.passing_score}</td>
                   <td>{attempts}</td>
                   <td>

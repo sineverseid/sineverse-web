@@ -839,7 +839,7 @@ export default function AkademiPage() {
           />
         ) : isMentor ? (
           /* Daftar ringkas untuk mentor (10 Des 2026, round 2): grid 2 kolom
-             kartu kompak dengan tautan Kelola + Buku Nilai yang menempel —
+             kartu kompak dengan tautan Kelola + Gradebook yang menempel —
              bukan kartu besar ber-sampul dengan tombol putar ala siswa, dan
              bukan daftar yang sama untuk ketiga kalinya. */
           <ul className="list course-grid">
@@ -858,7 +858,7 @@ export default function AkademiPage() {
                   to={`/course/${c.id}/gradebook`}
                   style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
                 >
-                  Buku Nilai →
+                  Gradebook →
                 </Link>
               </li>
             ))}

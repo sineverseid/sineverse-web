@@ -2033,14 +2033,14 @@ function MentorHome(props: {
                     {r.students} siswa • {r.pending} tugas menunggu penilaian
                   </p>
                 </div>
-                {/* (D26) Buku Nilai per course menempel di barisnya sendiri —
+                {/* (D26) Gradebook per course menempel di barisnya sendiri —
                     sebelumnya tautan "Grade Book →" melayang di celah antar
                     kartu tanpa menempel ke kartu mana pun. */}
                 <Link
                   to={`/course/${r.course.id}/gradebook`}
                   style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
                 >
-                  Buku Nilai →
+                  Gradebook →
                 </Link>
               </li>
             ))}

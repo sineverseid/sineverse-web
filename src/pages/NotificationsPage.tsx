@@ -45,7 +45,7 @@ const KIND_LABELS: Record<string, string> = {
   reminder_grading: 'Pengingat Penilaian',
   reminder_event: 'Pengingat Acara',
   assignment: 'Tugas',
-  quiz: 'Kuis',
+  quiz: 'Quiz',
   exam: 'Ujian',
   community: 'Komunitas',
   community_post_mention: 'Disebut di Komunitas',

@@ -193,7 +193,7 @@ export default function CourseBuilderPage() {
     }
     setLessonsByModule(map)
     const allLessonIds = allLessons.map((l) => l.id)
-    // Kuis + tugas + ujian dimuat paralel. Bila tidak ada lesson,
+    // Quiz + tugas + ujian dimuat paralel. Bila tidak ada lesson,
     // kuis/tugas tetap seperti semula (tidak diubah), ujian tetap dimuat.
     const [qData, aData, eData, lcData, resData] = await Promise.all([
       allLessonIds.length > 0
@@ -822,7 +822,7 @@ export default function CourseBuilderPage() {
       setQuizTitle('')
       setQuizMax('')
       setQuizKind('quiz')
-      ok('Kuis dibuat. Tambahkan soal di bawah.')
+      ok('Quiz dibuat. Tambahkan soal di bawah.')
       await refresh(currentCourse.id)
     }
   }
@@ -1029,7 +1029,7 @@ export default function CourseBuilderPage() {
     } else if (kind === 'quiz') {
       table = 'quizzes'
       patch = { title, passing_score: draftNum ? Number(draftNum) : 70 }
-      doneMsg = 'Kuis disimpan.'
+      doneMsg = 'Quiz disimpan.'
     } else if (kind === 'quizQuestion') {
       table = 'quiz_questions'
       patch = { question: draftText.trim(), correct_answer: draftAnswer.trim(), explanation: draftExpl.trim() || null, ...(parsedOptions ? { options: parsedOptions } : {}) }
@@ -1409,7 +1409,7 @@ export default function CourseBuilderPage() {
           </ul>
         )}
         <p className="muted">
-          Kuis: {quizzes.length} · Tugas: {assignments.length} · Ujian kompetensi: {exams.length}
+          Quiz: {quizzes.length} · Tugas: {assignments.length} · Ujian kompetensi: {exams.length}
         </p>
       </section>
 
@@ -1503,7 +1503,7 @@ export default function CourseBuilderPage() {
               </div>
             </div>
             <div className="builder-card">
-              <h3>Kuis (Pretest / Posttest)</h3>
+              <h3>Quiz (Pretest / Posttest)</h3>
               {(() => {
                 const items = quizzes.filter((q) => q.lesson_id === managedLesson.id)
                 if (items.length === 0) return <p className="muted">Belum ada kuis untuk pelajaran ini.</p>
@@ -1511,7 +1511,7 @@ export default function CourseBuilderPage() {
                   <ul className="list">
                     {items.map((q) => (
                       <li key={q.id}>
-                        <strong>{q.title}</strong> ({q.kind === 'pretest' ? 'Pretest' : q.kind === 'posttest' ? 'Posttest' : 'Kuis'}) · lulus {q.passing_score}
+                        <strong>{q.title}</strong> ({q.kind === 'pretest' ? 'Pretest' : q.kind === 'posttest' ? 'Posttest' : 'Quiz'}) · lulus {q.passing_score}
                       </li>
                     ))}
                   </ul>
@@ -1519,7 +1519,7 @@ export default function CourseBuilderPage() {
               })()}
               <div className="form-actions">
                 <button type="button" className="btn btn-secondary btn-small" onClick={() => jumpToForm('form-kuis', () => setQuizLesson(managedLesson.id))}>
-                  Buat Kuis
+                  Buat Quiz
                 </button>
               </div>
             </div>
@@ -1879,7 +1879,7 @@ export default function CourseBuilderPage() {
       </section>
 
       <section className="section" id="form-kuis">
-        <h2>Buat Kuis + Soal</h2>
+        <h2>Buat Quiz + Soal</h2>
         <form className="form" onSubmit={addQuiz}>
           <label>
             Pelajaran
@@ -1892,18 +1892,18 @@ export default function CourseBuilderPage() {
           <label>
             Jenis kuis
             <select value={quizKind} onChange={(e) => setQuizKind(e.target.value as QuizKind)} style={selectStyle}>
-              <option value="quiz">Kuis</option>
+              <option value="quiz">Quiz</option>
               <option value="pretest">Pretest</option>
               <option value="posttest">Posttest</option>
             </select>
           </label>
           <label>Nilai lulus<input type="number" min={0} max={100} value={quizPass} onChange={(e) => setQuizPass(Number(e.target.value))} required /></label>
           <label>Maks. percobaan (kosong = tanpa batas)<input type="number" min={1} value={quizMax} onChange={(e) => setQuizMax(e.target.value)} /></label>
-          <button type="submit" className="btn btn-primary">Buat Kuis</button>
+          <button type="submit" className="btn btn-primary">Buat Quiz</button>
         </form>
         <form className="form" onSubmit={addQuizQuestion}>
           <label>
-            Kuis
+            Quiz
             <select value={qqQuiz} onChange={(e) => setQqQuiz(e.target.value)} required style={selectStyle}>
               <option value="">— Pilih kuis —</option>
               {quizzes.map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}
@@ -1923,11 +1923,11 @@ export default function CourseBuilderPage() {
           )}
           <label>Jawaban benar (hanya pengajar yang melihat)<input value={qqAnswer} onChange={(e) => setQqAnswer(e.target.value)} required placeholder={qqKind === 'true_false' ? 'Benar atau Salah' : 'Jawaban yang benar'} /></label>
           <label>Penjelasan (ditampilkan ke siswa setelah menjawab)<input value={qqExpl} onChange={(e) => setQqExpl(e.target.value)} /></label>
-          <button type="submit" className="btn btn-primary">Tambah Soal Kuis</button>
+          <button type="submit" className="btn btn-primary">Tambah Soal Quiz</button>
         </form>
         {quizzes.length > 0 && (
           <>
-            <h3>Kuis yang Sudah Dibuat</h3>
+            <h3>Quiz yang Sudah Dibuat</h3>
             {/* (D27) Dikelompokkan per lesson dan TERLIPAT secara default;
                 soal tiap kuis juga terlipat — tidak pernah tampil semua
                 soal terbuka secara default. */}
@@ -1949,7 +1949,7 @@ export default function CourseBuilderPage() {
                         return (
                           <li key={q.id} className="builder-item">
                             <p>
-                              <strong>{q.title}</strong> ({q.kind === 'pretest' ? 'Pretest' : q.kind === 'posttest' ? 'Posttest' : 'Kuis'}) · lulus {q.passing_score}
+                              <strong>{q.title}</strong> ({q.kind === 'pretest' ? 'Pretest' : q.kind === 'posttest' ? 'Posttest' : 'Quiz'}) · lulus {q.passing_score}
                             </p>
                             <div className="form-actions">
                               {editDeleteButtons('quiz', q.id, `kuis "${q.title}"`, 'quizzes', { title: q.title, num: String(q.passing_score) })}

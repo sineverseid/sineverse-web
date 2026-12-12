@@ -1,6 +1,6 @@
-// SINEVERSE — Admin Academy: Kelola Kuis.
+// SINEVERSE — Admin Academy: Kelola Quiz.
 // Tabel semua kuis di semua course: course, lesson, judul, jenis
-// (Kuis / Pretest / Posttest), passing score, jumlah attempt, dan
+// (Quiz / Pretest / Posttest), passing score, jumlah attempt, dan
 // rata-rata skor terbaik per siswa (skor terbaik tiap siswa dulu,
 // baru dirata-rata; "—" bila belum ada attempt yang bernilai).
 import { useEffect, useState } from 'react'
@@ -22,7 +22,7 @@ interface QuizRow {
 function kindLabel(kind: string | undefined): string {
   if (kind === 'pretest') return 'Pretest'
   if (kind === 'posttest') return 'Posttest'
-  return 'Kuis'
+  return 'Quiz'
 }
 
 export default function AdminQuizzesPage() {
@@ -116,7 +116,7 @@ export default function AdminQuizzesPage() {
   if (profile?.role !== 'admin') {
     return (
       <div className="page">
-        <h1>Kelola Kuis</h1>
+        <h1>Kelola Quiz</h1>
         <p className="empty">Halaman ini hanya untuk admin.</p>
       </div>
     )
@@ -128,14 +128,14 @@ export default function AdminQuizzesPage() {
     <div className="page">
       <PageHeader
         icon="exam"
-        title="Kelola Kuis"
+        title="Kelola Quiz"
         subtitle="Semua kuis, pretest, dan posttest di semua kursus beserta hasil percobaannya."
       />
       <p>
         <Link to="/mentor/course-builder" className="btn btn-primary">Buka Penyusun Kursus</Link>
       </p>
       <p className="muted">
-        Kuis, pretest, dan posttest dibuat dari Penyusun Kursus: pilih kursus, buka penyusunnya,
+        Quiz, pretest, dan posttest dibuat dari Penyusun Kursus: pilih kursus, buka penyusunnya,
         lalu tambah kuis di pelajaran yang diinginkan.
       </p>
       {rows !== null && rows.length === 0 && <p className="empty">Belum ada kuis.</p>}
@@ -146,7 +146,7 @@ export default function AdminQuizzesPage() {
               <tr>
                 <th>Kursus</th>
                 <th>Pelajaran</th>
-                <th>Kuis</th>
+                <th>Quiz</th>
                 <th>Jenis</th>
                 <th>Passing Score</th>
                 <th>Percobaan</th>

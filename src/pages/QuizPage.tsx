@@ -1,10 +1,10 @@
-// SINEVERSE — Kuis: soal dimuat HANYA via get_quiz_questions() RPC (003),
+// SINEVERSE — Quiz: soal dimuat HANYA via get_quiz_questions() RPC (003),
 // yang tidak pernah mengembalikan correct_answer. Penilaian berjalan di
 // server lewat submit_quiz_attempt() (009); bila RPC itu belum ada, jawaban
 // tetap tersimpan sebagai percobaan tanpa nilai + pesan jujur.
 //
 // Tampilan diselaraskan dengan referensi Mentari (pretest + layar soal):
-// kartu "Detail Pengerjaan Kuis", banner "Kuis Sudah Selesai", satu soal
+// kartu "Detail Pengerjaan Quiz", banner "Quiz Sudah Selesai", satu soal
 // per layar dengan navigasi PREV/NEXT, dan seksi "List Data Peserta".
 // Identitas SINEVERSE tidak berubah: warna/font/class CSS yang ada dipakai
 // ulang — tombol utama Mentari yang biru dipetakan ke .btn-primary
@@ -19,11 +19,11 @@ import { isMissingTableError } from '../lib/guarded'
 import { fetchEnrollment, fetchQuizAttempts, fetchQuizQuestions, supabase } from '../lib/supabase'
 import type { Quiz, QuizAttempt, QuizKind, QuizQuestion } from '../lib/types'
 
-/** Label jenis kuis (migrasi 015): kuis lama tanpa kind dibaca sebagai 'Kuis'. */
+/** Label jenis kuis (migrasi 015): kuis lama tanpa kind dibaca sebagai 'Quiz'. */
 function quizKindLabel(kind?: QuizKind): string {
   if (kind === 'pretest') return 'Pretest'
   if (kind === 'posttest') return 'Posttest'
-  return 'Kuis'
+  return 'Quiz'
 }
 
 /** Label jenis soal untuk badge di kartu soal (referensi Mentari). */
@@ -139,7 +139,7 @@ export default function QuizPage() {
     let cancelled = false
     async function load() {
       try {
-        // Kuis, soal, dan percobaan independen (hanya butuh quizId/user)
+        // Quiz, soal, dan percobaan independen (hanya butuh quizId/user)
         // — dimulai paralel; soal/percobaan baru dipakai setelah baris
         // kuis dipastikan termuat.
         const qsP = fetchQuizQuestions(quizId)
@@ -278,11 +278,11 @@ export default function QuizPage() {
   const displayTitle =
     quiz && (quiz.kind === 'pretest' || quiz.kind === 'posttest') && meetingNumber !== null
       ? `${quizKindLabel(quiz.kind)} - Pertemuan ${meetingNumber}`
-      : (quiz?.title ?? 'Kuis')
+      : (quiz?.title ?? 'Quiz')
 
   if (loading) return <div className="page"><p className="muted">Memuat kuis…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
-  if (!quiz) return <div className="page"><p className="empty">Kuis tidak ditemukan.</p><Link to="/akademi">Kembali ke Akademi</Link></div>
+  if (!quiz) return <div className="page"><p className="empty">Quiz tidak ditemukan.</p><Link to="/akademi">Kembali ke Akademi</Link></div>
   if (missing) return <div className="page"><h1>{displayTitle}</h1><p className="muted">{quizKindLabel(quiz.kind)}</p><MigrationNotice migration="003" /></div>
 
   const maxAttempts = (quiz as Quiz & { max_attempts?: number | null }).max_attempts ?? null
@@ -361,7 +361,7 @@ export default function QuizPage() {
       return
     }
     if (enrolled !== true) {
-      setResult({ score: null, note: 'Kuis ini hanya bisa dikerjakan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus.' })
+      setResult({ score: null, note: 'Quiz ini hanya bisa dikerjakan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus.' })
       return
     }
     // (d) Semua jawaban wajib terisi: bila ada soal belum dijawab,
@@ -420,7 +420,7 @@ export default function QuizPage() {
         setResult({
           score: (data as number | null) ?? null,
           note: (data as number | null) === null
-            ? 'Kuis ini belum punya soal yang bisa dinilai.'
+            ? 'Quiz ini belum punya soal yang bisa dinilai.'
             : `Nilai kamu: ${data}. Nilai lulus: ${currentQuiz.passing_score}.`,
         })
       }
@@ -610,7 +610,7 @@ export default function QuizPage() {
       )}
       {blocked && <p className="error-box">Batas percobaan kuis ini sudah tercapai ({maxAttempts} kali).</p>}
 
-      {/* (b) Kartu "Detail Pengerjaan Kuis" di atas form. */}
+      {/* (b) Kartu "Detail Pengerjaan Quiz" di atas form. */}
       <section
         style={{
           border: '1px solid var(--light-grey)',
@@ -620,15 +620,15 @@ export default function QuizPage() {
           background: '#fff',
         }}
       >
-        <h2 style={{ marginTop: 0 }}>Detail Pengerjaan Kuis</h2>
+        <h2 style={{ marginTop: 0 }}>Detail Pengerjaan Quiz</h2>
         {/* Pil status gaya OUTLINE di kanan atas (ala kartu Mentari):
             hijau outline bila sudah, outline redup bila belum. */}
         <p style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <strong>Kuis</strong>
+          <strong>Quiz</strong>
           {hasAttempts ? (
-            <span className="badge-outline-pass">Sudah Mengerjakan Kuis</span>
+            <span className="badge-outline-pass">Sudah Mengerjakan Quiz</span>
           ) : (
-            <span className="badge-outline-idle">Belum Mengerjakan Kuis</span>
+            <span className="badge-outline-idle">Belum Mengerjakan Quiz</span>
           )}
         </p>
         <p className="muted" style={{ marginBottom: 0 }}>Nilai</p>
@@ -650,11 +650,11 @@ export default function QuizPage() {
         </button>
       </section>
 
-      {/* (c) Banner "Kuis Sudah Selesai" bila sudah ada percobaan
+      {/* (c) Banner "Quiz Sudah Selesai" bila sudah ada percobaan
           (tampil sebelum kerjakan ulang; setelah submit, kotak hasil
           di atas yang berbicara). */}
       {hasAttempts && result === null && (
-        <p className="notice-box">Kuis Sudah Selesai</p>
+        <p className="notice-box">Quiz Sudah Selesai</p>
       )}
         </>
       )}
@@ -686,7 +686,7 @@ export default function QuizPage() {
           </div>
           {lessonLabel && <p className="muted">{lessonLabel}</p>}
           {hasAttempts && result === null && (
-            <p className="notice-box">Kuis Sudah Selesai</p>
+            <p className="notice-box">Quiz Sudah Selesai</p>
           )}
           {/* K3: "Belum ada soal" hanya tampil untuk yang memang boleh melihat
             soal (admin / mentor course / siswa terdaftar). Siswa belum
@@ -711,7 +711,7 @@ export default function QuizPage() {
           </>
         ) : enrolled !== true ? (
           <p className="notice-box">
-            Kuis ini hanya bisa dikerjakan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus, lalu kembali ke sini.
+            Quiz ini hanya bisa dikerjakan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus, lalu kembali ke sini.
           </p>
         ) : (
           <form className="form" onSubmit={handleSubmit}>
@@ -765,14 +765,14 @@ export default function QuizPage() {
                 label "Status Quiz" / "Urut Berdasarkan" menempel di garis
                 atas border select (class .field-float di index.css). */}
             <div className="field-float">
-              <label htmlFor="quiz-filter-status">Status Kuis</label>
+              <label htmlFor="quiz-filter-status">Status Quiz</label>
               <select
                 id="quiz-filter-status"
                 value={pStatus}
                 onChange={(e) => setPStatus(e.target.value as 'all' | 'done' | 'not')}
-                aria-label="Status Kuis"
+                aria-label="Status Quiz"
               >
-                <option value="all">Semua Status Kuis</option>
+                <option value="all">Semua Status Quiz</option>
                 <option value="done">Sudah Mengerjakan</option>
                 <option value="not">Belum Mengerjakan</option>
               </select>
@@ -814,11 +814,11 @@ export default function QuizPage() {
                       Selesai + Waktu Penyelesaian (ala kartu Mentari). */}
                   <div style={{ border: '1px solid var(--light-grey)', borderRadius: 8, padding: '0.75rem' }}>
                     <p style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', margin: '0 0 0.5rem' }}>
-                      <strong>Kuis</strong>
+                      <strong>Quiz</strong>
                       {p.has_attempt ? (
-                        <span className="badge-outline-pass">Sudah Mengerjakan Kuis</span>
+                        <span className="badge-outline-pass">Sudah Mengerjakan Quiz</span>
                       ) : (
-                        <span className="badge-outline-idle">Belum Mengerjakan Kuis</span>
+                        <span className="badge-outline-idle">Belum Mengerjakan Quiz</span>
                       )}
                     </p>
                     <p className="muted" style={{ marginBottom: 0 }}>Nilai</p>

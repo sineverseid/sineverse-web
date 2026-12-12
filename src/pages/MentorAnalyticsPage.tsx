@@ -342,7 +342,7 @@ export default function MentorAnalyticsPage() {
                   <th>Siswa</th>
                   <th>Pelajaran</th>
                   <th>Pelajaran Selesai</th>
-                  <th>Kuis (lulus/percobaan)</th>
+                  <th>Quiz (lulus/percobaan)</th>
                   <th>Tugas (dinilai/masuk)</th>
                   <th>Menunggu Nilai</th>
                 </tr>
