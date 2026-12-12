@@ -1214,8 +1214,6 @@ export default function RegisterPage() {
         </form>
         <p className="muted login-admin-note">
           Sudah punya akun? <Link to="/login">Masuk di sini</Link>
-          <br />
-          Admin bukan jalur pendaftaran publik — akun admin ditetapkan oleh pengelola platform.
         </p>
       </div>
     </div>

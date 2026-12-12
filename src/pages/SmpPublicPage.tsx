@@ -6,11 +6,13 @@
 // pendaftaran siswa langsung dan belum dibuka umum. Tanpa nama mentor,
 // tanpa persentase penilaian, tanpa maskot, tanpa statistik/testimoni/
 // karya karangan, tanpa klaim gratis, tanpa janji lomba tertentu.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { submitSchoolInterest } from '../lib/schoolInterest'
 import type { SchoolInterestInput } from '../lib/schoolInterest'
+import { fetchProvinces, fetchRegencies, searchSchools } from '../lib/supabase'
+import type { RefProvince, RefRegency, School } from '../lib/types'
 
 const MODULES: { title: string; weeks: string; desc: string }[] = [
   {
@@ -85,6 +87,86 @@ export default function SmpPublicPage() {
   const [result, setResult] = useState<'terkirim' | 'belum_aktif' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // Pilihan wilayah + sekolah SMP, sama seperti pendaftaran siswa
+  // (perintah Founder 12 Des 2026): provinsi -> kabupaten/kota ->
+  // daftar sekolah SMP di daerah itu dari direktori schools.
+  const [provinces, setProvinces] = useState<RefProvince[]>([])
+  const [regencies, setRegencies] = useState<RefRegency[]>([])
+  const [province, setProvince] = useState('')
+  const [regency, setRegency] = useState('')
+  const [schoolQuery, setSchoolQuery] = useState('')
+  const [schoolResults, setSchoolResults] = useState<School[]>([])
+  const [schoolSearching, setSchoolSearching] = useState(false)
+  const [selectedSchool, setSelectedSchool] = useState<School | null>(null)
+  const [manualSchool, setManualSchool] = useState(false)
+
+  const regencyName = regencies.find((r) => r.code === regency)?.name ?? ''
+
+  useEffect(() => {
+    let cancelled = false
+    fetchProvinces()
+      .then((rows) => {
+        if (!cancelled) setProvinces(rows)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!province) {
+      setRegencies([])
+      return
+    }
+    let cancelled = false
+    fetchRegencies(province)
+      .then((rows) => {
+        if (!cancelled) setRegencies(rows)
+      })
+      .catch(() => {
+        if (!cancelled) setRegencies([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [province])
+
+  useEffect(() => {
+    if (manualSchool || selectedSchool || !regencyName) {
+      setSchoolResults([])
+      return
+    }
+    const q = schoolQuery.trim()
+    if (q.length < 2) {
+      let cancelled = false
+      setSchoolSearching(true)
+      searchSchools('', regencyName, 'smp')
+        .then((rows) => {
+          if (!cancelled) setSchoolResults(rows)
+        })
+        .catch(() => {
+          if (!cancelled) setSchoolResults([])
+        })
+        .finally(() => {
+          if (!cancelled) setSchoolSearching(false)
+        })
+      return () => {
+        cancelled = true
+      }
+    }
+    setSchoolSearching(true)
+    const t = window.setTimeout(async () => {
+      try {
+        setSchoolResults(await searchSchools(q, regencyName, 'smp'))
+      } catch {
+        setSchoolResults([])
+      }
+      setSchoolSearching(false)
+    }, 400)
+    return () => window.clearTimeout(t)
+  }, [schoolQuery, manualSchool, selectedSchool, regencyName])
+
   function set<K extends keyof SchoolInterestInput>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }))
   }
@@ -98,9 +180,19 @@ export default function SmpPublicPage() {
       setResult('terkirim')
       return
     }
+    if (!manualSchool && !selectedSchool) {
+      setError('Pilih sekolah SMP dari daftar, atau ketuk "Sekolah saya belum terdaftar" untuk menulis nama sekolah.')
+      return
+    }
     setSending(true)
     try {
-      setResult(await submitSchoolInterest(form))
+      setResult(
+        await submitSchoolInterest({
+          ...form,
+          schoolName: selectedSchool ? selectedSchool.name : form.schoolName,
+          city: regencyName || form.city,
+        }),
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Minat sekolah belum berhasil terkirim. Coba lagi.')
     } finally {
@@ -218,29 +310,143 @@ export default function SmpPublicPage() {
             {error && <p className="error-box">{error}</p>}
             <div className="form-grid">
               <label>
-                Nama sekolah
-                <input
-                  value={form.schoolName}
-                  onChange={(e) => set('schoolName', e.target.value)}
+                Provinsi
+                <select
+                  value={province}
+                  onChange={(e) => {
+                    setProvince(e.target.value)
+                    setRegency('')
+                    setSelectedSchool(null)
+                    setSchoolQuery('')
+                    setSchoolResults([])
+                  }}
                   required
-                  minLength={2}
-                  maxLength={160}
-                  placeholder="Mis. SMP Negeri 1 Contoh"
-                  autoComplete="organization"
-                />
+                >
+                  <option value="" disabled>
+                    Pilih provinsi
+                  </option>
+                  {provinces.map((p) => (
+                    <option key={p.code} value={p.code}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label>
-                Kota/Kabupaten
-                <input
-                  value={form.city}
-                  onChange={(e) => set('city', e.target.value)}
+                Kabupaten/Kota
+                <select
+                  value={regency}
+                  onChange={(e) => {
+                    setRegency(e.target.value)
+                    setSelectedSchool(null)
+                    setSchoolQuery('')
+                    setSchoolResults([])
+                  }}
                   required
-                  minLength={2}
-                  maxLength={80}
-                  placeholder="Mis. Kota Tangerang"
-                />
+                  disabled={!province}
+                >
+                  <option value="" disabled>
+                    {province ? 'Pilih kabupaten/kota' : 'Pilih provinsi dulu'}
+                  </option>
+                  {regencies.map((r) => (
+                    <option key={r.code} value={r.code}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
               </label>
             </div>
+            {manualSchool ? (
+              <>
+                <label>
+                  Nama sekolah
+                  <input
+                    value={form.schoolName}
+                    onChange={(e) => set('schoolName', e.target.value)}
+                    required
+                    minLength={2}
+                    maxLength={160}
+                    placeholder="Mis. SMP Negeri 1 Contoh"
+                    autoComplete="organization"
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  onClick={() => setManualSchool(false)}
+                >
+                  Pilih dari daftar sekolah
+                </button>
+              </>
+            ) : (
+              <>
+                <label>
+                  Sekolah SMP
+                  <input
+                    type="text"
+                    value={schoolQuery}
+                    onChange={(e) => {
+                      setSchoolQuery(e.target.value)
+                      setSelectedSchool(null)
+                    }}
+                    maxLength={120}
+                    placeholder={
+                      regencyName
+                        ? 'Ketik nama sekolah atau NPSN…'
+                        : 'Pilih provinsi dan kabupaten/kota dulu'
+                    }
+                    autoComplete="off"
+                    disabled={!regencyName}
+                  />
+                  <span className="muted" style={{ fontWeight: 400 }}>
+                    {schoolSearching
+                      ? 'Mencari…'
+                      : selectedSchool
+                        ? `Terpilih: ${selectedSchool.name}`
+                        : regencyName
+                          ? `Sekolah SMP di ${regencyName} — ketik untuk mencari.`
+                          : 'Pilih provinsi dan kabupaten/kota dulu — sekolah SMP di daerah Anda akan muncul di sini.'}
+                  </span>
+                </label>
+                {schoolResults.length > 0 && (
+                  <ul className="school-results">
+                    {schoolResults.map((s) => (
+                      <li key={s.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedSchool(s)
+                            setSchoolQuery(s.name)
+                            setSchoolResults([])
+                          }}
+                        >
+                          {s.name}
+                          {s.npsn ? ` — NPSN ${s.npsn}` : ''}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {!selectedSchool &&
+                  regencyName &&
+                  !schoolSearching &&
+                  schoolQuery.trim().length >= 2 &&
+                  schoolResults.length === 0 && (
+                    <p className="muted">Tidak ditemukan di {regencyName}.</p>
+                  )}
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  onClick={() => {
+                    setManualSchool(true)
+                    setSelectedSchool(null)
+                    setSchoolResults([])
+                  }}
+                >
+                  Sekolah saya belum terdaftar
+                </button>
+              </>
+            )}
             <div className="form-grid">
               <label>
                 Nama kontak

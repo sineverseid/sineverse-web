@@ -17,7 +17,7 @@ export const BRAND = {
   version: 'v1.5',
   versionUpdated: '12 Des 2026',
   description:
-    'Platform pendidikan pembuatan film nasional untuk pelajar SMA/SMK di seluruh Indonesia.',
+    'Platform pendidikan pembuatan film nasional untuk pelajar di seluruh Indonesia.',
   gradebook: {
     // Tahap 3 (keputusan Arif 21 Nov 23:18, opsi 1): formula master prompt.
     // Sama dengan weights baris RPS SVS-SEM1 di DB (migrasi 015) — keduanya

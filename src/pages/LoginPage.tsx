@@ -198,9 +198,9 @@ export default function LoginPage() {
           <form className="form login-form" onSubmit={handleSubmit}>
             <h2>Masuk ke SINEVERSE</h2>
             <p className="muted">
-              Masuk dengan email dan kata sandi yang kamu buat saat pertama kali mendaftar. Setiap
-              role memiliki dashboard dan hak akses berbeda — siswa tidak dapat menilai, mentor
-              hanya mengelola kursusnya, dan mentor baru aktif mengajar setelah diverifikasi admin.
+              Cerita besarmu dimulai dari satu adegan kecil. Masuk dan lanjutkan perjalananmu
+              membuat film — belajar, berkarya, dan berkolaborasi bersama pelajar dari seluruh
+              Indonesia.
             </p>
             <label>
               Email
@@ -407,9 +407,6 @@ export default function LoginPage() {
             + Daftar sebagai Mentor (Pengajar)
           </Link>
         </div>
-        <p className="muted login-admin-note">
-          Admin bukan jalur pendaftaran publik — akun admin ditetapkan oleh pengelola platform.
-        </p>
       </div>
     </div>
   )
