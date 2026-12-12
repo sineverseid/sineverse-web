@@ -608,7 +608,7 @@ export default function Layout() {
                 <h3>Kontak</h3>
                 <p>
                   Email pengelola platform:{' '}
-                  <a href="mailto:sineverse.id@gmail.com">sineverse.id@gmail.com</a>
+                  <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>
                 </p>
               </div>
             </div>

@@ -18,7 +18,7 @@ const SMTP_PORT = Number(Deno.env.get('SMTP_PORT') ?? '587');
 const SMTP_USER = Deno.env.get('SMTP_USER') ?? '';
 const SMTP_PASS = Deno.env.get('SMTP_PASS') ?? '';
 const NOTIFY_SECRET = Deno.env.get('NOTIFY_SECRET') ?? '';
-const ADMIN_EMAIL = Deno.env.get('ADMIN_NOTIFY_EMAIL') ?? 'sineverse.id@gmail.com';
+const ADMIN_EMAIL = Deno.env.get('ADMIN_NOTIFY_EMAIL') ?? 'admin@sineverse.online';
 
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {

@@ -25,7 +25,7 @@
 // Secrets (Supabase Dashboard -> Edge Functions -> Secrets, jangan
 // pernah di-commit) — sama persis dengan send-welcome-email:
 //   SMTP_HOST (default smtp.gmail.com), SMTP_PORT (default 587),
-//   SMTP_USER (akun Gmail pengirim, mis. sineverse.id@gmail.com),
+//   SMTP_USER (pengirim resmi, admin@sineverse.online),
 //   SMTP_PASS (App Password Gmail — BUKAN kata sandi akun Google),
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY
 //   (tiga terakhir disediakan otomatis oleh Supabase),

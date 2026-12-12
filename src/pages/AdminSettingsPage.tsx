@@ -52,7 +52,7 @@ export default function AdminSettingsPage() {
             <span>
               Informasi Aplikasi
               <span className="muted" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 400 }}>
-                SINEVERSE · Versi {BRAND.version} · sineverse.id@gmail.com
+                SINEVERSE · Versi {BRAND.version} · admin@sineverse.online
               </span>
             </span>
             {/* LC12: chevron seperti semua baris saudaranya. */}

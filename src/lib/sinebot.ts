@@ -96,7 +96,7 @@ export class SinebotError extends Error {
   }
 }
 
-const ADMIN_EMAIL = 'sineverse.id@gmail.com'
+const ADMIN_EMAIL = 'admin@sineverse.online'
 
 export function sinebotAdminMailto(subject: string): string {
   return `mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent(subject)}`

@@ -607,7 +607,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
                     {ticketingDisabled && (
                       <p className="muted">
                         Pembuatan tiket sedang dinonaktifkan admin — hubungi admin di
-                        sineverse.id@gmail.com.
+                        admin@sineverse.online.
                       </p>
                     )}
                   </div>
@@ -700,7 +700,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
                 {ticketingDisabled ? (
                   <p className="muted">
                     Pembuatan tiket sedang dinonaktifkan admin — hubungi admin di
-                    sineverse.id@gmail.com.
+                    admin@sineverse.online.
                   </p>
                 ) : (
                   <button

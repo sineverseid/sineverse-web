@@ -77,7 +77,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <h2>Kontak</h2>
           <p>
             Email pengelola:{' '}
-            <a href="mailto:sineverse.id@gmail.com">sineverse.id@gmail.com</a>
+            <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>
           </p>
           <p>
             <Link to="/register" className="btn btn-primary">
@@ -108,7 +108,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <ul>
             <li>Tidak pernah meminta NIK, KTP, alamat rumah, atau dokumen sensitif — dari siapa pun.</li>
             <li>Data anggota di bawah 18 tahun sama seperti anggota lain, hanya untuk keperluan platform.</li>
-            <li>Orang tua/wali dianjurkan tahu pendaftaran anaknya. Permintaan melihat, memperbaiki, atau menghapus data anak: email sineverse.id@gmail.com.</li>
+            <li>Orang tua/wali dianjurkan tahu pendaftaran anaknya. Permintaan melihat, memperbaiki, atau menghapus data anak: email admin@sineverse.online.</li>
             <li>Konten dimoderasi; yang tidak pantas bisa dilaporkan ke admin.</li>
           </ul>
           <h2>Penggunaan Data</h2>
@@ -124,7 +124,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <h2>Hak Anggota</h2>
           <p>
             Profil bisa diperbarui sendiri. Minta ubah/hapus akun dan data: email
-            sineverse.id@gmail.com.
+            admin@sineverse.online.
           </p>
           <h2>Keamanan</h2>
           <p>

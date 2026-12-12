@@ -84,7 +84,7 @@ const RATE_LIMIT_MESSAGES = 20;
 const RATE_LIMIT_WINDOW_MINUTES = 60;
 const RATE_LIMIT_RETRY_AFTER_SECONDS = 3600; // 1 jam (default; header Retry-After dihitung dari window settings)
 
-const ADMIN_EMAIL = 'sineverse.id@gmail.com';
+const ADMIN_EMAIL = 'admin@sineverse.online';
 const DEFAULT_CONVERSATION_TITLE = 'Percakapan baru';
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

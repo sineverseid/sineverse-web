@@ -52,8 +52,8 @@ function ContactBox() {
         Pertanyaan, laporan, atau permintaan terkait akun dan data anak:
       </p>
       <p>
-        <a href="mailto:sineverse.id@gmail.com" className="btn btn-primary">
-          sineverse.id@gmail.com
+        <a href="mailto:admin@sineverse.online" className="btn btn-primary">
+          admin@sineverse.online
         </a>
       </p>
     </div>
