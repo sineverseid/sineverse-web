@@ -6332,3 +6332,457 @@ a.file-row:hover {
   color: var(--mint);
   font-size: 0.9rem;
 }
+
+/* --- Tampilan siswa SMP (Fase 4) ---
+   Menu ramping 6, beranda menyemangati, pelajaran ringkas teks besar,
+   karya/proyek/profil SMP. Brand Deep Navy #172438, Soft White
+   #F5F7FA, Film Green #16865E, Mint #A3E6C4, Plus Jakarta Sans.
+   Mobile-first; grid melebar di tablet/desktop. Tanpa maskot. */
+.smp-eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--film-green);
+}
+
+.smp-card {
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: 16px;
+  padding: 1.1rem 1.15rem;
+  margin-bottom: 1rem;
+}
+
+.smp-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  color: var(--navy);
+}
+
+.smp-hero {
+  background: var(--navy);
+  color: var(--soft-white);
+  border-radius: 20px;
+  padding: 1.4rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.smp-hero .smp-eyebrow {
+  color: var(--mint);
+}
+
+.smp-hero h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.9rem;
+  line-height: 1.15;
+}
+
+.smp-hero-text {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  max-width: 42rem;
+}
+
+.smp-hero-meta {
+  margin: 0.8rem 0 0;
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(163, 230, 196, 0.18);
+  color: var(--mint);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.smp-continue-next {
+  margin: 0 0 0.2rem;
+  font-weight: 700;
+  color: var(--film-green);
+}
+
+.smp-continue-title {
+  margin: 0 0 0.9rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--navy);
+  line-height: 1.3;
+}
+
+.smp-progress-bar {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--light-grey);
+  overflow: hidden;
+  margin: 0.9rem 0 0.45rem;
+}
+
+.smp-progress-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--film-green);
+  min-width: 0;
+}
+
+.smp-home-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+@media (min-width: 820px) {
+  .smp-home-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+}
+
+.smp-announcement-list,
+.smp-badge-chips,
+.smp-member-list,
+.smp-task-list,
+.smp-journal-list,
+.smp-certificate-list,
+.smp-resource-list,
+.smp-assignment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.smp-announcement-list li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--light-grey);
+}
+
+.smp-announcement-list li:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.smp-announcement-list p {
+  margin: 0.25rem 0 0;
+}
+
+.smp-badge-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.7rem;
+}
+
+.smp-badge-chips li {
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: var(--mint-soft);
+  color: #0c5c40;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.smp-quick-menu {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin: 0.25rem 0 1rem;
+}
+
+@media (min-width: 820px) {
+  .smp-quick-menu {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.smp-quick-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: 16px;
+  padding: 1rem;
+  color: var(--navy);
+  text-decoration: none;
+  min-height: 44px;
+}
+
+.smp-quick-item:hover {
+  border-color: var(--film-green);
+  text-decoration: none;
+}
+
+.smp-quick-item strong {
+  font-size: 1.05rem;
+}
+
+.smp-quick-item span:last-child {
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.smp-quick-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 12px;
+  background: var(--navy);
+  color: var(--mint);
+  margin-bottom: 0.35rem;
+}
+
+.smp-home-safety {
+  line-height: 1.6;
+}
+
+/* Bottomnav 6 item siswa SMP: label tetap terbaca di HP sempit. */
+@media (max-width: 959px) {
+  .bottomnav-smp .bottomnav-item {
+    font-size: 0.62rem;
+    padding-left: 0.05rem;
+    padding-right: 0.05rem;
+  }
+}
+
+/* Pelajaran SMP ringkas: teks besar terbaca di HP. */
+.smp-lesson {
+  max-width: 820px;
+  margin-left: auto;
+  margin-right: auto;
+  font-size: 1.08rem;
+  line-height: 1.7;
+}
+
+.smp-lesson h1 {
+  font-size: 1.8rem;
+  line-height: 1.25;
+  color: var(--navy);
+  margin: 0 0 0.8rem;
+}
+
+.smp-lesson-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  list-style: none;
+  margin: 0 0 1.1rem;
+  padding: 0;
+  counter-reset: smp-flow;
+}
+
+.smp-lesson-flow li {
+  counter-increment: smp-flow;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: var(--mint-soft);
+  color: #0c5c40;
+  font-weight: 800;
+  font-size: 0.88rem;
+}
+
+.smp-lesson-flow li::before {
+  content: counter(smp-flow) '. ';
+}
+
+.smp-lesson-step h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.smp-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  background: var(--film-green);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.smp-video-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--navy);
+  margin-bottom: 1rem;
+}
+
+.smp-video-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.smp-video-slot {
+  border: 2px dashed var(--mint);
+  background: var(--mint-soft);
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+  color: var(--navy);
+}
+
+.smp-video-slot p {
+  margin: 0.3rem 0 0;
+}
+
+.smp-assignment-list li,
+.smp-resource-list li {
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--light-grey);
+}
+
+.smp-assignment-list li:first-child,
+.smp-resource-list li:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.smp-lesson-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: space-between;
+  align-items: center;
+  margin: 1.2rem 0 2rem;
+}
+
+/* Karya SMP + Etalase SMP. */
+.smp-film-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .smp-film-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .smp-film-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.smp-film-card {
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.smp-film-card img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+  background: var(--navy);
+}
+
+.smp-film-poster-empty {
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--navy);
+  color: var(--mint);
+  font-weight: 800;
+}
+
+.smp-film-body {
+  padding: 1rem 1.1rem;
+}
+
+.smp-film-body h3 {
+  margin: 0 0 0.4rem;
+  color: var(--navy);
+  font-size: 1.12rem;
+}
+
+.smp-status-chip {
+  display: inline-block;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  background: var(--light-grey);
+  color: var(--navy);
+}
+
+.smp-status-menunggu {
+  background: #fdf0d5;
+  color: #7a5410;
+}
+
+.smp-status-tampil {
+  background: var(--mint-soft);
+  color: #0c5c40;
+}
+
+.smp-status-ditolak {
+  background: #fbe3e3;
+  color: #8c2b2b;
+}
+
+/* Proyek kelompok SMP. */
+.smp-stage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.smp-stage-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--light-grey);
+  border-radius: 14px;
+}
+
+.smp-stage-list p {
+  margin: 0.3rem 0;
+}
+
+.smp-member-list li,
+.smp-task-list li,
+.smp-journal-list li,
+.smp-certificate-list li {
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--light-grey);
+}
+
+.smp-member-list li:first-child,
+.smp-task-list li:first-child,
+.smp-journal-list li:first-child,
+.smp-certificate-list li:first-child {
+  border-top: none;
+}
+
+.smp-journal-list p {
+  margin: 0.3rem 0 0;
+  line-height: 1.6;
+}

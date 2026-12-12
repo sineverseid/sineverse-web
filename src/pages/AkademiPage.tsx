@@ -416,7 +416,7 @@ export default function AkademiPage() {
     <div className="page">
       <PageHeader
         icon="academy"
-        title="Akademi"
+        title={profile?.role === 'siswa' && profile?.jenjang === 'smp' ? 'Belajar' : 'Akademi'}
         subtitle={
           isAdmin
             ? adminStats === null

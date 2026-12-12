@@ -23,6 +23,7 @@ import AdminSidebar from './AdminSidebar'
 import InstallPrompt from './InstallPrompt'
 import SinebotFab from './SinebotFab'
 import SmpConsentGate from './SmpConsentGate'
+import { isSmpStudent } from '../lib/childSafety'
 
 type Role = 'siswa' | 'mentor' | 'admin'
 
@@ -35,6 +36,9 @@ type NavEntry = {
   // Rute fitur utama: item nav tetap aktif saat pengguna di halaman intro
   // (/x/perkenalan) maupun di halaman fitur (/x, /x/:id).
   activePrefix?: string
+  // Awalan rute tambahan yang ikut menyalakan item ini (mis. Karya SMP
+  // aktif juga di detail karya /showcase/:id).
+  activePrefixes?: string[]
 }
 
 // Menu utama, sama persis dengan navItems artefak (urutan dan label).
@@ -87,6 +91,23 @@ const SISWA_TOPNAV_SECONDARY = new Set([
   '/mentors',
   '/portofolio',
 ])
+
+// Menu siswa SMP (Fase 4 tampilan siswa SMP): ramping 6 — Beranda,
+// Belajar, Proyek, Karya, Komunitas, Profil — di topnav desktop dan
+// bottomnav mobile (tanpa lembar "Lainnya"). Menu lain (Pencari Kru,
+// Sekolah, Pertumbuhan, Mentor, Portofolio, Acara, Pustaka, Etalase
+// umum, Proyek Akhir) tidak tampil untuk SMP, selaras penutupan
+// Fase 2; rute langsungnya ditutup SmpConsentGate. Belajar/Komunitas
+// langsung ke halaman fitur (tanpa halaman perkenalan publik).
+// Siswa SMA/SMK tetap menu 8 utama + Lainnya seperti semula.
+const SMP_NAV_ITEMS: NavEntry[] = [
+  { to: '/', label: 'Beranda', icon: 'home', end: true },
+  { to: '/akademi', label: 'Belajar', icon: 'academy', activePrefixes: ['/akademi', '/course', '/lesson', '/tugas'] },
+  { to: '/proyek-smp', label: 'Proyek', icon: 'project' },
+  { to: '/karya-smp', label: 'Karya', icon: 'showcase', activePrefixes: ['/karya-smp', '/showcase/'] },
+  { to: '/komunitas', label: 'Komunitas', icon: 'community', activePrefix: '/komunitas' },
+  { to: '/profil', label: 'Profil', icon: 'user', activePrefix: '/profil' },
+]
 
 // Pengingat H-1 (Tahap 6): sudah dicek untuk user ini di sesi ini atau belum.
 // Set di luar komponen supaya tidak ter-reset saat Layout di-render ulang.
@@ -294,18 +315,29 @@ export default function Layout() {
   // halaman intro (/x/perkenalan) yang dituju NavLink. Perbandingan memakai
   // batas segmen ('/x' atau '/x/...') supaya '/proyek-akhir' tidak ikut
   // menyalakan item Proyek.
-  const isPrefixActive = (e: NavEntry) =>
-    !!e.activePrefix &&
-    (location.pathname === e.activePrefix ||
-      location.pathname.startsWith(`${e.activePrefix}/`))
-  const allEntries = NAV_ITEMS.filter(visible)
-  // Hanya siswa yang dirapikan; mentor/admin tampil semua seperti semula.
+  const isPrefixActive = (e: NavEntry) => {
+    const prefixes = [
+      ...(e.activePrefix ? [e.activePrefix] : []),
+      ...(e.activePrefixes ?? []),
+    ]
+    return prefixes.some(
+      (prefix) =>
+        location.pathname === prefix ||
+        location.pathname.startsWith(
+          prefix.endsWith('/') ? prefix : `${prefix}/`,
+        ),
+    )
+  }
+  // Siswa SMP memakai menu ramping 6 (Fase 4); jenjang lain tidak berubah.
+  const isSmp = role === 'siswa' && isSmpStudent(profile)
+  const allEntries = isSmp ? SMP_NAV_ITEMS : NAV_ITEMS.filter(visible)
+  // Hanya siswa SMA/SMK yang dirapikan; mentor/admin tampil semua.
   const topPrimaryEntries =
-    role === 'siswa'
+    role === 'siswa' && !isSmp
       ? allEntries.filter((e) => !SISWA_TOPNAV_SECONDARY.has(e.to))
       : allEntries
   const topSecondaryEntries =
-    role === 'siswa'
+    role === 'siswa' && !isSmp
       ? allEntries.filter((e) => SISWA_TOPNAV_SECONDARY.has(e.to))
       : []
   const isEntryActive = (e: NavEntry) =>
@@ -313,9 +345,11 @@ export default function Layout() {
     location.pathname === e.to ||
     (!e.end && location.pathname.startsWith(`${e.to}/`))
   const secondaryActive = topSecondaryEntries.some(isEntryActive)
-  const bottomEntries = BOTTOM_NAV[role]
-    .map((to) => NAV_ITEMS.find((e) => e.to === to))
-    .filter((e): e is NavEntry => !!e && visible(e))
+  const bottomEntries = isSmp
+    ? SMP_NAV_ITEMS
+    : BOTTOM_NAV[role]
+        .map((to) => NAV_ITEMS.find((e) => e.to === to))
+        .filter((e): e is NavEntry => !!e && visible(e))
 
   return (
     <div className={`app-shell${user ? ' has-bottomnav' : ''}`}>
@@ -585,7 +619,7 @@ export default function Layout() {
       </footer>
 
       {user && (
-        <nav className="bottomnav" aria-label="Navigasi bawah">
+        <nav className={`bottomnav${isSmp ? ' bottomnav-smp' : ''}`} aria-label="Navigasi bawah">
           {bottomEntries.map((e) => (
             <NavLink
               key={e.to}
@@ -602,27 +636,29 @@ export default function Layout() {
               <span>{e.label}</span>
             </NavLink>
           ))}
-          <button
-            type="button"
-            className={`bottomnav-item${moreOpen ? ' active' : ''}`}
-            aria-expanded={moreOpen}
-            aria-label="Menu lainnya"
-            onClick={() => setMoreOpen((v) => !v)}
-          >
-            <Icon name="more" size={22} />
-            <span>Lainnya</span>
-          </button>
+          {!isSmp && (
+            <button
+              type="button"
+              className={`bottomnav-item${moreOpen ? ' active' : ''}`}
+              aria-expanded={moreOpen}
+              aria-label="Menu lainnya"
+              onClick={() => setMoreOpen((v) => !v)}
+            >
+              <Icon name="more" size={22} />
+              <span>Lainnya</span>
+            </button>
+          )}
         </nav>
       )}
 
-      {user && moreOpen && (
+      {user && !isSmp && moreOpen && (
         <div
           className="more-sheet-backdrop"
           onClick={() => setMoreOpen(false)}
           aria-hidden="true"
         />
       )}
-      {user && moreOpen && (
+      {user && !isSmp && moreOpen && (
         <div className="more-sheet" role="dialog" aria-label="Menu lainnya">
           <div className="more-sheet-head">
             <strong>Menu Lainnya</strong>

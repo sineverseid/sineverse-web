@@ -790,6 +790,10 @@ export interface Film {
   reviewed_at?: string | null
   // 091 (Fase 2 SMP): disembunyikan guru pendamping/admin.
   is_hidden?: boolean
+  /** 093 (Fase 4 SMP): jenjang pemilik karya. null/undefined = karya
+   *  lama belum ditandai (jalur SMA/SMK). Etalase SMP hanya 'smp';
+   *  etalase umum menyaring 'smp' keluar. */
+  jenjang?: Jenjang | null
   created_at: string
 }
 

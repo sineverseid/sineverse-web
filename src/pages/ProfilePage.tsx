@@ -20,8 +20,13 @@ import {
   fetchCourses,
   fetchEnrollments,
   fetchModules,
+  fetchMyCertificates,
   fetchSubmissions,
 } from '../lib/supabase'
+import { consentStatusLabel, fetchMyAccountConsent } from '../lib/childSafety'
+import type { AccountConsentState } from '../lib/childSafety'
+import type { Certificate } from '../lib/types'
+import { fmtDateOnly } from '../lib/guarded'
 
 export default function ProfilePage() {
   const { user, profile, changePassword, refreshProfile, signOut } = useAuth()
@@ -37,6 +42,10 @@ export default function ProfilePage() {
     { courseTitle: string; badges: SmpBadge[] }[] | null
   >(null)
   const [smpBadgeError, setSmpBadgeError] = useState(false)
+  // Fase 4 SMP: status persetujuan orang tua (hanya status — data
+  // pribadi orang tua tidak ditampilkan) + sertifikat penyelesaian.
+  const [consentState, setConsentState] = useState<AccountConsentState | null>(null)
+  const [certificates, setCertificates] = useState<Certificate[] | null>(null)
 
   const isSmpStudent = profile?.role === 'siswa' && profile?.jenjang === 'smp'
 
@@ -80,6 +89,29 @@ export default function ProfilePage() {
     return () => {
       cancelled = true
     }
+  }, [user, isSmpStudent])
+
+  useEffect(() => {
+    if (!user || !isSmpStudent) return
+    let cancelled = false
+    fetchMyAccountConsent(profile)
+      .then((result) => {
+        if (!cancelled) setConsentState(result)
+      })
+      .catch(() => {
+        if (!cancelled) setConsentState({ state: 'belum_aktif' })
+      })
+    fetchMyCertificates(user.id)
+      .then((rows) => {
+        if (!cancelled) setCertificates(rows)
+      })
+      .catch(() => {
+        if (!cancelled) setCertificates([])
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, isSmpStudent])
 
   async function handleChangePassword(e: FormEvent) {
@@ -169,7 +201,17 @@ export default function ProfilePage() {
       </div>
 
       <ul className="profile-menu">
-        {role === 'siswa' && (
+        {role === 'siswa' && isSmpStudent && (
+          <>
+            {menuItem('/profil/edit', 'user', 'Data Akun')}
+            {menuItem('/karya-smp', 'showcase', 'Karya Saya')}
+            {menuItem('/proyek-smp', 'project', 'Proyek Kelompok')}
+            {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
+            {menuItem('/notifikasi/pengaturan', 'settings', 'Pengaturan')}
+            {menuItem('/bantuan', 'info', 'Bantuan & FAQ')}
+          </>
+        )}
+        {role === 'siswa' && !isSmpStudent && (
           <>
             {menuItem('/profil/edit', 'user', 'Data Akun')}
             {menuItem('/growth', 'chart', 'Progress Belajar')}
@@ -237,6 +279,68 @@ export default function ProfilePage() {
         </section>
       )}
 
+      {isSmpStudent && (
+        <>
+          <section className="section" aria-label="Sertifikat penyelesaian">
+            <div className="dash-section-head">
+              <h2>Sertifikat Penyelesaian</h2>
+            </div>
+            {certificates === null ? (
+              <p className="muted">Memuat sertifikat…</p>
+            ) : certificates.length === 0 ? (
+              <p className="muted">
+                Sertifikat penyelesaianmu terbit setelah semua tugas kursus SMP terkumpul,
+                termasuk film akhir kelompokmu. Terus semangat, satu pertemuan setiap minggu!
+              </p>
+            ) : (
+              <ul className="smp-certificate-list">
+                {certificates.map((c) => (
+                  <li key={c.id}>
+                    <strong>{c.program_name ?? 'Sertifikat Penyelesaian SINEVERSE'}</strong>
+                    <span className="muted">
+                      {' '}
+                      · Terbit {fmtDateOnly(c.issued_at)} · Nomor {c.serial}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p>
+              <Link to="/sertifikat">Buka halaman Sertifikat Saya</Link>
+            </p>
+          </section>
+
+          <section className="section" aria-label="Persetujuan orang tua">
+            <div className="dash-section-head">
+              <h2>Persetujuan Orang Tua/Wali</h2>
+            </div>
+            {consentState === null ? (
+              <p className="muted">Memuat status persetujuan…</p>
+            ) : consentState.state === 'belum_aktif' ? (
+              <p>
+                Sistem persetujuan orang tua sedang disiapkan. Akunmu akan meminta persetujuan
+                orang tua/wali begitu sistemnya aktif.
+              </p>
+            ) : (
+              <p>
+                Status persetujuan akunmu:{' '}
+                <strong>{consentStatusLabel(consentState.state)}</strong>. Persetujuan ini
+                yang membuat akun SMP-mu aktif belajar dan berkarya dengan aman.
+              </p>
+            )}
+            <p className="muted">
+              Data pribadi orang tua/walimu tidak ditampilkan di sini dan tidak terlihat siswa
+              lain. Nomor HP dan data kontakmu juga tidak tampil publik.
+            </p>
+            <p>
+              <Link to="/panduan-orang-tua">Panduan Orang Tua</Link> ·{' '}
+              <Link to="/kebijakan-perlindungan-anak">Kebijakan Perlindungan Anak</Link> ·{' '}
+              <Link to="/aturan-komunitas-smp">Aturan Komunitas Siswa SMP</Link>
+            </p>
+          </section>
+        </>
+      )}
+
       <section className="section">
         <div className="dash-section-head">
           <h2>Data Akun</h2>
@@ -270,6 +374,10 @@ export default function ProfilePage() {
                 : '—'}
             </dd>
           </div>
+          {/* Data pribadi anak (tanggal lahir, jenis kelamin, telepon)
+              tidak ditampilkan di profil siswa SMP. */}
+          {!isSmpStudent && (
+          <>
           <div>
             <dt>Tanggal Lahir</dt>
             <dd>
@@ -291,6 +399,8 @@ export default function ProfilePage() {
             <dt>Telepon / WA</dt>
             <dd>{profile?.phone ?? '—'}</dd>
           </div>
+          </>
+          )}
           <div>
             <dt>Kota</dt>
             <dd>{profile?.city ?? '—'}</dd>

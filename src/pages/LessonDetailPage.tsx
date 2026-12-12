@@ -52,6 +52,8 @@ import {
 } from '../lib/discussionAttachments'
 import { isMissingTableError } from '../lib/guarded'
 import { isSmpCourse } from '../lib/jenjang'
+import SmpLessonView from '../components/SmpLessonView'
+import { isSmpStudent } from '../lib/childSafety'
 import type {
   Assignment,
   Discussion,
@@ -129,6 +131,9 @@ export default function LessonDetailPage() {
   const [resources, setResources] = useState<LessonResource[]>([])
   const [resourcesError, setResourcesError] = useState<string | null>(null)
   const [sequentialLocked, setSequentialLocked] = useState(false)
+  // Fase 4 SMP: pelajaran ini milik kursus SMP (tampilan ringkas untuk
+  // siswa SMP; mentor/admin tetap alur lama sebagai alat kerja).
+  const [smpLesson, setSmpLesson] = useState(false)
   const [sequentialLockText, setSequentialLockText] = useState(
     'Bagian 2 terkunci. Selesaikan dulu seluruh pelajaran di Bagian 1.',
   )
@@ -256,6 +261,7 @@ export default function LessonDetailPage() {
       setResources([])
       setResourcesError(null)
       setSequentialLocked(false)
+      setSmpLesson(false)
       setSubmittedAssignment(false)
       // Reset status + konten lesson sebelumnya: tanpa ini, pindah lesson
       // di komponen yang sama menampilkan status/konten lesson lama
@@ -334,6 +340,7 @@ export default function LessonDetailPage() {
         } else {
           try {
             const course = await fetchCourse(courseInfo.courseId)
+            if (course && isSmpCourse(course) && !cancelled) setSmpLesson(true)
             if (course?.mentor_id && !cancelled) setMentorId(course.mentor_id)
             if (course && course.mentor_id === user.id) {
               allowed = true
@@ -657,6 +664,25 @@ export default function LessonDetailPage() {
   // tampil "Pertemuan 0"). null bila posisi tidak diketahui (siblings
   // gagal dimuat): judul tampil tanpa nomor, tanpa mengarang angka.
   const meetingNumber = idx >= 0 ? idx + 1 : null
+  // Fase 4 SMP: siswa SMP di kursus SMP memakai alur ringkas
+  // Tujuan → Materi → Aktivitas → Tugas → Kumpulkan, bukan 11 langkah.
+  // Kunci berurutan Fase 3 sudah ditegakkan di atas (sequentialLocked).
+  if (smpLesson && isSmpStudent(profile) && courseId) {
+    return (
+      <SmpLessonView
+        lesson={lesson}
+        courseId={courseId}
+        courseTitle={courseTitle}
+        meetingNumber={meetingNumber}
+        totalMeetings={siblings.length}
+        assignments={assignments}
+        submittedAssignment={submittedAssignment}
+        resources={resources}
+        prev={prev}
+        next={next}
+      />
+    )
+  }
   // (D24.2) Sapaan forum menurut jam saat halaman dibuka.
   const greeting = greetingForHour(new Date().getHours())
   // (D24.14) Yang boleh mengatur tanggal penutupan forum: admin, atau

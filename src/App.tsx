@@ -83,6 +83,8 @@ const RpsEditorPage = lazy(() => import('./pages/RpsEditorPage'))
 const RpsPage = lazy(() => import('./pages/RpsPage'))
 const SchoolsPage = lazy(() => import('./pages/SchoolsPage'))
 const ShowcasePage = lazy(() => import('./pages/ShowcasePage'))
+const SmpKaryaPage = lazy(() => import('./pages/SmpKaryaPage'))
+const SmpProyekPage = lazy(() => import('./pages/SmpProyekPage'))
 // Halaman perkenalan fitur (publik, untuk guest): named export dari
 // FeatureIntroPage, pola lazy yang sama seperti CertificatesPage.
 const IntroAcademyPage = lazy(() => import('./pages/FeatureIntroPage').then((m) => ({ default: m.IntroAcademyPage })))
@@ -163,6 +165,9 @@ export default function App() {
             <Route path="showcase/perkenalan" element={<IntroShowcasePage />} />
             <Route path="showcase" element={<ShowcasePage />} />
             <Route path="showcase/:id" element={<FilmDetailPage />} />
+            {/* Fase 4 SMP: halaman Karya + Etalase SMP dan Proyek kelompok SMP. */}
+            <Route path="karya-smp" element={<Protected><SmpKaryaPage /></Protected>} />
+            <Route path="proyek-smp" element={<Protected><SmpProyekPage /></Protected>} />
             <Route path="pustaka" element={<LibraryPage />} />
             <Route path="pustaka/:id" element={<LibraryDetailPage />} />
             <Route path="acara" element={<EventsPage />} />

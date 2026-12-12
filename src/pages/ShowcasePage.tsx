@@ -101,11 +101,15 @@ export default function ShowcasePage() {
         else throw qErr
         return
       }
-      setFilms((data ?? []) as Film[])
+      // Fase 4 SMP: karya jenjang SMP tidak tampil di etalase umum
+      // SMA/SMK — etalasenya terpisah di /karya-smp (izin lengkap +
+      // kurasi tetap ditegakkan RLS Fase 2). Kolom jenjang belum ada
+      // (migrasi 093 belum diterapkan) = undefined, perilaku lama.
+      setFilms(((data ?? []) as Film[]).filter((f) => f.jenjang !== 'smp'))
       // B42: nama sekolah pemilik untuk film yang show_school-nya
       // dicentang — profil dulu (school teks / school_id), lalu nama
       // sekolah referensi bila hanya school_id yang terisi.
-      const withSchool = ((data ?? []) as Film[]).filter((f) => f.show_school)
+      const withSchool = ((data ?? []) as Film[]).filter((f) => f.show_school && f.jenjang !== 'smp')
       if (withSchool.length > 0) {
         try {
           const ownerIds = [...new Set(withSchool.map((f) => f.owner_id))]

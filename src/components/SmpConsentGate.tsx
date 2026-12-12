@@ -36,6 +36,46 @@ const ALLOWED_PREFIXES = [
 // mentor, jam kantor. Komunitas SMP hanya komunitas sekolah sendiri.
 const SMP_BLOCKED_PREFIXES = ['/kru', '/mentors', '/jam-kantor']
 
+// Fase 4 tampilan siswa SMP: menu ramping 6 (Beranda, Belajar, Proyek,
+// Karya, Komunitas, Profil). Rute di luar menu itu juga tertutup untuk
+// akses langsung via URL — Pencari Kru, Sekolah, Pertumbuhan, Mentor,
+// Portofolio, Acara, Pustaka, Etalase umum, Proyek umum/akhir,
+// kompetisi, ujian, nilai, tenggat, RPS, dan halaman perkenalan publik.
+// Detail karya /showcase/:id TETAP terbuka (formulir izin tampil Fase 2
+// ada di sana, dijangkau dari halaman Karya SMP).
+const SMP_CLOSED_PREFIXES = [
+  ...SMP_BLOCKED_PREFIXES,
+  '/sekolah',
+  '/growth',
+  '/portofolio',
+  '/acara',
+  '/pustaka',
+  '/proyek-akhir',
+  '/kompetisi',
+  '/ujian',
+  '/nilai',
+  '/tenggat',
+  '/rps',
+]
+const SMP_CLOSED_EXACT = [
+  '/showcase',
+  '/showcase/perkenalan',
+  '/proyek',
+  '/proyek/perkenalan',
+  '/akademi/perkenalan',
+  '/komunitas/perkenalan',
+]
+
+function isSmpClosedRoute(path: string): boolean {
+  if (SMP_CLOSED_EXACT.includes(path)) return true
+  // Detail/chat proyek umum (/proyek/:id) tertutup; /proyek-smp adalah
+  // rute berbeda dan tidak ikut tertutup (batas segmen).
+  if (path.startsWith('/proyek/')) return true
+  return SMP_CLOSED_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+  )
+}
+
 export default function SmpConsentGate({ children }: { children: ReactNode }) {
   const { profile } = useAuth()
   const location = useLocation()
@@ -80,32 +120,49 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
       </div>
     )
   }
-  if (state.state === 'belum_aktif' || state.state === 'bukan_smp') {
+  if (state.state === 'bukan_smp') {
     return <>{children}</>
   }
 
   const path = location.pathname
-  const isProjectChat = /^\/proyek\/[^/]+\/chat$/.test(path)
+  // Rute tertutup Fase 4 berlaku untuk siswa SMP yang persetujuannya
+  // aktif, dan juga selama migrasi 091 belum diterapkan (belum_aktif):
+  // menu SMP tetap ramping 6, jadi rute di luar menu tidak dibuka
+  // hanya karena server belum menegakkannya.
   if (
-    state.state === 'disetujui' &&
-    (isProjectChat || SMP_BLOCKED_PREFIXES.some((p) => path.startsWith(p)))
+    (state.state === 'disetujui' || state.state === 'belum_aktif') &&
+    isSmpClosedRoute(path)
   ) {
     return (
       <div className="page">
         <h1>Ruang ini tertutup untuk siswa SMP</h1>
         <p className="notice-box">
-          Untuk keamananmu, siswa SMP tidak memakai chat proyek, pencari kru, direktori
-          mentor, atau jam kantor. Berdiskusilah di komunitas sekolahmu bersama guru
+          Untuk keamananmu, siswa SMP memakai enam menu saja: Beranda, Belajar, Proyek,
+          Karya, Komunitas, dan Profil. Berdiskusilah di komunitas sekolahmu bersama guru
           pendamping.
         </p>
         <p>
-          <Link to="/komunitas" className="btn btn-primary">
-            Ke Komunitas Sekolah
+          <Link to="/" className="btn btn-primary">
+            Ke Beranda
           </Link>{' '}
+          <Link to="/akademi" className="btn btn-secondary">
+            Belajar
+          </Link>{' '}
+          <Link to="/karya-smp" className="btn btn-secondary">
+            Karya
+          </Link>{' '}
+          <Link to="/komunitas" className="btn btn-secondary">
+            Komunitas Sekolah
+          </Link>
+        </p>
+        <p>
           <Link to="/aturan-komunitas-smp">Baca Aturan Komunitas Siswa SMP</Link>
         </p>
       </div>
     )
+  }
+  if (state.state === 'belum_aktif') {
+    return <>{children}</>
   }
 
   if (state.state === 'disetujui') return <>{children}</>

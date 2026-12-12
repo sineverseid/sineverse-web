@@ -34,6 +34,8 @@ import type { StudentCommunitySummary } from '../lib/studentCommunity'
 import type { MentorGroupSummary } from '../lib/mentorGroup'
 import { topRecommendations } from '../lib/recommendations'
 import { filterCoursesForProfile } from '../lib/jenjang'
+import SmpHome from '../components/SmpHome'
+import { isSmpStudent } from '../lib/childSafety'
 import { courseIllustration, rpsWeekLabel } from '../lib/brand'
 import { countUsersByRole, formatCountId } from '../lib/counts'
 import {
@@ -500,7 +502,12 @@ export default function HomePage() {
       {coursesError && <p className="notice-box">{coursesError}</p>}
       {error && <p className="error-box">{error}</p>}
       {user && !isPublicPreview ? (
-        isSiswa ? (
+        isSiswa && isSmpStudent(profile) ? (
+          // Fase 4 SMP: beranda siswa SMP (sapaan, lanjutkan pertemuan,
+          // badge, proyek kelompok, pengumuman) menggantikan dashboard
+          // siswa SMA/SMK. Gerbang persetujuan Fase 2 tetap di Layout.
+          <SmpHome userId={user.id} profile={profile} />
+        ) : isSiswa ? (
           <SiswaHome
             userId={user.id}
             profileName={profile?.name ?? ''}
