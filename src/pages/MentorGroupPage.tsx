@@ -778,7 +778,7 @@ export default function MentorGroupPage() {
             <Icon name="community" size={26} />
           </div>
           <div className="chat-header-main">
-            <h1 className="chat-header-title">SINEVERSE Mentor Community</h1>
+            <h1 className="chat-header-title">SINEVERSE Mentor Komunitas</h1>
             <p className="chat-header-sub">Grup resmi Admin &amp; Mentor</p>
             <p className="chat-header-meta">
               <span className="chat-header-pill">{isAdmin ? 'Admin' : 'Mentor'}</span>

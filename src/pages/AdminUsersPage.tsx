@@ -44,7 +44,7 @@ export default function AdminUsersPage() {
     if (!user || p.id === user.id || nextRole === p.role || busyId) return
     if (
       !window.confirm(
-        `Ubah peran ${p.name ?? p.email ?? ''} dari ${ROLE_LABEL[p.role]} menjadi ${ROLE_LABEL[nextRole]}? Perubahan ini tercatat di audit log.`,
+        `Ubah peran ${p.name ?? p.email ?? ''} dari ${ROLE_LABEL[p.role]} menjadi ${ROLE_LABEL[nextRole]}? Perubahan ini tercatat di log audit.`,
       )
     )
       return
@@ -68,7 +68,7 @@ export default function AdminUsersPage() {
     if (!user || p.id === user.id || p.role === 'admin' || busyId) return
     if (
       !window.confirm(
-        `Hapus pengguna ${p.name ?? p.email ?? ''} (${p.email ?? 'tanpa email'}) secara permanen? Pendaftaran course, tugas, dan semua data terkait pengguna ini ikut terhapus dan tidak bisa dibatalkan.`,
+        `Hapus pengguna ${p.name ?? p.email ?? ''} (${p.email ?? 'tanpa email'}) secara permanen? Pendaftaran kursus, tugas, dan semua data terkait pengguna ini ikut terhapus dan tidak bisa dibatalkan.`,
       )
     )
       return
@@ -179,7 +179,7 @@ export default function AdminUsersPage() {
       <PageHeader
         icon="community"
         title="Pengguna"
-        subtitle="Semua akun terdaftar di platform, per role. Admin dapat mengubah peran dan menghapus pengguna (siswa/mentor) dari tabel; setiap perubahan dan penghapusan tercatat di audit log."
+        subtitle="Semua akun terdaftar di platform, per role. Admin dapat mengubah peran dan menghapus pengguna (siswa/mentor) dari tabel; setiap perubahan dan penghapusan tercatat di log audit."
       />
       {notice && <p className="notice-box">{notice}</p>}
       <p className="muted">Peranmu sendiri tidak bisa diubah dari halaman ini. Peran mentor juga berubah otomatis saat lamaran disetujui. Akunmu sendiri dan akun admin lain tidak bisa dihapus.</p>
@@ -213,8 +213,22 @@ export default function AdminUsersPage() {
           {filtered.length === 0 ? (
             <EmptyState message="Tidak ada pengguna. Tidak ada pengguna yang cocok dengan filter ini." />
           ) : (
-            <div className="grade-table-wrap">
-              <table className="grade-table">
+            <div className="grade-table-wrap users-table-wrap">
+              <table className="grade-table users-table">
+                {/* Lebar kolom proporsional (total 100%) + table-layout
+                    fixed di index.css: semua kolom terlihat di desktop,
+                    scroll horizontal hanya di dalam kontainer di layar
+                    sempit, kolom Aksi sticky di kanan. */}
+                <colgroup>
+                  <col style={{ width: '15%' }} />
+                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '18%' }} />
+                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '9%' }} />
+                  <col style={{ width: '15%' }} />
+                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '10%' }} />
+                </colgroup>
                 <thead>
                   <tr>
                     <th>Nama</th>
@@ -230,9 +244,9 @@ export default function AdminUsersPage() {
                 <tbody>
                   {filtered.map((p) => (
                     <tr key={p.id}>
-                      <td>{p.name ?? '—'}</td>
-                      <td>{p.username ?? '—'}</td>
-                      <td>{p.email ?? '—'}</td>
+                      <td className="users-cell-ellipsis" title={p.name ?? undefined}>{p.name ?? '—'}</td>
+                      <td className="users-cell-ellipsis" title={p.username ?? undefined}>{p.username ?? '—'}</td>
+                      <td className="users-cell-ellipsis" title={p.email ?? undefined}>{p.email ?? '—'}</td>
                       <td>
                         {p.id === user?.id ? (
                           <span className="chip">{ROLE_LABEL[p.role]} (kamu)</span>
@@ -251,11 +265,14 @@ export default function AdminUsersPage() {
                         )}
                       </td>
                       <td>{p.city ?? '—'}</td>
-                      <td>
+                      <td
+                        className="users-cell-ellipsis"
+                        title={p.school ? `${p.school}${p.kelas ? ` · ${p.kelas}` : ''}` : undefined}
+                      >
                         {p.school ?? '—'}
                         {p.kelas ? ` · ${p.kelas}` : ''}
                       </td>
-                      <td>
+                      <td className="users-cell-ellipsis">
                         {new Date(p.created_at).toLocaleDateString('id-ID', {
                           day: 'numeric',
                           month: 'short',

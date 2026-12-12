@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { fetchNotificationPrefs, saveNotificationPrefs } from '../lib/supabase'
 
 const CATEGORIES = [
-  { key: 'pengumuman', label: 'Pengumuman platform & course' },
+  { key: 'pengumuman', label: 'Pengumuman platform & kursus' },
   { key: 'nilai', label: 'Nilai tugas & ujian' },
   { key: 'diskusi', label: 'Balasan diskusi' },
   { key: 'acara', label: 'Acara & kompetisi' },

@@ -75,8 +75,8 @@ export default function AdminResourcesPage() {
         const courseId = lesson ? modCourse.get(lesson.module_id) ?? '' : ''
         return {
           resource: r,
-          courseTitle: courseById.get(courseId) ?? 'Course',
-          lessonTitle: lesson?.title ?? 'Lesson',
+          courseTitle: courseById.get(courseId) ?? 'Kursus',
+          lessonTitle: lesson?.title ?? 'Pelajaran',
         }
       })
       out.sort((a, b) =>
@@ -119,7 +119,7 @@ export default function AdminResourcesPage() {
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
 
   async function deleteResource(row: ResourceRow) {
-    if (!window.confirm(`Hapus materi "${row.resource.title}" dari lesson "${row.lessonTitle}"? Tindakan ini tidak bisa dibatalkan.`)) return
+    if (!window.confirm(`Hapus materi "${row.resource.title}" dari pelajaran "${row.lessonTitle}"? Tindakan ini tidak bisa dibatalkan.`)) return
     const { error: delErr } = await supabase.from('lesson_resources').delete().eq('id', row.resource.id)
     if (delErr) {
       setNotice(`Gagal menghapus materi: ${delErr.message}`)
@@ -136,7 +136,7 @@ export default function AdminResourcesPage() {
       <PageHeader
         icon="library"
         title="Materi Pembelajaran (Admin)"
-        subtitle="Semua materi tambahan di semua lesson. Pengeditan materi ada di halaman mentor; di sini materi hanya bisa dihapus."
+        subtitle="Semua materi tambahan di semua pelajaran. Pengeditan materi ada di halaman mentor; di sini materi hanya bisa dihapus."
       />
       {notice && <p className="notice-box">{notice}</p>}
       {rows !== null && rows.length > 0 && (
@@ -150,9 +150,9 @@ export default function AdminResourcesPage() {
             />
           </label>
           <label>
-            Course
+            Kursus
             <select value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)}>
-              <option value="">Semua course</option>
+              <option value="">Semua kursus</option>
               {courses.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
@@ -172,8 +172,8 @@ export default function AdminResourcesPage() {
           <table className="grade-table">
             <thead>
               <tr>
-                <th>Course</th>
-                <th>Lesson</th>
+                <th>Kursus</th>
+                <th>Pelajaran</th>
                 <th>Jenis</th>
                 <th>Judul</th>
                 <th>Isi / Tautan</th>
@@ -215,7 +215,7 @@ export default function AdminResourcesPage() {
           </table>
         </div>
       )}
-      <p className="muted"><Link to="/admin">Kembali ke Admin Panel</Link></p>
+      <p className="muted"><Link to="/admin">Kembali ke Panel Admin</Link></p>
     </div>
   )
 }

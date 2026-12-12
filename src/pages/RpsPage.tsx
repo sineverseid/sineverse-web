@@ -108,16 +108,16 @@ export default function RpsPage() {
         title="RPS Semester 1"
         subtitle={
           <>
-            Kode: {BRAND.rpsCode} · {rps?.title ?? 'Rencana Pembelajaran Semester — Filmmaking'}
+            {rps?.title ?? 'Rencana Pembelajaran Semester — Pembuatan Film'}
           </>
         }
       />
       {rps?.description && <p>{rps.description}</p>}
       {!rps && (
         <p className="notice-box">
-          Baris RPS {BRAND.rpsCode} belum tersedia di database Supabase. Tampilan {weeks.length} minggu di
-          bawah disusun otomatis dari {weeks.length / 2} course Semester 1 yang sudah ada di Akademi (2 minggu
-          per course).
+          RPS belum tersedia di basis data. Tampilan {weeks.length} minggu di
+          bawah disusun otomatis dari {weeks.length / 2} kursus Semester 1 yang sudah ada di Akademi (2 minggu
+          per kursus).
         </p>
       )}
       <section className="section">
@@ -159,7 +159,7 @@ export default function RpsPage() {
         )}
       </section>
       <p>
-        <Link to="/akademi">Lihat Course Semester 1 di Akademi</Link>
+        <Link to="/akademi">Lihat Kursus Semester 1 di Akademi</Link>
       </p>
     </div>
   )

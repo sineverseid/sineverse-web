@@ -12,11 +12,11 @@ export const COURSE_INDEX_STEPS = [
   'Pretest',
   'Buku ISBN',
   'Video Ajar',
-  'Power Point',
+  'Presentasi',
   'Artikel Riset',
   'Materi Lainnya',
   'Penugasan Terstruktur',
-  'LINK VCON',
+  'Tautan Kelas Daring',
   'Forum Diskusi',
   'Posttest',
   'Kuesioner',
@@ -64,10 +64,10 @@ export default function CourseIndexDrawer({
   return (
     <>
       <div className="course-index-overlay" onClick={onClose} aria-hidden="true" />
-      <aside className="course-index-drawer" aria-label={`Course Index — ${courseTitle}`}>
+      <aside className="course-index-drawer" aria-label={`Indeks Kursus — ${courseTitle}`}>
         <div className="course-index-head">
-          <h2>Course Index</h2>
-          <button type="button" className="btn btn-primary btn-small" onClick={onClose} aria-label="Tutup Course Index">
+          <h2>Indeks Kursus</h2>
+          <button type="button" className="btn btn-primary btn-small" onClick={onClose} aria-label="Tutup Indeks Kursus">
             ✕
           </button>
         </div>
@@ -80,7 +80,7 @@ export default function CourseIndexDrawer({
           }}
         >
           <span aria-hidden="true">☰</span>
-          <span className="course-index-row-label">General</span>
+          <span className="course-index-row-label">Umum</span>
         </button>
         {items.map((item) => {
           const isActive = item.id === activeId

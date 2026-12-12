@@ -48,12 +48,12 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 const TYPE_LABEL: Record<Certificate['type'], string> = {
-  course: 'Sertifikat Course',
+  course: 'Sertifikat Kursus',
   exam: 'Sertifikat Ujian Kompetensi',
   work: 'Sertifikat Karya',
   mentor: 'Sertifikat Apresiasi Mentor',
-  academy: 'Sertifikat Kelulusan Academy',
-  event: 'Sertifikat Event',
+  academy: 'Sertifikat Kelulusan Akademi',
+  event: 'Sertifikat Acara',
 }
 
 const TYPE_STYLE: Record<Certificate['type'], React.CSSProperties> = {
@@ -224,8 +224,8 @@ export function CertificatesPage() {
         title="Sertifikat Saya"
         subtitle={
           <>
-            Enam jenis sertifikat SINEVERSE: Course (SVS-CRS), Ujian Kompetensi (SVS-EXM), Karya
-            (SVS-KRY), Apresiasi Mentor (SVS-MNT), Kelulusan Academy (SVS-ACD), Event (SVS-EVT).{' '}
+            Enam jenis sertifikat SINEVERSE: Kursus, Ujian Kompetensi, Karya, Apresiasi Mentor,
+            Kelulusan Akademi, dan Acara.{' '}
             <Link to="/sertifikat/verifikasi">Verifikasi sertifikat berdasarkan nomor serial →</Link>
           </>
         }
@@ -236,30 +236,30 @@ export function CertificatesPage() {
               peran — mentor/admin tidak punya nilai akhir sebagai siswa. */}
           {profile?.role === 'mentor' ? (
             <>
-              Belum ada sertifikat. Sertifikat apresiasi mentor diterbitkan oleh admin untuk
-              mentor course; sertifikat course diterbitkan oleh mentor atau admin setelah nilai
-              akhir siswa lulus; sertifikat ujian diterbitkan otomatis saat siswa lulus ujian
-              kompetensi; sertifikat karya diterbitkan untuk pemenang kompetisi; sertifikat
-              kelulusan Academy diterbitkan admin setelah siswa memegang sertifikat course
-              ke-10 course; sertifikat event diterbitkan admin untuk partisipasi event.
+              Belum ada sertifikat. Sertifikat apresiasi mentor diterbitkan admin untuk mentor
+              kursus. Sertifikat kursus diterbitkan mentor atau admin setelah nilai akhir siswa
+              lulus. Sertifikat ujian terbit otomatis saat siswa lulus ujian kompetensi.
+              Sertifikat karya diterbitkan untuk pemenang kompetisi. Sertifikat kelulusan
+              Akademi diterbitkan admin setelah siswa memegang sertifikat dari kesepuluh kursus.
+              Sertifikat acara diterbitkan admin untuk partisipasi acara.
             </>
           ) : profile?.role === 'admin' ? (
             <>
-              Belum ada sertifikat. Sertifikat course diterbitkan oleh mentor atau admin setelah
-              nilai akhir siswa lulus; sertifikat ujian diterbitkan otomatis saat siswa lulus
-              ujian kompetensi; sertifikat karya diterbitkan untuk pemenang kompetisi; sertifikat
-              apresiasi mentor diterbitkan oleh admin untuk mentor course; sertifikat kelulusan
-              Academy diterbitkan admin setelah siswa memegang sertifikat course ke-10 course;
-              sertifikat event diterbitkan admin untuk partisipasi event.
+              Belum ada sertifikat. Sertifikat kursus diterbitkan mentor atau admin setelah nilai
+              akhir siswa lulus. Sertifikat ujian terbit otomatis saat siswa lulus ujian
+              kompetensi. Sertifikat karya diterbitkan untuk pemenang kompetisi. Sertifikat
+              apresiasi mentor diterbitkan admin untuk mentor kursus. Sertifikat kelulusan
+              Akademi diterbitkan admin setelah siswa memegang sertifikat dari kesepuluh kursus.
+              Sertifikat acara diterbitkan admin untuk partisipasi acara.
             </>
           ) : (
             <>
-              Belum ada sertifikat. Sertifikat course diterbitkan oleh mentor atau admin setelah
-              nilai akhirmu lulus; sertifikat ujian diterbitkan otomatis saat kamu lulus ujian
-              kompetensi; sertifikat karya diterbitkan untuk pemenang kompetisi; sertifikat
-              apresiasi mentor diterbitkan oleh admin untuk mentor course; sertifikat kelulusan
-              Academy diterbitkan admin setelah kamu memegang sertifikat course ke-10 course;
-              sertifikat event diterbitkan admin untuk partisipasi event.
+              Belum ada sertifikat. Sertifikat kursus diterbitkan mentor atau admin setelah nilai
+              akhirmu lulus. Sertifikat ujian terbit otomatis saat kamu lulus ujian kompetensi.
+              Sertifikat karya diterbitkan untuk pemenang kompetisi. Sertifikat apresiasi mentor
+              diterbitkan admin untuk mentor kursus. Sertifikat kelulusan Akademi diterbitkan
+              admin setelah kamu memegang sertifikat dari kesepuluh kursus. Sertifikat acara
+              diterbitkan admin untuk partisipasi acara.
             </>
           )}
         </p>
@@ -505,8 +505,8 @@ export function VerifyCertificatePage() {
           />
           <p><strong>{TYPE_LABEL[result.type]}</strong></p>
           <p>Penerima: {result.recipient_name ?? '—'}</p>
-          {courseTitle && <p>Course/Program: {courseTitle}</p>}
-          {result.event_name && <p>Event: {result.event_name}</p>}
+          {courseTitle && <p>Kursus/Program: {courseTitle}</p>}
+          {result.event_name && <p>Acara: {result.event_name}</p>}
           {mentorName && <p>Mentor: {mentorName}</p>}
           {result.type === 'course' && <p>Nilai: {result.score ?? '—'}</p>}
           {result.type === 'mentor' && result.note && <p><em>{result.note}</em></p>}

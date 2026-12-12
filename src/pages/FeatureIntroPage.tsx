@@ -59,7 +59,24 @@ function FeatureIntro({ config }: { config: IntroConfig }) {
         ← Kembali
       </button>
 
-      <img className="intro-hero" src={config.heroSrc} alt={config.heroAlt} />
+      {/* Semua hero intro 1920x1280 (dicek di public/): aspect-ratio +
+          width/height mencadangkan ruang sebelum gambar termuat, jadi
+          tinggi tidak kolaps ke 0px; latar navy brand selama memuat. */}
+      <img
+        className="intro-hero"
+        src={config.heroSrc}
+        alt={config.heroAlt}
+        width={1920}
+        height={1280}
+        loading="eager"
+        fetchPriority="high"
+        decoding="async"
+        style={{
+          aspectRatio: '3 / 2',
+          objectFit: 'cover',
+          backgroundColor: '#172438',
+        }}
+      />
 
       <div className="intro-icon">
         <Icon name={config.icon} size={28} />
@@ -104,26 +121,26 @@ export function IntroAcademyPage() {
         icon: 'academy',
         heroSrc: './value-learn.webp',
         heroAlt: 'Kamera di atas buku terbuka',
-        title: 'Mulai Perjalananmu di Dunia Filmmaking',
+        title: 'Mulai Perjalananmu di Dunia Pembuatan Film',
         paragraphs: [
           'Ingin belajar membuat film tetapi belum tahu harus mulai dari mana?',
-          'Akademi adalah tempat kamu mempelajari dunia filmmaking dari dasar hingga praktik produksi film.',
+          'Akademi adalah tempat kamu mempelajari dunia pembuatan film dari dasar hingga praktik produksi film.',
           'Pelajari berbagai bidang perfilman melalui materi pembelajaran, video, modul, diskusi, kuis, dan tugas praktik yang dibimbing oleh mentor.',
         ],
         items: [
-          'Mengikuti 10 kursus pembelajaran filmmaking.',
+          'Mengikuti 10 kursus pembelajaran pembuatan film.',
           'Mempelajari sinematografi, penulisan skenario, storyboard, penyutradaraan, editing, tata suara, dokumenter, dan bidang perfilman lainnya.',
           'Mengakses materi, video pembelajaran, dan modul.',
           'Mengerjakan tes awal, tes akhir, tugas, dan praktik.',
           'Berdiskusi dengan mentor dan peserta lainnya.',
-          'Mendapatkan penilaian dan feedback.',
+          'Mendapatkan penilaian dan umpan balik.',
           'Memperoleh sertifikat setelah memenuhi persyaratan kelulusan.',
         ],
         ctaLabel: 'MULAI BELAJAR SEKARANG →',
         ctaTo: '/akademi',
         requiresAuth: false,
         support:
-          'Bangun pengetahuan dan keterampilan filmmaking-mu, satu pelajaran dalam satu waktu.',
+          'Bangun pengetahuan dan keterampilanmu dalam pembuatan film, satu pelajaran dalam satu waktu.',
       }}
     />
   )
@@ -175,7 +192,7 @@ export function IntroProjectsPage() {
         title: 'Dari Ide Menjadi Karya Film Nyata',
         paragraphs: [
           'Punya ide cerita yang ingin dijadikan film?',
-          'Projects adalah ruang untuk mewujudkan ide tersebut menjadi karya nyata bersama tim kreatif dari berbagai sekolah.',
+          'Proyek adalah ruang untuk mewujudkan ide tersebut menjadi karya nyata bersama tim kreatif dari berbagai sekolah.',
           'Tidak perlu menunggu memiliki kru lengkap di sekolahmu. Temukan teman kolaborasi, bentuk tim produksi, bagi peran, dan mulai perjalanan membuat film bersama.',
         ],
         items: [
@@ -186,7 +203,7 @@ export function IntroProjectsPage() {
           'Menyusun sinopsis, storyboard, dan shot list.',
           'Mengatur jadwal serta progres produksi.',
           'Mengunggah file dan berdiskusi bersama tim.',
-          'Mendapatkan arahan dan feedback mentor jika tersedia.',
+          'Mendapatkan arahan dan umpan balik mentor jika tersedia.',
         ],
         ctaLabel: 'MULAI BUAT PROYEK FILM →',
         ctaTo: '/proyek',
@@ -207,7 +224,7 @@ export function IntroShowcasePage() {
         title: 'Saatnya Karyamu Dilihat Dunia',
         paragraphs: [
           'Setiap karya memiliki cerita dan proses di baliknya.',
-          'Showcase adalah ruang untuk menampilkan hasil kreativitasmu kepada komunitas filmmaking SINEVERSE dan membangun jejak perjalananmu sebagai pembuat film muda.',
+          'Etalase adalah ruang untuk menampilkan hasil kreativitasmu kepada komunitas pembuatan film SINEVERSE dan membangun jejak perjalananmu sebagai pembuat film muda.',
           'Bagikan film pendek, dokumenter, video kreatif, maupun karya audiovisual lainnya. Jadikan setiap karya sebagai kesempatan untuk mendapatkan apresiasi, masukan, dan inspirasi.',
         ],
         items: [
@@ -215,7 +232,7 @@ export function IntroShowcasePage() {
           'Menonton karya dari pelajar sekolah lain.',
           'Memberikan apresiasi dan komentar.',
           'Menemukan inspirasi dari karya pembuat film muda lainnya.',
-          'Mengikuti event, festival, dan kompetisi film yang tersedia.',
+          'Mengikuti acara, festival, dan kompetisi film yang tersedia.',
           'Membangun portofolio karya.',
           'Mendapatkan kesempatan memperkenalkan karya kepada komunitas yang lebih luas.',
         ],

@@ -608,7 +608,7 @@ export default function SchoolsPage() {
           )}
         </>
       )}
-      {profile?.role !== 'admin' && <p className="muted">Verifikasi sekolah dilakukan admin di Admin Panel.</p>}
+      {profile?.role !== 'admin' && <p className="muted">Verifikasi sekolah dilakukan admin di Panel Admin.</p>}
     </div>
   )
 }

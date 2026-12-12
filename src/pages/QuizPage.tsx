@@ -357,11 +357,11 @@ export default function QuizPage() {
     // K4: pratinjau mentor tidak tercatat sebagai attempt; hanya siswa
     // terdaftar di course ini yang boleh mengerjakan kuis.
     if (isCourseMentor) {
-      setResult({ score: null, note: 'Kamu mentor course ini (pratinjau). Pratinjau tidak tercatat sebagai percobaan.' })
+      setResult({ score: null, note: 'Kamu mentor kursus ini (pratinjau). Pratinjau tidak tercatat sebagai percobaan.' })
       return
     }
     if (enrolled !== true) {
-      setResult({ score: null, note: 'Kuis ini hanya bisa dikerjakan oleh siswa yang terdaftar di course-nya. Daftar dulu di halaman course.' })
+      setResult({ score: null, note: 'Kuis ini hanya bisa dikerjakan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus.' })
       return
     }
     // (d) Semua jawaban wajib terisi: bila ada soal belum dijawab,
@@ -699,7 +699,7 @@ export default function QuizPage() {
             <p className="muted">
               {isAdmin
                 ? 'Kamu masuk sebagai admin (mode pantau): soal hanya bisa dibaca, tidak bisa dijawab.'
-                : 'Kamu mentor course ini (pratinjau): soal hanya bisa dibaca — pratinjau tidak tercatat sebagai percobaan dan tidak menggelembungkan hitungan Attempt.'}
+                : 'Kamu mentor kursus ini (pratinjau): soal hanya bisa dibaca — pratinjau tidak tercatat sebagai percobaan dan tidak menggelembungkan hitungan percobaan.'}
             </p>
             {currentQuestion && (
               <>
@@ -711,7 +711,7 @@ export default function QuizPage() {
           </>
         ) : enrolled !== true ? (
           <p className="notice-box">
-            Kuis ini hanya bisa dikerjakan oleh siswa yang terdaftar di course-nya. Daftar dulu di halaman course, lalu kembali ke sini.
+            Kuis ini hanya bisa dikerjakan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus, lalu kembali ke sini.
           </p>
         ) : (
           <form className="form" onSubmit={handleSubmit}>

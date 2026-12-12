@@ -79,7 +79,7 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     desc: 'Memimpin proses kreatif: mengarahkan pemain, kamera, dan kru di lokasi syuting.',
     learn: [
       'Sutradara adalah orang yang melihat film itu lebih dulu — sebelum ada yang melihatnya. Kamu akan belajar membaca naskah dan mengubahnya jadi visi: konsep visual, suasana, dan emosi yang ingin dirasakan penonton. Lalu memimpinnya: mengarahkan aktor sampai dialognya jujur, mengatur blocking dan pergerakan kamera, memastikan tiap shot nyambung.',
-      'Di akhir course, kamu mensimulasikan penyutradaraan satu adegan penuh — dari visi sampai evaluasi.',
+      'Di akhir kursus, kamu mensimulasikan penyutradaraan satu adegan penuh — dari visi sampai evaluasi.',
     ],
     outcome:
       'Simulasi penyutradaraan satu adegan secara utuh: interpretasi naskah, visi dan konsep visual, blocking, shot plan dan coverage, sampai pengarahan aktor dan kru — lalu dievaluasi hasilnya.',
@@ -115,7 +115,7 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     desc: 'Menceritakan kisah nyata: riset, observasi, dan wawancara di lapangan.',
     learn: [
       'Kisah nyata di sekitarmu lebih dramatis dari fiksi — kalau kamu tahu cara menemukannya. Kamu akan belajar memilih topik dan isu yang layak diceritakan, meriset dan memverifikasi fakta, mewawancarai orang dengan teknik yang membuat mereka terbuka, dan merekam observasi lapangan dengan etis — menghormati izin dan hak subjekmu.',
-      'Di akhir course, kamu mempresentasikan film dokumenter pendekmu sendiri, dari kisah nyata yang kamu temukan sendiri.',
+      'Di akhir kursus, kamu mempresentasikan film dokumenter pendekmu sendiri, dari kisah nyata yang kamu temukan sendiri.',
     ],
     outcome:
       'Film dokumenter pendek dari kisah nyata di sekitarmu: topik yang diriset dan diverifikasi, wawancara dan observasi lapangan yang etis, sampai film jadi yang kamu presentasikan di depan kelas.',
@@ -151,7 +151,7 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     desc: 'Teknik akting di depan kamera: ekspresi, blocking, dan konsistensi adegan.',
     learn: [
       'Kamera tidak bisa dibohongi — ia menangkap yang palsu dalam sekejap. Kamu akan belajar akting yang jujur di depan kamera: memahami karakter dari dalam, memainkan emosi lewat ekspresi dan bahasa tubuh, mengucapkan dialog dengan artikulasi yang jelas, sampai menjaga konsistensi dari satu take ke take berikutnya.',
-      'Termasuk cara menghadapi casting dan audition. Di akhir course, kamu memerankan satu adegan film penuh — dan penampilanmu dievaluasi seperti di produksi sungguhan.',
+      'Termasuk cara menghadapi casting dan audition. Di akhir kursus, kamu memerankan satu adegan film penuh — dan penampilanmu dievaluasi seperti di produksi sungguhan.',
     ],
     outcome:
       'Adegan film yang kamu perankan di depan kamera: karakter yang dipahami, ekspresi dan gestur yang jujur, dialog yang jelas, blocking dan kontinuitas yang terjaga — lalu dievaluasi penampilannya.',
@@ -169,17 +169,17 @@ export function CoursePublicPage() {
   if (!course) {
     return (
       <div className="page">
-        <h1>Course tidak ditemukan</h1>
-        <p className="muted">Alamat course yang kamu buka tidak ada di SINEVERSE.</p>
+        <h1>Kursus tidak ditemukan</h1>
+        <p className="muted">Alamat kursus yang kamu buka tidak ada di SINEVERSE.</p>
         <p>
           <Link to="/" className="btn btn-primary">
-            Lihat semua course
+            Lihat semua kursus
           </Link>
         </p>
       </div>
     )
   }
-  const weekLabel = rpsWeekLabel(course.id) ?? `Course ${idx + 1}`
+  const weekLabel = rpsWeekLabel(course.id) ?? `Kursus ${idx + 1}`
   const img = courseIllustration(course.id)
   const prev = idx > 0 ? PUBLIC_COURSES[idx - 1] : undefined
   const next = idx < PUBLIC_COURSES.length - 1 ? PUBLIC_COURSES[idx + 1] : undefined
@@ -187,7 +187,7 @@ export function CoursePublicPage() {
   return (
     <div className="page">
       <p>
-        <Link to="/">← Semua course</Link>
+        <Link to="/">← Semua kursus</Link>
       </p>
       {img && <img className="jurnal-article-img" src={img} alt="" />}
       <p className="landing-hero-eyebrow" style={{ color: 'var(--film-green)' }}>
@@ -197,7 +197,7 @@ export function CoursePublicPage() {
       <p>
         <span className="journal-card-tag">{weekLabel}</span>{' '}
         <span className="journal-card-tag">Pemula</span>{' '}
-        <span className="journal-card-tag">11 Lesson</span>{' '}
+        <span className="journal-card-tag">11 Pelajaran</span>{' '}
         <span className="journal-card-tag">Gratis</span>
       </p>
       <p className="muted" style={{ fontSize: '1.05rem' }}>
@@ -222,11 +222,11 @@ export function CoursePublicPage() {
         </Link>
       </div>
       <p style={{ marginTop: '1rem' }}>
-        <Link to="/akademi/perkenalan">Kenalan dengan Academy →</Link>
+        <Link to="/akademi/perkenalan">Kenalan dengan Akademi →</Link>
       </p>
       {others.length > 0 && (
         <>
-          <h2>Course lain</h2>
+          <h2>Kursus lain</h2>
           <div className="course-grid">
             {others.map((c) => {
               const cIdx = PUBLIC_COURSES.indexOf(c)
@@ -240,7 +240,7 @@ export function CoursePublicPage() {
                   />
                   <span className="course-card-body">
                     <span className="course-card-meta">
-                      {rpsWeekLabel(c.id) ?? `Course ${cIdx + 1}`} · Pemula
+                      {rpsWeekLabel(c.id) ?? `Kursus ${cIdx + 1}`} · Pemula
                     </span>
                     <span className="course-card-title">{c.title}</span>
                     <span className="course-card-desc">{c.desc}</span>

@@ -55,6 +55,14 @@ export const KB_CATEGORIES: string[] = [
   'Umum',
 ]
 
+/** Label tampil kategori KB. Nilai yang disimpan tetap sama persis dengan
+ *  seed 049 ('Academy'/'Showcase'); hanya tampilannya yang diindonesiakan. */
+export function kbCategoryLabel(category: string): string {
+  if (category === 'Academy') return 'Akademi'
+  if (category === 'Showcase') return 'Etalase'
+  return category
+}
+
 /** Peran audience — nilai mentah yang disimpan di audience_roles. */
 export const KB_AUDIENCE_ROLES: string[] = ['guest', 'siswa', 'mentor', 'admin']
 
@@ -222,7 +230,7 @@ function friendlyRpcError(error: { message: string; code?: string }): KbAdminErr
   if (code === 'PGRST301' || code === '42501' || msg.includes('permission denied')) {
     return new KbAdminError(
       'unauthorized',
-      'Kamu tidak punya izin untuk mengubah Knowledge Base. Login ulang sebagai admin bila ini keliru.',
+      'Kamu tidak punya izin untuk mengubah Basis Pengetahuan. Login ulang sebagai admin bila ini keliru.',
     )
   }
   if (msg.includes('not found') || msg.includes('no rows') || code === 'PGRST116') {

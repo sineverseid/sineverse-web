@@ -86,8 +86,18 @@ export default function ProfilePage() {
             onError={() => setPhotoBroken(true)}
           />
         ) : (
-          <div className="profile-avatar-lg" aria-label="Belum ada foto profil">
-            {(profile?.name ?? '?').charAt(0).toUpperCase()}
+          <div
+            className="profile-avatar-lg"
+            role="img"
+            aria-label="Belum ada foto profil"
+            style={{ background: '#172438', color: '#F5F7FA' }}
+          >
+            {(profile?.name ?? '?')
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((w) => w.charAt(0).toUpperCase())
+              .join('') || '?'}
           </div>
         )}
         <p className="profile-name">{profile?.name ?? '—'}</p>
@@ -108,7 +118,7 @@ export default function ProfilePage() {
         {role === 'mentor' && (
           <>
             {menuItem('/profil/edit', 'user', 'Informasi Akun')}
-            {menuItem('/akademi', 'academy', 'Course yang Diampu')}
+            {menuItem('/akademi', 'academy', 'Kursus yang Diampu')}
             {menuItem('/mentor/penilaian', 'grade', 'Riwayat Aktivitas')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
             {/* P48: mentor juga punya jalan ke Pengaturan Notifikasi (siswa punya). */}
@@ -199,7 +209,13 @@ export default function ProfilePage() {
           </div>
           <div>
             <dt>Bio</dt>
-            <dd>{profile?.bio ?? '—'}</dd>
+            <dd>
+              {profile?.bio?.trim() ? (
+                profile.bio
+              ) : (
+                <span className="muted">Belum ada bio.</span>
+              )}
+            </dd>
           </div>
         </dl>
         {refreshMessage && <p className="notice-box">{refreshMessage}</p>}

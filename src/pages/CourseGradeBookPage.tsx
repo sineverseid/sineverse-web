@@ -214,7 +214,7 @@ export default function CourseGradeBookPage() {
       >
         <div className="pill-tabs" style={{ marginBottom: 0 }}>
           <Link className="pill-tab" to={`/course/${book.course_id}`}>
-            Course
+            Kursus
           </Link>
           <span className="pill-tab active">Buku Nilai</span>
         </div>
@@ -224,7 +224,7 @@ export default function CourseGradeBookPage() {
       </div>
 
       {book.participants.length === 0 ? (
-        <p className="empty">Belum ada peserta di course ini.</p>
+        <p className="empty">Belum ada peserta di kursus ini.</p>
       ) : (
         book.participants.map((p) => {
           const { hasAnyGrade, components } = finalFor(p)
@@ -317,8 +317,8 @@ export default function CourseGradeBookPage() {
       </p>
       <p className="muted">
         {book.vcon_scheduled === 0
-          ? 'Tidak ada kelas live yang dijadwalkan di course ini — kolom LINK VCON tidak ditampilkan karena kehadiran VCON tidak tercatat di database (klik join hanya tercatat di sesi ini).'
-          : `${book.vcon_scheduled} kelas live terjadwal di course ini — kehadiran VCON tidak tercatat di database (klik join hanya tercatat di sesi ini), jadi kolom LINK VCON tidak ditampilkan.`}
+          ? 'Tidak ada kelas live yang dijadwalkan di kursus ini — kolom Tautan Kelas Daring tidak ditampilkan karena kehadiran kelas daring tidak tercatat di basis data (klik gabung hanya tercatat di sesi ini).'
+          : `${book.vcon_scheduled} kelas live terjadwal di kursus ini — kehadiran kelas daring tidak tercatat di basis data (klik gabung hanya tercatat di sesi ini), jadi kolom Tautan Kelas Daring tidak ditampilkan.`}
       </p>
       <p className="muted">
         Nilai Akhir = Pretest 5% + Posttest 15% + Tugas mingguan 30% + Tugas

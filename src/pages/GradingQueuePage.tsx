@@ -419,7 +419,7 @@ export default function GradingQueuePage() {
         `Nilai kamu: ${value} / ${row.assignment.max_score}.`,
         { assignment_id: row.assignment.id },
       ).catch(() => undefined)
-      setNotice(`Submission ${row.studentName} dinilai: ${value}.${rubricScoresNote}`)
+      setNotice(`Pengumpulan ${row.studentName} dinilai: ${value}.${rubricScoresNote}`)
       setGradingId(null)
       setEditingRow(null)
       setScore('')
@@ -585,10 +585,10 @@ export default function GradingQueuePage() {
         <select
           value={filterCourse}
           onChange={(e) => setFilterCourse(e.target.value)}
-          aria-label="Filter course"
+          aria-label="Filter kursus"
           style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}
         >
-          <option value="">Semua course</option>
+          <option value="">Semua kursus</option>
           {filterCourses.map((c) => (
             <option key={c.id} value={c.id}>{c.title}</option>
           ))}
@@ -624,12 +624,12 @@ export default function GradingQueuePage() {
               </span>
               <h3>Belum ada nilai masuk</h3>
               <p>
-                Rekap nilai akan terisi setelah kamu menilai submission dari course yang
+                Rekap nilai akan terisi setelah kamu menilai pengumpulan dari kursus yang
                 kamu ampu. Nilai, sebaran predikat, dan daftar nilai terbaru muncul di
                 sini.
               </p>
               <p>
-                <Link to="/mentor">Lihat Course Saya →</Link>
+                <Link to="/mentor">Lihat Kursus Saya →</Link>
               </p>
             </div>
           ) : (
@@ -688,7 +688,7 @@ export default function GradingQueuePage() {
                     <tr>
                       <th>Siswa</th>
                       <th>Tugas</th>
-                      <th>Course</th>
+                      <th>Kursus</th>
                       <th>Nilai</th>
                       <th>Dinilai</th>
                       <th>Aksi</th>
@@ -737,7 +737,7 @@ export default function GradingQueuePage() {
       ) : (
         <>
       <p className="muted">
-        Diurutkan dari yang paling lama dikirim (tertua dulu). {rows.length} submission belum dinilai.
+        Diurutkan dari yang paling lama dikirim (tertua dulu). {rows.length} pengumpulan belum dinilai.
       </p>
       {/* B26: form ubah nilai untuk baris rekap (bukan bagian antrean). */}
       {editingRow && (
@@ -761,12 +761,12 @@ export default function GradingQueuePage() {
           </span>
           <h3>Antrean kosong</h3>
           <p>
-            Tidak ada submission yang menunggu penilaian. Submission baru dari siswa di
-            course yang kamu ampu akan muncul di sini, diurutkan dari yang paling lama
+            Tidak ada pengumpulan yang menunggu penilaian. Pengumpulan baru dari siswa di
+            kursus yang kamu ampu akan muncul di sini, diurutkan dari yang paling lama
             dikirim.
           </p>
           <p>
-            <Link to="/mentor">Lihat Course Saya →</Link>
+            <Link to="/mentor">Lihat Kursus Saya →</Link>
           </p>
         </div>
       ) : (
@@ -841,7 +841,7 @@ export default function GradingQueuePage() {
       )}
         </>
       )}
-      <p><Link to="/mentor">Kembali ke Mentor Workspace</Link></p>
+      <p><Link to="/mentor">Kembali ke Ruang Kerja Mentor</Link></p>
     </div>
   )
 }

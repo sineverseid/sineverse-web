@@ -97,7 +97,7 @@ export default function MentorAnnouncementsPage() {
     e.preventDefault()
     if (!user) return
     if (!courseId) {
-      setNotice('Pilih course dulu.')
+      setNotice('Pilih kursus dulu.')
       return
     }
     if (title.trim() === '') {
@@ -117,7 +117,7 @@ export default function MentorAnnouncementsPage() {
       setNotice(`Gagal mengirim pengumuman: ${insErr.message}`)
       return
     }
-    setNotice('Pengumuman terkirim ke siswa course itu.')
+    setNotice('Pengumuman terkirim ke siswa kursus itu.')
     setTitle('')
     setBody('')
     // P41: perbarui local state, bukan reload penuh (tanpa flash "Memuat…").
@@ -146,7 +146,7 @@ export default function MentorAnnouncementsPage() {
   if (!isMentor) {
     return (
       <div className="page">
-        <h1>Pengumuman Course</h1>
+        <h1>Pengumuman Kursus</h1>
         <p className="empty">Halaman ini hanya untuk mentor.</p>
       </div>
     )
@@ -159,12 +159,12 @@ export default function MentorAnnouncementsPage() {
     <div className="page">
       <PageHeader
         icon="announcement"
-        title="Pengumuman Course"
-        subtitle="Kirim pengumuman ke siswa di course yang kamu ampu."
+        title="Pengumuman Kursus"
+        subtitle="Kirim pengumuman ke siswa di kursus yang kamu ampu."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {notice && <p className="notice-box">{notice}</p>}
-      <p className="muted">Pengumuman hanya terlihat oleh siswa yang terdaftar di course tersebut.</p>
+      <p className="muted">Pengumuman hanya terlihat oleh siswa yang terdaftar di kursus tersebut.</p>
 
       <section className="section">
         <h2>Pengumuman dari Admin</h2>
@@ -176,7 +176,7 @@ export default function MentorAnnouncementsPage() {
             {adminItems.map((a) => (
               <li key={a.id} className="discussion-item">
                 <p className="discussion-meta">
-                  {a.scope === 'platform' ? 'Platform' : 'Course'} · {fmtDate(a.publish_at ?? a.created_at)}
+                  {a.scope === 'platform' ? 'Platform' : 'Kursus'} · {fmtDate(a.publish_at ?? a.created_at)}
                   {a.is_pinned ? ' · 📌 Disematkan' : ''}
                 </p>
                 <h3>{a.title}</h3>
@@ -197,13 +197,13 @@ export default function MentorAnnouncementsPage() {
       <section className="section">
         <h2>Tulis Pengumuman</h2>
         {courses.length === 0 ? (
-          <p className="empty">Kamu belum mengampu course apa pun, jadi belum bisa mengirim pengumuman.</p>
+          <p className="empty">Kamu belum mengampu kursus apa pun, jadi belum bisa mengirim pengumuman.</p>
         ) : (
           <form className="form" onSubmit={(e) => void handleSubmit(e)}>
             <label>
-              Course
+              Kursus
               <select value={courseId} onChange={(e) => setCourseId(e.target.value)} required>
-                <option value="">Pilih course…</option>
+                <option value="">Pilih kursus…</option>
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>{c.title}</option>
                 ))}
@@ -231,7 +231,7 @@ export default function MentorAnnouncementsPage() {
             {items.map((a) => (
               <li key={a.id} className="discussion-item">
                 <p className="discussion-meta">
-                  {courseById.get(a.course_id) ?? 'Course'} · {fmtDate(a.created_at)}
+                  {courseById.get(a.course_id) ?? 'Kursus'} · {fmtDate(a.created_at)}
                 </p>
                 <h3>{a.title}</h3>
                 {a.body && <p>{a.body}</p>}
@@ -243,7 +243,7 @@ export default function MentorAnnouncementsPage() {
           </ul>
         )}
       </section>
-      <p><Link to="/mentor">Kembali ke Mentor Workspace</Link></p>
+      <p><Link to="/mentor">Kembali ke Ruang Kerja Mentor</Link></p>
     </div>
   )
 }

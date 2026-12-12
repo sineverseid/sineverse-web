@@ -119,7 +119,7 @@ export default function CrewFinderPage() {
       } catch (err) {
         if (!cancelled) {
           if (isMissingTableError(err)) setMissing(true)
-          else setError('Gagal memuat Crew Finder. Coba lagi.')
+          else setError('Gagal memuat Pencari Kru. Coba lagi.')
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -151,9 +151,9 @@ export default function CrewFinderPage() {
     }
   }, [province])
 
-  if (loading) return <div className="page"><p className="muted">Memuat Crew Finder…</p></div>
+  if (loading) return <div className="page"><p className="muted">Memuat Pencari Kru…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
-  if (missing) return <div className="page"><h1>Crew Finder</h1><MigrationNotice migration="005" /></div>
+  if (missing) return <div className="page"><h1>Pencari Kru</h1><MigrationNotice migration="005" /></div>
 
   const needle = q.trim().toLowerCase()
   const selectedRegencyName = regencies.find((g) => g.code === regency)?.name ?? ''
@@ -179,7 +179,7 @@ export default function CrewFinderPage() {
     <div className="page">
       <PageHeader
         icon="crew"
-        title="Crew Finder"
+        title="Pencari Kru"
         subtitle="Temukan kru untuk proyek filmmu. Hanya anggota yang membuka diri untuk kru yang tampil di sini, dan hanya info publik yang ditampilkan, alamat email tidak pernah ditampilkan."
       />
       <div className="filters">

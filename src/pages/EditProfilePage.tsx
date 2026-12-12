@@ -463,7 +463,7 @@ export default function EditProfilePage() {
             value={bio}
             onChange={(e) => setBio(e.target.value)}
             rows={4}
-            placeholder="Ceritakan sedikit tentang kamu dan minat filmmaking kamu."
+            placeholder="Ceritakan sedikit tentang kamu dan minat pembuatan film kamu."
           />
         </label>
         {error && <p className="error-box">{error}</p>}

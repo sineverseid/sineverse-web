@@ -71,6 +71,22 @@ const BOTTOM_NAV: Record<Role, string[]> = {
   admin: ['/', '/akademi/perkenalan', '/admin', '/komunitas/perkenalan'],
 }
 
+// Topnav desktop siswa (13 item) dirapikan: item utama tetap tampil,
+// item sekunder masuk dropdown "Lainnya" — tidak ada menu yang dihapus,
+// semua rute tetap terjangkau. Utama = Beranda + 4 fitur perkenalan
+// (Akademi, Proyek, Komunitas, Etalase) + Proyek Akhir (tujuan akhir
+// belajar) + Acara + Pustaka (juga dimiliki mentor/admin, konsisten
+// antar peran). Sekunder = Pencari Kru, Sekolah, Pertumbuhan, Mentor,
+// Portofolio (pendukung/personal, lebih jarang dibuka). Mentor (7) dan
+// admin (6) tidak diubah. Mudah dibatalkan: kosongkan set ini.
+const SISWA_TOPNAV_SECONDARY = new Set([
+  '/kru',
+  '/sekolah',
+  '/growth',
+  '/mentors',
+  '/portofolio',
+])
+
 // Pengingat H-1 (Tahap 6): sudah dicek untuk user ini di sesi ini atau belum.
 // Set di luar komponen supaya tidak ter-reset saat Layout di-render ulang.
 const remindersCheckedFor = new Set<string>()
@@ -81,6 +97,9 @@ export default function Layout() {
   const location = useLocation()
   const [unread, setUnread] = useState<number | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [topMoreOpen, setTopMoreOpen] = useState(false)
+  const topMoreButtonRef = useRef<HTMLButtonElement | null>(null)
+  const topMorePanelRef = useRef<HTMLDivElement | null>(null)
 
   // Peran diketahui bila profil sudah ada (dari cache atau server) atau
   // fetch profil sudah selesai (profil null = fallback siswa). Sebelum
@@ -99,6 +118,58 @@ export default function Layout() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [location.pathname])
+
+  // Jaring pengaman badge: meninggalkan halaman Notifikasi selalu
+  // menyegarkan hitungan dari server (satu request, hanya saat keluar
+  // dari /notifikasi — bukan tiap pindah menu).
+  const prevPathnameRef = useRef(location.pathname)
+  useEffect(() => {
+    const prev = prevPathnameRef.current
+    prevPathnameRef.current = location.pathname
+    if (!user || prev !== '/notifikasi' || location.pathname === '/notifikasi') return
+    let cancelled = false
+    fetchUnreadCount(user.id)
+      .then((n) => {
+        if (!cancelled) setUnread(n)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [location.pathname, user])
+
+  // Dropdown "Lainnya" topnav desktop: tutup saat ganti rute, klik di
+  // luar, tekan Escape, atau layar menyempit ke mobile (topnav sembunyi,
+  // bottom nav yang berlaku).
+  useEffect(() => {
+    setTopMoreOpen(false)
+  }, [location.pathname])
+  useEffect(() => {
+    if (!topMoreOpen) return
+    const onPointerDown = (e: PointerEvent) => {
+      const t = e.target as Node
+      if (topMoreButtonRef.current?.contains(t)) return
+      if (topMorePanelRef.current?.contains(t)) return
+      setTopMoreOpen(false)
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setTopMoreOpen(false)
+        topMoreButtonRef.current?.focus()
+      }
+    }
+    const onResize = () => {
+      if (window.innerWidth < 960) setTopMoreOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    window.addEventListener('resize', onResize)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [topMoreOpen])
 
   // K1 tepi kiri: .topnav meluber di desktop — fade kiri hanya muncul
   // saat nav sudah digeser (scrollLeft > 0), fade kanan hilang saat
@@ -169,9 +240,15 @@ export default function Layout() {
       if (!document.hidden) refresh()
     }
     document.addEventListener('visibilitychange', onVisible)
-    // Tandai-baca dari halaman Notifikasi menyiarkan event ini — lonceng
-    // langsung menyegarkan tanpa menunggu pindah halaman atau foreground.
-    const onNotificationsRead = () => refresh()
+    // Tandai-baca dari halaman Notifikasi menyiarkan event ini beserta
+    // angka belum-dibaca sebenarnya (detail.unread) — badge langsung
+    // memakai angka itu, tanpa fetch ulang yang bisa balapan dengan
+    // commit update dan mengembalikan angka lama. Tanpa detail, fetch.
+    const onNotificationsRead = (e: Event) => {
+      const next = (e as CustomEvent<{ unread?: unknown }>).detail?.unread
+      if (typeof next === 'number') setUnread(next)
+      else refresh()
+    }
     window.addEventListener(NOTIFICATIONS_READ_EVENT, onNotificationsRead)
     // Realtime (Notification Center Fase 1, migrasi 075): INSERT notifikasi
     // milik sendiri langsung menyegarkan lonceng tanpa menunggu foreground.
@@ -221,6 +298,20 @@ export default function Layout() {
     (location.pathname === e.activePrefix ||
       location.pathname.startsWith(`${e.activePrefix}/`))
   const allEntries = NAV_ITEMS.filter(visible)
+  // Hanya siswa yang dirapikan; mentor/admin tampil semua seperti semula.
+  const topPrimaryEntries =
+    role === 'siswa'
+      ? allEntries.filter((e) => !SISWA_TOPNAV_SECONDARY.has(e.to))
+      : allEntries
+  const topSecondaryEntries =
+    role === 'siswa'
+      ? allEntries.filter((e) => SISWA_TOPNAV_SECONDARY.has(e.to))
+      : []
+  const isEntryActive = (e: NavEntry) =>
+    isPrefixActive(e) ||
+    location.pathname === e.to ||
+    (!e.end && location.pathname.startsWith(`${e.to}/`))
+  const secondaryActive = topSecondaryEntries.some(isEntryActive)
   const bottomEntries = BOTTOM_NAV[role]
     .map((to) => NAV_ITEMS.find((e) => e.to === to))
     .filter((e): e is NavEntry => !!e && visible(e))
@@ -243,7 +334,7 @@ export default function Layout() {
                 className={`topnav${navScrolled ? ' is-scrolled' : ''}${navAtEnd ? ' is-end' : ''}`}
                 aria-label="Navigasi utama"
               >
-                {allEntries.map((e) => (
+                {topPrimaryEntries.map((e) => (
                   // className fungsi MENGGANTIKAN perilaku 'active' default
                   // NavLink — jadi 'active' harus dikembalikan sendiri bila
                   // isActive ATAU halaman berada di bawah activePrefix.
@@ -260,6 +351,47 @@ export default function Layout() {
                     <span>{e.label}</span>
                   </NavLink>
                 ))}
+                {topSecondaryEntries.length > 0 && (
+                  <button
+                    ref={topMoreButtonRef}
+                    type="button"
+                    className={secondaryActive ? 'active' : ''}
+                    aria-haspopup="true"
+                    aria-expanded={topMoreOpen}
+                    onClick={() => setTopMoreOpen((v) => !v)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.25rem',
+                      padding: '0.4rem 0.35rem',
+                      borderRadius: 8,
+                      border: 'none',
+                      fontWeight: 600,
+                      fontSize: '0.86rem',
+                      fontFamily: 'inherit',
+                      whiteSpace: 'nowrap',
+                      cursor: 'pointer',
+                      background:
+                        secondaryActive || topMoreOpen
+                          ? 'var(--film-green, #16865E)'
+                          : 'transparent',
+                      color: secondaryActive || topMoreOpen ? '#fff' : '#d7e0ea',
+                    }}
+                  >
+                    <Icon name="more" size={17} />
+                    <span>Lainnya</span>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        display: 'inline-flex',
+                        transform: topMoreOpen ? 'rotate(-90deg)' : 'rotate(90deg)',
+                        transition: 'transform 0.15s ease',
+                      }}
+                    >
+                      <Icon name="chevronRight" size={14} />
+                    </span>
+                  </button>
+                )}
               </nav>
             ) : (
               <nav className="topnav" aria-hidden="true" />
@@ -293,6 +425,61 @@ export default function Layout() {
                 <span>Keluar</span>
               </button>
             </div>
+            {/* Panel dropdown "Lainnya" dirender di luar <nav> (yang
+                overflow-x:auto + mask, panel di dalamnya akan terpotong)
+                dan diposisikan terhadap header sticky. Hanya siswa yang
+                punya item sekunder; di mobile tombolnya sembunyi bersama
+                topnav dan panel ditutup saat layar menyempit. */}
+            {topMoreOpen && topSecondaryEntries.length > 0 && (
+              <div
+                ref={topMorePanelRef}
+                role="menu"
+                aria-label="Menu lainnya"
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 0.5rem)',
+                  right: '1rem',
+                  zIndex: 30,
+                  minWidth: 220,
+                  padding: '0.5rem',
+                  borderRadius: 12,
+                  background: '#F5F7FA',
+                  boxShadow: '0 12px 32px rgba(23, 36, 56, 0.28)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.15rem',
+                }}
+              >
+                {topSecondaryEntries.map((e) => {
+                  const active = isEntryActive(e)
+                  return (
+                    <NavLink
+                      key={e.to}
+                      to={e.to}
+                      end={e.end}
+                      role="menuitem"
+                      aria-current={active ? 'page' : undefined}
+                      onClick={() => setTopMoreOpen(false)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.6rem',
+                        padding: '0.55rem 0.7rem',
+                        borderRadius: 8,
+                        fontWeight: 600,
+                        fontSize: '0.92rem',
+                        textDecoration: 'none',
+                        background: active ? '#16865E' : 'transparent',
+                        color: active ? '#fff' : '#172438',
+                      }}
+                    >
+                      <Icon name={e.icon} size={18} />
+                      <span>{e.label}</span>
+                    </NavLink>
+                  )
+                })}
+              </div>
+            )}
           </>
         ) : (
           <NavLink to="/login" className="nav-cta">

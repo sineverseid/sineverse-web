@@ -57,7 +57,7 @@ export default function FinalProjectsPage() {
         try {
           setPublished(await fetchPublishedFinalProjects())
         } catch {
-          if (!cancelled) setError('Gagal memuat Final Project. Coba lagi.')
+          if (!cancelled) setError('Gagal memuat Proyek Akhir. Coba lagi.')
         } finally {
           if (!cancelled) setLoading(false)
         }
@@ -102,7 +102,7 @@ export default function FinalProjectsPage() {
         setCompletedCount(extra.count)
         setMentors(extra.mentors)
       } catch {
-        if (!cancelled) setError('Gagal memuat Final Project. Coba lagi.')
+        if (!cancelled) setError('Gagal memuat Proyek Akhir. Coba lagi.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -117,7 +117,7 @@ export default function FinalProjectsPage() {
     if (!user || !title.trim() || creating) return
     // K14: mentor/admin tidak mendaftarkan Final Project sebagai siswa.
     if (profile?.role === 'mentor' || profile?.role === 'admin') {
-      setNotice('Mentor dan admin tidak mendaftarkan Final Project sebagai siswa.')
+      setNotice('Mentor dan admin tidak mendaftarkan Proyek Akhir sebagai siswa.')
       return
     }
     setCreating(true)
@@ -134,7 +134,7 @@ export default function FinalProjectsPage() {
       })
       navigate(`/proyek-akhir/${project.id}`)
     } catch {
-      setNotice('Gagal mendaftarkan Final Project. Coba lagi.')
+      setNotice('Gagal mendaftarkan Proyek Akhir. Coba lagi.')
     } finally {
       setCreating(false)
     }
@@ -156,7 +156,7 @@ export default function FinalProjectsPage() {
       <PageHeader
         icon="project"
         title="Proyek Akhir"
-        subtitle="Film pendek akhir Academy: kerjakan dalam 10 langkah bersama tim lintas sekolah, dinilai mentor, lalu dipublikasikan ke Showcase."
+        subtitle="Film pendek akhir Akademi: kerjakan dalam 10 langkah bersama tim lintas sekolah, dinilai mentor, lalu dipublikasikan ke Etalase."
       />
       {notice && <p className="notice-box">{notice}</p>}
 
@@ -187,19 +187,19 @@ export default function FinalProjectsPage() {
       ) : (
         !user ? (
         <p className="notice-box">
-          <Link to="/login">Masuk</Link> untuk mendaftarkan Final Project dan melihat proyekmu.
+          <Link to="/login">Masuk</Link> untuk mendaftarkan Proyek Akhir dan melihat proyekmu.
         </p>
       ) : (
       <>
       <p className="notice-box">
         {completedCount === null
-          ? 'Jumlah course yang kamu selesaikan belum bisa dimuat.'
-          : `Kamu sudah menyelesaikan ${completedCount} dari 10 course (sertifikat course).`}
-        {' '}Final Project disarankan setelah menyelesaikan 10 course, tapi pendaftaran tetap dibuka.
+          ? 'Jumlah kursus yang kamu selesaikan belum bisa dimuat.'
+          : `Kamu sudah menyelesaikan ${completedCount} dari 10 kursus (sertifikat kursus).`}
+        {' '}Proyek Akhir disarankan setelah menyelesaikan 10 kursus, tapi pendaftaran tetap dibuka.
       </p>
 
       <section className="section">
-        <h2>Daftarkan Final Project</h2>
+        <h2>Daftarkan Proyek Akhir</h2>
         <form className="form" onSubmit={handleCreate}>
           <label>
             Judul film
@@ -244,7 +244,7 @@ export default function FinalProjectsPage() {
       <section className="section">
         <h2>Proyek Saya ({mine.length})</h2>
         {mine.length === 0 ? (
-          <p className="empty">Belum ada Final Project. Daftarkan proyek film akhirmu di sini.</p>
+          <p className="empty">Belum ada Proyek Akhir. Daftarkan proyek film akhirmu di sini.</p>
         ) : (
           <ul>
             {mine.map((p) => (

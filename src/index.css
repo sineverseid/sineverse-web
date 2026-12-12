@@ -2072,6 +2072,83 @@ p {
   white-space: nowrap;
 }
 
+/* Tabel Pengguna admin (8 kolom): lebar kolom dikunci proporsional
+   (table-layout fixed + colgroup di AdminUsersPage) supaya semua kolom —
+   termasuk Aksi/Hapus — terlihat di desktop tanpa scroll, walau kontainer
+   admin terbatasi ~1144px. Di layar sempit tabel mempertahankan lebar
+   minimum dan scroll horizontal terjadi DI DALAM .grade-table-wrap,
+   bukan meluberkan halaman; kolom Aksi menempel di kanan (sticky)
+   supaya tombol Hapus selalu terlihat saat menggeser. Class khusus ini
+   tidak mengubah .grade-table bersama halaman lain. */
+.users-table-wrap {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.users-table {
+  table-layout: fixed;
+  min-width: 920px;
+}
+
+.users-table th,
+.users-table td {
+  padding: 0.65rem 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.users-table .users-cell-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.users-table td select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.users-table th:last-child,
+.users-table td:last-child {
+  position: sticky;
+  right: 0;
+  box-shadow: -6px 0 8px -6px rgba(23, 36, 56, 0.35);
+}
+
+.users-table td:last-child {
+  background: #fff;
+}
+
+/* Lompat anchor ke Verifikasi Sekolah: judul section tidak boleh
+   tertutup topbar sticky (tinggi ~4rem) — beri ruang di atasnya. */
+#verifikasi-sekolah {
+  scroll-margin-top: 5.5rem;
+}
+
+/* Kerangka Panel Admin selama data inti dimuat: layout + kartu ringkasan
+   tampil lebih dulu, bukan satu baris teks di halaman kosong. */
+.admin-skeleton-card {
+  min-height: 6.5rem;
+  background: linear-gradient(100deg, var(--soft-white) 40%, #e8edf3 50%, var(--soft-white) 60%);
+  background-size: 200% 100%;
+  animation: admin-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes admin-skeleton-pulse {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-skeleton-card {
+    animation: none;
+  }
+}
+
 .badge-pass {
   background: var(--notice-bg);
   color: #0c5c40;

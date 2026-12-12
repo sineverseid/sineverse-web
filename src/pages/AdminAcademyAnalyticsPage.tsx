@@ -384,7 +384,7 @@ export default function AdminAcademyAnalyticsPage() {
           return {
             mentorId,
             name: names.get(mentorId) ?? 'Mentor',
-            courses: cids.map((cid) => courseList.find((c) => c.id === cid)?.title ?? 'Course'),
+            courses: cids.map((cid) => courseList.find((c) => c.id === cid)?.title ?? 'Kursus'),
             students: students.size,
             ungraded,
             graded: hours.length,
@@ -439,7 +439,7 @@ export default function AdminAcademyAnalyticsPage() {
       </div>
     )
   }
-  if (loading) return <div className="page"><p className="muted">Memuat analitik akademi — mengambil data submission, enrollment, dan tugas…</p></div>
+  if (loading) return <div className="page"><p className="muted">Memuat analitik akademi — mengambil data pengumpulan, pendaftaran, dan tugas…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
 
   return (
@@ -447,18 +447,18 @@ export default function AdminAcademyAnalyticsPage() {
       <PageHeader
         icon="chart"
         title="Analitik Akademi"
-        subtitle="Ringkasan progres dan capaian Academy: turnaround penilaian, keterlambatan pengumpulan, dan beban kerja mentor per course."
+        subtitle="Ringkasan progres dan capaian Akademi: waktu penyelesaian penilaian, keterlambatan pengumpulan, dan beban kerja mentor per kursus."
       />
       <section className="section">
-        <div className="dash-section-head"><h2>Turnaround penilaian per course</h2></div>
+        <div className="dash-section-head"><h2>Waktu penyelesaian penilaian per kursus</h2></div>
         {turnaround !== null && turnaround.length === 0 ? (
-          <p className="empty">Belum ada course.</p>
+          <p className="empty">Belum ada kursus.</p>
         ) : (
           <div className="grade-table-wrap">
             <table className="grade-table">
               <thead>
                 <tr>
-                  <th>Course</th>
+                  <th>Kursus</th>
                   <th>Mentor</th>
                   <th>Dinilai</th>
                   <th>Rata-rata</th>
@@ -488,29 +488,29 @@ export default function AdminAcademyAnalyticsPage() {
           </div>
         )}
         <p className="muted">
-          Turnaround = waktu dari pengumpulan sampai dinilai, hanya untuk tugas yang sudah
+          Waktu penyelesaian = waktu dari pengumpulan sampai dinilai, hanya untuk tugas yang sudah
           dinilai dan memiliki waktu penilaian. Tanda "—" berarti belum ada tugas yang dinilai
-          di course itu. Antrean tertua = umur pengumpulan belum dinilai yang paling lama menunggu.
+          di kursus itu. Antrean tertua = umur pengumpulan belum dinilai yang paling lama menunggu.
         </p>
         {gradedNoTimestamp > 0 && (
           <p className="muted">
             Catatan: {gradedNoTimestamp} tugas sudah dinilai tetapi tanpa waktu penilaian
-            sehingga tidak masuk hitung turnaround.
+            sehingga tidak masuk hitung waktu penyelesaian.
           </p>
         )}
       </section>
 
       <section className="section">
-        <div className="dash-section-head"><h2>Keterlambatan pengumpulan per course</h2></div>
+        <div className="dash-section-head"><h2>Keterlambatan pengumpulan per kursus</h2></div>
         {lateRows !== null && lateRows.length === 0 ? (
-          <p className="empty">Belum ada course.</p>
+          <p className="empty">Belum ada kursus.</p>
         ) : (
           <div className="grade-table-wrap">
             <table className="grade-table">
               <thead>
                 <tr>
-                  <th>Course</th>
-                  <th>Submission Masuk</th>
+                  <th>Kursus</th>
+                  <th>Pengumpulan Masuk</th>
                   <th>Terlambat</th>
                   <th>Persentase Terlambat</th>
                   <th>Tugas Ber-deadline</th>
@@ -537,21 +537,21 @@ export default function AdminAcademyAnalyticsPage() {
         <p className="muted">
           Terlambat = tugas yang ditandai terlambat oleh sistem atau dikumpulkan melewati
           tenggat tugasnya. Tugas tanpa tenggat hanya bisa tercatat lewat penanda terlambat;
-          "—" berarti belum ada pengumpulan di course itu.
+          "—" berarti belum ada pengumpulan di kursus itu.
         </p>
       </section>
 
       <section className="section">
         <div className="dash-section-head"><h2>Beban kerja mentor</h2></div>
         {mentorRows !== null && mentorRows.length === 0 ? (
-          <p className="empty">Belum ada mentor yang mengampu course.</p>
+          <p className="empty">Belum ada mentor yang mengampu kursus.</p>
         ) : (
           <div className="grade-table-wrap">
             <table className="grade-table">
               <thead>
                 <tr>
                   <th>Mentor</th>
-                  <th>Course Diampu</th>
+                  <th>Kursus Diampu</th>
                   <th>Siswa</th>
                   <th>Antrean Belum Dinilai</th>
                   <th>Dinilai</th>
@@ -564,7 +564,7 @@ export default function AdminAcademyAnalyticsPage() {
                   <tr key={m.mentorId}>
                     <td>{m.name}</td>
                     <td>
-                      {m.courses.length} course: {m.courses.join(', ')}
+                      {m.courses.length} kursus: {m.courses.join(', ')}
                     </td>
                     <td>{m.students}</td>
                     <td>{m.ungraded}</td>
@@ -578,17 +578,17 @@ export default function AdminAcademyAnalyticsPage() {
           </div>
         )}
         <p className="muted">
-          Siswa dihitung distinct lintas semua course yang diampu mentor itu. Rata-rata dan median
-          penilaian memakai definisi turnaround yang sama seperti tabel pertama. Diurutkan menurut
+          Siswa dihitung unik lintas semua kursus yang diampu mentor itu. Rata-rata dan median
+          penilaian memakai definisi waktu penyelesaian yang sama seperti tabel pertama. Diurutkan menurut
           antrean belum dinilai terbanyak.
-          {coursesWithoutMentor > 0 && ` ${coursesWithoutMentor} course belum punya mentor.`}
-          {mentorsWithoutCourse > 0 && ` ${mentorsWithoutCourse} mentor terdaftar belum mengampu course.`}
+          {coursesWithoutMentor > 0 && ` ${coursesWithoutMentor} kursus belum punya mentor.`}
+          {mentorsWithoutCourse > 0 && ` ${mentorsWithoutCourse} mentor terdaftar belum mengampu kursus.`}
         </p>
       </section>
 
       <section className="section">
         <div className="dash-section-head">
-          <h2>Tren pengumpulan &amp; enrollment</h2>
+          <h2>Tren pengumpulan &amp; pendaftaran</h2>
           <div role="group" aria-label="Periode tren" style={{ display: 'flex', gap: '0.5rem' }}>
             <button
               type="button"
@@ -612,9 +612,9 @@ export default function AdminAcademyAnalyticsPage() {
           <p className="empty">Belum ada data tren.</p>
         ) : (
           <>
-            <h3>Submission masuk</h3>
+            <h3>Pengumpulan masuk</h3>
             <BarChart data={trend[trendTab].submissions} />
-            <h3 style={{ marginTop: '1.25rem' }}>Enrollment baru</h3>
+            <h3 style={{ marginTop: '1.25rem' }}>Pendaftaran baru</h3>
             <BarChart data={trend[trendTab].enrollments} />
             <p className="muted">
               {trendTab === 'bulanan'
@@ -627,7 +627,7 @@ export default function AdminAcademyAnalyticsPage() {
       </section>
 
       <p className="muted">
-        Angka dihitung langsung dari enrollment, submission, dan tugas yang tersimpan. Tidak ada
+        Angka dihitung langsung dari pendaftaran, pengumpulan, dan tugas yang tersimpan. Tidak ada
         angka contoh.
       </p>
     </div>

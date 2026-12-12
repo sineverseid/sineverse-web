@@ -88,9 +88,9 @@ export function targetTypeLabel(t: string | null | undefined): string {
     case 'mentor_group_message':
       return 'Pesan grup mentor';
     case 'community_post':
-      return 'Postingan community';
+      return 'Postingan komunitas';
     case 'community_reply':
-      return 'Balasan community';
+      return 'Balasan komunitas';
     case 'project_chat_message':
       return 'Pesan chat proyek';
     case 'announcement':
@@ -98,7 +98,7 @@ export function targetTypeLabel(t: string | null | undefined): string {
     case 'user':
       return 'Pengguna';
     case 'community':
-      return 'Community';
+      return 'Komunitas';
     case 'profile':
       return 'Pengguna';
     default:

@@ -234,14 +234,14 @@ export default function MentorStudentsPage() {
       <PageHeader
         icon="user"
         title="Siswa Saya"
-        subtitle="Peserta di course yang kamu ampu beserta progres belajarnya."
+        subtitle="Peserta di kursus yang kamu ampu beserta progres belajarnya."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {loading && <p className="muted">Memuat daftar siswa…</p>}
       {error && <p className="error-box">{error}</p>}
       {!loading && !error && rows !== null && rows.length === 0 && (
         <EmptyState
-          message="Belum ada siswa. Belum ada siswa yang mengambil course yang kamu ampu."
+          message="Belum ada siswa. Belum ada siswa yang mengambil kursus yang kamu ampu."
         />
       )}
       {!loading && !error && rows !== null && rows.length > 0 && (
@@ -253,7 +253,7 @@ export default function MentorStudentsPage() {
             </div>
             <div className="stat-card">
               <span className="stat-num">{courses.length}</span>
-              <span className="stat-label">Course Diampu</span>
+              <span className="stat-label">Kursus Diampu</span>
             </div>
             <div className="stat-card">
               <span className="stat-num">{activeStudents}</span>
@@ -269,7 +269,7 @@ export default function MentorStudentsPage() {
           {courseProgress.length > 0 && (
             <section className="section">
               <div className="dash-section-head">
-                <h2>Progress per Course</h2>
+                <h2>Progress per Kursus</h2>
               </div>
               <ul className="list">
                 {courseProgress.map((cp) => (
@@ -296,8 +296,8 @@ export default function MentorStudentsPage() {
                 ))}
               </ul>
               <p className="muted">
-                Rata-rata progres = lesson selesai / total lesson course itu, dirata-rata
-                per peserta. Course tanpa peserta tidak ditampilkan.
+                Rata-rata progres = pelajaran selesai / total pelajaran kursus itu, dirata-rata
+                per peserta. Kursus tanpa peserta tidak ditampilkan.
               </p>
             </section>
           )}
@@ -318,9 +318,9 @@ export default function MentorStudentsPage() {
                 className="search-input"
                 value={courseFilter}
                 onChange={(e) => setCourseFilter(e.target.value)}
-                aria-label="Filter course"
+                aria-label="Filter kursus"
               >
-                <option value="">Semua course</option>
+                <option value="">Semua kursus</option>
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>{c.title}</option>
                 ))}
@@ -345,8 +345,8 @@ export default function MentorStudentsPage() {
                 <thead>
                   <tr>
                     <th>Siswa</th>
-                    <th>Course</th>
-                    <th>Lesson Selesai</th>
+                    <th>Kursus</th>
+                    <th>Pelajaran Selesai</th>
                     <th>Sedang Berjalan</th>
                     <th>Progres</th>
                   </tr>
@@ -375,7 +375,7 @@ export default function MentorStudentsPage() {
       <p className="muted">
         <Link to="/mentor/penilaian">Antrean Penilaian</Link>
         {' · '}
-        <Link to="/mentor/analitik">Analitik Course</Link>
+        <Link to="/mentor/analitik">Analitik Kursus</Link>
       </p>
     </div>
   )

@@ -16,7 +16,7 @@ const LABELS: Record<string, string> = {
   'course_claim.approved': 'Klaim mengampu disetujui',
   'course_claim.rejected': 'Klaim mengampu ditolak',
   'course_claim.created': 'Klaim mengampu diajukan',
-  'course.mentor_assigned': 'Mentor ditetapkan untuk course',
+  'course.mentor_assigned': 'Mentor ditetapkan untuk kursus',
   'community_proposal.approved': 'Usulan komunitas disetujui dan komunitas dibuat',
   'community_proposal.rejected': 'Usulan komunitas ditolak',
   'community.deleted': 'Komunitas dihapus',

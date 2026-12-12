@@ -3,7 +3,7 @@
 // lewat trigger database, aplikasi TIDAK PERNAH mengubah profiles.role
 // dari client), klaim mengampu + pembagian mentor kurikulum, verifikasi
 // sekolah, usulan komunitas + hapus komunitas, pengumuman, progress lengkap.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -96,6 +96,19 @@ function mentorStatusLabel(status: string): string {
   if (status === 'rejected') return 'Ditolak'
   if (status === 'revision_required') return 'Diminta revisi'
   return status
+}
+
+// Penjaga persetujuan lamaran mentor: lamaran TIDAK boleh disetujui
+// bila alasan kosong atau pernyataan sukarela belum disetujui.
+// Mengembalikan alasan penolakan persetujuan (untuk title tombol,
+// teks di dekat tombol, dan penolakan di handler), atau null bila
+// lamaran boleh disetujui. Penolakan/revisi tidak terpengaruh.
+function mentorApprovalBlock(app: MentorApplication): string | null {
+  const missing: string[] = []
+  if (!app.reason?.trim()) missing.push('alasan lamaran kosong')
+  if (!app.volunteer_agreed) missing.push('pernyataan sukarela belum disetujui')
+  if (missing.length === 0) return null
+  return `Belum bisa disetujui: ${missing.join(' dan ')}. Minta revisi agar pelamar melengkapinya, atau tolak lamaran ini.`
 }
 
 // Status pengajuan sekolah dalam Bahasa Indonesia.
@@ -205,6 +218,10 @@ export default function AdminPage() {
   // belum terverifikasi terkubur di bawah. Admin bisa kembali ke "Semua
   // Status" lewat filter bila perlu.
   const [schoolStatus, setSchoolStatus] = useState<'all' | 'verified' | 'unverified'>('unverified')
+  // Apakah admin sudah memilih filter status sendiri? Selama belum,
+  // filter boleh menyesuaikan otomatis mengikuti hitungan (lihat efek
+  // di bawah); begitu admin memilih sendiri, pilihan itu tidak diganggu.
+  const [schoolStatusTouched, setSchoolStatusTouched] = useState(false)
   const [schoolPage, setSchoolPage] = useState(0)
   const [schoolRows, setSchoolRows] = useState<School[]>([])
   const [schoolTotal, setSchoolTotal] = useState(0)
@@ -212,7 +229,10 @@ export default function AdminPage() {
   const [schoolError, setSchoolError] = useState<string | null>(null)
   // Ringkasan jumlah sekolah per status (mengikuti filter provinsi /
   // kab-kota / pencarian yang aktif, tanpa filter status).
-  const [schoolCounts, setSchoolCounts] = useState<{ total: number; verified: number; unverified: number } | null>(null)
+  // filterKey mencatat filter (provinsi|kab-kota|pencarian) yang berlaku
+  // saat hitungan diambil, supaya penyesuaian otomatis filter status
+  // tidak bertindak atas hitungan basi dari filter sebelumnya.
+  const [schoolCounts, setSchoolCounts] = useState<{ total: number; verified: number; unverified: number; filterKey: string } | null>(null)
   // Konfirmasi dua langkah "Batalkan Verifikasi" di dalam halaman.
   const [confirmUnverifyId, setConfirmUnverifyId] = useState<string | null>(null)
   const [proposals, setProposals] = useState<CommunityProposal[]>([])
@@ -231,6 +251,13 @@ export default function AdminPage() {
   // profiles yang sama, tanpa query tambahan).
   const [photos, setPhotos] = useState<Map<string, string | null>>(new Map())
   const [loading, setLoading] = useState(true)
+  // Data sekunder (progress siswa + beban mentor, di dalam <details>
+  // tertutup di bawah) dimuat terpisah dan TIDAK memblokir halaman:
+  // panel tampil begitu data inti siap, bagian ini menyusul.
+  const [secondaryLoading, setSecondaryLoading] = useState(true)
+  // Penjaga urutan: hasil loadSecondary lama tidak boleh menimpa yang baru.
+  const secondarySeq = useRef(0)
+  const [secondaryError, setSecondaryError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -278,10 +305,85 @@ export default function AdminPage() {
   const [assignMentor, setAssignMentor] = useState('')
   const [mentors, setMentors] = useState<{ id: string; name: string | null }[]>([])
 
+  // Data sekunder Panel Admin: progress lengkap siswa (seluruh baris
+  // lesson_progress + enrollments) dan beban mentor (rantai query
+  // modules → lessons → assignments → submissions). Keduanya hanya
+  // tampil di <details> tertutup di bagian bawah, jadi dimuat terpisah
+  // dan tidak lagi memblokir seluruh halaman. Kegagalan di sini tidak
+  // merusak panel — bagian terkait menampilkan pesan jujur.
+  async function loadSecondary(
+    profs: { id: string; name: string | null; role: string }[],
+    courseList: Course[],
+  ) {
+    const seq = ++secondarySeq.current
+    setSecondaryLoading(true)
+    try {
+      const mentors = profs.filter((p) => p.role === 'mentor')
+      const [{ data: progData, error: progErr }, { data: enrData, error: enrRowsErr }, loadRows] =
+        await Promise.all([
+          supabase.from('lesson_progress').select('user_id,status'),
+          supabase.from('enrollments').select('user_id,course_id'),
+          fetchMentorLoad(mentors, courseList),
+        ])
+      const failed = (
+        [
+          ['progres pelajaran', progErr],
+          ['pendaftaran (baris)', enrRowsErr],
+        ] as const
+      )
+        .filter(([, e]) => e)
+        .map(([name, e]) => `${name} (${e?.message ?? 'gagal'})`)
+      if (failed.length > 0) {
+        throw new Error(`Gagal memuat progress/beban mentor: ${failed.join('; ')}.`)
+      }
+      if (seq !== secondarySeq.current) return
+      const liveCourseIds = new Set(courseList.map((c) => c.id))
+      // Kelompokkan sekali per siswa (Map) — sebelumnya tiap siswa
+      // memfilter ulang seluruh baris progress/enrollment.
+      const progByUser = new Map<string, { completed: number; inProgress: number }>()
+      for (const r of (progData ?? []) as { user_id: string; status: string }[]) {
+        const entry = progByUser.get(r.user_id) ?? { completed: 0, inProgress: 0 }
+        if (r.status === 'completed') entry.completed += 1
+        else if (r.status === 'in_progress') entry.inProgress += 1
+        progByUser.set(r.user_id, entry)
+      }
+      const coursesByUser = new Map<string, number>()
+      for (const e of (enrData ?? []) as { user_id: string; course_id: string }[]) {
+        // Hanya hitung enrollment yang coursenya masih ada — baris
+        // enrollment yatim (course sudah tidak ada) tidak dihitung,
+        // supaya angkanya sama dengan yang tampil di Akademi.
+        if (!liveCourseIds.has(e.course_id)) continue
+        coursesByUser.set(e.user_id, (coursesByUser.get(e.user_id) ?? 0) + 1)
+      }
+      setProgress(
+        profs
+          .filter((p) => p.role === 'siswa')
+          .map((p) => ({
+            userId: p.id,
+            name: p.name ?? 'Siswa',
+            courses: coursesByUser.get(p.id) ?? 0,
+            completed: progByUser.get(p.id)?.completed ?? 0,
+            inProgress: progByUser.get(p.id)?.inProgress ?? 0,
+          })),
+      )
+      if (seq !== secondarySeq.current) return
+      setMentorLoad(loadRows)
+      setSecondaryError(null)
+    } catch (err) {
+      if (seq !== secondarySeq.current) return
+      setSecondaryError(err instanceof Error ? err.message : 'Gagal memuat progress/beban mentor.')
+    } finally {
+      if (seq === secondarySeq.current) setSecondaryLoading(false)
+    }
+  }
+
   async function load() {
     try {
-      // Semua fetch tingkat atas independen — jalankan paralel (Promise.all),
-      // bukan 12 await berurutan seperti sebelumnya.
+      // Data INTI: semua fetch tingkat atas independen — jalankan paralel
+      // (Promise.all). Nama wilayah (ref_provinces/ref_regencies) tidak
+      // bergantung pada data lain, jadi ikut batch ini, bukan menunggu
+      // batch kedua. Progress siswa + beban mentor = data sekunder,
+      // dimuat loadSecondary() tanpa memblokir halaman.
       // B61 (K13): .error tiap query DIPERIKSA — bila satu query gagal
       // (RLS/jaringan), panel menampilkan error-box, bukan "0 pengguna ·
       // 0 enrollment" yang menyamarkan kegagalan sebagai angka 0.
@@ -297,9 +399,9 @@ export default function AdminPage() {
         { data: commData, error: commErr },
         { data: repData, error: repErr },
         { data: annData, error: annErr },
-        { data: progData, error: progErr },
-        { data: enrData, error: enrRowsErr },
         subData,
+        provMap,
+        regMap,
       ] = await Promise.all([
         supabase.from('profiles').select('id,name,role,photo_url'),
         supabase.from('enrollments').select('id', { count: 'exact', head: true }),
@@ -310,38 +412,34 @@ export default function AdminPage() {
         supabase.from('communities').select('id,name').order('name'),
         supabase.from('discussion_reports').select('id').eq('status', 'open'),
         supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(20),
-        supabase.from('lesson_progress').select('user_id,status'),
-        supabase.from('enrollments').select('user_id,course_id'),
         fetchSchoolSubmissions(),
+        fetchRefNameMap('ref_provinces'),
+        fetchRefNameMap('ref_regencies'),
       ])
       const failedSources = (
         [
           ['profil', profilesErr],
-          ['enrollment (hitung)', enrCountErr],
-          ['klaim course', claimErr],
+          ['pendaftaran (hitung)', enrCountErr],
+          ['klaim kursus', claimErr],
           ['usulan komunitas', propErr],
           ['komunitas', commErr],
           ['laporan diskusi', repErr],
           ['pengumuman', annErr],
-          ['progres lesson', progErr],
-          ['enrollment (baris)', enrRowsErr],
         ] as const
       )
         .filter(([, e]) => e)
         .map(([name, e]) => `${name} (${e?.message ?? 'gagal'})`)
       if (failedSources.length > 0) {
-        throw new Error(`Gagal memuat Admin Panel: ${failedSources.join('; ')}.`)
+        throw new Error(`Gagal memuat Panel Admin: ${failedSources.join('; ')}.`)
       }
       const profs = (profiles ?? []) as { id: string; name: string | null; role: string; photo_url: string | null }[]
-      const mentors = profs.filter((p) => p.role === 'mentor')
-      // Nama profil, beban mentor, dan nama wilayah independen satu sama
-      // lain — paralel.
-      const [namesMap, loadRows, provMap, regMap] = await Promise.all([
-        fetchProfileNames(profs.map((p) => p.id)),
-        fetchMentorLoad(mentors, courseList),
-        fetchRefNameMap('ref_provinces'),
-        fetchRefNameMap('ref_regencies'),
-      ])
+      // Data sekunder mulai dimuat sekarang juga, sejajar dengan nama
+      // profil di bawah — halaman tidak menunggunya.
+      void loadSecondary(profs, courseList)
+      // Nama profil bergantung pada daftar profil (id-nya), jadi satu
+      // putaran query setelah batch inti; nama dipakai kartu lamaran/
+      // klaim, jadi tetap ditunggu sebelum halaman tampil.
+      const namesMap = await fetchProfileNames(profs.map((p) => p.id))
       setNames(namesMap)
       setPhotos(new Map(profs.map((p) => [p.id, p.photo_url ?? null])))
       setProvinceNames(provMap)
@@ -368,28 +466,8 @@ export default function AdminPage() {
       setCommunities((commData ?? []) as { id: string; name: string }[])
       setAnnouncements((annData ?? []) as Announcement[])
       setMentors(profs.filter((p) => p.role === 'mentor').map((p) => ({ id: p.id, name: p.name })))
-      const liveCourseIds = new Set(courseList.map((c) => c.id))
-      const rows: ProgressRow[] = profs
-        .filter((p) => p.role === 'siswa')
-        .map((p) => {
-          const myProg = ((progData ?? []) as { user_id: string; status: string }[]).filter((r) => r.user_id === p.id)
-          return {
-            userId: p.id,
-            name: p.name ?? 'Siswa',
-            // Hanya hitung enrollment yang coursenya masih ada — baris
-            // enrollment yatim (course sudah tidak ada) tidak dihitung,
-            // supaya angkanya sama dengan yang tampil di Akademi.
-            courses: ((enrData ?? []) as { user_id: string; course_id: string }[]).filter(
-              (e) => e.user_id === p.id && liveCourseIds.has(e.course_id),
-            ).length,
-            completed: myProg.filter((r) => r.status === 'completed').length,
-            inProgress: myProg.filter((r) => r.status === 'in_progress').length,
-          }
-        })
-      setProgress(rows)
-      setMentorLoad(loadRows)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat Admin Panel.')
+      setError(err instanceof Error ? err.message : 'Gagal memuat Panel Admin.')
     } finally {
       setLoading(false)
     }
@@ -545,20 +623,63 @@ export default function AdminPage() {
       if (vRes.error || uRes.error) return
       const verified = vRes.count ?? 0
       const unverified = uRes.count ?? 0
-      setSchoolCounts({ total: verified + unverified, verified, unverified })
+      setSchoolCounts({
+        total: verified + unverified,
+        verified,
+        unverified,
+        filterKey: `${provinceName ?? ''}|${regencyName ?? ''}|${schoolSearchDebounced.trim()}`,
+      })
     })
     return () => { cancelled = true }
   }, [provinces, regencies, schoolProvince, schoolRegency, schoolSearchDebounced])
 
+  // Penyesuaian otomatis filter status sekolah — HANYA selama admin
+  // belum memilih filter status sendiri dan hitungan yang dipakai
+  // adalah hitungan tanpa filter lain (filterKey '||', bukan hitungan
+  // hasil pencarian/provinsi). Default "Belum terverifikasi" menjaga
+  // sekolah yang menunggu tidak terkubur di antara 26 ribuan sekolah;
+  // tetapi bila yang belum terverifikasi sudah 0, daftar kosong itu
+  // membingungkan, jadi beralih ke "Semua Status". Sebaliknya, bila
+  // kemudian ada lagi yang belum terverifikasi (mis. verifikasi
+  // dibatalkan), kembali ke "Belum terverifikasi" supaya tidak terkubur.
+  useEffect(() => {
+    if (schoolStatusTouched || !schoolCounts || schoolCounts.filterKey !== '||') return
+    if (schoolCounts.unverified === 0 && schoolCounts.total > 0 && schoolStatus === 'unverified') {
+      setSchoolStatus('all')
+      setSchoolPage(0)
+    } else if (schoolCounts.unverified > 0 && schoolStatus === 'all') {
+      setSchoolStatus('unverified')
+      setSchoolPage(0)
+    }
+  }, [schoolCounts, schoolStatus, schoolStatusTouched])
+
   if (profile?.role !== 'admin') {
     return (
       <div className="page">
-        <h1>Admin Panel</h1>
+        <h1>Panel Admin</h1>
         <p className="empty">Halaman ini hanya untuk admin.</p>
       </div>
     )
   }
-  if (loading) return <div className="page"><p className="muted">Memuat Admin Panel…</p></div>
+  if (loading) {
+    // Kerangka halaman lebih dulu (header + kartu ringkasan) supaya
+    // admin tidak menatap halaman kosong selama data inti dimuat.
+    return (
+      <div className="page" aria-busy="true">
+        <PageHeader
+          icon="admin"
+          title="Panel Admin"
+          subtitle="Kelola pengguna, mentor, sekolah, kursus, komunitas, acara, dan platform."
+        />
+        <p className="muted" role="status">Memuat Panel Admin…</p>
+        <div className="stat-grid" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="stat-card admin-skeleton-card" />
+          ))}
+        </div>
+      </div>
+    )
+  }
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
 
   async function decideApp(
@@ -567,6 +688,16 @@ export default function AdminPage() {
     note = '',
   ) {
     if (!user) return
+    // Penjaga persetujuan (pertahanan berlapis, selain tombol nonaktif):
+    // alasan kosong / sukarela belum disetujui tidak boleh lolos walau
+    // handler dipanggil dari jalur lain. Tolak/revisi tetap boleh.
+    if (decision === 'approved') {
+      const block = mentorApprovalBlock(app)
+      if (block) {
+        setNotice(block)
+        return
+      }
+    }
     // B65: tolak pemanggilan kedua selagi satu keputusan masih berjalan.
     const key = `app-${app.id}-${decision}`
     if (busyKey) return
@@ -614,8 +745,8 @@ export default function AdminPage() {
       )
       setAppAction(null)
       setAppNote('')
-      await load()
-      await loadEmail()
+      // Muat ulang panel dan email independen — paralel, bukan berurutan.
+      await Promise.all([load(), loadEmail()])
     } finally {
       setBusyKey(null)
     }
@@ -660,7 +791,7 @@ export default function AdminPage() {
     setBusyKey('email-upload')
     try {
       await uploadAttachment('welcome_mentor', uploadFile, uploadCourse || null, user.id)
-      setEmailNotice(`Lampiran ${uploadFile.name} diunggah${uploadCourse ? ' untuk course yang dipilih' : ' sebagai dokumen default'}.`)
+      setEmailNotice(`Lampiran ${uploadFile.name} diunggah${uploadCourse ? ' untuk kursus yang dipilih' : ' sebagai dokumen default'}.`)
       setUploadFile(null)
       await loadEmail()
     } catch (err) {
@@ -774,7 +905,7 @@ export default function AdminPage() {
           w.user_id,
           'mentor_assigned',
           `Mentor ditugaskan: ${courseTitle}`,
-          `Course "${courseTitle}" sudah memiliki mentor dan bisa mulai dikerjakan.`,
+          `Kursus "${courseTitle}" sudah memiliki mentor dan bisa mulai dikerjakan.`,
           { course_id: courseId },
         ).catch(() => undefined),
       ))
@@ -793,7 +924,7 @@ export default function AdminPage() {
         setNotice(
           'Klaim ini tidak bisa disetujui: ' +
             (targetCourse?.mentor_id
-              ? 'course sudah memiliki mentor.'
+              ? 'kursus sudah memiliki mentor.'
               : 'pengaju bukan mentor.'),
         )
         return
@@ -839,12 +970,12 @@ export default function AdminPage() {
             setNotice(`Klaim disetujui, tetapi penetapan mentor gagal: ${assignErr.message}. Tetapkan manual di "Pembagian Mentor Kurikulum" di bawah.`)
           } else {
             invalidateCatalogCache()
-            setNotice('Klaim mengampu disetujui. Mentor otomatis ditetapkan untuk course ini.')
+            setNotice('Klaim mengampu disetujui. Mentor otomatis ditetapkan untuk kursus ini.')
           }
         } else if (course?.mentor_id) {
-          setNotice('Klaim disetujui, tetapi course ini sudah memiliki mentor — penetapan tidak diubah.')
+          setNotice('Klaim disetujui, tetapi kursus ini sudah memiliki mentor — penetapan tidak diubah.')
         } else {
-          setNotice('Klaim disetujui, tetapi pengaju bukan mentor — course tetap tanpa mentor.')
+          setNotice('Klaim disetujui, tetapi pengaju bukan mentor — kursus tetap tanpa mentor.')
         }
       } else {
         // Penolakan tidak disentuh trigger: client yang memberi tahu mentor.
@@ -880,7 +1011,7 @@ export default function AdminPage() {
         const assignedCourse = courses.find((x) => x.id === assignCourse)
         if (assignedCourse) await notifyWaitlist(assignCourse, assignedCourse.title)
       }
-      setNotice(assignMentor ? 'Mentor ditetapkan untuk course ini.' : 'Mentor dilepas — course kembali tanpa mentor.')
+      setNotice(assignMentor ? 'Mentor ditetapkan untuk kursus ini.' : 'Mentor dilepas — kursus kembali tanpa mentor.')
       setAssignCourse('')
       setAssignMentor('')
       await load()
@@ -907,8 +1038,8 @@ export default function AdminPage() {
       setCreatedCourseId(newId)
       setNotice(
         newCourseMentor
-          ? 'Course baru dibuat dengan mentor. Lengkapi section, lesson, dan durasi dari Penyusun Kursus.'
-          : 'Course baru dibuat (tanpa mentor — mentor bisa mengajukan lewat "Ajukan untuk Mengampu"). Lengkapi konten dari Penyusun Kursus.',
+          ? 'Kursus baru dibuat dengan mentor. Lengkapi bagian, pelajaran, dan durasi dari Penyusun Kursus.'
+          : 'Kursus baru dibuat (tanpa mentor — mentor bisa mengajukan lewat "Ajukan untuk Mengampu"). Lengkapi konten dari Penyusun Kursus.',
       )
       setNewCourseTitle('')
       setNewCourseDesc('')
@@ -941,6 +1072,21 @@ export default function AdminPage() {
         setSchoolRows(remaining)
         setSchoolTotal((t) => Math.max(0, t - 1))
         if (remaining.length === 0 && schoolPage > 0) setSchoolPage((p) => Math.max(0, p - 1))
+      }
+      // Hitungan per status ikut diperbarui di tempat (baris ini berada
+      // di dalam filter aktif, jadi penyesuaiannya tepat) — tanpa ini
+      // angka "Belum terverifikasi" basi dan penyesuaian otomatis
+      // filter status tidak pernah terpicu setelah verifikasi terakhir.
+      if (school.is_verified !== verify) {
+        setSchoolCounts((prev) =>
+          prev
+            ? {
+                ...prev,
+                verified: Math.max(0, prev.verified + (verify ? 1 : -1)),
+                unverified: Math.max(0, prev.unverified + (verify ? -1 : 1)),
+              }
+            : prev,
+        )
       }
       setNotice(`Sekolah ${school.name} ${verify ? 'diverifikasi' : 'batal diverifikasi'}.`)
     }
@@ -1031,7 +1177,7 @@ export default function AdminPage() {
     e.preventDefault()
     if (!user || !annTitle.trim()) return
     if (announcementTargetNeedsCourse(annTarget) && !annCourse) {
-      setNotice('Pilih course dulu untuk target ini.')
+      setNotice('Pilih kursus dulu untuk target ini.')
       return
     }
     const publishAtIso = annPublishAt ? new Date(annPublishAt).toISOString() : null
@@ -1154,8 +1300,8 @@ export default function AdminPage() {
     <div className="page">
       <PageHeader
         icon="admin"
-        title="Admin Panel"
-        subtitle="Kelola pengguna, mentor, sekolah, course, komunitas, acara, dan platform."
+        title="Panel Admin"
+        subtitle="Kelola pengguna, mentor, sekolah, kursus, komunitas, acara, dan platform."
       />
       {notice && <p className="notice-box">{notice}</p>}
 
@@ -1170,8 +1316,8 @@ export default function AdminPage() {
           </div>
           <div className="stat-card">
             <span className="stat-num">{counts.courses}</span>
-            <span className="stat-label">Course</span>
-            <Link to="/admin/sections">Kelola section &amp; lesson →</Link>
+            <span className="stat-label">Kursus</span>
+            <Link to="/admin/sections">Kelola bagian &amp; pelajaran →</Link>
           </div>
           <div className="stat-card">
             <span className="stat-num">{counts.enrollments}</span>
@@ -1180,7 +1326,7 @@ export default function AdminPage() {
           </div>
           <div className="stat-card">
             <span className="stat-num">{counts.pendingApps}</span>
-            <span className="stat-label">Lamaran mentor pending</span>
+            <span className="stat-label">Lamaran mentor menunggu</span>
             <Link to="/admin#lamaran-mentor">Lihat lamaran →</Link>
           </div>
           <div className="stat-card">
@@ -1213,7 +1359,7 @@ export default function AdminPage() {
               <li className="list-row">
                 <div className="list-row-main">
                   <p className="list-row-title">Klaim Mengampu — {pendingClaims} menunggu keputusan</p>
-                  <p className="muted">{claims.filter((c) => c.status === 'pending').slice(0, 3).map((c) => courses.find((x) => x.id === c.course_id)?.title ?? 'Course').join(', ')}{pendingClaims > 3 ? ` +${pendingClaims - 3} lagi` : ''}</p>
+                  <p className="muted">{claims.filter((c) => c.status === 'pending').slice(0, 3).map((c) => courses.find((x) => x.id === c.course_id)?.title ?? 'Kursus').join(', ')}{pendingClaims > 3 ? ` +${pendingClaims - 3} lagi` : ''}</p>
                 </div>
                 <Link className="btn btn-primary btn-small list-row-action" to="/admin#klaim-mengampu">Lihat →</Link>
               </li>
@@ -1252,7 +1398,7 @@ export default function AdminPage() {
       {/* Ruang Komunikasi Mentor (Fase 1, migrasi 060/061) — grup resmi
           admin + mentor; ringkasan unread + pesan terakhir. Tertutup
           secara default supaya dasbor tetap ringkas. */}
-      <details className="section builder-details">
+      <details className="bagian builder-details">
         <summary>
           Ruang Komunikasi Mentor
           {groupSummary && groupSummary.unread > 0 ? ` (${groupSummary.unread} belum dibaca)` : ''}
@@ -1303,6 +1449,7 @@ export default function AdminPage() {
           <ul className="list">
             {visibleApps.map((a) => {
               const applicantName = names.get(a.user_id) ?? 'Pelamar'
+              const approvalBlock = a.status === 'pending' ? mentorApprovalBlock(a) : null
               const metaLine = [a.profession, (a.expertise ?? []).join(', ')].filter(Boolean).join(' · ')
               const statusPillClass = a.status === 'approved' ? 'pill-active' : a.status === 'rejected' ? 'task-deadline' : a.status === 'revision_required' ? 'task-deadline soon' : 'chip'
               return (
@@ -1335,7 +1482,10 @@ export default function AdminPage() {
                 </div>
                 {a.status === 'pending' && (
                   <div className="form-actions">
-                    <button type="button" className="btn btn-primary btn-small" disabled={busyKey !== null} onClick={() => void decideApp(a, 'approved')}>{busyKey === `app-${a.id}-approved` ? 'Memproses…' : 'Setujui'}</button>{' '}
+                    <button type="button" className="btn btn-primary btn-small" disabled={busyKey !== null || approvalBlock !== null} title={approvalBlock ?? undefined} onClick={() => void decideApp(a, 'approved')}>{busyKey === `app-${a.id}-approved` ? 'Memproses…' : 'Setujui'}</button>{' '}
+                    {approvalBlock && (
+                      <p className="muted" style={{ flex: '1 1 100%', margin: 0 }}>{approvalBlock}</p>
+                    )}
                     {appAction?.id === a.id && appAction.kind === 'reject' ? (
                       <>
                         {/* B70: label textarea mengambil baris penuh sendiri
@@ -1373,7 +1523,7 @@ export default function AdminPage() {
       </section>
 
       <section className="section" id="pengajuan-sekolah">
-        <div className="dash-section-head"><h2>Pengajuan Sekolah Manual ({schoolSubs.filter((s) => s.status === 'pending').length} pending)</h2></div>
+        <div className="dash-section-head"><h2>Pengajuan Sekolah Manual ({schoolSubs.filter((s) => s.status === 'pending').length} menunggu)</h2></div>
         {schoolSubs.length === 0 ? <p className="empty">Tidak ada pengajuan sekolah.</p> : (
           <ul className="discussion-list">
             {schoolSubs.map((s) => (
@@ -1417,7 +1567,7 @@ export default function AdminPage() {
       </section>
 
       <section className="section" id="klaim-mengampu">
-        <div className="dash-section-head"><h2>Klaim Mengampu ({claims.filter((c) => c.status === 'pending').length} pending)</h2></div>
+        <div className="dash-section-head"><h2>Klaim Mengampu ({claims.filter((c) => c.status === 'pending').length} menunggu)</h2></div>
         {claims.filter((c) => c.status === 'pending').length === 0 ? <p className="empty">Tidak ada klaim mengampu yang menunggu.</p> : (
           <ul className="list">
             {claims.filter((c) => c.status === 'pending').map((c) => {
@@ -1429,8 +1579,8 @@ export default function AdminPage() {
               return (
               <li key={c.id}>
                 <p>
-                  {claimedCourse?.title ?? 'Course'} — {names.get(c.mentor_id) ?? 'Mentor'}{' '}
-                  {claimedCourse?.mentor_id && <span className="muted">(course ini sudah memiliki mentor — klaim tidak bisa disetujui)</span>}{' '}
+                  {claimedCourse?.title ?? 'Kursus'} — {names.get(c.mentor_id) ?? 'Mentor'}{' '}
+                  {claimedCourse?.mentor_id && <span className="muted">(kursus ini sudah memiliki mentor — klaim tidak bisa disetujui)</span>}{' '}
                   {!isMentorClaim && <span className="muted">(pengaju bukan mentor — klaim tidak bisa disetujui)</span>}{' '}
                   {c.decision_note && <span className="muted">(sebelumnya ditolak: {c.decision_note})</span>}
                 </p>
@@ -1475,12 +1625,12 @@ export default function AdminPage() {
                 const deciders = [...new Set(g.items.map((c) => (c.decided_by ? (names.get(c.decided_by) ?? 'admin') : 'admin')))]
                 return (
                   <div key={g.mentorId}>
-                    <h4>{g.mentorName} — {g.items.length} course</h4>
+                    <h4>{g.mentorName} — {g.items.length} kursus</h4>
                     <div className="grade-table-wrap">
                       <table className="grade-table">
                         <thead>
                           <tr>
-                            <th>Course</th>
+                            <th>Kursus</th>
                             <th>Keputusan</th>
                           </tr>
                         </thead>
@@ -1488,7 +1638,7 @@ export default function AdminPage() {
                           {g.items.map((c) => (
                             <tr key={c.id}>
                               <td>
-                                {courses.find((x) => x.id === c.course_id)?.title ?? 'Course'}
+                                {courses.find((x) => x.id === c.course_id)?.title ?? 'Kursus'}
                                 {c.decision_note ? <><br /><span className="muted">{c.decision_note}</span></> : null}
                               </td>
                               <td>
@@ -1512,13 +1662,13 @@ export default function AdminPage() {
 
       {/* LC11: dulu satu heading memadatkan dua fungsi tak terkait —
           kini dua seksi dengan heading sendiri. */}
-      <details className="section builder-details" id="pembagian-mentor">
+      <details className="bagian builder-details" id="pembagian-mentor">
         <summary>Pembagian Mentor Kurikulum</summary>
         <form className="form" onSubmit={handleAssignMentor}>
           <label>
-            Course
+            Kursus
             <select value={assignCourse} onChange={(e) => setAssignCourse(e.target.value)} required style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}>
-              <option value="">— Pilih course —</option>
+              <option value="">— Pilih kursus —</option>
               {courses.map((c) => <option key={c.id} value={c.id}>{c.title} {c.mentor_id ? `(mentor: ${names.get(c.mentor_id) ?? ''})` : '(tanpa mentor)'}</option>)}
             </select>
           </label>
@@ -1533,10 +1683,10 @@ export default function AdminPage() {
         </form>
       </details>
 
-      <details className="section builder-details" id="buat-course">
-        <summary>Buat Course</summary>
+      <details className="bagian builder-details" id="buat-course">
+        <summary>Buat Kursus</summary>
         <form className="form" onSubmit={handleCreateCourse}>
-          <label>Judul course baru<input value={newCourseTitle} onChange={(e) => setNewCourseTitle(e.target.value)} required /></label>
+          <label>Judul kursus baru<input value={newCourseTitle} onChange={(e) => setNewCourseTitle(e.target.value)} required /></label>
           <label>Deskripsi<textarea value={newCourseDesc} onChange={(e) => setNewCourseDesc(e.target.value)} rows={2} /></label>
           <label>Kategori<input value={newCourseCategory} onChange={(e) => setNewCourseCategory(e.target.value)} placeholder="Mis. Penyutradaraan" /></label>
           {/* LB10: mentor + level langsung di form buat course. */}
@@ -1556,10 +1706,10 @@ export default function AdminPage() {
               <option value="Lanjutan">Lanjutan</option>
             </select>
           </label>
-          <button type="submit" className="btn btn-primary">Buat Course</button>
+          <button type="submit" className="btn btn-primary">Buat Kursus</button>
           {createdCourseId && (
             <p className="notice-box">
-              Course dibuat. Lengkapi section, lesson, dan kontennya di{' '}
+              Kursus dibuat. Lengkapi bagian, pelajaran, dan kontennya di{' '}
               <Link to={`/mentor/course/${createdCourseId}`}>Penyusun Kursus →</Link>
             </p>
           )}
@@ -1595,7 +1745,7 @@ export default function AdminPage() {
           </select>
           <select
             value={schoolStatus}
-            onChange={(e) => { setSchoolStatus(e.target.value as 'all' | 'verified' | 'unverified'); setSchoolPage(0) }}
+            onChange={(e) => { setSchoolStatusTouched(true); setSchoolStatus(e.target.value as 'all' | 'verified' | 'unverified'); setSchoolPage(0) }}
             aria-label="Filter status verifikasi"
           >
             <option value="all">Semua Status</option>
@@ -1608,13 +1758,15 @@ export default function AdminPage() {
             Total {schoolCounts.total.toLocaleString('id-ID')} sekolah · Terverifikasi {schoolCounts.verified.toLocaleString('id-ID')} · Belum terverifikasi {schoolCounts.unverified.toLocaleString('id-ID')}
           </p>
         )}
-        <p className="muted">
-          {schoolLoading
-            ? 'Memuat sekolah…'
-            : schoolTotal === 0
-              ? 'Tidak ada sekolah yang cocok dengan filter.'
+        {/* Baris status hanya untuk memuat/menampilkan rentang; pesan
+            kosong cukup satu kali di kotak .empty di bawah. */}
+        {(schoolLoading || schoolTotal > 0) && (
+          <p className="muted">
+            {schoolLoading
+              ? 'Memuat sekolah…'
               : `Menampilkan ${schoolPage * SCHOOL_PAGE_SIZE + 1}–${Math.min(schoolTotal, (schoolPage + 1) * SCHOOL_PAGE_SIZE)} dari ${schoolTotal.toLocaleString('id-ID')} sekolah`}
-        </p>
+          </p>
+        )}
         {schoolError ? (
           <p className="error-box">{schoolError}</p>
         ) : schoolRows.length === 0 && !schoolLoading ? (
@@ -1676,8 +1828,8 @@ export default function AdminPage() {
         </div>
       </section>
 
-      <details className="section builder-details" id="komunitas">
-        <summary>Usulan Komunitas ({proposals.length} pending)</summary>
+      <details className="bagian builder-details" id="komunitas">
+        <summary>Usulan Komunitas ({proposals.length} menunggu)</summary>
         {proposals.length === 0 ? <p className="empty">Tidak ada usulan komunitas yang menunggu.</p> : (
           <ul className="list">
             {proposals.map((p) => (
@@ -1711,7 +1863,7 @@ export default function AdminPage() {
         </ul>
       </details>
 
-      <details className="section builder-details" id="pengumuman">
+      <details className="bagian builder-details" id="pengumuman">
         <summary>Pengumuman{announcements.length > 0 ? ` (${announcements.length})` : ''}</summary>
         {editingAnn && (
           <p className="notice-box">
@@ -1736,9 +1888,9 @@ export default function AdminPage() {
           </label>
           {announcementTargetNeedsCourse(annTarget) && (
             <label>
-              Course
+              Kursus
               <select value={annCourse} onChange={(e) => setAnnCourse(e.target.value)} required style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}>
-                <option value="">— Pilih course —</option>
+                <option value="">— Pilih kursus —</option>
                 {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
               </select>
             </label>
@@ -1788,7 +1940,7 @@ export default function AdminPage() {
           {announcements.map((a) => (
             <li key={a.id}>
               {a.title} ({announcementStatusLabel(a.status)} · {announcementTargetLabel(a.target)}
-              {a.course_id ? ` · ${(courses.find((c) => c.id === a.course_id)?.title ?? 'Course')}` : ''}
+              {a.course_id ? ` · ${(courses.find((c) => c.id === a.course_id)?.title ?? 'Kursus')}` : ''}
               {a.publish_at ? ` · Terbit ${fmtDate(a.publish_at)}` : ''}{a.is_pinned ? ' · 📌 Disematkan' : ''}){' '}
               {a.attachment_name && (
                 <>
@@ -1802,8 +1954,8 @@ export default function AdminPage() {
         </ul>
       </details>
 
-      <details className="section builder-details" id="email-management">
-        <summary>Email Management</summary>
+      <details className="bagian builder-details" id="email-management">
+        <summary>Manajemen Email</summary>
         {emailLoading ? (
           <p className="muted">Memuat template email…</p>
         ) : emailUnavailable ? (
@@ -1866,7 +2018,7 @@ export default function AdminPage() {
               <ul className="list">
                 {emailAttachments.map((a) => (
                   <li key={a.id}>
-                    {a.file_name} ({a.course_id ? (courses.find((c) => c.id === a.course_id)?.title ?? 'Course') : 'Default'}
+                    {a.file_name} ({a.course_id ? (courses.find((c) => c.id === a.course_id)?.title ?? 'Kursus') : 'Default'}
                     {a.file_size ? ` · ${Math.round(a.file_size / 1024)} KB` : ''}){' '}
                     <button type="button" className="btn btn-ghost btn-small" disabled={busyKey === `email-att-${a.id}`} onClick={() => void handleDeleteEmailAttachment(a)}>
                       {busyKey === `email-att-${a.id}` ? 'Menghapus…' : 'Hapus'}
@@ -1877,7 +2029,7 @@ export default function AdminPage() {
             )}
             <form className="form" onSubmit={(e) => { e.preventDefault(); void handleUploadEmailAttachment() }}>
               <label>
-                Dokumen per course (kosong = dokumen default untuk semua mentor)
+                Dokumen per kursus (kosong = dokumen default untuk semua mentor)
                 <select value={uploadCourse} onChange={(e) => setUploadCourse(e.target.value)} style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}>
                   <option value="">— Default (semua mentor) —</option>
                   {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
@@ -1942,12 +2094,15 @@ export default function AdminPage() {
         )}
       </details>
 
-      <details className="section builder-details">
+      <details className="bagian builder-details">
         <summary>Progress Lengkap Siswa</summary>
-        {progress.length === 0 ? <p className="empty">Belum ada siswa.</p> : (
+        {secondaryError && <p className="error-box">{secondaryError}</p>}
+        {progress.length === 0 ? (
+          <p className="empty">{secondaryLoading ? 'Memuat progress siswa…' : 'Belum ada siswa.'}</p>
+        ) : (
           <div className="grade-table-wrap">
             <table className="grade-table">
-              <thead><tr><th>Siswa</th><th>Course Diambil</th><th>Lesson Selesai</th><th>Sedang Berjalan</th></tr></thead>
+              <thead><tr><th>Siswa</th><th>Kursus Diambil</th><th>Pelajaran Selesai</th><th>Sedang Berjalan</th></tr></thead>
               <tbody>
                 {progress.map((p) => (
                   <tr key={p.userId}>
@@ -1963,12 +2118,15 @@ export default function AdminPage() {
         )}
       </details>
 
-      <details className="section builder-details">
+      <details className="bagian builder-details">
         <summary>Beban Mentor</summary>
-        {mentorLoad.length === 0 ? <p className="empty">Belum ada mentor.</p> : (
+        {secondaryError && <p className="error-box">{secondaryError}</p>}
+        {mentorLoad.length === 0 ? (
+          <p className="empty">{secondaryLoading ? 'Memuat beban mentor…' : 'Belum ada mentor.'}</p>
+        ) : (
           <ul className="list">
             {mentorLoad.map((m) => (
-              <li key={m.name}>{m.name} — {m.courses} course · {m.pending} submission menunggu penilaian</li>
+              <li key={m.name}>{m.name} — {m.courses} kursus · {m.pending} pengumpulan menunggu penilaian</li>
             ))}
           </ul>
         )}

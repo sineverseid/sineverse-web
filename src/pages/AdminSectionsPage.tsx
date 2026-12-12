@@ -50,7 +50,7 @@ export default function AdminSectionsPage() {
         setCourses(list)
         if (list.length > 0) setSelectedCourseId(list[0].id)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat course.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kursus.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -75,7 +75,7 @@ export default function AdminSectionsPage() {
         setModules(mods)
         setLessons(lessonLists.flat())
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat section dan lesson.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat bagian dan pelajaran.')
       } finally {
         if (!cancelled) setLoadingCourse(false)
       }
@@ -94,14 +94,14 @@ export default function AdminSectionsPage() {
       setModules(mods)
       setLessons(lessonLists.flat())
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat ulang section dan lesson.')
+      setError(err instanceof Error ? err.message : 'Gagal memuat ulang bagian dan pelajaran.')
     }
   }
 
   if (profile?.role !== 'admin') {
     return (
       <div className="page">
-        <h1>Kelola Section &amp; Lesson</h1>
+        <h1>Kelola Bagian &amp; Pelajaran</h1>
         <p className="empty">Halaman ini hanya untuk admin.</p>
       </div>
     )
@@ -122,7 +122,7 @@ export default function AdminSectionsPage() {
 
   async function saveLesson(lesson: Lesson) {
     if (!editTitle.trim()) {
-      setNotice('Judul lesson tidak boleh kosong.')
+      setNotice('Judul pelajaran tidak boleh kosong.')
       return
     }
     const { error: updErr } = await supabase
@@ -130,10 +130,10 @@ export default function AdminSectionsPage() {
       .update({ title: editTitle.trim(), content: editContent })
       .eq('id', lesson.id)
     if (updErr) {
-      setNotice(`Gagal menyimpan lesson: ${updErr.message}`)
+      setNotice(`Gagal menyimpan pelajaran: ${updErr.message}`)
       return
     }
-    setNotice(`Lesson "${editTitle.trim()}" disimpan.`)
+    setNotice(`Pelajaran "${editTitle.trim()}" disimpan.`)
     setEditingLessonId(null)
     await reloadCourse()
   }
@@ -141,7 +141,7 @@ export default function AdminSectionsPage() {
   async function moveLesson(lesson: Lesson) {
     const targetId = moveTarget[lesson.id]
     if (!targetId || targetId === lesson.module_id) {
-      setNotice('Pilih section tujuan yang berbeda dari section saat ini.')
+      setNotice('Pilih bagian tujuan yang berbeda dari bagian saat ini.')
       return
     }
     const targetLessons = lessonsOf(targetId)
@@ -153,28 +153,28 @@ export default function AdminSectionsPage() {
       .update({ module_id: targetId, order_index: nextOrder })
       .eq('id', lesson.id)
     if (updErr) {
-      setNotice(`Gagal memindah lesson: ${updErr.message}`)
+      setNotice(`Gagal memindah pelajaran: ${updErr.message}`)
       return
     }
-    setNotice(`Lesson "${lesson.title}" dipindah ke section tujuan (urutan akhir).`)
+    setNotice(`Pelajaran "${lesson.title}" dipindah ke bagian tujuan (urutan akhir).`)
     setMoveTarget((prev) => ({ ...prev, [lesson.id]: '' }))
     await reloadCourse()
   }
 
   async function deleteLesson(lesson: Lesson) {
-    if (!window.confirm(`Hapus lesson "${lesson.title}"? Tindakan ini tidak bisa dibatalkan.`)) return
+    if (!window.confirm(`Hapus pelajaran "${lesson.title}"? Tindakan ini tidak bisa dibatalkan.`)) return
     if (isWelcomeLesson(lesson, modules)) {
       if (!window.confirm(
-        'Lesson ini adalah lesson sambutan seed "Selamat Datang di SINEVERSE" di section Orientasi. ' +
-        'Menghapusnya akan menghilangkan lesson pembuka bawaan platform. Yakin tetap hapus lesson sambutan ini?',
+        'Pelajaran ini adalah pelajaran sambutan bawaan "Selamat Datang di SINEVERSE" di bagian Orientasi. ' +
+        'Menghapusnya akan menghilangkan pelajaran pembuka bawaan platform. Yakin tetap hapus pelajaran sambutan ini?',
       )) return
     }
     const { error: delErr } = await supabase.from('lessons').delete().eq('id', lesson.id)
     if (delErr) {
-      setNotice(`Gagal menghapus lesson: ${delErr.message}`)
+      setNotice(`Gagal menghapus pelajaran: ${delErr.message}`)
       return
     }
-    setNotice(`Lesson "${lesson.title}" dihapus.`)
+    setNotice(`Pelajaran "${lesson.title}" dihapus.`)
     await reloadCourse()
   }
 
@@ -186,7 +186,7 @@ export default function AdminSectionsPage() {
 
   async function saveModule(mod: Module) {
     if (!editModuleTitle.trim()) {
-      setNotice('Judul section tidak boleh kosong.')
+      setNotice('Judul bagian tidak boleh kosong.')
       return
     }
     const { error: updErr } = await supabase
@@ -194,10 +194,10 @@ export default function AdminSectionsPage() {
       .update({ title: editModuleTitle.trim() })
       .eq('id', mod.id)
     if (updErr) {
-      setNotice(`Gagal menyimpan section: ${updErr.message}`)
+      setNotice(`Gagal menyimpan bagian: ${updErr.message}`)
       return
     }
-    setNotice(`Section "${editModuleTitle.trim()}" disimpan.`)
+    setNotice(`Bagian "${editModuleTitle.trim()}" disimpan.`)
     setEditingModuleId(null)
     await reloadCourse()
   }
@@ -206,7 +206,7 @@ export default function AdminSectionsPage() {
     e.preventDefault()
     if (!selectedCourseId) return
     if (!newSectionTitle.trim()) {
-      setNotice('Judul section tidak boleh kosong.')
+      setNotice('Judul bagian tidak boleh kosong.')
       return
     }
     const nextOrder = modules.length > 0 ? Math.max(...modules.map((m) => m.order_index)) + 1 : 1
@@ -217,11 +217,11 @@ export default function AdminSectionsPage() {
       is_published: true,
     })
     if (insErr) {
-      setNotice(`Gagal menambah section: ${insErr.message}`)
+      setNotice(`Gagal menambah bagian: ${insErr.message}`)
       return
     }
     invalidateCatalogCache()
-    setNotice(`Section "${newSectionTitle.trim()}" ditambahkan.`)
+    setNotice(`Bagian "${newSectionTitle.trim()}" ditambahkan.`)
     setNewSectionTitle('')
     await reloadCourse()
   }
@@ -230,7 +230,7 @@ export default function AdminSectionsPage() {
     e.preventDefault()
     const title = (newLessonTitle[moduleId] ?? '').trim()
     if (!title) {
-      setNotice('Judul lesson tidak boleh kosong.')
+      setNotice('Judul pelajaran tidak boleh kosong.')
       return
     }
     const { error: insErr } = await supabase.from('lessons').insert({
@@ -240,11 +240,11 @@ export default function AdminSectionsPage() {
       order_index: lessonsOf(moduleId).length,
     })
     if (insErr) {
-      setNotice(`Gagal menambah lesson: ${insErr.message}`)
+      setNotice(`Gagal menambah pelajaran: ${insErr.message}`)
       return
     }
     invalidateCatalogCache()
-    setNotice(`Lesson "${title}" ditambahkan.`)
+    setNotice(`Pelajaran "${title}" ditambahkan.`)
     setNewLessonTitle((prev) => ({ ...prev, [moduleId]: '' }))
     setNewLessonContent((prev) => ({ ...prev, [moduleId]: '' }))
     await reloadCourse()
@@ -254,13 +254,13 @@ export default function AdminSectionsPage() {
     <div className="page">
       <PageHeader
         icon="book"
-        title="Kelola Section & Lesson"
-        subtitle="Pilih course, lalu kelola section (module) dan lesson di dalamnya."
+        title="Kelola Bagian & Pelajaran"
+        subtitle="Pilih kursus, lalu kelola bagian (modul) dan pelajaran di dalamnya."
       />
       {notice && <p className="notice-box">{notice}</p>}
       <section className="section">
         <label>
-          Course
+          Kursus
           <select
             value={selectedCourseId}
             onChange={(e) => setSelectedCourseId(e.target.value)}
@@ -269,30 +269,30 @@ export default function AdminSectionsPage() {
             {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
         </label>
-        {selectedCourse && <p className="muted">{modules.length} section · {lessons.length} lesson</p>}
+        {selectedCourse && <p className="muted">{modules.length} bagian · {lessons.length} pelajaran</p>}
       </section>
 
       <section className="section">
-        <h2>Tambah Section</h2>
+        <h2>Tambah Bagian</h2>
         <form className="form" onSubmit={addSection}>
           <label>
-            Judul section baru
+            Judul bagian baru
             <input
               value={newSectionTitle}
               onChange={(e) => setNewSectionTitle(e.target.value)}
               required
-              placeholder="Mis. Section 3 — Minggu 3"
+              placeholder="Mis. Bagian 3 — Minggu 3"
             />
           </label>
           <button type="submit" className="btn btn-primary btn-small" disabled={!selectedCourseId}>
-            Tambah Section
+            Tambah Bagian
           </button>
         </form>
       </section>
 
       {loadingCourse && <p className="muted">Memuat…</p>}
       {!loadingCourse && modules.length === 0 && (
-        <p className="empty">Course ini belum punya section.</p>
+        <p className="empty">Kursus ini belum punya bagian.</p>
       )}
       {!loadingCourse && modules.map((mod) => {
         const modLessons = lessonsOf(mod.id)
@@ -307,11 +307,11 @@ export default function AdminSectionsPage() {
                 }}
               >
                 <label>
-                  Judul section
+                  Judul bagian
                   <input value={editModuleTitle} onChange={(e) => setEditModuleTitle(e.target.value)} required />
                 </label>
                 <div className="form-actions">
-                  <button type="submit" className="btn btn-primary btn-small">Simpan Section</button>
+                  <button type="submit" className="btn btn-primary btn-small">Simpan Bagian</button>
                   <button type="button" className="btn btn-ghost btn-small" onClick={() => setEditingModuleId(null)}>Batal</button>
                 </div>
               </form>
@@ -319,12 +319,12 @@ export default function AdminSectionsPage() {
               <h2>
                 {mod.title}{' '}
                 <button type="button" className="btn btn-ghost btn-small" onClick={() => startEditModule(mod)}>
-                  Edit Judul Section
+                  Edit Judul Bagian
                 </button>
               </h2>
             )}
             {modLessons.length === 0 ? (
-              <p className="empty">Section ini belum punya lesson.</p>
+              <p className="empty">Bagian ini belum punya pelajaran.</p>
             ) : (
               // LB15: kartu lesson ringkas — grid 2 kolom sejati via
               // .lesson-grid (judul + meta sebaris dan aksi sebaris).
@@ -343,7 +343,7 @@ export default function AdminSectionsPage() {
                         }}
                       >
                         <label>
-                          Judul lesson
+                          Judul pelajaran
                           <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required />
                         </label>
                         <label>
@@ -363,19 +363,19 @@ export default function AdminSectionsPage() {
                               sebelumnya lesson bernomor 2–6 di SETIAP
                               section karena order_index tidak diulang. */}
                           <strong>{idx + 1}. {lesson.title}</strong>
-                          {isWelcomeLesson(lesson, modules) && ' (lesson sambutan seed)'}
+                          {isWelcomeLesson(lesson, modules) && ' (pelajaran sambutan bawaan)'}
                         </p>
                         {lesson.video_url && <p className="muted">Video: {lesson.video_url}</p>}
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
                           <button type="button" className="btn btn-secondary btn-small" onClick={() => startEditLesson(lesson)}>Edit</button>
-                          <button type="button" className="btn btn-ghost btn-small" onClick={() => void deleteLesson(lesson)}>Hapus Lesson</button>
+                          <button type="button" className="btn btn-ghost btn-small" onClick={() => void deleteLesson(lesson)}>Hapus Pelajaran</button>
                           <select
                             value={moveTarget[lesson.id] ?? ''}
                             onChange={(e) => setMoveTarget((prev) => ({ ...prev, [lesson.id]: e.target.value }))}
-                            aria-label="Pindah section"
+                            aria-label="Pindah bagian"
                             style={{ fontFamily: 'inherit', padding: '0.5rem 0.7rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}
                           >
-                            <option value="">Pindah section…</option>
+                            <option value="">Pindah bagian…</option>
                             {modules.filter((m) => m.id !== lesson.module_id).map((m) => (
                               <option key={m.id} value={m.id}>{m.title}</option>
                             ))}
@@ -395,9 +395,9 @@ export default function AdminSectionsPage() {
                 void addLesson(e, mod.id)
               }}
             >
-              <h3>Tambah Lesson ke section ini</h3>
+              <h3>Tambah Pelajaran ke bagian ini</h3>
               <label>
-                Judul lesson
+                Judul pelajaran
                 <input
                   value={newLessonTitle[mod.id] ?? ''}
                   onChange={(e) => setNewLessonTitle((prev) => ({ ...prev, [mod.id]: e.target.value }))}
@@ -413,7 +413,7 @@ export default function AdminSectionsPage() {
                   rows={3}
                 />
               </label>
-              <button type="submit" className="btn btn-primary btn-small">Tambah Lesson</button>
+              <button type="submit" className="btn btn-primary btn-small">Tambah Pelajaran</button>
             </form>
           </section>
         )

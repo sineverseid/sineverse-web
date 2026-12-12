@@ -27,7 +27,7 @@ import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 
 const KURIKULUM_INTRO =
-  'Sepuluh kursus wajib sesuai SVS-SEM1 (20 minggu), semuanya sudah muncul di kurikulum. Kursus yang belum memiliki mentor belum dapat dimulai, tetapi kamu dapat mengikuti untuk bergabung dan akan diberi tahu begitu mentor ditetapkan.'
+  'Sepuluh kursus wajib dalam program 20 minggu, semuanya sudah muncul di kurikulum. Kursus yang belum memiliki mentor belum dapat dimulai, tetapi kamu dapat mengikuti untuk bergabung dan akan diberi tahu begitu mentor ditetapkan.'
 
 export default function AkademiPage() {
   const { user, profile, loading: authLoading } = useAuth()
@@ -481,7 +481,7 @@ export default function AkademiPage() {
           Copy intro kurikulum pun ditujukan ke siswa ("ikuti untuk
           bergabung"). */}
       {!isAdmin && !isMentor && kurikulumCourses.length > 0 && (
-        <section className="section kurikulum" aria-label="Kurikulum Semester 1">
+        <section className="bagian kurikulum" aria-label="Kurikulum Semester 1">
           <h2>Kurikulum Semester 1, Dasar-Dasar Perfilman</h2>
           <p className="muted">{KURIKULUM_INTRO}</p>
           <ol className="kurikulum-list">
@@ -498,7 +498,7 @@ export default function AkademiPage() {
                 // LC7: untuk mentor, ajakan "ikuti untuk bergabung" tidak
                 // berlaku — teksnya netral per peran.
                 : isMentor
-                  ? 'Belum ada mentor untuk course ini'
+                  ? 'Belum ada mentor untuk kursus ini'
                   : 'Belum ada mentor, ikuti untuk bergabung'
               return (
                 <li key={c.id} className="kurikulum-row">
@@ -522,11 +522,11 @@ export default function AkademiPage() {
                     <p className="kurikulum-status">{status}</p>
                     {isMentor && isMine && (
                       <p className="kurikulum-status">
-                        <strong>Kamu mengampu course ini</strong>
+                        <strong>Kamu mengampu kursus ini</strong>
                       </p>
                     )}
                     {isMentor && !isMine && (
-                      <p className="kurikulum-status">Bukan course kamu</p>
+                      <p className="kurikulum-status">Bukan kursus kamu</p>
                     )}
                   </div>
                   {!(isMentor && !isMine) && (
@@ -649,7 +649,7 @@ export default function AkademiPage() {
                         />
                         {!c.mentor_id && !done && (
                           <p className="muted">
-                            Menunggu mentor — lesson belum bisa dimulai.
+                            Menunggu mentor — pelajaran belum bisa dimulai.
                           </p>
                         )}
                       </div>
@@ -668,7 +668,7 @@ export default function AkademiPage() {
             <h2>Rekomendasi Untukmu</h2>
           </div>
           <p className="muted">
-            Course Semester 1 yang belum kamu ambil, sesuai urutan kurikulum.
+            Kursus Semester 1 yang belum kamu ambil, sesuai urutan kurikulum.
           </p>
           <div className="course-list">
             {recommendations.map((c) => (
@@ -701,7 +701,7 @@ export default function AkademiPage() {
         </div>
         {isAdmin && (
           <>
-            <div className="pill-tabs" role="group" aria-label="Filter status course">
+            <div className="pill-tabs" role="group" aria-label="Filter status kursus">
               <button
                 type="button"
                 className={`pill-tab ${adminStatusTab === 'semua' ? 'active' : ''}`}

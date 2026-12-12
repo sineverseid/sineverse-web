@@ -262,7 +262,7 @@ export default function GradebookPage() {
       )}
       {grades.length === 0 ? (
         <p className="empty">
-          Kamu belum mengambil course apa pun.{' '}
+          Kamu belum mengambil kursus apa pun.{' '}
           <Link to="/akademi">Jelajahi Akademi</Link> untuk memulai.
         </p>
       ) : (
@@ -276,7 +276,7 @@ export default function GradebookPage() {
                 <tr>
                   {/* LC5: lebar kolom minimum + header tidak membungkus —
                       sebelumnya "Tugas Mingguan (30%)" terpotong baris. */}
-                  <th style={{ minWidth: 180 }}>Course</th>
+                  <th style={{ minWidth: 180 }}>Kursus</th>
                   <th style={{ whiteSpace: 'nowrap' }}>Pretest (5%)</th>
                   <th style={{ whiteSpace: 'nowrap' }}>Posttest (15%)</th>
                   <th style={{ whiteSpace: 'nowrap' }}>Tugas Mingguan (30%)</th>
@@ -364,7 +364,7 @@ export default function GradebookPage() {
         Tanda &ldquo;—&rdquo; berarti komponen itu belum ada nilainya (belum ada pretest,
         posttest, tugas yang dinilai, atau aktivitas diskusi). Nilai akhir dihitung ulang
         dari komponen yang sudah ada nilainya saja. Ujian kompetensi tidak masuk nilai
-        akhir course.
+        akhir kursus.
       </p>
     </div>
   )

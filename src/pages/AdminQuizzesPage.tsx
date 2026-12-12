@@ -89,8 +89,8 @@ export default function AdminQuizzesPage() {
           }
           return {
             quiz: q,
-            courseTitle: courseById.get(courseId) ?? 'Course',
-            lessonTitle: lesson?.title ?? 'Lesson',
+            courseTitle: courseById.get(courseId) ?? 'Kursus',
+            lessonTitle: lesson?.title ?? 'Pelajaran',
             attempts: quizAttempts.length,
             avgBest: avgOrNull([...bestByUser.values()]),
           }
@@ -129,14 +129,14 @@ export default function AdminQuizzesPage() {
       <PageHeader
         icon="exam"
         title="Kelola Kuis"
-        subtitle="Semua kuis, pretest, dan posttest di semua course beserta hasil attempt-nya."
+        subtitle="Semua kuis, pretest, dan posttest di semua kursus beserta hasil percobaannya."
       />
       <p>
         <Link to="/mentor/course-builder" className="btn btn-primary">Buka Penyusun Kursus</Link>
       </p>
       <p className="muted">
         Kuis, pretest, dan posttest dibuat dari Penyusun Kursus: pilih kursus, buka penyusunnya,
-        lalu tambah kuis di lesson yang diinginkan.
+        lalu tambah kuis di pelajaran yang diinginkan.
       </p>
       {rows !== null && rows.length === 0 && <p className="empty">Belum ada kuis.</p>}
       {rows !== null && rows.length > 0 && (
@@ -144,12 +144,12 @@ export default function AdminQuizzesPage() {
           <table className="grade-table">
             <thead>
               <tr>
-                <th>Course</th>
-                <th>Lesson</th>
+                <th>Kursus</th>
+                <th>Pelajaran</th>
                 <th>Kuis</th>
                 <th>Jenis</th>
                 <th>Passing Score</th>
-                <th>Attempt</th>
+                <th>Percobaan</th>
                 <th>Rata-rata Skor Terbaik</th>
                 <th>Tautan</th>
               </tr>
@@ -171,7 +171,7 @@ export default function AdminQuizzesPage() {
           </table>
         </div>
       )}
-      <p className="muted"><Link to="/admin">Kembali ke Admin Panel</Link></p>
+      <p className="muted"><Link to="/admin">Kembali ke Panel Admin</Link></p>
     </div>
   )
 }

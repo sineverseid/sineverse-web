@@ -57,8 +57,8 @@ export type AnnouncementStatus = 'draft' | 'scheduled' | 'published'
 export const ANNOUNCEMENT_TARGETS: { value: AnnouncementTarget; label: string }[] = [
   { value: 'all_students', label: 'Semua Siswa' },
   { value: 'all_mentors', label: 'Semua Mentor' },
-  { value: 'course_students', label: 'Peserta Course' },
-  { value: 'course_mentors', label: 'Mentor Course' },
+  { value: 'course_students', label: 'Peserta Kursus' },
+  { value: 'course_mentors', label: 'Mentor Kursus' },
 ]
 
 export const ANNOUNCEMENT_STATUSES: { value: AnnouncementStatus; label: string }[] = [
@@ -192,7 +192,7 @@ export async function createAnnouncement(input: CreateAnnouncementInput): Promis
   if (title === '') throw new AnnouncementError('generic', 'Judul pengumuman tidak boleh kosong.')
   if (title.length > 200) throw new AnnouncementError('generic', 'Judul terlalu panjang (maksimal 200 karakter).')
   if (announcementTargetNeedsCourse(input.target) && !input.courseId) {
-    throw new AnnouncementError('generic', 'Pilih course dulu untuk target ini.')
+    throw new AnnouncementError('generic', 'Pilih kursus dulu untuk target ini.')
   }
   const publishAt = input.publishAt ? new Date(input.publishAt).toISOString() : null
   const finalStatus = resolveAnnouncementStatus(input.action, publishAt)
@@ -282,7 +282,7 @@ export async function updateAnnouncement(
   if (input.body !== undefined) patch.body = (input.body ?? '').trim() || null
   if (input.target !== undefined) {
     if (announcementTargetNeedsCourse(input.target) && !input.courseId) {
-      throw new AnnouncementError('generic', 'Pilih course dulu untuk target ini.')
+      throw new AnnouncementError('generic', 'Pilih kursus dulu untuk target ini.')
     }
     patch.target = input.target
     patch.scope = announcementScopeFor(input.target)

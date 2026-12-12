@@ -343,7 +343,7 @@ export async function updateCourseAccessMode(
   mode: 'direct' | 'sequential',
 ): Promise<Course> {
   // P5: hanya mentor course / admin (RLS courses_update_mentor + admin).
-  await assertCourseTeacherOrAdmin(courseId, 'mengubah mode akses course')
+  await assertCourseTeacherOrAdmin(courseId, 'mengubah mode akses kursus')
   const { data, error } = await supabase
     .from('courses')
     .update({ access_mode: mode })
@@ -440,7 +440,7 @@ async function assertNotAdmin(userId: string): Promise<void> {
     .maybeSingle()
   if (error) return
   if ((data as { role?: string } | null)?.role === 'admin') {
-    throw new Error('Admin tidak dapat mengikuti course sebagai peserta.')
+    throw new Error('Admin tidak dapat mengikuti kursus sebagai peserta.')
   }
 }
 
@@ -487,7 +487,7 @@ async function assertCourseTeacherOrAdmin(courseId: string, action: string): Pro
   const role = await userRole(userId)
   if (role === null) return
   if (role === 'admin') return
-  throw new Error(`Hanya mentor course ini atau admin yang dapat ${action}.`)
+  throw new Error(`Hanya mentor kursus ini atau admin yang dapat ${action}.`)
 }
 
 /** Course pemilik sebuah tugas (tugas → lesson → modul → course); null bila rantai tidak terbaca. */
@@ -531,11 +531,11 @@ export async function enrollInCourse(userId: string, courseId: string): Promise<
   // ini penegakan di lib bila ada yang memanggil langsung.
   const course = await fetchCourse(courseId)
   if (!course) {
-    throw new Error('Course tidak ditemukan.')
+    throw new Error('Kursus tidak ditemukan.')
   }
   if (course.mentor_id === null) {
     throw new Error(
-      'Course ini belum memiliki mentor. Ikuti daftar tunggu — kamu akan diberi tahu saat mentor ditugaskan.',
+      'Kursus ini belum memiliki mentor. Ikuti daftar tunggu — kamu akan diberi tahu saat mentor ditugaskan.',
     )
   }
   const { error } = await supabase
@@ -916,7 +916,7 @@ export async function saveRubricScores(
     .maybeSingle()
   if (subErr) throw subErr
   const assignmentId = (subRow as { assignment_id?: string } | null)?.assignment_id
-  if (!assignmentId) throw new Error('Submission tidak ditemukan.')
+  if (!assignmentId) throw new Error('Pengumpulan tidak ditemukan.')
   const rubric = await fetchRubricForAssignment(assignmentId)
   if (!rubric) throw new Error('Tugas ini belum punya rubrik.')
   const maxByCriterion = new Map(

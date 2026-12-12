@@ -67,7 +67,7 @@ export default function MentorAnalyticsPage() {
     let cancelled = false
     async function load() {
       try {
-        // Bobot + passing grade dari baris RPS SVS-SEM1 (fallback ke bobot
+        // Bobot + ambang lulus dari baris RPS SVS-SEM1 (fallback ke bobot
         // master prompt bila baris tidak terbaca — mis. RLS untuk mentor).
         let w = DEFAULT_CERT_WEIGHTS
         let pass = DEFAULT_CERT_PASSING
@@ -321,15 +321,15 @@ export default function MentorAnalyticsPage() {
     <div className="page">
       <PageHeader
         icon="chart"
-        title="Analitik Course"
-        subtitle="Enrollment, penyelesaian lesson, hasil kuis, penilaian, rata-rata komponen nilai, dan partisipasi diskusi per course yang kamu ampu."
+        title="Analitik Kursus"
+        subtitle="Pendaftaran, penyelesaian pelajaran, hasil kuis, penilaian, rata-rata komponen nilai, dan partisipasi diskusi per kursus yang kamu ampu."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {loading && <p className="muted">Memuat analitik…</p>}
       {error && <p className="error-box">{error}</p>}
       {!loading && !error && rows !== null && rows.length === 0 && (
         <EmptyState
-          message="Belum ada course. Kamu belum mengampu course apa pun, jadi belum ada analitik."
+          message="Belum ada kursus. Kamu belum mengampu kursus apa pun, jadi belum ada analitik."
         />
       )}
       {!loading && !error && rows !== null && rows.length > 0 && (
@@ -338,10 +338,10 @@ export default function MentorAnalyticsPage() {
             <table className="grade-table">
               <thead>
                 <tr>
-                  <th>Course</th>
+                  <th>Kursus</th>
                   <th>Siswa</th>
-                  <th>Lesson</th>
-                  <th>Lesson Selesai</th>
+                  <th>Pelajaran</th>
+                  <th>Pelajaran Selesai</th>
                   <th>Kuis (lulus/percobaan)</th>
                   <th>Tugas (dinilai/masuk)</th>
                   <th>Menunggu Nilai</th>
@@ -375,7 +375,7 @@ export default function MentorAnalyticsPage() {
               <table className="grade-table">
                 <thead>
                   <tr>
-                    <th>Course</th>
+                    <th>Kursus</th>
                     <th>Rata-rata Pretest</th>
                     <th>Rata-rata Posttest</th>
                     <th>Rata-rata Tugas Mingguan</th>
@@ -409,14 +409,14 @@ export default function MentorAnalyticsPage() {
               Rata-rata komponen dihitung per siswa terdaftar dulu, lalu dirata-rata lintas siswa
               yang punya nilai, memakai bobot RPS SVS-SEM1 (Pretest {weights.pretest}% · Posttest{' '}
               {weights.posttest}% · Tugas mingguan {weights.tugasMingguan}% · Tugas praktik akhir{' '}
-              {weights.tugasAkhir}% · Diskusi {weights.diskusi}%; passing grade {passingGrade}).
+              {weights.tugasAkhir}% · Diskusi {weights.diskusi}%; ambang lulus {passingGrade}).
               Tanda "—" berarti belum ada nilai untuk komponen itu.
             </p>
           </section>
         </>
       )}
       <p className="muted">
-        Angka dihitung langsung dari enrollment, progres lesson, percobaan kuis, submission, dan
+        Angka dihitung langsung dari pendaftaran, progres pelajaran, percobaan kuis, pengumpulan, dan
         diskusi yang tersimpan. Tidak ada angka contoh.
       </p>
     </div>

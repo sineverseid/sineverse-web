@@ -87,8 +87,8 @@ export default function AdminAssignmentsPage() {
             : 0
           return {
             assignment: a,
-            courseTitle: courseById.get(courseId) ?? 'Course',
-            lessonTitle: lesson?.title ?? 'Lesson',
+            courseTitle: courseById.get(courseId) ?? 'Kursus',
+            lessonTitle: lesson?.title ?? 'Pelajaran',
             total: subs.length,
             ungraded: subs.filter((s) => s.score === null).length,
             late,
@@ -115,7 +115,7 @@ export default function AdminAssignmentsPage() {
   if (profile?.role !== 'admin') {
     return (
       <div className="page">
-        <h1>Monitoring Tugas</h1>
+        <h1>Pemantauan Tugas</h1>
         <p className="empty">Halaman ini hanya untuk admin.</p>
       </div>
     )
@@ -127,15 +127,15 @@ export default function AdminAssignmentsPage() {
     <div className="page">
       <PageHeader
         icon="fileText"
-        title="Monitoring Tugas"
-        subtitle="Semua tugas di semua course: jumlah pengumpulan, yang belum dinilai, dan yang terlambat."
+        title="Pemantauan Tugas"
+        subtitle="Semua tugas di semua kursus: jumlah pengumpulan, yang belum dinilai, dan yang terlambat."
       />
       <p>
         <Link to="/mentor/course-builder" className="btn btn-primary">Buka Penyusun Kursus</Link>
       </p>
       <p className="muted">
         Tugas dibuat dari Penyusun Kursus: pilih kursus, buka penyusunnya, lalu tambah tugas
-        di lesson yang diinginkan.
+        di pelajaran yang diinginkan.
       </p>
       {rows !== null && rows.length === 0 && <p className="empty">Belum ada tugas.</p>}
       {rows !== null && rows.length > 0 && (
@@ -143,12 +143,12 @@ export default function AdminAssignmentsPage() {
           <table className="grade-table">
             <thead>
               <tr>
-                <th>Course</th>
-                <th>Lesson</th>
+                <th>Kursus</th>
+                <th>Pelajaran</th>
                 <th>Tugas</th>
                 <th>Jenis</th>
                 <th>Deadline</th>
-                <th>Submission</th>
+                <th>Pengumpulan</th>
                 <th>Belum Dinilai</th>
                 <th>Terlambat</th>
                 <th>Tautan</th>
@@ -176,7 +176,7 @@ export default function AdminAssignmentsPage() {
           </table>
         </div>
       )}
-      <p className="muted"><Link to="/admin">Kembali ke Admin Panel</Link></p>
+      <p className="muted"><Link to="/admin">Kembali ke Panel Admin</Link></p>
     </div>
   )
 }

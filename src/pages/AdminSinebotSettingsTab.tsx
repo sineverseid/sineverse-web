@@ -543,7 +543,7 @@ export default function AdminSinebotSettingsTab() {
         </SettingRow>
 
         <SettingRow
-          label="Batas hasil Knowledge Base"
+          label="Batas hasil Basis Pengetahuan"
           hint="Jumlah artikel/FAQ yang diambil sebagai sumber tiap jawaban AI."
           setting={byKey('kb_result_limit')}
           busy={busy}
@@ -669,7 +669,7 @@ export default function AdminSinebotSettingsTab() {
                 onChange={(e) => setFlags((f) => ({ ...f, kb_search: e.target.checked }))}
                 disabled={busy}
               />
-              KB search — AI memakai Knowledge Base sebagai sumber jawaban
+              KB search — AI memakai Basis Pengetahuan sebagai sumber jawaban
             </label>
           </div>
           <p className="muted">

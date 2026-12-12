@@ -37,7 +37,7 @@ export default function MentorCourseBuilderPage() {
         setCourses(mine)
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat course.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kursus.')
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -47,7 +47,7 @@ export default function MentorCourseBuilderPage() {
     }
   }, [user, profile?.role])
 
-  if (loading) return <div className="page"><p className="muted">Memuat course…</p></div>
+  if (loading) return <div className="page"><p className="muted">Memuat kursus…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
 
   return (
@@ -55,11 +55,11 @@ export default function MentorCourseBuilderPage() {
       <PageHeader
         icon="academy"
         title="Penyusun Kursus"
-        subtitle="Pilih course untuk menyusun modul, lesson, tugas, kuis, dan ujian."
+        subtitle="Pilih kursus untuk menyusun modul, pelajaran, tugas, kuis, dan ujian."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {courses.length === 0 ? (
-        <EmptyState message="Kamu belum mengampu course apa pun. Ajukan course tanpa mentor dari tab Overview di Mentor Workspace." />
+        <EmptyState message="Kamu belum mengampu kursus apa pun. Ajukan kursus tanpa mentor dari tab Ringkasan di Ruang Kerja Mentor." />
       ) : (
         <section className="section">
           <div className="dash-section-head">
@@ -94,7 +94,7 @@ export default function MentorCourseBuilderPage() {
         </section>
       )}
       <p>
-        <Link to="/mentor" className="btn btn-ghost">← Kembali ke Overview</Link>
+        <Link to="/mentor" className="btn btn-ghost">← Kembali ke Ringkasan</Link>
       </p>
     </div>
   )

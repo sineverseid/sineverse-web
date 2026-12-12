@@ -56,7 +56,7 @@ export default function AdminEnrollmentsPage() {
         setSelectedCourseId((prev) => prev || courseList[0].id)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat enrollment.')
+      setError(err instanceof Error ? err.message : 'Gagal memuat pendaftaran.')
     } finally {
       setLoading(false)
     }
@@ -90,13 +90,13 @@ export default function AdminEnrollmentsPage() {
 
   async function removeEnrollment(enr: Enrollment) {
     const name = names.get(enr.user_id) ?? 'Siswa ini'
-    if (!window.confirm(`Hapus enrollment ${name} dari course ini?`)) return
+    if (!window.confirm(`Hapus pendaftaran ${name} dari kursus ini?`)) return
     const { error: delErr } = await supabase.from('enrollments').delete().eq('id', enr.id)
     if (delErr) {
-      setNotice(`Gagal menghapus enrollment: ${delErr.message}`)
+      setNotice(`Gagal menghapus pendaftaran: ${delErr.message}`)
       return
     }
-    setNotice(`Enrollment ${name} dihapus.`)
+    setNotice(`Pendaftaran ${name} dihapus.`)
     await load()
   }
 
@@ -120,7 +120,7 @@ export default function AdminEnrollmentsPage() {
         await load()
         return
       }
-      setNotice(`${name} diterima dan terdaftar di course.`)
+      setNotice(`${name} diterima dan terdaftar di kursus.`)
       await load()
     } finally {
       setAcceptingId(null)
@@ -132,18 +132,18 @@ export default function AdminEnrollmentsPage() {
       <PageHeader
         icon="user"
         title="Pendaftaran"
-        subtitle="Terima pendaftar waitlist atau hapus enrollment siswa per course."
+        subtitle="Terima pendaftar waitlist atau hapus pendaftaran siswa per kursus."
       />
       {notice && <p className="notice-box">{notice}</p>}
 
       <section className="section">
-        <h2>Jumlah per Course</h2>
+        <h2>Jumlah per Kursus</h2>
         {courses.length === 0 ? (
-          <p className="empty">Belum ada course.</p>
+          <p className="empty">Belum ada kursus.</p>
         ) : (
           <div className="grade-table-wrap">
             <table className="grade-table">
-              <thead><tr><th>Course</th><th>Terdaftar</th><th>Waitlist</th></tr></thead>
+              <thead><tr><th>Kursus</th><th>Terdaftar</th><th>Waitlist</th></tr></thead>
               <tbody>
                 {courses.map((c) => (
                   <tr key={c.id}>
@@ -160,7 +160,7 @@ export default function AdminEnrollmentsPage() {
 
       <section className="section">
         <label>
-          Course
+          Kursus
           <select
             value={selectedCourseId}
             onChange={(e) => setSelectedCourseId(e.target.value)}
@@ -178,7 +178,7 @@ export default function AdminEnrollmentsPage() {
       <section className="section">
         <h2>Siswa Terdaftar ({selectedEnrollments.length})</h2>
         {selectedEnrollments.length === 0 ? (
-          <p className="empty">Belum ada siswa terdaftar di course ini.</p>
+          <p className="empty">Belum ada siswa terdaftar di kursus ini.</p>
         ) : (
           <ul className="discussion-list">
             {selectedEnrollments.map((e) => (
@@ -186,7 +186,7 @@ export default function AdminEnrollmentsPage() {
                 <p><strong>{names.get(e.user_id) ?? 'Siswa'}</strong></p>
                 <p className="muted">Terdaftar: {formatDate(e.enrolled_at)}</p>
                 <button type="button" className="btn btn-ghost btn-small" onClick={() => void removeEnrollment(e)}>
-                  Hapus Enrollment
+                  Hapus Pendaftaran
                 </button>
               </li>
             ))}
@@ -197,7 +197,7 @@ export default function AdminEnrollmentsPage() {
       <section className="section">
         <h2>Waitlist ({selectedWaitlist.length})</h2>
         {selectedWaitlist.length === 0 ? (
-          <p className="empty">Tidak ada pendaftar di waitlist course ini.</p>
+          <p className="empty">Tidak ada pendaftar di waitlist kursus ini.</p>
         ) : (
           <ul className="discussion-list">
             {selectedWaitlist.map((w) => (

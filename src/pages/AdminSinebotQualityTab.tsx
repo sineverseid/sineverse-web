@@ -93,14 +93,14 @@ export default function AdminSinebotQualityTab() {
   return (
     <div>
       <p className="muted">
-        Ringkasan kualitas jawaban SINEBOT dari feedback pengguna, sumber Knowledge
+        Ringkasan kualitas jawaban SINEBOT dari umpan balik pengguna, sumber Knowledge
         Base, dan metrik kinerja AI. Angka dihitung dari data nyata.
       </p>
 
-      <section className="section" aria-label="Feedback pengguna">
-        <h2>Feedback Pengguna</h2>
+      <section className="section" aria-label="Umpan balik pengguna">
+        <h2>Umpan balik Pengguna</h2>
         {feedbackTotal === 0 ? (
-          <p className="empty">Belum ada feedback.</p>
+          <p className="empty">Belum ada umpan balik.</p>
         ) : (
           <>
             <dl className="profile-list">
@@ -120,7 +120,7 @@ export default function AdminSinebotQualityTab() {
             <div
               className="sinebot-kb-meter"
               role="img"
-              aria-label={`${helpful} dari ${feedbackTotal} feedback menilai jawaban membantu`}
+              aria-label={`${helpful} dari ${feedbackTotal} umpan balik menilai jawaban membantu`}
             >
               <div
                 className="sinebot-kb-meter-fill"
@@ -160,7 +160,7 @@ export default function AdminSinebotQualityTab() {
       <section className="section" aria-label="Pertanyaan tanpa sumber">
         <h2>Pertanyaan Tanpa Sumber ({unanswered.length})</h2>
         <p className="muted">
-          Pertanyaan pengguna yang dijawab AI tanpa mengutip sumber Knowledge Base —
+          Pertanyaan pengguna yang dijawab AI tanpa mengutip sumber Basis Pengetahuan —
           kandidat utama artikel/FAQ baru.
         </p>
         {unanswered.length === 0 ? (

@@ -71,7 +71,7 @@ export default function IssueCourseCertificatePage() {
         setCourses(visible)
         if (visible.length > 0) setSelectedCourseId(visible[0].id)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat course.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kursus.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -134,12 +134,12 @@ export default function IssueCourseCertificatePage() {
       // Fase 2 — beri tahu pemilik sertifikat, hanya bila baru terbit
       // (alreadyIssued = serial lama, jangan kirim ulang).
       if (!result.alreadyIssued) {
-        const courseTitle = courses.find((c) => c.id === selectedCourseId)?.title ?? 'Course'
+        const courseTitle = courses.find((c) => c.id === selectedCourseId)?.title ?? 'Kursus'
         void notifyIfAllowed(
           row.userId,
           'nilai',
           'certificate',
-          `Sertifikat course terbit: "${courseTitle}"`,
+          `Sertifikat kursus terbit: "${courseTitle}"`,
           `Sertifikat ${result.serial} sudah terbit dengan nilai ${result.score}. Lihat dan unduh di halaman Sertifikat.`,
           { certificate_serial: result.serial, certificate_type: 'course', course_id: selectedCourseId },
         ).catch(() => undefined)
@@ -163,7 +163,7 @@ export default function IssueCourseCertificatePage() {
   if (!isAllowed) {
     return (
       <div className="page">
-        <h1>Terbitkan Sertifikat Course</h1>
+        <h1>Terbitkan Sertifikat Kursus</h1>
         <p className="empty">Halaman ini hanya untuk admin dan mentor.</p>
       </div>
     )
@@ -177,20 +177,20 @@ export default function IssueCourseCertificatePage() {
     <div className="page">
       <PageHeader
         icon="certificate"
-        title="Terbitkan Sertifikat Course"
-        subtitle="Terbitkan sertifikat course (SVS-CRS) untuk siswa yang sudah lulus. Nilai akhir dihitung dari lima komponen dan dicek ulang di server sebelum sertifikat terbit."
+        title="Terbitkan Sertifikat Kursus"
+        subtitle="Terbitkan sertifikat kursus (SVS-CRS) untuk siswa yang sudah lulus. Nilai akhir dihitung dari lima komponen dan dicek ulang di server sebelum sertifikat terbit."
       />
       {courses.length === 0 ? (
         <p className="empty">
           {profile?.role === 'mentor'
-            ? 'Belum ada course yang kamu ampu sebagai mentor utama.'
-            : 'Belum ada course.'}
+            ? 'Belum ada kursus yang kamu ampu sebagai mentor utama.'
+            : 'Belum ada kursus.'}
         </p>
       ) : (
         <>
           <section className="section">
             <label>
-              Course
+              Kursus
               <select
                 value={selectedCourseId}
                 onChange={(e) => setSelectedCourseId(e.target.value)}
@@ -202,20 +202,20 @@ export default function IssueCourseCertificatePage() {
             <p className="muted">Bobot dan ambang lulus: {weightsNote || 'memuat…'}</p>
             {profile?.role === 'mentor' && (
               <p className="muted">
-                Daftar ini menampilkan course dengan kamu sebagai mentor utama atau sebagai
-                co-mentor (course_teachers). Bila course yang kamu ampu tidak muncul di sini,
+                Daftar ini menampilkan kursus dengan kamu sebagai mentor utama atau sebagai
+                co-mentor (course_teachers). Bila kursus yang kamu ampu tidak muncul di sini,
                 hubungi admin.
               </p>
             )}
             <p className="muted">
-              Hanya siswa terdaftar yang belum punya sertifikat course di course ini yang dinilai.
+              Hanya siswa terdaftar yang belum punya sertifikat kursus di kursus ini yang dinilai.
               Tombol "Terbitkan" hanya muncul untuk siswa yang nilainya sudah lulus.
             </p>
             {notice && <p className="notice-box">{notice}</p>}
             {error && <p className="error-box">{error}</p>}
             {loadingCourse && <p className="muted">Memuat…</p>}
             {!loadingCourse && eligibility !== null && eligibility.length === 0 && (
-              <p className="empty">Semua siswa terdaftar di course ini sudah punya sertifikat course, atau belum ada siswa terdaftar.</p>
+              <p className="empty">Semua siswa terdaftar di kursus ini sudah punya sertifikat kursus, atau belum ada siswa terdaftar.</p>
             )}
             {!loadingCourse && eligibility !== null && eligibility.length > 0 && (
               <div className="grade-table-wrap">
@@ -267,11 +267,11 @@ export default function IssueCourseCertificatePage() {
           </section>
 
           <section className="section">
-            <h2>Sertifikat Course Sudah Terbit ({issued.length})</h2>
+            <h2>Sertifikat Kursus Sudah Terbit ({issued.length})</h2>
             {loadingCourse ? (
               <p className="muted">Memuat…</p>
             ) : issued.length === 0 ? (
-              <p className="empty">Belum ada sertifikat course yang terbit untuk {selectedCourse?.title ?? 'course ini'}.</p>
+              <p className="empty">Belum ada sertifikat kursus yang terbit untuk {selectedCourse?.title ?? 'kursus ini'}.</p>
             ) : (
               <div className="grade-table-wrap">
                 <table className="grade-table">
@@ -296,7 +296,7 @@ export default function IssueCourseCertificatePage() {
       )}
       <p className="muted">
         <Link to={profile?.role === 'mentor' ? '/mentor' : '/admin'}>
-          Kembali ke {profile?.role === 'mentor' ? 'Mentor Workspace' : 'Admin Panel'}
+          Kembali ke {profile?.role === 'mentor' ? 'Ruang Kerja Mentor' : 'Panel Admin'}
         </Link>
         {' · '}
         <Link to="/admin/sertifikat">Lihat semua sertifikat</Link>

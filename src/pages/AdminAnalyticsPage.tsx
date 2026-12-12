@@ -6,7 +6,7 @@
 // data Supabase yang ada — tanpa data palsu; kosong ditampilkan "—" atau
 // 0. Rata-rata skor dihitung per siswa terdaftar dulu (skor terbaik
 // per kuis, seperti GradebookPage), lalu dirata-rata lintas siswa yang
-// punya nilai. Nilai akhir memakai bobot + passing grade baris RPS
+// punya nilai. Nilai akhir memakai bobot + ambang lulus baris RPS
 // SVS-SEM1, dengan fallback ke bobot master prompt bila baris tidak ada.
 //
 // Tab "Analitik Akademi" (10 Des 2026, refactor panel Admin) me-render
@@ -278,7 +278,7 @@ export default function AdminAnalyticsPage() {
         {
           const failed = (
             [
-              ['progres lesson', progErr],
+              ['progres pelajaran', progErr],
               ['kuis', quizErr],
               ['tugas', assignErr],
               ['diskusi', discErr],
@@ -488,7 +488,7 @@ export default function AdminAnalyticsPage() {
         const top: TopLesson[] = [...postsByLesson.entries()]
           .map(([lessonId, posts]) => ({
             lessonId,
-            title: lessonTitle.get(lessonId) ?? 'Lesson',
+            title: lessonTitle.get(lessonId) ?? 'Pelajaran',
             courseTitle: courseTitle.get(lessonCourse.get(lessonId) ?? '') ?? '—',
             posts,
           }))
@@ -550,7 +550,7 @@ export default function AdminAnalyticsPage() {
   }
   // Gate muat/gagal hanya untuk tab Analitik — tab Akademi memuat
   // datanya sendiri (dulu halaman mandiri) dan tidak boleh ikut terblokir.
-  if (tab === 'analitik' && loading) return <div className="page"><p className="muted">Memuat analitik — mengambil data course, enrollment, progres, dan nilai…</p></div>
+  if (tab === 'analitik' && loading) return <div className="page"><p className="muted">Memuat analitik — mengambil data kursus, pendaftaran, progres, dan nilai…</p></div>
   if (tab === 'analitik' && error) return <div className="page"><p className="error-box">{error}</p></div>
 
   return (
@@ -558,7 +558,7 @@ export default function AdminAnalyticsPage() {
       <PageHeader
         icon="chart"
         title="Analitik"
-        subtitle="Agregat per course dan ringkasan platform, dihitung langsung dari data Academy."
+        subtitle="Agregat per kursus dan ringkasan platform, dihitung langsung dari data Akademi."
       />
       <div className="pill-tabs" role="tablist" aria-label="Bagian analitik">
         <button
@@ -592,7 +592,7 @@ export default function AdminAnalyticsPage() {
           <div className="stat-grid">
             <div className="stat-card"><span className="stat-num">{summary.siswa}</span><span className="stat-label">Total siswa</span></div>
             <div className="stat-card"><span className="stat-num">{summary.mentor}</span><span className="stat-label">Total mentor</span></div>
-            <div className="stat-card"><span className="stat-num">{summary.enrollments}</span><span className="stat-label">Total enrollment (terdaftar)</span></div>
+            <div className="stat-card"><span className="stat-num">{summary.enrollments}</span><span className="stat-label">Total pendaftaran (terdaftar)</span></div>
             <div className="stat-card"><span className="stat-num">{summary.certificates}</span><span className="stat-label">Sertifikat diterbitkan</span></div>
             <div className="stat-card"><span className="stat-num">{summary.discussionPosts}</span><span className="stat-label">Postingan diskusi</span></div>
           </div>
@@ -625,11 +625,11 @@ export default function AdminAnalyticsPage() {
           <p className="empty">Belum ada data tren.</p>
         ) : (
           <>
-            <h3>Enrollment baru</h3>
+            <h3>Pendaftaran baru</h3>
             <BarChart data={trend[trendTab].enrollments} />
             <h3 style={{ marginTop: '1.25rem' }}>Sertifikat diterbitkan</h3>
             <BarChart data={trend[trendTab].certificates} />
-            <h3 style={{ marginTop: '1.25rem' }}>Submission masuk</h3>
+            <h3 style={{ marginTop: '1.25rem' }}>Pengumpulan masuk</h3>
             <BarChart data={trend[trendTab].submissions} />
             <p className="muted">
               {trendTab === 'bulanan'
@@ -643,15 +643,15 @@ export default function AdminAnalyticsPage() {
       </section>
 
       <section className="section">
-        <div className="dash-section-head"><h2>Per course</h2></div>
+        <div className="dash-section-head"><h2>Per kursus</h2></div>
         {rows !== null && rows.length === 0 ? (
-          <p className="empty">Belum ada course.</p>
+          <p className="empty">Belum ada kursus.</p>
         ) : (
           <div className="grade-table-wrap">
             <table className="grade-table">
               <thead>
                 <tr>
-                  <th>Course</th>
+                  <th>Kursus</th>
                   <th>Mentor</th>
                   <th>Siswa</th>
                   <th>Penyelesaian</th>
@@ -690,18 +690,18 @@ export default function AdminAnalyticsPage() {
         )}
         <p
           className="muted"
-          title={`Penyelesaian = lesson selesai dibagi (siswa terdaftar × jumlah lesson). Rata-rata nilai akhir memakai bobot RPS SVS-SEM1 (Pretest ${weights.pretest}% · Posttest ${weights.posttest}% · Tugas mingguan ${weights.tugas_mingguan}% · Tugas akhir ${weights.tugas_akhir}% · Diskusi ${weights.diskusi}%; passing grade ${passing}). Tanda "—" berarti belum ada data.`}
+          title={`Penyelesaian = pelajaran selesai dibagi (siswa terdaftar × jumlah pelajaran). Rata-rata nilai akhir memakai bobot RPS SVS-SEM1 (Pretest ${weights.pretest}% · Posttest ${weights.posttest}% · Tugas mingguan ${weights.tugas_mingguan}% · Tugas akhir ${weights.tugas_akhir}% · Diskusi ${weights.diskusi}%; ambang lulus ${passing}). Tanda "—" berarti belum ada data.`}
           style={{ overflowWrap: 'break-word' }}
         >
-          Penyelesaian = lesson selesai dibagi (siswa terdaftar × jumlah lesson). Rata-rata nilai
+          Penyelesaian = pelajaran selesai dibagi (siswa terdaftar × jumlah pelajaran). Rata-rata nilai
           akhir memakai bobot RPS SVS-SEM1 (Pretest {weights.pretest}% · Posttest {weights.posttest}% ·
           Tugas mingguan {weights.tugas_mingguan}% · Tugas akhir {weights.tugas_akhir}% · Diskusi{' '}
-          {weights.diskusi}%; passing grade {passing}). Tanda "—" berarti belum ada data.
+          {weights.diskusi}%; ambang lulus {passing}). Tanda "—" berarti belum ada data.
         </p>
       </section>
 
       <section className="section">
-        <div className="dash-section-head"><h2>Lesson paling banyak didiskusikan</h2></div>
+        <div className="dash-section-head"><h2>Pelajaran paling banyak didiskusikan</h2></div>
         {topLessons.length === 0 ? (
           <p className="empty">Belum ada postingan diskusi.</p>
         ) : (
@@ -709,8 +709,8 @@ export default function AdminAnalyticsPage() {
             <table className="grade-table">
               <thead>
                 <tr>
-                  <th>Lesson</th>
-                  <th>Course</th>
+                  <th>Pelajaran</th>
+                  <th>Kursus</th>
                   <th>Postingan</th>
                 </tr>
               </thead>
@@ -729,7 +729,7 @@ export default function AdminAnalyticsPage() {
       </section>
 
       <p className="muted">
-        Angka dihitung langsung dari enrollment, progres lesson, percobaan kuis, submission, dan
+        Angka dihitung langsung dari pendaftaran, progres pelajaran, percobaan kuis, pengumpulan, dan
         diskusi yang tersimpan. Tidak ada angka contoh.
       </p>
         </>

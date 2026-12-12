@@ -250,7 +250,7 @@ export default function CourseBuilderPage() {
           await refresh(courseId)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat course.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kursus.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -311,13 +311,13 @@ export default function CourseBuilderPage() {
 
   if (loading) return <div className="page"><p className="muted">Memuat Penyusun Kursus…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
-  if (!course) return <div className="page"><p className="empty">Course tidak ditemukan.</p><Link to="/mentor">Kembali</Link></div>
+  if (!course) return <div className="page"><p className="empty">Kursus tidak ditemukan.</p><Link to="/mentor">Kembali</Link></div>
   if (!canEdit) {
     return (
       <div className="page">
         <h1>Penyusun Kursus</h1>
-        <p className="empty">Kamu bukan pengampu course ini, jadi tidak bisa mengeditnya.</p>
-        <Link to="/mentor">Kembali ke Mentor Workspace</Link>
+        <p className="empty">Kamu bukan pengampu kursus ini, jadi tidak bisa mengeditnya.</p>
+        <Link to="/mentor">Kembali ke Ruang Kerja Mentor</Link>
       </div>
     )
   }
@@ -330,8 +330,8 @@ export default function CourseBuilderPage() {
     modules.filter((m) => m.order_index === 1 || m.order_index === 2).map((m) => m.order_index),
   )
   const sectionChoices = [
-    { order: 1, title: 'Section 1 — Minggu 1' },
-    { order: 2, title: 'Section 2 — Minggu 2' },
+    { order: 1, title: 'Bagian 1 — Minggu 1' },
+    { order: 2, title: 'Bagian 2 — Minggu 2' },
   ].filter((s) => !sectionOrderTaken.has(s.order))
   const ok = (msg: string) => setNotice(msg)
   const fail = (err: unknown) => setNotice(err instanceof Error ? err.message : 'Gagal menyimpan.')
@@ -410,7 +410,7 @@ export default function CourseBuilderPage() {
     // sudah berubah saat notifikasi muncul (sebelumnya toast mendahului
     // refresh sehingga urutan tampak tidak berubah).
     await refresh(currentCourse.id)
-    ok(`Urutan lesson "${lesson.title}" dipindah.`)
+    ok(`Urutan pelajaran "${lesson.title}" dipindah.`)
   }
 
   async function changeAccessMode(mode: 'direct' | 'sequential') {
@@ -421,8 +421,8 @@ export default function CourseBuilderPage() {
       setCourse(updated)
       ok(
         mode === 'sequential'
-          ? 'Mode akses diubah ke Berurutan: Section 2 terbuka setelah Section 1 selesai.'
-          : 'Mode akses diubah ke Langsung: semua section bisa dibuka.',
+          ? 'Mode akses diubah ke Berurutan: Bagian 2 terbuka setelah Bagian 1 selesai.'
+          : 'Mode akses diubah ke Langsung: semua bagian bisa dibuka.',
       )
     } catch (err) {
       setAccessMode(course?.access_mode ?? 'direct')
@@ -436,7 +436,7 @@ export default function CourseBuilderPage() {
     e.preventDefault()
     const choice = sectionChoices.find((s) => s.order === Number(moduleSection))
     if (!choice) {
-      setNotice('Pilih section dulu.')
+      setNotice('Pilih bagian dulu.')
       return
     }
     const { error: insErr } = await supabase.from('modules').insert({
@@ -465,7 +465,7 @@ export default function CourseBuilderPage() {
     const isSectionModule =
       targetModule !== undefined && (targetModule.order_index === 1 || targetModule.order_index === 2)
     if (isSectionModule && (lessonsByModule[lessonModule] ?? []).length >= 5) {
-      setNotice('Section ini sudah berisi 5 lesson.')
+      setNotice('Bagian ini sudah berisi 5 pelajaran.')
       return
     }
     const { error: insErr } = await supabase.from('lessons').insert({
@@ -481,7 +481,7 @@ export default function CourseBuilderPage() {
       setLessonTitle('')
       setLessonVideo('')
       setLessonContent('')
-      ok('Lesson ditambahkan.')
+      ok('Pelajaran ditambahkan.')
       await refresh(currentCourse.id)
     }
   }
@@ -489,7 +489,7 @@ export default function CourseBuilderPage() {
   async function addResource(e: FormEvent) {
     e.preventDefault()
     if (!resLesson) {
-      setNotice('Pilih lesson dulu.')
+      setNotice('Pilih pelajaran dulu.')
       return
     }
     // Materi gambar/PDF/video/file butuh sumber: file yang diunggah atau URL.
@@ -530,7 +530,7 @@ export default function CourseBuilderPage() {
       setResFile(null)
       setResFileUrl(null)
       setResFileError(null)
-      ok('Materi lesson ditambahkan.')
+      ok('Materi pelajaran ditambahkan.')
     } catch (err) {
       fail(err)
     } finally {
@@ -582,7 +582,7 @@ export default function CourseBuilderPage() {
   async function saveTopicPrompt(e: FormEvent) {
     e.preventDefault()
     if (!topicLesson) {
-      setNotice('Pilih lesson dulu.')
+      setNotice('Pilih pelajaran dulu.')
       return
     }
     const body = topicBody.trim()
@@ -713,7 +713,7 @@ export default function CourseBuilderPage() {
   async function addAssignment(e: FormEvent) {
     e.preventDefault()
     if (!asgLesson) {
-      setNotice('Pilih lesson dulu.')
+      setNotice('Pilih pelajaran dulu.')
       return
     }
     const { error: insErr } = await supabase.from('assignments').insert({
@@ -807,7 +807,7 @@ export default function CourseBuilderPage() {
   async function addQuiz(e: FormEvent) {
     e.preventDefault()
     if (!quizLesson) {
-      setNotice('Pilih lesson dulu.')
+      setNotice('Pilih pelajaran dulu.')
       return
     }
     const { error: insErr } = await supabase.from('quizzes').insert({
@@ -854,7 +854,7 @@ export default function CourseBuilderPage() {
       setQqOptions('')
       setQqAnswer('')
       setQqExpl('')
-      ok('Soal kuis ditambahkan. Jawaban benar hanya terlihat oleh pengajar course / admin — tidak pernah dikirim ke siswa.')
+      ok('Soal kuis ditambahkan. Jawaban benar hanya terlihat oleh pengajar kursus / admin — tidak pernah dikirim ke siswa.')
       await refresh(currentCourse.id)
     }
   }
@@ -1016,7 +1016,7 @@ export default function CourseBuilderPage() {
     } else if (kind === 'lesson') {
       table = 'lessons'
       patch = { title, video_url: draftUrl.trim() || null, content: draftText.trim() || null }
-      doneMsg = 'Lesson disimpan.'
+      doneMsg = 'Pelajaran disimpan.'
     } else if (kind === 'assignment') {
       table = 'assignments'
       patch = {
@@ -1125,7 +1125,7 @@ export default function CourseBuilderPage() {
       setEditMediaFile(null)
       setEditMediaUrl(null)
       setEditMediaError(null)
-      ok('Media lesson ditambahkan.')
+      ok('Media pelajaran ditambahkan.')
       await refreshEditResources(lessonId)
     } catch (err) {
       fail(err)
@@ -1146,7 +1146,7 @@ export default function CourseBuilderPage() {
         .eq('id', resource.id)
       if (delErr) throw delErr
       if (resource.file_path) await deleteLessonFile(resource.file_path)
-      ok('Media lesson dihapus.')
+      ok('Media pelajaran dihapus.')
       await refreshEditResources(resource.lesson_id)
     } catch (err) {
       fail(err)
@@ -1201,7 +1201,7 @@ export default function CourseBuilderPage() {
                   <textarea value={draftText} onChange={(e) => setDraftText(e.target.value)} rows={3} />
                 </label>
                 <div>
-                  <p style={{ fontWeight: 600, marginBottom: '0.25rem' }}>Media lesson</p>
+                  <p style={{ fontWeight: 600, marginBottom: '0.25rem' }}>Media pelajaran</p>
                   {editResourcesLoading ? (
                     <p className="muted">Memuat media…</p>
                   ) : (
@@ -1209,7 +1209,7 @@ export default function CourseBuilderPage() {
                       {editResources.filter(
                         (r) => r.kind === 'image' || r.kind === 'pdf' || r.kind === 'video' || r.kind === 'file',
                       ).length === 0 ? (
-                        <p className="muted">Belum ada media untuk lesson ini.</p>
+                        <p className="muted">Belum ada media untuk pelajaran ini.</p>
                       ) : (
                         <ul className="list">
                           {editResources
@@ -1353,7 +1353,7 @@ export default function CourseBuilderPage() {
 
   return (
     <div className="page">
-      <Link to="/mentor" className="back-link">← Mentor Workspace</Link>
+      <Link to="/mentor" className="back-link">← Ruang Kerja Mentor</Link>
       <h1>Penyusun Kursus — {currentCourse.title}</h1>
       <WorkspaceNav
         entries={MENTOR_NAV.map((e) =>
@@ -1371,8 +1371,8 @@ export default function CourseBuilderPage() {
       <section className="section">
         <h2>Struktur Saat Ini</h2>
         <p className="muted">
-          Urutan lesson mengikuti nomor Pertemuan di halaman course. Pakai ↑ ↓
-          untuk memindah lesson di dalam modulnya.
+          Urutan pelajaran mengikuti nomor Pertemuan di halaman kursus. Pakai ↑ ↓
+          untuk memindah pelajaran di dalam modulnya.
         </p>
         {modules.length === 0 ? <p className="empty">Belum ada modul.</p> : (
           <ul className="list">
@@ -1397,7 +1397,7 @@ export default function CourseBuilderPage() {
                           <button type="button" className="btn btn-ghost btn-small" disabled={idx === siblings.length - 1} onClick={() => void moveLesson(l, 1)} title="Pindah ke bawah">
                             ↓
                           </button>
-                          {editDeleteButtons('lesson', l.id, `lesson "${l.title}"`, 'lessons', { title: l.title, text: l.content ?? '', url: l.video_url ?? '' })}
+                          {editDeleteButtons('lesson', l.id, `pelajaran "${l.title}"`, 'lessons', { title: l.title, text: l.content ?? '', url: l.video_url ?? '' })}
                         </div>
                         {editing?.kind === 'lesson' && editing.id === l.id && editForm('lesson')}
                       </li>
@@ -1417,15 +1417,15 @@ export default function CourseBuilderPage() {
           (materi, topik diskusi, tugas, kuis) dalam satu tempat — susunan
           mengikuti urutan Pertemuan, bukan per jenis konten. */}
       <section className="section" id="kelola-lesson">
-        <h2>Kelola Lesson</h2>
+        <h2>Kelola Pelajaran</h2>
         <p className="muted">
-          Pilih satu lesson untuk melihat isinya. Tombol di tiap kartu akan
+          Pilih satu pelajaran untuk melihat isinya. Tombol di tiap kartu akan
           mengisi dan menggulir ke form yang bersangkutan di bawah.
         </p>
         <label>
-          Lesson
+          Pelajaran
           <select value={managedLessonId} onChange={(e) => setManagedLessonId(e.target.value)} style={selectStyle}>
-            <option value="">— Pilih lesson —</option>
+            <option value="">— Pilih pelajaran —</option>
             {orderedLessons.map((l) => (
               <option key={l.id} value={l.id}>
                 Pertemuan {meetingOf(l.id)} — {l.title}
@@ -1441,7 +1441,7 @@ export default function CourseBuilderPage() {
                 const items = (resourcesByLesson[managedLesson.id] ?? []).filter(
                   (r) => !(r.kind === 'reading' && r.title === 'Topik diskusi'),
                 )
-                if (items.length === 0) return <p className="muted">Belum ada materi untuk lesson ini.</p>
+                if (items.length === 0) return <p className="muted">Belum ada materi untuk pelajaran ini.</p>
                 return (
                   <ul className="list">
                     {items.map((r) => (
@@ -1467,7 +1467,7 @@ export default function CourseBuilderPage() {
                 const topic = (resourcesByLesson[managedLesson.id] ?? []).find(
                   (r) => r.kind === 'reading' && r.title === 'Topik diskusi',
                 )
-                if (!topic) return <p className="muted">Belum ada topik diskusi untuk lesson ini.</p>
+                if (!topic) return <p className="muted">Belum ada topik diskusi untuk pelajaran ini.</p>
                 return (
                   <>
                     <p>{topic.body ? `${topic.body.slice(0, 160)}${topic.body.length > 160 ? '…' : ''}` : '(Topik kosong)'}</p>
@@ -1485,7 +1485,7 @@ export default function CourseBuilderPage() {
               <h3>Tugas</h3>
               {(() => {
                 const items = assignments.filter((a) => a.lesson_id === managedLesson.id)
-                if (items.length === 0) return <p className="muted">Belum ada tugas untuk lesson ini.</p>
+                if (items.length === 0) return <p className="muted">Belum ada tugas untuk pelajaran ini.</p>
                 return (
                   <ul className="list">
                     {items.map((a) => (
@@ -1506,7 +1506,7 @@ export default function CourseBuilderPage() {
               <h3>Kuis (Pretest / Posttest)</h3>
               {(() => {
                 const items = quizzes.filter((q) => q.lesson_id === managedLesson.id)
-                if (items.length === 0) return <p className="muted">Belum ada kuis untuk lesson ini.</p>
+                if (items.length === 0) return <p className="muted">Belum ada kuis untuk pelajaran ini.</p>
                 return (
                   <ul className="list">
                     {items.map((q) => (
@@ -1529,8 +1529,8 @@ export default function CourseBuilderPage() {
 
       {/* (D27) Perkakas level course dilipat secara default supaya halaman
           tidak mengintimidasi saat dibuka. */}
-      <details className="section builder-details">
-        <summary>Mode Akses Section</summary>
+      <details className="bagian builder-details">
+        <summary>Mode Akses Bagian</summary>
         <form
           className="form"
           onSubmit={(e) => {
@@ -1538,35 +1538,35 @@ export default function CourseBuilderPage() {
           }}
         >
           <label>
-            Cara membuka section
+            Cara membuka bagian
             <select
               value={accessMode}
               onChange={(e) => void changeAccessMode(e.target.value as 'direct' | 'sequential')}
               disabled={accessSaving}
               style={selectStyle}
             >
-              <option value="direct">Langsung — semua section bisa dibuka</option>
-              <option value="sequential">Berurutan — Section 2 terbuka setelah Section 1 selesai</option>
+              <option value="direct">Langsung — semua bagian bisa dibuka</option>
+              <option value="sequential">Berurutan — Bagian 2 terbuka setelah Bagian 1 selesai</option>
             </select>
           </label>
           {accessSaving && <p className="muted">Menyimpan…</p>}
         </form>
       </details>
 
-      <details className="section builder-details">
+      <details className="bagian builder-details">
         <summary>Tambah Modul</summary>
         <p className="muted">
-          Modul Orientasi sudah ada dan tidak diubah. Setiap course maksimal 2 section:
-          Section 1 dan Section 2, masing-masing berisi 5 lesson.
+          Modul Orientasi sudah ada dan tidak diubah. Setiap kursus maksimal 2 bagian:
+          Bagian 1 dan Bagian 2, masing-masing berisi 5 pelajaran.
         </p>
         {sectionChoices.length === 0 ? (
-          <p className="empty">Kedua section sudah ada (Section 1 dan Section 2).</p>
+          <p className="empty">Kedua bagian sudah ada (Bagian 1 dan Bagian 2).</p>
         ) : (
           <form className="form" onSubmit={addModule}>
             <label>
-              Section
+              Bagian
               <select value={moduleSection} onChange={(e) => setModuleSection(e.target.value)} required style={selectStyle}>
-                <option value="">— Pilih section —</option>
+                <option value="">— Pilih bagian —</option>
                 {sectionChoices.map((s) => (
                   <option key={s.order} value={s.order}>
                     {s.title}
@@ -1580,7 +1580,7 @@ export default function CourseBuilderPage() {
       </details>
 
       <section className="section">
-        <h2>Tambah Lesson</h2>
+        <h2>Tambah Pelajaran</h2>
         <form className="form" onSubmit={addLesson}>
           <label>
             Modul
@@ -1595,25 +1595,25 @@ export default function CourseBuilderPage() {
             const count = (lessonsByModule[lessonModule] ?? []).length
             return (
               <p className="muted">
-                Section ini berisi {count}/5 lesson.
-                {count >= 5 ? ' Sudah penuh — tidak bisa tambah lesson lagi.' : ''}
+                Bagian ini berisi {count}/5 pelajaran.
+                {count >= 5 ? ' Sudah penuh — tidak bisa tambah pelajaran lagi.' : ''}
               </p>
             )
           })()}
-          <label>Judul lesson<input value={lessonTitle} onChange={(e) => setLessonTitle(e.target.value)} required /></label>
+          <label>Judul pelajaran<input value={lessonTitle} onChange={(e) => setLessonTitle(e.target.value)} required /></label>
           <label>URL video (opsional)<input value={lessonVideo} onChange={(e) => setLessonVideo(e.target.value)} placeholder="https://…" /></label>
           <label>Isi bacaan<textarea value={lessonContent} onChange={(e) => setLessonContent(e.target.value)} rows={4} /></label>
-          <button type="submit" className="btn btn-primary">Tambah Lesson</button>
+          <button type="submit" className="btn btn-primary">Tambah Pelajaran</button>
         </form>
       </section>
 
       <section className="section" id="form-materi">
-        <h2>Tambah Materi Lesson (bacaan / gambar / PDF / video / file / tautan)</h2>
+        <h2>Tambah Materi Pelajaran (bacaan / gambar / PDF / video / file / tautan)</h2>
         <form className="form" onSubmit={addResource}>
           <label>
-            Lesson
+            Pelajaran
             <select value={resLesson} onChange={(e) => setResLesson(e.target.value)} required style={selectStyle}>
-              <option value="">— Pilih lesson —</option>
+              <option value="">— Pilih pelajaran —</option>
               {allLessons.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
             </select>
           </label>
@@ -1666,17 +1666,17 @@ export default function CourseBuilderPage() {
       <section className="section" id="form-topik">
         <h2>Topik Diskusi</h2>
         <p className="muted">
-          Topik yang dibuka siswa di Forum Diskusi lesson ini. Tulis seperti
+          Topik yang dibuka siswa di Forum Diskusi pelajaran ini. Tulis seperti
           Mentari: pengantar singkat, lalu &quot;Studi Kasus&quot; (skenario dari
-          materi lesson), lalu pertanyaan pemandu untuk dijawab siswa. Bila
-          lesson sudah punya topik, isinya tampil di bawah untuk diedit —
+          materi pelajaran), lalu pertanyaan pemandu untuk dijawab siswa. Bila
+          pelajaran sudah punya topik, isinya tampil di bawah untuk diedit —
           topik lama tidak berubah sampai mentor menyimpan yang baru.
         </p>
         <form className="form" onSubmit={saveTopicPrompt}>
           <label>
-            Lesson
+            Pelajaran
             <select value={topicLesson} onChange={(e) => void loadTopicPrompt(e.target.value)} required style={selectStyle}>
-              <option value="">— Pilih lesson —</option>
+              <option value="">— Pilih pelajaran —</option>
               {allLessons.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
             </select>
           </label>
@@ -1690,7 +1690,7 @@ export default function CourseBuilderPage() {
                 onChange={(e) => setTopicBody(e.target.value)}
                 rows={6}
                 required
-                placeholder={'Pengantar singkat, lalu Studi Kasus: (skenario dari materi lesson). Lalu pertanyaan pemandu: apa yang akan siswa lakukan dan mengapa?'}
+                placeholder={'Pengantar singkat, lalu Studi Kasus: (skenario dari materi pelajaran). Lalu pertanyaan pemandu: apa yang akan siswa lakukan dan mengapa?'}
               />
             </label>
           )}
@@ -1745,9 +1745,9 @@ export default function CourseBuilderPage() {
         <h2>Buat Tugas</h2>
         <form className="form" onSubmit={addAssignment}>
           <label>
-            Lesson
+            Pelajaran
             <select value={asgLesson} onChange={(e) => setAsgLesson(e.target.value)} required style={selectStyle}>
-              <option value="">— Pilih lesson —</option>
+              <option value="">— Pilih pelajaran —</option>
               {allLessons.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
             </select>
           </label>
@@ -1774,7 +1774,7 @@ export default function CourseBuilderPage() {
             {groupByLesson(assignments).map(({ lesson, items }) => {
               const key = `tugas-${lesson?.id ?? 'lain'}`
               const open = !!openGroups[key]
-              const label = lesson ? `Pertemuan ${meetingOf(lesson.id)} — ${lesson.title}` : 'Lesson lain'
+              const label = lesson ? `Pertemuan ${meetingOf(lesson.id)} — ${lesson.title}` : 'Pelajaran lain'
               return (
                 <div key={key} className="builder-group">
                   <button type="button" className="builder-group-toggle" onClick={() => toggleGroup(key)} aria-expanded={open}>
@@ -1882,9 +1882,9 @@ export default function CourseBuilderPage() {
         <h2>Buat Kuis + Soal</h2>
         <form className="form" onSubmit={addQuiz}>
           <label>
-            Lesson
+            Pelajaran
             <select value={quizLesson} onChange={(e) => setQuizLesson(e.target.value)} required style={selectStyle}>
-              <option value="">— Pilih lesson —</option>
+              <option value="">— Pilih pelajaran —</option>
               {allLessons.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
             </select>
           </label>
@@ -1934,7 +1934,7 @@ export default function CourseBuilderPage() {
             {groupByLesson(quizzes).map(({ lesson, items }) => {
               const key = `kuis-${lesson?.id ?? 'lain'}`
               const open = !!openGroups[key]
-              const label = lesson ? `Pertemuan ${meetingOf(lesson.id)} — ${lesson.title}` : 'Lesson lain'
+              const label = lesson ? `Pertemuan ${meetingOf(lesson.id)} — ${lesson.title}` : 'Pelajaran lain'
               return (
                 <div key={key} className="builder-group">
                   <button type="button" className="builder-group-toggle" onClick={() => toggleGroup(key)} aria-expanded={open}>
@@ -1988,7 +1988,7 @@ export default function CourseBuilderPage() {
       </section>
 
       {/* (D27) Perkakas level course dilipat secara default. */}
-      <details className="section builder-details">
+      <details className="bagian builder-details">
         <summary>Buat Ujian Kompetensi + Soal</summary>
         <form className="form" onSubmit={addExam}>
           <label>Judul ujian<input value={examTitle} onChange={(e) => setExamTitle(e.target.value)} required /></label>
@@ -2067,10 +2067,10 @@ export default function CourseBuilderPage() {
         )}
       </details>
 
-      <details className="section builder-details">
+      <details className="bagian builder-details">
         <summary>Kelas Live</summary>
         <p className="muted">
-          Jadwalkan sesi tatap muka daring untuk course ini. Siswa yang terdaftar
+          Jadwalkan sesi tatap muka daring untuk kursus ini. Siswa yang terdaftar
           bisa melihat jadwal dan tautan meet-nya.
         </p>
         <form className="form" onSubmit={addLiveClass}>

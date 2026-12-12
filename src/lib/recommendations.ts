@@ -75,7 +75,7 @@ export function scoreCourses(
     .filter((c) => !enrolledIds.has(c.id))
     .map((c) => {
       let score = 10
-      let reason = 'Course Semester 1 — ikuti sesuai urutan kurikulum.'
+      let reason = 'Kursus Semester 1 — ikuti sesuai urutan kurikulum.'
       const hay = `${c.title} ${c.description ?? ''} ${c.category ?? ''}`
       const matched = matchInterest(hay, interests)
       if (matched) {
@@ -83,7 +83,7 @@ export function scoreCourses(
         reason = `Sesuai minat kamu: ${matched}.`
       } else if (c.category && enrolledCategories.has(c.category.toLowerCase())) {
         score += 5
-        reason = `Satu kategori dengan course yang sudah kamu ambil: ${c.category}.`
+        reason = `Satu kategori dengan kursus yang sudah kamu ambil: ${c.category}.`
       }
       return { course: c, score, reason }
     })

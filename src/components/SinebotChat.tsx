@@ -55,10 +55,10 @@ const QUICK_PROMPTS_BY_ROLE: Record<SinebotRole, readonly string[]> = {
     'Sertifikat',
     'Kendala login',
     'Hubungi admin',
-    'Cek status enrollment saya',
+    'Cek status pendaftaran saya',
   ],
   mentor: [
-    'Cara mengikuti course',
+    'Cara mengikuti kursus',
     'Status pengajuan mentor saya bagaimana?',
     'Sertifikat',
     'Cara bergabung komunitas',
@@ -74,7 +74,7 @@ const QUICK_PROMPTS_BY_ROLE: Record<SinebotRole, readonly string[]> = {
 } as const
 
 const WELCOME_TEXT =
-  'Halo! Aku SINEBOT, asisten filmmaking SINEVERSE. Tanya apa saja seputar kelas, tugas, sertifikat, atau kendala saat memakai platform ini.'
+  'Halo! Aku SINEBOT, asisten pembuatan film SINEVERSE. Tanya apa saja seputar kelas, tugas, sertifikat, atau kendala saat memakai platform ini.'
 
 interface ChatMsg {
   id: string
@@ -459,7 +459,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
       setError(
         err instanceof SinebotError
           ? err
-          : new SinebotError('generic', 'Feedback tidak bisa dikirim. Coba lagi nanti.'),
+          : new SinebotError('generic', 'Umpan balik tidak bisa dikirim. Coba lagi nanti.'),
       )
     } finally {
       setFeedbackBusy(null)
@@ -479,7 +479,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
         </span>
         <div className="sinebot-head-text">
           <strong>SINEBOT</strong>
-          <span className="sinebot-tagline">Your Filmmaking Assistant</span>
+          <span className="sinebot-tagline">Asisten Pembuatan Film</span>
           <span className={`sinebot-status${serviceDown ? ' is-down' : ''}`}>
             {serviceDown ? 'Layanan belum aktif' : 'Siap membantu'}
           </span>
@@ -630,7 +630,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
                     {m.sender === 'ai' && user && m.persistedId && (
                       <div className="sinebot-feedback">
                         {feedbackSent.has(m.persistedId) ? (
-                          <span className="muted">Terima kasih atas feedback-mu.</span>
+                          <span className="muted">Terima kasih atas umpan balikmu.</span>
                         ) : (
                           <>
                             <span className="muted">Apakah jawaban ini membantu?</span>

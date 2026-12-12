@@ -160,35 +160,56 @@ function CommunityAvatarPicker({
           const selected = presetId === p.id && !uploadUrl
           // LB2 + 10 Des 2026: bila nama komunitas belum diketik,
           // communityAvatarLetter mengembalikan '?' — semua tombol tampil
-          // "?" literal. Bila belum ada huruf, pakai DUA huruf awal label
-          // preset ("Se" vs "Sl" untuk Senja/Slate) supaya tiap tombol
-          // tetap berbeda dan bisa dibedakan. Nama warna yang terpilih
-          // juga ditampilkan di judul atas.
-          const shown = letter === '?' ? p.label.slice(0, 2) : letter
+          // "?" literal. Label warna ditulis penuh di bawah chip — potongan dua huruf
+          // ("Na", "Mi", "Se" vs "Sl") membingungkan. Bila nama komunitas
+          // belum diketik, chip memakai huruf pertama label warna.
+          const shown = letter === '?' ? p.label.charAt(0) : letter
           return (
-            <button
+            <span
               key={p.id}
-              type="button"
-              title={p.label}
-              aria-label={`Avatar ${p.label}`}
-              aria-pressed={selected}
-              onClick={() => onSelectPreset(selected ? null : p.id)}
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: '50%',
-                border: 'none',
-                background: p.bg,
-                color: p.fg,
-                fontWeight: 800,
-                fontSize: '1rem',
-                cursor: 'pointer',
-                outline: selected ? '2px solid #172438' : '2px solid transparent',
-                outlineOffset: 2,
+                display: 'inline-flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '0.25rem',
+                width: 64,
               }}
             >
-              {shown}
-            </button>
+              <button
+                type="button"
+                title={p.label}
+                aria-label={`Avatar ${p.label}`}
+                aria-pressed={selected}
+                onClick={() => onSelectPreset(selected ? null : p.id)}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: '50%',
+                  border: 'none',
+                  background: p.bg,
+                  color: p.fg,
+                  fontWeight: 800,
+                  fontSize: '1rem',
+                  cursor: 'pointer',
+                  outline: selected ? '3px solid #16865E' : '2px solid transparent',
+                  outlineOffset: 2,
+                }}
+              >
+                {shown}
+              </button>
+              <span
+                aria-hidden="true"
+                style={{
+                  fontSize: '0.75rem',
+                  lineHeight: 1.2,
+                  textAlign: 'center',
+                  color: selected ? '#172438' : undefined,
+                  fontWeight: selected ? 800 : 500,
+                }}
+              >
+                {p.label}
+              </span>
+            </span>
           )
         })}
       </div>
@@ -904,7 +925,7 @@ export default function CommunitiesPage() {
         <section className="section">
           <div className="section-head">
             <h2>Semua Komunitas ({items.length})</h2>
-            <Link to="/admin">Admin Panel →</Link>
+            <Link to="/admin">Panel Admin →</Link>
           </div>
           {items.length === 0 ? (
             <EmptyState message="Belum ada komunitas." />

@@ -11,12 +11,13 @@ export const BRAND = {
   name: 'SINEVERSE',
   tagline: 'Your World of Filmmaking',
   slogan: 'Learn. Create. Collaborate.',
-  // Versi web publik — mengikuti rilis artefak yang dicerminkan (v1.4,
-  // lupa kata sandi, 24 Nov 2026). Satu rilis, dua penyaluran (artefak + web).
-  version: 'v1.4',
-  versionUpdated: '24 Nov 2026',
+  // Versi web publik — v1.5 (12 Des 2026): sapuan bahasa Indonesia pada
+  // teks antarmuka (Akademi, Etalase, kursus, pelajaran) dan penghapusan
+  // kode internal dari teks siswa.
+  version: 'v1.5',
+  versionUpdated: '12 Des 2026',
   description:
-    'Platform pendidikan filmmaking nasional untuk pelajar SMA/SMK di seluruh Indonesia.',
+    'Platform pendidikan pembuatan film nasional untuk pelajar SMA/SMK di seluruh Indonesia.',
   gradebook: {
     // Tahap 3 (keputusan Arif 21 Nov 23:18, opsi 1): formula master prompt.
     // Sama dengan weights baris RPS SVS-SEM1 di DB (migrasi 015) — keduanya

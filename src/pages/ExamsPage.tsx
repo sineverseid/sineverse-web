@@ -109,7 +109,7 @@ export function ExamsPage() {
       <PageHeader
         icon="exam"
         title="Ujian Kompetensi"
-        subtitle="Lulus ujian kompetensi menerbitkan sertifikat ujian (SVS-EXM)."
+        subtitle="Lulus ujian kompetensi menerbitkan sertifikat ujian."
       />
       {exams.length === 0 ? (
         <EmptyState message="Belum ada ujian kompetensi." />
@@ -127,7 +127,7 @@ export function ExamsPage() {
             !anyAvailable && (
               <p className="notice-box">
                 Belum ada ujian yang bisa kamu ikuti — semua ujian di bawah membutuhkan
-                pendaftaran di course terkait. Daftar dulu ke course-nya, lalu kembali ke sini.
+                pendaftaran di kursus terkait. Daftar dulu ke kursusnya, lalu kembali ke sini.
               </p>
             )
           )}
@@ -142,11 +142,11 @@ export function ExamsPage() {
                   : access === 'preview'
                     ? 'Pratinjau mentor — soal hanya bisa dibaca.'
                     : access === 'open'
-                      ? 'Kamu terdaftar di course ini — ujian bisa diikuti.'
+                      ? 'Kamu terdaftar di kursus ini — ujian bisa diikuti.'
                       : access === 'unlinked'
-                        ? 'Belum terhubung ke course — sertifikat diterbitkan setelah dihubungkan.'
+                        ? 'Belum terhubung ke kursus — sertifikat diterbitkan setelah dihubungkan.'
                         : access === 'locked'
-                          ? 'Perlu terdaftar di course terkait untuk mengikuti ujian ini.'
+                          ? 'Perlu terdaftar di kursus terkait untuk mengikuti ujian ini.'
                           : ''
               return (
                 <li key={ex.id} className="course-card">
@@ -267,18 +267,18 @@ export function ExamPage() {
       return
     }
     if (isCourseMentor) {
-      setResult({ score: null, passed: null, serial: null, note: 'Kamu mentor course ini (pratinjau). Pratinjau tidak tercatat sebagai percobaan.' })
+      setResult({ score: null, passed: null, serial: null, note: 'Kamu mentor kursus ini (pratinjau). Pratinjau tidak tercatat sebagai percobaan.' })
       return
     }
     if (enrolled === false) {
-      setResult({ score: null, passed: null, serial: null, note: 'Ujian ini hanya bisa diikuti oleh siswa yang terdaftar di course-nya. Daftar dulu di halaman course.' })
+      setResult({ score: null, passed: null, serial: null, note: 'Ujian ini hanya bisa diikuti oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus.' })
       return
     }
     // P38: ujian tanpa course tidak bisa dikerjakan — sertifikat tidak
     // akan pernah bisa diterbitkan, jadi submit diblokir (bukan sekadar
     // catatan redup), konsisten dengan gate K5 di atas.
     if (currentExam.course_id === null) {
-      setResult({ score: null, passed: null, serial: null, note: 'Ujian ini belum terhubung ke course, jadi belum bisa dikerjakan. Sertifikat baru bisa diterbitkan setelah admin menghubungkan ujian ini ke course.' })
+      setResult({ score: null, passed: null, serial: null, note: 'Ujian ini belum terhubung ke kursus, jadi belum bisa dikerjakan. Sertifikat baru bisa diterbitkan setelah admin menghubungkan ujian ini ke kursus.' })
       return
     }
     setSubmitting(true)
@@ -352,7 +352,7 @@ export function ExamPage() {
         {exam.description ?? ''}
         {' '}Nilai lulus: {exam.passing_score}
         {exam.max_attempts !== null ? ` · Maks. percobaan: ${exam.max_attempts}` : ''}
-        {exam.course_id === null ? ' · Ujian ini belum terhubung ke course — sertifikat baru bisa diterbitkan setelah dihubungkan.' : ''}
+        {exam.course_id === null ? ' · Ujian ini belum terhubung ke kursus — sertifikat baru bisa diterbitkan setelah dihubungkan.' : ''}
         {passed ? ' · Kamu sudah lulus ujian ini.' : ''}
       </p>
       {result && (
@@ -365,8 +365,8 @@ export function ExamPage() {
           bisa dikerjakan (submit diblokir di handleSubmit). */}
       {exam.course_id === null && !isAdmin && !isCourseMentor && (
         <p className="error-box">
-          Ujian ini belum terhubung ke course, jadi belum bisa dikerjakan. Sertifikat baru bisa
-          diterbitkan setelah admin menghubungkan ujian ini ke course.
+          Ujian ini belum terhubung ke kursus, jadi belum bisa dikerjakan. Sertifikat baru bisa
+          diterbitkan setelah admin menghubungkan ujian ini ke kursus.
         </p>
       )}
       {/* B24: kerjakan ulang bila percobaan masih tersisa dan belum lulus —
@@ -399,7 +399,7 @@ export function ExamPage() {
           <p className="muted">
             {isAdmin
               ? 'Kamu masuk sebagai admin (mode pantau): soal hanya bisa dibaca, tidak bisa dijawab.'
-              : 'Kamu mentor course ini (pratinjau): soal hanya bisa dibaca — pratinjau tidak tercatat sebagai percobaan.'}
+              : 'Kamu mentor kursus ini (pratinjau): soal hanya bisa dibaca — pratinjau tidak tercatat sebagai percobaan.'}
           </p>
           <ol>
             {(questions ?? []).map((q) => (
@@ -419,7 +419,7 @@ export function ExamPage() {
         </>
       ) : enrolled === false ? (
         <p className="notice-box">
-          Ujian ini hanya bisa diikuti oleh siswa yang terdaftar di course-nya. Daftar dulu di halaman course, lalu kembali ke sini.
+          Ujian ini hanya bisa diikuti oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus, lalu kembali ke sini.
         </p>
       ) : (
         <form className="form" onSubmit={handleSubmit}>

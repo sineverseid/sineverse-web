@@ -148,7 +148,7 @@ export default function MentorRubricsPage() {
       <PageHeader
         icon="grade"
         title="Daftar Rubrik"
-        subtitle="Rubrik penilaian tugas di course yang kamu ampu, beserta kriterianya."
+        subtitle="Rubrik penilaian tugas di kursus yang kamu ampu, beserta kriterianya."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {rows.length === 0 ? (
@@ -181,7 +181,7 @@ export default function MentorRubricsPage() {
           ))}
         </ul>
       )}
-      <p><Link to="/mentor">Kembali ke Mentor Workspace</Link></p>
+      <p><Link to="/mentor">Kembali ke Ruang Kerja Mentor</Link></p>
     </div>
   )
 }

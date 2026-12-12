@@ -477,7 +477,7 @@ export function CompetitionDetailPage() {
       // certificates.course_id wajib terisi (001): pakai course terbaru
       // yang sedang/diambil pemenang, jujur dicatat di pesan hasil.
       if (enr.length === 0) {
-        failed.push(`${name}: belum mengambil course apa pun, sertifikat karya tidak bisa diterbitkan (course_id wajib terisi).`)
+        failed.push(`${name}: belum mengambil kursus apa pun, sertifikat karya tidak bisa diterbitkan (course_id wajib terisi).`)
         continue
       }
       // B3 (migrasi 025): penerbitan lewat RPC SECURITY DEFINER

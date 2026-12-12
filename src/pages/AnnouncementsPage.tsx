@@ -150,7 +150,7 @@ export default function AnnouncementsPage() {
               }
             >
               <p className="discussion-meta">
-                {a.scope === 'platform' ? 'Platform' : 'Course'} · {fmtDate(a.publish_at ?? a.created_at)}
+                {a.scope === 'platform' ? 'Platform' : 'Kursus'} · {fmtDate(a.publish_at ?? a.created_at)}
                 {a.is_pinned ? ' · 📌 Disematkan' : ''}
                 {a.is_hidden ? ' · Disembunyikan' : ''}
               </p>

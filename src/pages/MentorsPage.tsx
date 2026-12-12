@@ -135,8 +135,8 @@ export default function MentorsPage() {
         title="Mentors"
         subtitle={
           verifiedOnly
-            ? 'Mentor terverifikasi SINEVERSE. Lihat course yang diampu dan sesi mentoring yang tersedia.'
-            : 'Mentor SINEVERSE. Lihat course yang diampu dan sesi mentoring yang tersedia.'
+            ? 'Mentor terverifikasi SINEVERSE. Lihat kursus yang diampu dan sesi mentoring yang tersedia.'
+            : 'Mentor SINEVERSE. Lihat kursus yang diampu dan sesi mentoring yang tersedia.'
         }
       />
       {loading && <p className="muted">Memuat mentor…</p>}
@@ -199,17 +199,17 @@ export default function MentorsPage() {
                 <p className="muted">Keahlian: {r.profile.skills.join(', ')}</p>
               )}
               <p>
-                <strong>Course yang diampu ({r.courses.length}):</strong>{' '}
-                {r.courses.length === 0 ? 'Belum mengampu course.' : r.courses.join(', ')}
+                <strong>Kursus yang diampu ({r.courses.length}):</strong>{' '}
+                {r.courses.length === 0 ? 'Belum mengampu kursus.' : r.courses.join(', ')}
               </p>
               <p>
                 <strong>Sesi mentoring:</strong>{' '}
                 {hoursError
                   ? 'Jadwal gagal dimuat.'
                   : r.officeHours.length === 0
-                    ? 'Belum ada jadwal office hour.'
+                    ? 'Belum ada jadwal jam konsultasi.'
                     : `${r.officeHours.length} sesi tersedia.`}{' '}
-                <Link to="/jam-kantor">Lihat Office Hours</Link>
+                <Link to="/jam-kantor">Lihat Jam Konsultasi</Link>
               </p>
             </li>
           ))}

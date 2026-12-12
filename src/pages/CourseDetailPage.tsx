@@ -233,7 +233,7 @@ export default function CourseDetailPage() {
           const pub = await fetchPublicCourse(id as string)
           if (cancelled) return
           if (!pub) {
-            setError('Course tidak ditemukan.')
+            setError('Kursus tidak ditemukan.')
             return
           }
           setCourse(pub.course)
@@ -244,7 +244,7 @@ export default function CourseDetailPage() {
         const c = await fetchCourse(id as string)
         if (cancelled) return
         if (!c) {
-          setError('Course tidak ditemukan.')
+          setError('Kursus tidak ditemukan.')
           return
         }
         setCourse(c)
@@ -529,7 +529,7 @@ export default function CourseDetailPage() {
 
         await Promise.all([mentorTask, modulesTask, userTasks, gradesTask, liveTask, listsTask, stepsTask, statsTask])
       } catch {
-        if (!cancelled) setError('Gagal memuat course. Periksa koneksi lalu coba lagi.')
+        if (!cancelled) setError('Gagal memuat kursus. Periksa koneksi lalu coba lagi.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -544,7 +544,7 @@ export default function CourseDetailPage() {
   if (loading) {
     return (
       <div className="page">
-        <p className="muted">Memuat course…</p>
+        <p className="muted">Memuat kursus…</p>
       </div>
     )
   }
@@ -552,7 +552,7 @@ export default function CourseDetailPage() {
   if (error || !course) {
     return (
       <div className="page">
-        <p className="error-box">{error ?? 'Course tidak ditemukan.'}</p>
+        <p className="error-box">{error ?? 'Kursus tidak ditemukan.'}</p>
         <Link to="/akademi">Kembali ke Akademi</Link>
       </div>
     )
@@ -585,13 +585,24 @@ export default function CourseDetailPage() {
   // Ringkasan ringkas per section (Stage 1 sudah menampilkan "x/n selesai"
   // + badge di tiap judul modul; baris ini hanya merangkumnya di satu tempat).
   // B29: penyebutnya jumlah lesson aktual modul, bukan angka tetap 5.
-  const sectionSummaries = modules
-    .filter((m) => m.order_index === 1 || m.order_index === 2)
+  // Orientasi (order_index 0) ikut dihitung supaya total ringkasan sama
+  // dengan jumlah pertemuan yang tampil di daftar (sebelumnya hanya
+  // Bagian 1+2 = 10, padahal pertemuan ada 11 termasuk Orientasi).
+  const sectionSummaries = [...modules]
+    .sort((a, b) => a.order_index - b.order_index)
+    .filter((m) => m.lessons.length > 0)
     .map((m) => {
       const done = m.lessons.filter((l) => doneIds.has(l.id)).length
       const total = m.lessons.length
-      const label = m.order_index === 1 ? 'Section 1' : 'Section 2'
-      return `${label}: ${total > 0 && done >= total ? 'Selesai' : `${done}/${total}`}`
+      const label =
+        m.order_index === 0
+          ? 'Orientasi'
+          : m.order_index === 1
+            ? 'Bagian 1'
+            : m.order_index === 2
+              ? 'Bagian 2'
+              : `Modul ${m.order_index + 1}`
+      return `${label}: ${done >= total ? 'Selesai' : `${done}/${total}`}`
     })
   // Hero: cover_url bila ada, kalau tidak ilustrasi RPS, kalau tidak ada
   // keduanya (course di luar urutan RPS) tampilkan fallback gradasi.
@@ -619,9 +630,9 @@ export default function CourseDetailPage() {
         : m.order_index === 0
           ? 'Orientasi'
           : m.order_index === 1
-            ? 'Section 1'
+            ? 'Bagian 1'
             : m.order_index === 2
-              ? 'Section 2'
+              ? 'Bagian 2'
               : `Modul ${m.order_index + 1}`,
     ]),
   )
@@ -697,7 +708,7 @@ export default function CourseDetailPage() {
         <li key={r.id}>
           {r.url ? (
             <p style={{ margin: 0 }}>
-              LINK URL :{' '}
+              Tautan :{' '}
               <a href={r.url} target="_blank" rel="noreferrer">
                 <Icon name="link" size={16} /> {r.title}
               </a>
@@ -784,13 +795,13 @@ export default function CourseDetailPage() {
       <>
         {meetingStepCard(
           lesson.id, 0, 'Pretest', pretestDone, false, '',
-          pretests.length === 0 ? <p className="no-content">No content</p> : quizBody(pretests),
+          pretests.length === 0 ? <p className="no-content">Belum ada konten</p> : quizBody(pretests),
           quizAction(pretests),
         )}
         {meetingStepCard(
           lesson.id, 1, 'Buku ISBN', materiDone, lockedMateri, 'Pretest',
           buku.length === 0 && !lesson.content ? (
-            <p className="no-content">No content</p>
+            <p className="no-content">Belum ada konten</p>
           ) : (
             <>
               {lesson.content ? (
@@ -805,12 +816,12 @@ export default function CourseDetailPage() {
         {meetingStepCard(
           lesson.id, 2, 'Video Ajar', materiDone, lockedMateri, 'Pretest',
           !lesson.video_url && video.length === 0 ? (
-            <p className="no-content">No content</p>
+            <p className="no-content">Belum ada konten</p>
           ) : (
             <>
               {lesson.video_url ? (
                 <p style={{ margin: '0 0 0.5rem' }}>
-                  LINK URL :{' '}
+                  Tautan :{' '}
                   <a href={lesson.video_url} target="_blank" rel="noreferrer">
                     <Icon name="link" size={16} /> Buka Video
                   </a>
@@ -821,21 +832,21 @@ export default function CourseDetailPage() {
           ),
         )}
         {meetingStepCard(
-          lesson.id, 3, 'Power Point', materiDone, lockedMateri, 'Pretest',
-          ppt.length === 0 ? <p className="no-content">No content</p> : resourceRows(ppt),
+          lesson.id, 3, 'Presentasi', materiDone, lockedMateri, 'Pretest',
+          ppt.length === 0 ? <p className="no-content">Belum ada konten</p> : resourceRows(ppt),
         )}
         {meetingStepCard(
           lesson.id, 4, 'Artikel Riset', materiDone, lockedMateri, 'Pretest',
-          artikel.length === 0 ? <p className="no-content">No content</p> : resourceRows(artikel),
+          artikel.length === 0 ? <p className="no-content">Belum ada konten</p> : resourceRows(artikel),
         )}
         {meetingStepCard(
           lesson.id, 5, 'Materi Lainnya', materiDone, lockedMateri, 'Pretest',
-          lain.length === 0 ? <p className="no-content">No content</p> : resourceRows(lain),
+          lain.length === 0 ? <p className="no-content">Belum ada konten</p> : resourceRows(lain),
         )}
         {meetingStepCard(
           lesson.id, 6, 'Penugasan Terstruktur', tugasDone, lockedTugas, 'Materi',
           lessonAssignments.length === 0 ? (
-            <p className="no-content">No content</p>
+            <p className="no-content">Belum ada konten</p>
           ) : (
             <ul className="list">
               {lessonAssignments.map((a) => (
@@ -848,12 +859,12 @@ export default function CourseDetailPage() {
           ),
         )}
         {meetingStepCard(
-          lesson.id, 7, 'LINK VCON', vconDone, lockedVcon, 'Penugasan Terstruktur',
+          lesson.id, 7, 'Tautan Kelas Daring', vconDone, lockedVcon, 'Penugasan Terstruktur',
           upcomingLive.length === 0 ? (
-            <p className="no-content">No content</p>
+            <p className="no-content">Belum ada konten</p>
           ) : (
             <>
-              <p>Berikut adalah Link VCON untuk Pertemuan ini</p>
+              <p>Berikut adalah tautan kelas daring untuk Pertemuan ini</p>
               <ul className="list">
                 {upcomingLive.map((lc) => (
                   <li key={lc.id}>
@@ -863,7 +874,7 @@ export default function CourseDetailPage() {
                     </p>
                     {lc.meet_url ? (
                       <p style={{ margin: 0 }}>
-                        LINK URL :{' '}
+                        Tautan :{' '}
                         <a href={lc.meet_url} target="_blank" rel="noreferrer">
                           <Icon name="link" size={16} /> Gabung Kelas Live
                         </a>
@@ -878,7 +889,7 @@ export default function CourseDetailPage() {
           ),
         )}
         {meetingStepCard(
-          lesson.id, 8, 'Forum Diskusi', diskusiDone, lockedDiskusi, 'LINK VCON',
+          lesson.id, 8, 'Forum Diskusi', diskusiDone, lockedDiskusi, 'Tautan Kelas Daring',
           <p style={{ margin: 0 }}>
             {myCount > 0
               ? `${myCount} tanggapanmu di forum ini (butuh 2 untuk selesai).`
@@ -890,13 +901,13 @@ export default function CourseDetailPage() {
         )}
         {meetingStepCard(
           lesson.id, 9, 'Posttest', posttestDone, lockedPosttest, 'Forum Diskusi',
-          posttests.length === 0 ? <p className="no-content">No content</p> : quizBody(posttests),
+          posttests.length === 0 ? <p className="no-content">Belum ada konten</p> : quizBody(posttests),
           quizAction(posttests),
         )}
         {meetingStepCard(
           lesson.id, 10, 'Kuesioner', kuesionerDone, lockedKuesioner, 'Posttest',
           questionnaire === null ? (
-            <p className="no-content">No content</p>
+            <p className="no-content">Belum ada konten</p>
           ) : (
             <p style={{ margin: 0 }}>Penilaian terhadap mentor dan pembelajaran di pertemuan ini.</p>
           ),
@@ -916,7 +927,7 @@ export default function CourseDetailPage() {
     // (Tombolnya sendiri sudah disembunyikan untuk admin; RLS yang
     // menegakkan bila ada yang memanggil langsung.)
     if (profile?.role === 'admin') {
-      setNotice('Admin hanya memantau course dan tidak dapat mengambil course sebagai peserta.')
+      setNotice('Admin hanya memantau kursus dan tidak dapat mengambil kursus sebagai peserta.')
       return
     }
     const c = course
@@ -925,7 +936,7 @@ export default function CourseDetailPage() {
     try {
       await enrollInCourse(user.id, c.id)
       setEnrolled(true)
-      setNotice('Kamu berhasil mengambil course ini. Selamat belajar.')
+      setNotice('Kamu berhasil mengambil kursus ini. Selamat belajar.')
     } catch (err) {
       // P22: pesan "daftar tunggu" dari enrollInCourse diteruskan ke pengguna;
       // error lain tetap memakai pesan generik (mis. pesan mentah Supabase).
@@ -933,7 +944,7 @@ export default function CourseDetailPage() {
       setCodeError(
         msg.includes('daftar tunggu')
           ? msg
-          : 'Gagal mendaftar ke course. Periksa koneksi lalu coba lagi.',
+          : 'Gagal mendaftar ke kursus. Periksa koneksi lalu coba lagi.',
       )
     } finally {
       setBusy(false)
@@ -977,7 +988,7 @@ export default function CourseDetailPage() {
       setOnWaitlist(true)
       setNotice('Kamu masuk daftar tunggu. Kami beri tahu saat mentor ditugaskan.')
     } else {
-      setNotice('Daftar tunggu belum tersedia untuk course ini. Coba lagi nanti.')
+      setNotice('Daftar tunggu belum tersedia untuk kursus ini. Coba lagi nanti.')
     }
   }
 
@@ -1009,7 +1020,7 @@ export default function CourseDetailPage() {
         })
         setClaimed(true)
         setMyClaim({ id: (inserted as { id: string } | null)?.id ?? '', status: 'pending', decision_note: null })
-        setNotice('Pengajuan mengampu terkirim. Setelah disetujui admin, kamu otomatis menjadi mentor course ini.')
+        setNotice('Pengajuan mengampu terkirim. Setelah disetujui admin, kamu otomatis menjadi mentor kursus ini.')
       }
     } catch {
       setNotice('Gagal mengirim pengajuan mengampu. Periksa koneksi lalu coba lagi.')
@@ -1024,17 +1035,17 @@ export default function CourseDetailPage() {
     <div className="enroll-block">
       {isAdmin ? (
         <p className="muted">
-          Kamu masuk sebagai admin. Admin hanya memantau progres course, admin tidak
-          mengambil course.
+          Kamu masuk sebagai admin. Admin hanya memantau progres kursus, admin tidak
+          mengambil kursus.
         </p>
       ) : isCourseMentor ? (
         <p className="muted">
-          Kamu mengampu course ini. Lesson sudah terbuka untukmu.
+          Kamu mengampu kursus ini. Pelajaran sudah terbuka untukmu.
         </p>
       ) : noMentor ? (
         <>
           <p className="muted">
-            Course ini belum memiliki mentor. Ikuti daftar tunggu, kamu akan diberi tahu
+            Kursus ini belum memiliki mentor. Ikuti daftar tunggu, kamu akan diberi tahu
             saat mentor ditugaskan.
           </p>
           <div className="form-actions">
@@ -1079,11 +1090,11 @@ export default function CourseDetailPage() {
           </div>
         </>
       ) : isOtherMentor ? (
-        <p className="notice-box">Course ini diampu mentor lain.</p>
+        <p className="notice-box">Kursus ini diampu mentor lain.</p>
       ) : (
         <>
           <button type="button" className="btn-mint" onClick={handleEnrollClick} disabled={busy}>
-            {busy ? 'Memproses…' : 'Ambil Course'}
+            {busy ? 'Memproses…' : 'Ambil Kursus'}
           </button>
           {askCode && (
             <form className="form form-inline" onSubmit={handleCodeSubmit}>
@@ -1093,7 +1104,7 @@ export default function CourseDetailPage() {
                   type="text"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  placeholder="Masukkan kode akses course"
+                  placeholder="Masukkan kode akses kursus"
                   autoComplete="off"
                 />
               </label>
@@ -1105,7 +1116,7 @@ export default function CourseDetailPage() {
         </>
       )}
       {codeError && <p className="error-box">{codeError}</p>}
-      {!user && <p className="muted">Masuk terlebih dahulu untuk mengambil course ini.</p>}
+      {!user && <p className="muted">Masuk terlebih dahulu untuk mengambil kursus ini.</p>}
     </div>
   ) : null
 
@@ -1129,7 +1140,7 @@ export default function CourseDetailPage() {
 
   const deskripsiPanel = (
     <section className="section" aria-label="Deskripsi">
-      {isCourseMentor && <h2>Tentang Course</h2>}
+      {isCourseMentor && <h2>Tentang Kursus</h2>}
       {course.description && <p>{course.description}</p>}
       {enrolled && nextLesson && !noMentor && (
         <p>
@@ -1140,12 +1151,12 @@ export default function CourseDetailPage() {
       )}
       {enrolled && noMentor && (
         <p className="muted">
-          Menunggu mentor — lesson belum bisa dimulai sampai mentor ditetapkan.
+          Menunggu mentor — pelajaran belum bisa dimulai sampai mentor ditetapkan.
         </p>
       )}
       {isComplete && (
         <p>
-          Course selesai.{' '}
+          Kursus selesai.{' '}
           <Link to="/sertifikat" className="btn-mint">
             Lihat Sertifikat
           </Link>
@@ -1176,7 +1187,7 @@ export default function CourseDetailPage() {
       )}
       {modulesError && <p className="error-box">{modulesError}</p>}
       {modules.length === 0 ? (
-        <p className="empty">Belum ada modul di course ini.</p>
+        <p className="empty">Belum ada modul di kursus ini.</p>
       ) : (
         allLessons.map((l, i) => {
           const meetingNumber = i + 1
@@ -1208,13 +1219,13 @@ export default function CourseDetailPage() {
                     {releaseLabelById.get(l.module_id) ? ` · ${releaseLabelById.get(l.module_id)}` : ''}
                   </span>
                 </span>
-                <span className="section-pill">{moduleLabelById.get(l.module_id) ?? 'Section'}</span>
+                <span className="section-pill">{moduleLabelById.get(l.module_id) ?? 'Bagian'}</span>
                 <span aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
               </button>
               {locked && (
                 <p className="muted" style={{ marginBottom: 0 }}>
                   {noMentor
-                    ? 'Menunggu mentor — lesson belum bisa dimulai.'
+                    ? 'Menunggu mentor — pelajaran belum bisa dimulai.'
                     : 'Daftar dulu untuk membuka.'}
                 </p>
               )}
@@ -1230,7 +1241,7 @@ export default function CourseDetailPage() {
     <section className="section" aria-label="Tugas">
       <h2>Tugas</h2>
       {courseAssignments.length === 0 ? (
-        <p className="empty">Belum ada tugas di course ini.</p>
+        <p className="empty">Belum ada tugas di kursus ini.</p>
       ) : (
         <div className="course-list">
           {courseAssignments.map((a) => {
@@ -1259,7 +1270,7 @@ export default function CourseDetailPage() {
     <section className="section" aria-label="Diskusi">
       <h2>Diskusi</h2>
       {topDiscussions.length === 0 ? (
-        <p className="empty">Belum ada diskusi di course ini.</p>
+        <p className="empty">Belum ada diskusi di kursus ini.</p>
       ) : (
         <ul className="discussion-list">
           {topDiscussions.map((d) => {
@@ -1350,7 +1361,7 @@ export default function CourseDetailPage() {
       <h2>Kelas Live</h2>
       {liveError && <p className="error-box">{liveError}</p>}
       {liveClasses.length === 0 ? (
-        <p className="empty">Segera hadir — belum ada kelas live yang dijadwalkan untuk course ini.</p>
+        <p className="empty">Segera hadir — belum ada kelas live yang dijadwalkan untuk kursus ini.</p>
       ) : (
         <ul>
           {liveClasses.map((lc) => (
@@ -1472,13 +1483,13 @@ export default function CourseDetailPage() {
       {isCourseMentor && (
         <p>
           <Link to={`/mentor/course/${course.id}`} className="btn btn-secondary">
-            Kelola Course
+            Kelola Kursus
           </Link>
         </p>
       )}
 
       {(isCourseMentor || isAdmin) && courseStats !== null && (
-        <div className="stat-grid" role="group" aria-label="Statistik course">
+        <div className="stat-grid" role="group" aria-label="Statistik kursus">
           <div className="stat-card">
             <span className="stat-num">{courseStats.students ?? '—'}</span>
             <span className="stat-label">Total Siswa</span>
@@ -1495,14 +1506,14 @@ export default function CourseDetailPage() {
       {/* (D24.13) Tombol pembuka drawer Course Index + Grade Book (D25). */}
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.75rem' }}>
         <button type="button" className="btn btn-ghost btn-small" onClick={() => setIndexOpen(true)}>
-          ☰ Course Index
+          ☰ Indeks Kursus
         </button>
         <Link to={`/course/${course.id}/gradebook`} className="btn btn-ghost btn-small">
           Buku Nilai
         </Link>
       </div>
 
-      <div className="detail-tabs" role="tablist" aria-label="Bagian course">
+      <div className="detail-tabs" role="tablist" aria-label="Bagian kursus">
         {tabList.map((t) => (
           <button
             key={t.id}
@@ -1532,11 +1543,11 @@ export default function CourseDetailPage() {
             <section className="section" aria-label="Kelas Live">
               <h2>Kelas Live</h2>
               <p className="muted">
-                Kelas live dan tautan Meet hanya tersedia untuk siswa yang terdaftar di course ini.
+                Kelas live dan tautan Meet hanya tersedia untuk siswa yang terdaftar di kursus ini.
                 {!user ? (
                   <>
                     {' '}
-                    <Link to="/login">Masuk</Link> lalu daftar ke course ini.
+                    <Link to="/login">Masuk</Link> lalu daftar ke kursus ini.
                   </>
                 ) : (
                   ' Daftar dulu lewat tombol di atas.'

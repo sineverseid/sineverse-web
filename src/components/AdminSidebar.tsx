@@ -74,7 +74,7 @@ export default function AdminSidebar() {
         className={`admin-sidebar${drawerOpen ? ' is-open' : ''}`}
         aria-label="Menu Admin"
       >
-        <p className="admin-sidebar-title">Admin Panel</p>
+        <p className="admin-sidebar-title">Panel Admin</p>
         {ADMIN_NAV_GROUPS.map((group) => {
           const isCollapsed = openGroup !== group.title
           const hasActive = group.entries.some((e) =>

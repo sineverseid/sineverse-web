@@ -66,7 +66,7 @@ export default function DeadlinesPage() {
           enrollments.map(async (en) => ({
             courseId: en.course_id,
             lessons: await fetchCourseLessons(en.course_id).catch((err) => {
-              console.warn(`Gagal memuat lesson course ${en.course_id}:`, err)
+              console.warn(`Gagal memuat pelajaran kursus ${en.course_id}:`, err)
               return [] as Awaited<ReturnType<typeof fetchCourseLessons>>
             }),
           })),
@@ -93,7 +93,7 @@ export default function DeadlinesPage() {
             const submitted = submittedIds.has(a.id)
             allRows.push({
               assignment: a,
-              courseTitle: courseById.get(en.course_id) ?? 'Course',
+              courseTitle: courseById.get(en.course_id) ?? 'Kursus',
               lessonTitle: lessonById.get(a.lesson_id) ?? 'Pelajaran',
               submitted,
               submittedAt: submittedAtById.get(a.id) ?? null,
@@ -118,7 +118,7 @@ export default function DeadlinesPage() {
         <PageHeader
           icon="clock"
           title="Tenggat Saya"
-          subtitle="Tugas dari course yang kamu ikuti, diurutkan dari tenggat terdekat."
+          subtitle="Tugas dari kursus yang kamu ikuti, diurutkan dari tenggat terdekat."
         />
         <p className="empty">
           Masuk dulu untuk melihat tenggat tugasmu. <Link to="/login">Masuk →</Link>
@@ -194,10 +194,10 @@ export default function DeadlinesPage() {
       <PageHeader
         icon="clock"
         title="Tenggat Saya"
-        subtitle="Tugas dari course yang kamu ikuti, diurutkan dari tenggat terdekat."
+        subtitle="Tugas dari kursus yang kamu ikuti, diurutkan dari tenggat terdekat."
       />
       {rows.length === 0 ? (
-        <EmptyState message="Belum ada tugas dari course yang kamu ikuti. Daftar ke course di Akademi untuk melihat tenggatmu di sini." actionLabel="Lihat Akademi" actionTo="/akademi" />
+        <EmptyState message="Belum ada tugas dari kursus yang kamu ikuti. Daftar ke kursus di Akademi untuk melihat tenggatmu di sini." actionLabel="Lihat Akademi" actionTo="/akademi" />
       ) : (
         <>
           <div className="pill-tabs" role="tablist" aria-label="Filter tugas">

@@ -65,7 +65,7 @@ export default function InstallPrompt() {
       <div className="install-banner" role="region" aria-label="Pasang aplikasi">
         <div>
           <strong>Pasang Aplikasi SINEVERSE</strong>
-          <p>Akses belajar filmmaking lebih cepat, langsung dari layar utama.</p>
+          <p>Akses belajar pembuatan film lebih cepat, langsung dari layar utama.</p>
         </div>
         <div className="install-actions">
           <button

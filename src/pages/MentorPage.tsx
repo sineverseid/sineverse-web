@@ -144,7 +144,7 @@ export default function MentorPage() {
           setAllCourses(courses)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat Mentor Workspace.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat Ruang Kerja Mentor.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -176,7 +176,7 @@ export default function MentorPage() {
     if (!user || claimBusy) return
     // K2: guard mentor-only — admin memantau saja, tidak mengklaim course.
     if (profile?.role !== 'mentor') {
-      setNotice('Hanya mentor yang bisa mengajukan untuk mengampu course. Admin memantau lewat halaman ini.')
+      setNotice('Hanya mentor yang bisa mengajukan untuk mengampu kursus. Admin memantau lewat halaman ini.')
       return
     }
     setClaimBusy(true)
@@ -207,7 +207,7 @@ export default function MentorPage() {
             : 'Gagal mengirim pengajuan. Coba lagi sebentar lagi.')
           return
         }
-        setNotice('Pengajuan mengampu terkirim. Setelah disetujui admin, kamu otomatis menjadi mentor course itu.')
+        setNotice('Pengajuan mengampu terkirim. Setelah disetujui admin, kamu otomatis menjadi mentor kursus itu.')
       }
       const { data } = await supabase.from('course_claims').select('*').eq('mentor_id', user.id).order('created_at', { ascending: false })
       setClaims((data ?? []) as CourseClaim[])
@@ -216,7 +216,7 @@ export default function MentorPage() {
     }
   }
 
-  if (loading) return <div className="page"><p className="muted">Memuat Mentor Workspace…</p></div>
+  if (loading) return <div className="page"><p className="muted">Memuat Ruang Kerja Mentor…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
 
   const courseById = new Map(allCourses.map((c) => [c.id, c]))
@@ -227,7 +227,7 @@ export default function MentorPage() {
     <div className="page">
       <PageHeader
         icon="mentor"
-        title="Mentor Workspace"
+        title="Ruang Kerja Mentor"
         subtitle="Kursus yang kamu ampu, antrean penilaian, dan jadwal mentoring."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
@@ -270,7 +270,7 @@ export default function MentorPage() {
             {tab === 'diampu' && (
               <>
                 {rows.length === 0 ? (
-                  <p className="empty">Kamu belum mengampu course apa pun. Ajukan course tanpa mentor di bawah.</p>
+                  <p className="empty">Kamu belum mengampu kursus apa pun. Ajukan kursus tanpa mentor di bawah.</p>
                 ) : (
                   <ul className="course-list">
                     {rows.map((r) => (
@@ -303,7 +303,7 @@ export default function MentorPage() {
             {tab === 'pengajuan' && (
               <>
                 {claims.length === 0 ? (
-                  <p className="empty">Belum ada pengajuan mengampu course.</p>
+                  <p className="empty">Belum ada pengajuan mengampu kursus.</p>
                 ) : (
                   <ul className="list">
                     {claims.map((cl) => {
@@ -351,7 +351,7 @@ export default function MentorPage() {
               <Link to="/mentor/kuis" className="btn btn-secondary">Kuis</Link>
               <Link to="/mentor/rubrik" className="btn btn-secondary">Rubrik</Link>
               <Link to="/mentor/pengumuman" className="btn btn-secondary">Pengumuman</Link>
-              <Link to="/jam-kantor" className="btn btn-secondary">Office Hours</Link>
+              <Link to="/jam-kantor" className="btn btn-secondary">Jam Konsultasi</Link>
               {/* LC1: samakan gaya — sebelumnya btn-ghost (outline terang) di
                   antara tombol navy gelap. */}
               <Link to="/rps" className="btn btn-secondary">Lihat RPS (read-only)</Link>
@@ -400,7 +400,7 @@ export default function MentorPage() {
               <h2>Ajukan untuk Mengampu</h2>
             </div>
             {unassigned.length === 0 ? (
-              <p className="empty">Tidak ada course tanpa mentor saat ini.</p>
+              <p className="empty">Tidak ada kursus tanpa mentor saat ini.</p>
             ) : (
               <ul className="list">
                 {unassigned.map((c) => {

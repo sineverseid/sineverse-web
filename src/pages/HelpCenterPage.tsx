@@ -51,6 +51,13 @@ import type {
 // konten. Hanya kategori yang masih punya konten SETELAH filter role yang
 // dirender (lihat visibleCategories di bawah); kategori kosong tidak
 // ditampilkan sama sekali.
+// Label tampil kategori: nilai kategori di basis data tetap 'Academy' /
+// 'Showcase' (seed 049), yang ditampilkan ke pengguna adalah padanannya.
+const CATEGORY_LABELS: Record<string, string> = {
+  Academy: 'Akademi',
+  Showcase: 'Etalase',
+}
+
 const CATEGORY_ORDER = [
   'Akun',
   'Academy',
@@ -85,7 +92,7 @@ interface FaqItem {
 // constraint support_tickets.category). Jangan ubah nilai tanpa migrasi.
 const TICKET_CATEGORIES: { value: TicketCategory; label: string }[] = [
   { value: 'akun', label: 'Akun & Login' },
-  { value: 'academy', label: 'Academy' },
+  { value: 'academy', label: 'Akademi' },
   { value: 'tugas', label: 'Tugas & Penilaian' },
   { value: 'sertifikat', label: 'Sertifikat' },
   { value: 'komunitas', label: 'Komunitas' },
@@ -94,10 +101,10 @@ const TICKET_CATEGORIES: { value: TicketCategory; label: string }[] = [
 ]
 
 const TICKET_PRIORITIES: { value: TicketPriority; label: string; hint: string }[] = [
-  { value: 'low', label: 'Low', hint: 'Tidak mendesak, bisa menunggu.' },
-  { value: 'medium', label: 'Medium', hint: 'Perlu ditangani dalam beberapa hari.' },
-  { value: 'high', label: 'High', hint: 'Mengganggu aktivitas belajarmu.' },
-  { value: 'critical', label: 'Critical', hint: 'Platform tidak bisa dipakai sama sekali.' },
+  { value: 'low', label: 'Rendah', hint: 'Tidak mendesak, bisa menunggu.' },
+  { value: 'medium', label: 'Sedang', hint: 'Perlu ditangani dalam beberapa hari.' },
+  { value: 'high', label: 'Tinggi', hint: 'Mengganggu aktivitas belajarmu.' },
+  { value: 'critical', label: 'Kritis', hint: 'Platform tidak bisa dipakai sama sekali.' },
 ]
 
 const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
@@ -632,7 +639,7 @@ export default function HelpCenterPage() {
             aria-pressed={category === c}
             onClick={() => setCategory(c)}
           >
-            {c}
+            {CATEGORY_LABELS[c] ?? c}
           </button>
         ))}
       </div>
@@ -663,7 +670,7 @@ export default function HelpCenterPage() {
                       <strong>{r.title}</strong>
                       <span className="muted sinebot-article-meta">
                         {r.kind === 'faq' ? 'FAQ' : 'Panduan'}
-                        {r.category ? ` · ${r.category}` : ''}
+                        {r.category ? ` · ${CATEGORY_LABELS[r.category] ?? r.category}` : ''}
                       </span>
                     </span>
                     <Icon name="chevronRight" size={18} />
@@ -695,7 +702,7 @@ export default function HelpCenterPage() {
                       <span>
                         <strong>{a.title}</strong>
                         {a.category ? (
-                          <span className="muted sinebot-article-meta">{a.category}</span>
+                          <span className="muted sinebot-article-meta">{CATEGORY_LABELS[a.category] ?? a.category}</span>
                         ) : null}
                       </span>
                       <Icon name="chevronRight" size={18} />
@@ -722,7 +729,7 @@ export default function HelpCenterPage() {
                       <span>
                         <strong>{f.question}</strong>
                         {f.category ? (
-                          <span className="muted sinebot-article-meta">{f.category}</span>
+                          <span className="muted sinebot-article-meta">{CATEGORY_LABELS[f.category] ?? f.category}</span>
                         ) : null}
                       </span>
                       <Icon name="chevronRight" size={18} />

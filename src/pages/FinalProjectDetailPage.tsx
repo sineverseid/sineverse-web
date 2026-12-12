@@ -177,7 +177,7 @@ export default function FinalProjectDetailPage() {
         const { data } = await supabase.from('public_profiles').select('id,name').eq('role', 'mentor').order('name')
         if (!cancelled && data) setMentors(data as MentorOption[])
       } catch {
-        if (!cancelled) setError('Gagal memuat Final Project. Coba lagi.')
+        if (!cancelled) setError('Gagal memuat Proyek Akhir. Coba lagi.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -188,7 +188,7 @@ export default function FinalProjectDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
-  if (loading) return <div className="page"><p className="muted">Memuat Final Project…</p></div>
+  if (loading) return <div className="page"><p className="muted">Memuat Proyek Akhir…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p><Link to="/proyek-akhir">← Kembali ke Proyek Akhir</Link></div>
   if (!project) return <div className="page"><p className="empty">Proyek tidak ditemukan.</p><Link to="/proyek-akhir">Kembali</Link></div>
 
@@ -418,7 +418,7 @@ export default function FinalProjectDetailPage() {
       }
       const msg =
         decision === 'approved'
-          ? 'Proyek disetujui mentor. Pemilik bisa mempublikasikan film ke Showcase.'
+          ? 'Proyek disetujui mentor. Pemilik bisa mempublikasikan film ke Etalase.'
           : decision === 'revision'
             ? 'Proyek dikembalikan untuk revisi.'
             : 'Proyek ditolak.'
@@ -434,7 +434,7 @@ export default function FinalProjectDetailPage() {
           decision === 'approved'
             ? [
                 `Proyek akhir disetujui: "${current.title}"`,
-                `Mentor menyetujui proyekmu.${extra} Kamu bisa mempublikasikan film ke Showcase.`,
+                `Mentor menyetujui proyekmu.${extra} Kamu bisa mempublikasikan film ke Etalase.`,
               ]
             : decision === 'revision'
               ? [
@@ -494,14 +494,14 @@ export default function FinalProjectDetailPage() {
       })
       await logAudit('final_project.published', 'final_projects', current.id, { film_id: filmId })
       setProject({ ...current, status: 'published', film_id: filmId })
-      setNotice('Film dikirim ke antrean penilaian admin Showcase. Setelah disetujui, film tampil di Showcase.')
+      setNotice('Film dikirim ke antrean penilaian admin Etalase. Setelah disetujui, film tampil di Etalase.')
     } catch {
       setNotice('Gagal mempublikasikan film. Coba lagi.')
     }
   }
 
   async function handleDeleteProject() {
-    if (!window.confirm(`Hapus Final Project "${current.title}" beserta seluruh tugas, berkas, dan umpan baliknya? Tindakan ini tidak bisa dibatalkan.`)) return
+    if (!window.confirm(`Hapus Proyek Akhir "${current.title}" beserta seluruh tugas, berkas, dan umpan baliknya? Tindakan ini tidak bisa dibatalkan.`)) return
     try {
       await deleteFinalProject(current.id)
       await logAudit('final_project.deleted', 'final_projects', current.id, { title: current.title })
@@ -583,7 +583,7 @@ export default function FinalProjectDetailPage() {
           {current.description ? <p>{current.description}</p> : null}
           <p><strong>Progres keseluruhan:</strong> {tasks.length === 0 ? 'Belum ada tugas.' : `${doneTasks}/${tasks.length} tugas selesai.`}</p>
           {current.film_id ? (
-            <p><Link to={`/showcase/${current.film_id}`}>Lihat film di Showcase</Link></p>
+            <p><Link to={`/showcase/${current.film_id}`}>Lihat film di Etalase</Link></p>
           ) : null}
           <h3>10 Langkah Produksi</h3>
           <ul>
@@ -961,7 +961,7 @@ export default function FinalProjectDetailPage() {
 
           {current.status === 'approved' && (isOwner || isMentor || isAdmin) && (
             <form className="form" onSubmit={handlePublish}>
-              <h3>Publikasikan ke Showcase</h3>
+              <h3>Publikasikan ke Etalase</h3>
               <label>
                 URL film (wajib)
                 <input
@@ -988,13 +988,13 @@ export default function FinalProjectDetailPage() {
               <p className="muted">
                 Poster harus poster film aslimu sendiri — bukan ilustrasi dan bukan gambar orang lain. Film tanpa poster tidak bisa dipublikasikan.
               </p>
-              <button type="submit" className="btn btn-primary">Publikasikan ke Showcase</button>
+              <button type="submit" className="btn btn-primary">Publikasikan ke Etalase</button>
             </form>
           )}
 
           {current.status === 'published' && (
             <p className="notice-box">
-              Film dikirim ke antrean penilaian admin Showcase. Setelah disetujui, film tampil di Showcase.
+              Film dikirim ke antrean penilaian admin Etalase. Setelah disetujui, film tampil di Etalase.
               {current.film_id ? (
                 <>
                   {' '}

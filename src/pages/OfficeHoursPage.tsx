@@ -60,7 +60,7 @@ export default function OfficeHoursPage() {
       // nama fallback "Siswa" dipakai bila lookup gagal.
       setNames(await fetchProfileNames([...new Set(bRows.map((b) => b.user_id))]).catch(() => new Map()))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat office hours.')
+      setError(err instanceof Error ? err.message : 'Gagal memuat jam konsultasi.')
     } finally {
       setLoading(false)
     }
@@ -71,9 +71,9 @@ export default function OfficeHoursPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (loading) return <div className="page"><p className="muted">Memuat office hours…</p></div>
+  if (loading) return <div className="page"><p className="muted">Memuat jam konsultasi…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
-  if (hours === null) return <div className="page"><h1>Office Hours</h1><MigrationNotice migration="008" /></div>
+  if (hours === null) return <div className="page"><h1>Jam Konsultasi</h1><MigrationNotice migration="008" /></div>
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
@@ -113,12 +113,12 @@ export default function OfficeHoursPage() {
     // ganda tidak lagi memesan dua kursi untuk satu orang.
     if (!user || bookingId) return
     if (bookings.some((b) => b.office_hour_id === oh.id && b.user_id === user.id)) {
-      setNotice('Kamu sudah terdaftar di office hour ini.')
+      setNotice('Kamu sudah terdaftar di jam konsultasi ini.')
       return
     }
     const booked = bookings.filter((b) => b.office_hour_id === oh.id).length
     if (oh.capacity !== null && booked >= oh.capacity) {
-      setNotice('Pendaftaran ditolak: kapasitas office hour ini sudah penuh.')
+      setNotice('Pendaftaran ditolak: kapasitas jam konsultasi ini sudah penuh.')
       return
     }
     setBookingId(oh.id)
@@ -130,7 +130,7 @@ export default function OfficeHoursPage() {
       })
       if (insErr) setNotice(insErr.message)
       else {
-        setNotice('Kamu terdaftar di office hour ini.')
+        setNotice('Kamu terdaftar di jam konsultasi ini.')
         await load()
       }
     } finally {
@@ -148,18 +148,18 @@ export default function OfficeHoursPage() {
       .eq('status', 'booked')
     if (updErr) setNotice(updErr.message)
     else {
-      setNotice('Booking dibatalkan.')
+      setNotice('Pemesanan dibatalkan.')
       await load()
     }
   }
 
   return (
     <div className="page">
-      <h1>Office Hours</h1>
+      <h1>Jam Konsultasi</h1>
       <WorkspaceNav entries={MENTOR_NAV} />
       {notice && <p className="notice-box">{notice}</p>}
       {hours.length === 0 ? (
-        <p className="empty">Belum ada office hour yang dijadwalkan.</p>
+        <p className="empty">Belum ada jam konsultasi yang dijadwalkan.</p>
       ) : (
         <ul className="discussion-list">
           {hours.map((oh) => {
@@ -184,7 +184,7 @@ export default function OfficeHoursPage() {
                 )}
                 {user && mine && (
                   <button type="button" className="btn btn-ghost btn-small" onClick={() => void handleCancel(oh)}>
-                    Batalkan Booking
+                    Batalkan Pemesanan
                   </button>
                 )}
               </li>
@@ -194,14 +194,14 @@ export default function OfficeHoursPage() {
       )}
       {isMentor && (
         <section className="section">
-          <h2>Buat Office Hour</h2>
+          <h2>Buat Jam Konsultasi</h2>
           <form className="form" onSubmit={handleCreate}>
             {formError && <p className="error-box">{formError}</p>}
             <label>Judul<input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Mis. Konsultasi naskah" /></label>
             <label>Mulai<input type="datetime-local" value={starts} onChange={(e) => setStarts(e.target.value)} required /></label>
             <label>Selesai<input type="datetime-local" value={ends} onChange={(e) => setEnds(e.target.value)} required /></label>
             <label>Kapasitas (kosong = tanpa batas)<input type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} /></label>
-            <button type="submit" className="btn btn-primary">Buat Office Hour</button>
+            <button type="submit" className="btn btn-primary">Buat Jam Konsultasi</button>
           </form>
         </section>
       )}

@@ -125,7 +125,7 @@ export default function MentorQuizzesPage() {
       <PageHeader
         icon="exam"
         title="Daftar Kuis"
-        subtitle="Semua kuis, pretest, dan posttest di course yang kamu ampu."
+        subtitle="Semua kuis, pretest, dan posttest di kursus yang kamu ampu."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {rows.length === 0 ? (
@@ -135,12 +135,12 @@ export default function MentorQuizzesPage() {
           <table className="grade-table">
             <thead>
               <tr>
-                <th>Course</th>
-                <th>Lesson</th>
+                <th>Kursus</th>
+                <th>Pelajaran</th>
                 <th>Kuis</th>
                 <th>Jenis</th>
                 <th>Nilai Lulus</th>
-                <th>Attempt</th>
+                <th>Percobaan</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -164,7 +164,7 @@ export default function MentorQuizzesPage() {
           </table>
         </div>
       )}
-      <p><Link to="/mentor">Kembali ke Mentor Workspace</Link></p>
+      <p><Link to="/mentor">Kembali ke Ruang Kerja Mentor</Link></p>
     </div>
   )
 }

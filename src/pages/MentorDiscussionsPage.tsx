@@ -81,12 +81,12 @@ export default function MentorDiscussionsPage() {
         const discRows = (discs ?? []) as Discussion[]
         const names = await fetchProfileNames(discRows.map((d) => d.user_id))
         const out: DiscussionRow[] = discRows.map((d) => {
-          const info = lessonInfo.get(d.lesson_id) ?? { title: 'Lesson', courseId: '' }
+          const info = lessonInfo.get(d.lesson_id) ?? { title: 'Pelajaran', courseId: '' }
           const course: Course | undefined = courseById.get(info.courseId)
           return {
             ...d,
             lessonTitle: info.title,
-            courseTitle: course?.title ?? 'Course',
+            courseTitle: course?.title ?? 'Kursus',
             authorName: names.get(d.user_id) ?? 'Anggota',
           }
         })
@@ -113,15 +113,15 @@ export default function MentorDiscussionsPage() {
     <div className="page">
       <PageHeader
         icon="message"
-        title="Diskusi Course Saya"
-        subtitle="Pertanyaan dan diskusi siswa di lesson course yang kamu ampu."
+        title="Diskusi Kursus Saya"
+        subtitle="Pertanyaan dan diskusi siswa di pelajaran kursus yang kamu ampu."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {loading && <p className="muted">Memuat diskusi…</p>}
       {error && <p className="error-box">{error}</p>}
       {!loading && !error && rows !== null && total === 0 && (
         <EmptyState
-          message="Belum ada diskusi. Belum ada siswa yang bertanya di lesson course kamu."
+          message="Belum ada diskusi. Belum ada siswa yang bertanya di pelajaran kursus kamu."
         />
       )}
       {!loading && !error && rows !== null && rows.length > 0 && (

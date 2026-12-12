@@ -172,7 +172,7 @@ export default function ShowcasePage() {
       if (user) setReviewerNames(reviewerNamesRes)
       if (isAdmin) setOwnerNames(ownerNamesRes)
     } catch {
-      setError('Gagal memuat Showcase. Silakan muat ulang halaman.')
+      setError('Gagal memuat Etalase. Silakan muat ulang halaman.')
     } finally {
       setLoading(false)
     }
@@ -220,7 +220,7 @@ export default function ShowcasePage() {
     if (insErr) setNotice(friendlyDbError(insErr))
     else {
       setNotice(
-        'Film dikirim untuk dinilai admin. Setelah disetujui, film akan tampil di Showcase.',
+        'Film dikirim untuk dinilai admin. Setelah disetujui, film akan tampil di Etalase.',
       )
       setTitle('')
       setDesc('')
@@ -301,7 +301,7 @@ export default function ShowcasePage() {
         return
       }
       await logAudit('film.approved', 'films', film.id, { title: film.title })
-      setNotice(`Film "${film.title}" disetujui dan tampil di Showcase.`)
+      setNotice(`Film "${film.title}" disetujui dan tampil di Etalase.`)
     } else {
       const reason = rejectReason.trim()
       if (!reason) {
@@ -332,15 +332,15 @@ export default function ShowcasePage() {
     await load()
   }
 
-  if (loading || authLoading) return <div className="page"><p className="muted">Memuat Showcase…</p></div>
+  if (loading || authLoading) return <div className="page"><p className="muted">Memuat Etalase…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
-  if (films === null) return <div className="page"><h1>Showcase</h1><MigrationNotice migration="006" /></div>
+  if (films === null) return <div className="page"><h1>Etalase</h1><MigrationNotice migration="006" /></div>
 
   return (
     <div className="page">
       <PageHeader
         icon="showcase"
-        title="Showcase"
+        title="Etalase"
         subtitle="Film karya pelajar SMA/SMK dari seluruh Indonesia."
       />
       {notice && <p className="notice-box">{notice}</p>}
@@ -350,7 +350,7 @@ export default function ShowcasePage() {
           <h2>Perlu Dinilai ({pending.length})</h2>
           <p className="muted">
             Film baru yang menunggu penilaian admin. Hanya film yang disetujui yang tampil di
-            Showcase untuk siswa dan mentor.
+            Etalase untuk siswa dan mentor.
           </p>
           {pending.length === 0 ? (
             <p className="empty">Tidak ada film yang menunggu penilaian.</p>
@@ -530,7 +530,7 @@ export default function ShowcasePage() {
             <label>
               Visibilitas
               <select value={visibility} onChange={(e) => setVisibility(e.target.value as 'public' | 'private')} style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}>
-                <option value="public">Publik, diajukan untuk tampil di Showcase</option>
+                <option value="public">Publik, diajukan untuk tampil di Etalase</option>
                 <option value="private">Privat, hanya kamu (dan admin) yang melihat</option>
               </select>
             </label>
@@ -565,7 +565,7 @@ export default function ShowcasePage() {
                       </p>
                       {f.status === 'rejected' ? (
                         <p className="error-box" style={{ marginTop: '0.5rem' }}>
-                          Film ini dinilai tidak layak tampil di Showcase.
+                          Film ini dinilai tidak layak tampil di Etalase.
                           {f.review_note ? (
                             <>
                               <br />

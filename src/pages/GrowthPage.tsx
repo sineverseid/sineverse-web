@@ -126,7 +126,7 @@ export default function GrowthPage() {
           setMyProjectIds(new Set(((mem.data ?? []) as { project_id: string }[]).map((m) => m.project_id)))
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat data Growth.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat data Pertumbuhan.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -239,17 +239,17 @@ export default function GrowthPage() {
   const recommendationEmptyMessage = coursesError
     ? 'Rekomendasi gagal dimuat.'
     : courses.length === 0
-      ? 'Belum ada course tersedia.'
-      : 'Kamu sudah mengambil semua course yang tersedia.'
+      ? 'Belum ada kursus tersedia.'
+      : 'Kamu sudah mengambil semua kursus yang tersedia.'
 
-  if (loading) return <div className="page"><p className="muted">Memuat Growth…</p></div>
+  if (loading) return <div className="page"><p className="muted">Memuat Pertumbuhan…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
 
   return (
     <div className="page">
       <PageHeader
         icon="growth"
-        title="Growth"
+        title="Pertumbuhan"
         subtitle={
           isAdmin
             ? 'Rekomendasi belajar, kolaborasi lintas sekolah, integrasi, dan kesiapan aplikasi.'
@@ -257,7 +257,7 @@ export default function GrowthPage() {
         }
       />
 
-      <div className="about-tabs" role="tablist" aria-label="Tab Growth">
+      <div className="about-tabs" role="tablist" aria-label="Tab Pertumbuhan">
         {TABS.filter((t) => t.id !== 'integrasi' || isAdmin).map((t) => (
           <button
             key={t.id}
@@ -277,11 +277,11 @@ export default function GrowthPage() {
           {!user && (
             <p className="notice-box">
               <Link to="/login">Masuk</Link> untuk rekomendasi yang disesuaikan dengan minat dan
-              course yang sudah kamu ambil. Di bawah ini jalur belajar Semester 1.
+              kursus yang sudah kamu ambil. Di bawah ini jalur belajar Semester 1.
             </p>
           )}
           <section className="section">
-            <h2>Course yang Direkomendasikan</h2>
+            <h2>Kursus yang Direkomendasikan</h2>
             {recommendations.length === 0 ? (
               <EmptyState message={recommendationEmptyMessage} />
             ) : (
@@ -442,7 +442,7 @@ export default function GrowthPage() {
             <ul className="discussion-list">
               <li className="discussion-item">
                 <h3>Supabase, Database, Auth &amp; Storage</h3>
-                <p className="muted">Dikonfigurasi. Semua data SINEVERSE (course, proyek, komunitas, sertifikat) tersimpan di Supabase.</p>
+                <p className="muted">Dikonfigurasi. Semua data SINEVERSE (kursus, proyek, komunitas, sertifikat) tersimpan di Supabase.</p>
               </li>
               <li className="discussion-item">
                 <h3>GitHub Pages, Hosting</h3>

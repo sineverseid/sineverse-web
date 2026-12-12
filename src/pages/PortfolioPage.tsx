@@ -17,7 +17,7 @@ const KINDS = [
   { value: 'work', label: 'Karya' },
   { value: 'role', label: 'Peran' },
   { value: 'skill', label: 'Skill' },
-  { value: 'course', label: 'Course' },
+  { value: 'course', label: 'Kursus' },
   { value: 'certificate', label: 'Sertifikat' },
   { value: 'achievement', label: 'Prestasi' },
 ] as const
@@ -30,7 +30,7 @@ const VISIBILITY_LABELS: Record<string, string> = {
 }
 
 const CERT_TYPE_LABELS: Record<string, string> = {
-  course: 'Course',
+  course: 'Kursus',
   exam: 'Ujian Kompetensi',
   work: 'Karya',
   mentor: 'Mentor',

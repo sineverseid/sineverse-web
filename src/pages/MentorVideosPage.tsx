@@ -123,7 +123,7 @@ export default function MentorVideosPage() {
       return
     }
     setEditingId(null)
-    setNotice(editUrl.trim() ? `Video lesson "${lesson.title}" tersimpan.` : `Video lesson "${lesson.title}" dihapus.`)
+    setNotice(editUrl.trim() ? `Video pelajaran "${lesson.title}" tersimpan.` : `Video pelajaran "${lesson.title}" dihapus.`)
     setLoading(true)
     await load(user.id, profile?.role === 'admin')
   }
@@ -151,7 +151,7 @@ export default function MentorVideosPage() {
       <PageHeader
         icon="film"
         title="Video Management"
-        subtitle="Status video setiap lesson di course yang kamu ampu."
+        subtitle="Status video setiap pelajaran di kursus yang kamu ampu."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {notice && <p className="notice-box">{notice}</p>}
@@ -159,7 +159,7 @@ export default function MentorVideosPage() {
         <EmptyState message="Belum ada pelajaran. Buat pelajaran dulu dari Penyusun Kursus." actionLabel="Buka Penyusun Kursus" actionTo="/mentor/course-builder" />
       ) : (
         <>
-          <p className="muted">{withVideo} dari {rows.length} lesson sudah ada video.</p>
+          <p className="muted">{withVideo} dari {rows.length} pelajaran sudah ada video.</p>
           <form className="form" onSubmit={(e) => e.preventDefault()}>
             <label>
               Filter
@@ -171,14 +171,14 @@ export default function MentorVideosPage() {
             </label>
           </form>
           {filtered.length === 0 ? (
-            <p className="empty">Tidak ada lesson yang cocok dengan filter ini.</p>
+            <p className="empty">Tidak ada pelajaran yang cocok dengan filter ini.</p>
           ) : (
             <div className="grade-table-wrap">
               <table className="grade-table">
                 <thead>
                   <tr>
-                    <th>Course</th>
-                    <th>Lesson</th>
+                    <th>Kursus</th>
+                    <th>Pelajaran</th>
                     <th>Status Video</th>
                     <th>Video</th>
                     <th>Aksi</th>
@@ -224,7 +224,7 @@ export default function MentorVideosPage() {
           )}
         </>
       )}
-      <p><Link to="/mentor">Kembali ke Mentor Workspace</Link></p>
+      <p><Link to="/mentor">Kembali ke Ruang Kerja Mentor</Link></p>
     </div>
   )
 }

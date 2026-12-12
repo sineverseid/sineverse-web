@@ -17,7 +17,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
   notificationCategory,
-  notifyNotificationsRead,
+  NOTIFICATIONS_READ_EVENT,
   subscribeToNotifications,
 } from '../lib/supabase'
 import type { NotificationCategory } from '../lib/supabase'
@@ -179,7 +179,7 @@ function notificationLink(n: AppNotification): { href: string; label: string } |
 }
 
 const CATEGORY_META: Record<NotificationCategory, { label: string; icon: IconName }> = {
-  academy: { label: 'Academy', icon: 'academy' },
+  academy: { label: 'Akademi', icon: 'academy' },
   komunitas: { label: 'Komunitas', icon: 'community' },
   proyek: { label: 'Proyek', icon: 'project' },
   sinebot: { label: 'SINEBOT', icon: 'message' },
@@ -193,7 +193,7 @@ const FILTER_PILLS: { key: FilterKey; label: string }[] = [
   { key: 'all', label: 'Semua' },
   { key: 'unread', label: 'Belum Dibaca' },
   { key: 'important', label: 'Penting' },
-  { key: 'academy', label: 'Academy' },
+  { key: 'academy', label: 'Akademi' },
   { key: 'komunitas', label: 'Komunitas' },
   { key: 'proyek', label: 'Proyek' },
   { key: 'sinebot', label: 'SINEBOT' },
@@ -409,14 +409,23 @@ export default function NotificationsPage() {
     return out
   }, [filtered, todayKey, yesterdayKey])
 
+  // Sinyal ke lonceng header (Layout) membawa angka belum-dibaca yang
+  // sebenarnya, supaya badge langsung benar tanpa fetch ulang yang bisa
+  // balapan dengan commit update di server (badge basi, temuan audit).
+  function broadcastUnread(next: number) {
+    window.dispatchEvent(
+      new CustomEvent(NOTIFICATIONS_READ_EVENT, { detail: { unread: next } }),
+    )
+  }
+
   async function handleReadOne(id: string) {
     // P49: kegagalan tandai-baca diberi umpan balik, bukan rejection tak tertangani.
     try {
       await markNotificationRead(id)
       setItems((xs) => xs.map((n) => (n.id === id ? { ...n, is_read: true } : n)))
-      setUnread((u) => Math.max(0, u - 1))
-      // Lonceng header (Layout) menyegarkan angkanya lewat event ini.
-      notifyNotificationsRead()
+      const next = Math.max(0, unread - 1)
+      setUnread(next)
+      broadcastUnread(next)
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Gagal menandai notifikasi sudah dibaca. Coba lagi.')
     }
@@ -429,7 +438,7 @@ export default function NotificationsPage() {
       setItems((xs) => xs.map((n) => ({ ...n, is_read: true })))
       setUnread(0)
       setNotice('Semua notifikasi ditandai sudah dibaca.')
-      notifyNotificationsRead()
+      broadcastUnread(0)
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Gagal menandai notifikasi.')
     }
@@ -459,7 +468,7 @@ export default function NotificationsPage() {
       setNotice(`${count} notifikasi dibersihkan.`)
       setClearOpen(false)
       if (clearScope === 'all') setUnread(0)
-      notifyNotificationsRead()
+      broadcastUnread(clearScope === 'all' ? 0 : unread)
       // Penghapusan di server mencakup baris yang belum sempat dimuat,
       // jadi muat ulang halaman pertama tanpa layar loading penuh.
       void refreshFirstPage()

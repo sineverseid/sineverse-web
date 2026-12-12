@@ -173,7 +173,7 @@ export default function ProjectsPage() {
     <div className="page">
       <PageHeader
         icon="project"
-        title="Projects"
+        title="Proyek"
         subtitle="Buat film bareng kru dari berbagai sekolah."
       />
       {notice && <p className="notice-box">{notice}</p>}
@@ -244,7 +244,7 @@ export default function ProjectsPage() {
               {creating ? 'Membuat…' : 'Buat Proyek'}
             </button>
           </form>
-          <p><Link to="/kru">Cari kru di Crew Finder →</Link></p>
+          <p><Link to="/kru">Cari kru di Pencari Kru →</Link></p>
         </section>
       )}
     </div>

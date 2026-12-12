@@ -53,16 +53,16 @@ export const ADMIN_NAV_GROUPS: WorkspaceNavGroup[] = [
       { to: '/admin#verifikasi-sekolah', label: 'Verifikasi Sekolah', icon: 'school' },
       { to: '/admin#komunitas', label: 'Komunitas', icon: 'community' },
       { to: '/admin/acara', label: 'Acara & Festival', icon: 'event' },
-      { to: '/admin/moderasi', label: 'Moderasi & Audit Log', icon: 'admin' },
+      { to: '/admin/moderasi', label: 'Moderasi & Log Audit', icon: 'admin' },
     ],
   },
   {
     title: 'Akademi',
     entries: [
       { to: '/admin/rps', label: 'Editor RPS', icon: 'rps' },
-      { to: '/admin/sections', label: 'Section & Lesson', icon: 'academy' },
+      { to: '/admin/sections', label: 'Bagian & Pelajaran', icon: 'academy' },
       { to: '/admin/enrollment', label: 'Pendaftaran', icon: 'user' },
-      { to: '/admin/tugas', label: 'Monitoring Tugas', icon: 'fileText' },
+      { to: '/admin/tugas', label: 'Pemantauan Tugas', icon: 'fileText' },
       { to: '/admin/kuis', label: 'Kelola Kuis', icon: 'exam' },
       { to: '/admin/materi', label: 'Materi', icon: 'book' },
       { to: '/admin/pustaka', label: 'Pustaka', icon: 'library' },
@@ -74,7 +74,7 @@ export const ADMIN_NAV_GROUPS: WorkspaceNavGroup[] = [
     title: 'Dukungan',
     entries: [
       { to: '/admin/tiket', label: 'Tiket Bantuan', icon: 'message' },
-      { to: '/admin/sinebot', label: 'SINEBOT & Helpdesk', icon: 'message' },
+      { to: '/admin/sinebot', label: 'SINEBOT & Meja Bantuan', icon: 'message' },
     ],
   },
   {

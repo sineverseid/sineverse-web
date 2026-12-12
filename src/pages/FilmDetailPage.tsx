@@ -155,8 +155,8 @@ export default function FilmDetailPage() {
 
   if (loading) return <div className="page"><p className="muted">Memuat film…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
-  if (missing) return <div className="page"><h1>Showcase</h1><MigrationNotice migration="006" /></div>
-  if (!film) return <div className="page"><p className="empty">Film tidak ditemukan atau tidak bisa diakses.</p><Link to="/showcase">Kembali ke Showcase</Link></div>
+  if (missing) return <div className="page"><h1>Etalase</h1><MigrationNotice migration="006" /></div>
+  if (!film) return <div className="page"><p className="empty">Film tidak ditemukan atau tidak bisa diakses.</p><Link to="/showcase">Kembali ke Etalase</Link></div>
 
   const currentFilm = film
   const isOwner = user?.id === film.owner_id
@@ -173,7 +173,7 @@ export default function FilmDetailPage() {
   if ((currentFilm.status !== 'published' || currentFilm.visibility !== 'public') && !isOwner && !isAdmin) {
     return (
       <div className="page">
-        <Link to="/showcase" className="back-link">← Showcase</Link>
+        <Link to="/showcase" className="back-link">← Etalase</Link>
         {/* B43: judul film privat/draf tidak boleh bocor ke non-pemilik. */}
         <h1>Film tidak tersedia</h1>
         <p className="notice-box">
@@ -242,7 +242,7 @@ export default function FilmDetailPage() {
 
   return (
     <div className="page">
-      <Link to="/showcase" className="back-link">← Showcase</Link>
+      <Link to="/showcase" className="back-link">← Etalase</Link>
       <h1>{currentFilm.title}</h1>
       <p className="muted">
         {currentFilm.description ?? ''} · {filmStatusLabel(currentFilm.status)} · {visibilityLabel(currentFilm.visibility)}
@@ -251,7 +251,7 @@ export default function FilmDetailPage() {
       </p>
       {currentFilm.status === 'rejected' && (isOwner || isAdmin) ? (
         <p className="error-box">
-          Film ini dinilai tidak layak tampil di Showcase.
+          Film ini dinilai tidak layak tampil di Etalase.
           {currentFilm.review_note ? (
             <>
               <br />

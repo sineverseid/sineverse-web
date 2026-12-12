@@ -46,7 +46,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             pelajar SMA/SMK di seluruh Indonesia.
           </p>
           <p>
-            SINEVERSE menjadi ruang bagi generasi muda untuk belajar filmmaking, mengembangkan
+            SINEVERSE menjadi ruang bagi generasi muda untuk belajar pembuatan film, mengembangkan
             kreativitas, bertukar pengetahuan, menemukan teman berkarya, dan berkolaborasi
             menghasilkan film.
           </p>
@@ -70,7 +70,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           </p>
           <h2>Misi</h2>
           <ul>
-            <li>Menyediakan pembelajaran filmmaking gratis dan terstruktur, dari dasar hingga lanjutan.</li>
+            <li>Menyediakan pembelajaran pembuatan film gratis dan terstruktur, dari dasar hingga lanjutan.</li>
             <li>Membangun komunitas pembuat film muda lintas sekolah dan daerah.</li>
             <li>Membuka ruang kolaborasi nyata untuk menghasilkan karya film.</li>
           </ul>
@@ -116,7 +116,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             <li>Data pelajar: sekolah, kelas, dan minat.</li>
             <li>Data mentor: profesi, bidang keahlian, pengalaman, tautan portofolio (opsional), dan alasan menjadi mentor.</li>
             <li>Foto profil yang diunggah anggota.</li>
-            <li>Data aktivitas belajar: course yang diambil, progres lesson, nilai kuis, tugas, dan ujian, serta karya dan proyek yang dibuat di platform.</li>
+            <li>Data aktivitas belajar: kursus yang diambil, progres pelajaran, nilai kuis, tugas, dan ujian, serta karya dan proyek yang dibuat di platform.</li>
           </ul>
           <h2>Pengguna di Bawah 18 Tahun</h2>
           <p>
@@ -139,7 +139,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <p>
             SINEVERSE tidak menjual atau membagikan data anggota kepada pihak ketiga untuk
             keperluan iklan. Data hanya terlihat oleh pihak yang memang memerlukannya di dalam
-            platform — misalnya mentor melihat progres dan tugas anggota di course yang
+            platform — misalnya mentor melihat progres dan tugas anggota di kursus yang
             diampunya, dan admin mengelola platform — sesuai aturan akses yang berlaku.
           </p>
           <h2>Hak Anggota</h2>
@@ -172,11 +172,11 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <ul>
             <li>Karya yang diunggah harus merupakan karya sendiri atau karya yang anggotanya berhak gunakan.</li>
             <li>Dilarang mengunggah konten yang mengandung SARA, kekerasan, pornografi, ujaran kebencian, atau plagiarisme.</li>
-            <li>Anggota tetap memegang hak atas karyanya; dengan mengunggahnya ke Showcase atau proyek, anggota memberi SINEVERSE izin menampilkan karya tersebut di dalam platform.</li>
+            <li>Anggota tetap memegang hak atas karyanya; dengan mengunggahnya ke Etalase atau proyek, anggota memberi SINEVERSE izin menampilkan karya tersebut di dalam platform.</li>
           </ul>
           <h2>Pembelajaran dan Sertifikat</h2>
           <ul>
-            <li>Anggota mengikuti aturan course, kuis, tugas, dan ujian yang berlaku.</li>
+            <li>Anggota mengikuti aturan kursus, kuis, tugas, dan ujian yang berlaku.</li>
             <li>Sertifikat diterbitkan bila anggota memenuhi syarat kelulusan yang ditetapkan (nilai lulus dan penyelesaian materi).</li>
           </ul>
           <h2>Perilaku di Komunitas</h2>

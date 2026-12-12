@@ -114,30 +114,30 @@ const EXPLORE_MENUS: {
   {
     id: 'academy',
     icon: 'academy',
-    name: 'Academy',
-    short: 'Belajar filmmaking',
+    name: 'Akademi',
+    short: 'Belajar pembuatan film',
     to: '/akademi/perkenalan',
     featured: true,
   },
   {
     id: 'community',
     icon: 'community',
-    name: 'Community',
+    name: 'Komunitas',
     short: 'Temukan komunitas',
     to: '/komunitas/perkenalan',
   },
   {
     id: 'projects',
     icon: 'project',
-    name: 'Projects',
+    name: 'Proyek',
     short: 'Berkolaborasi membuat film',
     to: '/proyek/perkenalan',
   },
   {
     id: 'showcase',
     icon: 'trophy',
-    name: 'Showcase',
-    short: 'Pamerkan karya dan ikuti event',
+    name: 'Etalase',
+    short: 'Pamerkan karya dan ikuti acara',
     to: '/showcase/perkenalan',
   },
 ]
@@ -189,7 +189,7 @@ const HOW_STEPS = [
   {
     n: '2',
     title: 'Belajar 20 minggu',
-    desc: 'Ikuti 10 course dari Dasar Sinematografi sampai Akting untuk Kamera, dengan materi, video, kuis, dan tugas praktik yang dibimbing mentor.',
+    desc: 'Ikuti 10 kursus dari Dasar Sinematografi sampai Akting untuk Kamera, dengan materi, video, kuis, dan tugas praktik yang dibimbing mentor.',
   },
   {
     n: '3',
@@ -206,7 +206,7 @@ const HOW_STEPS = [
 const FAQ_ITEMS = [
   {
     q: 'Apakah belajar di SINEVERSE gratis?',
-    a: 'Ya. SINEVERSE menyediakan pembelajaran filmmaking gratis dan terstruktur untuk pelajar SMA/SMK — dari dasar hingga lanjutan, termasuk materi, video, modul, dan bimbingan mentor.',
+    a: 'Ya. SINEVERSE menyediakan pembelajaran pembuatan film gratis dan terstruktur untuk pelajar SMA/SMK — dari dasar hingga lanjutan, termasuk materi, video, modul, dan bimbingan mentor.',
   },
   {
     q: 'Siapa yang bisa bergabung?',
@@ -214,11 +214,11 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Bagaimana sistem belajarnya?',
-    a: 'Kamu mengikuti 10 course selama 20 minggu — 2 minggu per course — lewat materi pembelajaran, video, modul, diskusi, kuis, dan tugas praktik yang dibimbing oleh mentor.',
+    a: 'Kamu mengikuti 10 kursus selama 20 minggu — 2 minggu per kursus — lewat materi pembelajaran, video, modul, diskusi, kuis, dan tugas praktik yang dibimbing oleh mentor.',
   },
   {
     q: 'Bagaimana penilaian dan kelulusan?',
-    a: 'Penilaian di SINEVERSE berdasarkan karyamu: tugas praktik mingguan, tugas akhir praktik, kuis, dan keaktifanmu di diskusi. Yang paling menentukan adalah karya praktik — bukan hafalan. Kamu dinyatakan lulus setelah menyelesaikan course dan memenuhi syarat kelulusan, lalu bisa lanjut ke course berikutnya dan meraih sertifikat di akhir 20 minggu.',
+    a: 'Penilaian di SINEVERSE berdasarkan karyamu: tugas praktik mingguan, tugas akhir praktik, kuis, dan keaktifanmu di diskusi. Yang paling menentukan adalah karya praktik — bukan hafalan. Kamu dinyatakan lulus setelah menyelesaikan kursus dan memenuhi syarat kelulusan, lalu bisa lanjut ke kursus berikutnya dan meraih sertifikat di akhir 20 minggu.',
   },
   {
     q: 'Apakah ada sertifikat?',
@@ -644,7 +644,7 @@ export default function HomePage() {
                   untuk pelajar SMA/SMK di seluruh Indonesia.
                 </p>
                 <p>
-                  SINEVERSE menjadi ruang bagi generasi muda untuk belajar filmmaking,
+                  SINEVERSE menjadi ruang bagi generasi muda untuk belajar pembuatan film,
                   mengembangkan kreativitas, bertukar pengetahuan, menemukan teman berkarya, dan
                   berkolaborasi menghasilkan film.
                 </p>
@@ -683,7 +683,7 @@ export default function HomePage() {
                 </p>
                 <h3>Misi</h3>
                 <ul>
-                  <li>Menyediakan pembelajaran filmmaking gratis dan terstruktur, dari dasar hingga lanjutan.</li>
+                  <li>Menyediakan pembelajaran pembuatan film gratis dan terstruktur, dari dasar hingga lanjutan.</li>
                   <li>Membangun komunitas pembuat film muda lintas sekolah dan daerah.</li>
                   <li>Membuka ruang kolaborasi nyata untuk menghasilkan karya film.</li>
                 </ul>
@@ -721,7 +721,7 @@ export default function HomePage() {
           <section className="landing-courses" aria-label="10 Kursus SINEVERSE">
             <h2>Belajar Film dari Nol sampai Produksi</h2>
             <p className="landing-section-sub">
-              10 course selama 20 minggu — 2 minggu per course, dari pengenalan kamera sampai akting di depan kamera.
+              10 kursus selama 20 minggu — 2 minggu per kursus, dari pengenalan kamera sampai akting di depan kamera.
             </p>
             <div className="course-grid">
               {LANDING_COURSES.map((c, i) => (
@@ -743,7 +743,7 @@ export default function HomePage() {
               ))}
             </div>
             <p className="landing-section-more">
-              <Link to="/akademi/perkenalan">Kenalan dengan Academy →</Link>
+              <Link to="/akademi/perkenalan">Kenalan dengan Akademi →</Link>
             </p>
           </section>
 
@@ -764,8 +764,8 @@ export default function HomePage() {
 
           {/* D. Jelajahi Dunia Filmmaking, grid 2x2 di semua lebar,
               kartu navigasi langsung (sesuai acuan final). */}
-          <section className="landing-explore" id="jelajahi" aria-label="Jelajahi Dunia Filmmaking">
-            <h2>Jelajahi Dunia Filmmaking</h2>
+          <section className="landing-explore" id="jelajahi" aria-label="Jelajahi Dunia Pembuatan Film">
+            <h2>Jelajahi Dunia Pembuatan Film</h2>
             <div className="explore-grid">
               {/* Kartu menaut ke halaman perkenalan publik masing-masing
                   fitur — guest bisa membacanya tanpa login; tombol di dalam
@@ -1024,7 +1024,7 @@ function SiswaHome(props: SiswaHomeProps) {
           {myCourses.length === 0 && (
             <p className="hero-note">
               Kamu belum mengikuti kursus. Mulai dari{' '}
-              <Link to="/akademi">katalog Academy</Link>, semua kursus inti gratis.
+              <Link to="/akademi">katalog Akademi</Link>, semua kursus inti gratis.
             </p>
           )}
         </div>
@@ -1105,7 +1105,7 @@ function SiswaHome(props: SiswaHomeProps) {
           </div>
           <span className="ring-action">
             <Link to="/akademi" className="btn btn-ghost btn-small">
-              Lihat Academy →
+              Lihat Akademi →
             </Link>
           </span>
         </section>
@@ -1123,7 +1123,7 @@ function SiswaHome(props: SiswaHomeProps) {
         ) : myCourses.length === 0 ? (
           <div className="empty-card">
             <h3>Belum ada kursus aktif</h3>
-            <p>Ikuti kursus pertamamu dari katalog Academy.</p>
+            <p>Ikuti kursus pertamamu dari katalog Akademi.</p>
           </div>
         ) : (
           <div style={{ display: 'grid', gap: '0.75rem' }}>
@@ -1194,7 +1194,17 @@ function SiswaHome(props: SiswaHomeProps) {
                 : ''}
             </p>
             {communitySummary.latest ? (
-              <p className="muted">
+              <p
+                className="muted"
+                style={{
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+                title={`${communitySummary.latest.authorName}: ${
+                  communitySummary.latest.title ?? communitySummary.latest.body
+                }`}
+              >
                 Terakhir dari {communitySummary.latest.authorName} ·{' '}
                 {fmtDate(communitySummary.latest.createdAt)}:{' '}
                 {communitySummary.latest.title ??
@@ -1288,13 +1298,13 @@ function SiswaHome(props: SiswaHomeProps) {
       </section>
 
       <section className="section">
-        <h2>Feedback Terbaru</h2>
+        <h2>Umpan balik Terbaru</h2>
         {dataLoading ? (
-          <p className="muted">Memuat feedback…</p>
+          <p className="muted">Memuat umpan balik…</p>
         ) : feedback.length === 0 ? (
           <div className="empty-card">
-            <h3>Belum ada feedback</h3>
-            <p>Feedback dan nilai dari mentor akan muncul di sini setelah tugasmu dinilai.</p>
+            <h3>Belum ada umpan balik</h3>
+            <p>Umpan balik dan nilai dari mentor akan muncul di sini setelah tugasmu dinilai.</p>
           </div>
         ) : (
           <ul className="discussion-list">
@@ -1354,7 +1364,7 @@ function SiswaHome(props: SiswaHomeProps) {
         ) : myProjects.length === 0 && openCrew.length === 0 ? (
           <p className="empty">
             Belum ada proyek atau panggilan kru.{' '}
-            <Link to="/proyek">Lihat Projects</Link>
+            <Link to="/proyek">Lihat Proyek</Link>
           </p>
         ) : (
           <ul className="discussion-list">
@@ -1390,15 +1400,15 @@ function SiswaHome(props: SiswaHomeProps) {
 
       <section className="section">
         <div className="dash-section-head">
-          <h2>Event Mendatang</h2>
+          <h2>Acara Mendatang</h2>
           <Link to="/acara" className="dash-more">
             Lihat Semua →
           </Link>
         </div>
         {dataLoading ? (
-          <p className="muted">Memuat event…</p>
+          <p className="muted">Memuat acara…</p>
         ) : upcomingEvents.length === 0 ? (
-          <p className="empty">Belum ada event mendatang.</p>
+          <p className="empty">Belum ada acara mendatang.</p>
         ) : (
           <ul className="discussion-list">
             {upcomingEvents.map((e) => (
@@ -1410,7 +1420,7 @@ function SiswaHome(props: SiswaHomeProps) {
                 <h3>{e.title}</h3>
                 {e.description && <p>{e.description}</p>}
                 <p>
-                  <Link to={`/acara/${e.id}`}>Lihat event →</Link>
+                  <Link to={`/acara/${e.id}`}>Lihat acara →</Link>
                 </p>
               </li>
             ))}
@@ -1683,7 +1693,7 @@ function MentorHome(props: {
       setClaims(cl)
       setBookings(hourBookings)
     } catch {
-      setError('Gagal memuat Mentor Workspace. Coba muat ulang halaman.')
+      setError('Gagal memuat Ruang Kerja Mentor. Coba muat ulang halaman.')
     } finally {
       setLoading(false)
     }
@@ -1769,7 +1779,7 @@ function MentorHome(props: {
     setClaims((data ?? []) as CourseClaim[])
   }
 
-  if (loading) return <p className="muted">Memuat Mentor Workspace…</p>
+  if (loading) return <p className="muted">Memuat Ruang Kerja Mentor…</p>
   if (error) return <p className="error-box">{error}</p>
 
   const firstName = profileName.trim().split(/\s+/)[0] || 'Mentor'
@@ -1908,7 +1918,17 @@ function MentorHome(props: {
                 : ''}
             </p>
             {communitySummary.latest ? (
-              <p className="muted">
+              <p
+                className="muted"
+                style={{
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+                title={`${communitySummary.latest.authorName}: ${
+                  communitySummary.latest.title ?? communitySummary.latest.body
+                }`}
+              >
                 Terakhir dari {communitySummary.latest.authorName} ·{' '}
                 {fmtDate(communitySummary.latest.createdAt)}:{' '}
                 {communitySummary.latest.title ??
@@ -2125,7 +2145,7 @@ function MentorHome(props: {
                   <h3>{b.hour.title}</h3>
                   <p>{b.studentName}</p>
                   <p>
-                    <Link to="/jam-kantor">Lihat Office Hours →</Link>
+                    <Link to="/jam-kantor">Lihat Jam Konsultasi →</Link>
                   </p>
                 </li>
               ))}
@@ -2184,7 +2204,7 @@ const ADMIN_HOME_SHORTCUTS: { to: string; title: string; desc: string }[] = [
     title: 'Pengguna & Komunitas',
     desc: 'Pengguna, lamaran mentor, dan komunitas.',
   },
-  { to: '/admin/rps', title: 'Akademi', desc: 'Kursus, modul, lesson, dan RPS.' },
+  { to: '/admin/rps', title: 'Akademi', desc: 'Kursus, modul, pelajaran, dan RPS.' },
   { to: '/admin/tiket', title: 'Dukungan', desc: 'Tiket bantuan dan laporan yang masuk.' },
   {
     to: '/admin/analitik',
@@ -2311,7 +2331,7 @@ function AdminHome(props: { profileName: string; courses: Course[] }) {
           </p>
           <div className="admin-home-hero-actions">
             <Link to="/admin" className="btn btn-primary">
-              Buka Admin Panel
+              Buka Panel Admin
             </Link>{' '}
             <Link to="/?publik=1" className="btn btn-hero-secondary">
               Lihat Situs Publik
@@ -2369,7 +2389,7 @@ function AdminHome(props: { profileName: string; courses: Course[] }) {
         </Link>
       </section>
 
-      <section className="admin-home-shortcuts" aria-label="Jalan pintas Admin Panel">
+      <section className="admin-home-shortcuts" aria-label="Jalan pintas Panel Admin">
         {ADMIN_HOME_SHORTCUTS.map((s) => (
           <Link key={s.to} to={s.to} className="admin-home-shortcut">
             <span className="admin-home-shortcut-title">{s.title}</span>

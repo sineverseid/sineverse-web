@@ -27,10 +27,10 @@ export const EMAIL_TEMPLATE_KEYS: EmailTemplateKey[] = [
 ]
 
 export function emailTemplateLabel(key: string): string {
-  if (key === 'welcome_student') return 'Welcome Siswa'
-  if (key === 'welcome_mentor') return 'Welcome Mentor'
+  if (key === 'welcome_student') return 'Sambutan Siswa'
+  if (key === 'welcome_mentor') return 'Sambutan Mentor'
   if (key === 'mentor_rejected') return 'Penolakan Mentor'
-  if (key.startsWith('test_')) return `Test ${emailTemplateLabel(key.slice(5))}`
+  if (key.startsWith('test_')) return `Uji ${emailTemplateLabel(key.slice(5))}`
   return key
 }
 
@@ -125,7 +125,7 @@ async function callWelcomeFunction(
       throw new EmailManagementError('SMTP belum dikonfigurasi di Edge Function. Minta admin mengatur secret SMTP di Dashboard.')
     }
     if (code === 'lampiran_belum_tersedia' || (typeof code === 'string' && code.startsWith('lampiran_belum_tersedia'))) {
-      throw new EmailManagementError('Lampiran mentor belum tersedia. Unggah dulu RPS dan Kode Etik Mentor di Email Management.')
+      throw new EmailManagementError('Lampiran mentor belum tersedia. Unggah dulu RPS dan Kode Etik Mentor di Manajemen Email.')
     }
     if (code === 'template_nonaktif') {
       throw new EmailManagementError('Template email ini sedang nonaktif. Aktifkan dulu sebelum mengirim.')

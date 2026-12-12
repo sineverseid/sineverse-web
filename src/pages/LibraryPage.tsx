@@ -131,7 +131,7 @@ export function LibraryPage() {
       <PageHeader
         icon="library"
         title="Pustaka"
-        subtitle="Naskah, glosarium, template, dan bacaan filmmaking, lengkap dengan dasar hukum dan atribusi."
+        subtitle="Naskah, glosarium, template, dan bacaan pembuatan film, lengkap dengan dasar hukum dan atribusi."
       />
       {notice && <p className="notice-box">{notice}</p>}
       <div className="chip-row" style={{ marginBottom: '1rem' }}>

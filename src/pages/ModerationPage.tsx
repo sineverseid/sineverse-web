@@ -48,7 +48,7 @@ function reportStatusLabel(status: string): string {
 }
 
 function targetTypeLabel(t: string): string {
-  if (t === 'community_post' || t === 'post') return 'Postingan community'
+  if (t === 'community_post' || t === 'post') return 'Postingan komunitas'
   if (t === 'community') return 'Komunitas'
   if (t === 'discussion') return 'Diskusi'
   if (t === 'film') return 'Film'
@@ -56,7 +56,7 @@ function targetTypeLabel(t: string): string {
   if (t === 'profile' || t === 'user') return 'Pengguna'
   // Fase 6 (070): target baru dari keempat ruang baru.
   if (t === 'mentor_group_message') return 'Pesan grup mentor'
-  if (t === 'community_reply') return 'Balasan community'
+  if (t === 'community_reply') return 'Balasan komunitas'
   if (t === 'project_chat_message') return 'Pesan chat proyek'
   if (t === 'announcement') return 'Pengumuman'
   // Nama tabel mentah dari audit log — petakan ke label yang bisa dibaca
@@ -64,36 +64,36 @@ function targetTypeLabel(t: string): string {
   if (t === 'ai_conversations') return 'Percakapan SINEBOT'
   if (t === 'support_tickets') return 'Tiket dukungan'
   if (t === 'course_claims') return 'Klaim mengampu'
-  if (t === 'courses') return 'Course'
+  if (t === 'courses') return 'Kursus'
   if (t === 'schools') return 'Sekolah'
   if (t === 'mentor_applications') return 'Lamaran mentor'
   if (t === 'school_submissions') return 'Pengajuan sekolah'
   if (t === 'community_proposals') return 'Usulan komunitas'
   if (t === 'films') return 'Film'
   if (t === 'certificates') return 'Sertifikat'
-  if (t === 'audit_log') return 'Audit Log'
+  if (t === 'audit_log') return 'Log Audit'
   // Nama tabel mentah lain yang bisa muncul sebagai target_type di audit
   // log — jangan tampilkan mentah ke admin.
   if (t === 'ai_faq') return 'FAQ'
   if (t === 'ai_knowledge_base') return 'Basis Pengetahuan'
-  if (t === 'ai_audit_log') return 'Audit Log'
+  if (t === 'ai_audit_log') return 'Log Audit'
   if (t === 'profiles') return 'Profil'
   if (t === 'final_projects') return 'Proyek akhir'
   if (t === 'discussion_reports') return 'Laporan diskusi'
   if (t === 'moderation_reports') return 'Laporan moderasi'
-  if (t === 'community_posts') return 'Postingan community'
-  if (t === 'community_post_replies') return 'Balasan community'
+  if (t === 'community_posts') return 'Postingan komunitas'
+  if (t === 'community_post_replies') return 'Balasan komunitas'
   if (t === 'project_chat_messages') return 'Pesan chat proyek'
   if (t === 'user_blocks') return 'Blokir pengguna'
   if (t === 'moderation_filters') return 'Filter konten'
   if (t === 'moderation_actions') return 'Tindakan moderasi'
   if (t === 'mentor_moderation_permissions') return 'Hak moderasi mentor'
-  if (t === 'lessons') return 'Lesson'
+  if (t === 'lessons') return 'Pelajaran'
   if (t === 'modules') return 'Modul'
   if (t === 'assignments') return 'Tugas'
   if (t === 'quizzes') return 'Kuis'
   if (t === 'submissions') return 'Pengumpulan tugas'
-  if (t === 'quiz_attempts') return 'Attempt kuis'
+  if (t === 'quiz_attempts') return 'Percobaan kuis'
   if (t === 'library_items') return 'Item Pustaka'
   if (t === 'lesson_resources') return 'Materi'
   if (t === 'events') return 'Acara'
@@ -244,7 +244,7 @@ function AuditLogSection({ audit, names }: { audit: AuditLogRow[]; names: Map<st
 
   return (
     <>
-      <div className="pill-tabs" role="tablist" aria-label="Filter jenis aksi audit log">
+      <div className="pill-tabs" role="tablist" aria-label="Filter jenis aksi log audit">
         {(Object.keys(AUDIT_CATEGORY_LABELS) as AuditCategory[]).map((cat) => (
           <button key={cat} type="button" className={category === cat ? 'pill-tab active' : 'pill-tab'} onClick={() => setCategory(cat)}>
             {AUDIT_CATEGORY_LABELS[cat]} ({countFor(cat)})
@@ -751,7 +751,7 @@ export default function ModerationPage() {
 
   return (
     <div className="page">
-      <h1>Moderasi &amp; Audit Log</h1>
+      <h1>Moderasi &amp; Log Audit</h1>
       {notice && <p className="notice-box">{notice}</p>}
 
       <section className="section">
@@ -923,7 +923,7 @@ export default function ModerationPage() {
         <h2>Hak Moderasi Mentor</h2>
         <p className="muted">
           Atur apa yang boleh dilakukan tiap mentor. Tanpa baris di sini, mentor tetap bisa
-          menyematkan di chat proyek (perilaku lama), tapi tidak bisa menyematkan di community
+          menyematkan di chat proyek (perilaku lama), tapi tidak bisa menyematkan di komunitas
           dan tidak bisa menyembunyikan konten atau memberi peringatan. Pin grup mentor tetap
           admin-only.
         </p>
@@ -993,9 +993,9 @@ export default function ModerationPage() {
       </section>
 
       <section className="section">
-        <h2>Audit Log (read-only)</h2>
+        <h2>Log Audit (read-only)</h2>
         {audit === null ? <MigrationNotice migration="008" /> : audit.length === 0 ? (
-          <p className="empty">Belum ada entri audit log.</p>
+          <p className="empty">Belum ada entri log audit.</p>
         ) : (
           <AuditLogSection audit={audit} names={names} />
         )}

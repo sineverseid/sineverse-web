@@ -338,7 +338,7 @@ function ConversationsTab() {
     <section className="section">
       <h2>Daftar Percakapan</h2>
       <p className="notice-box">
-        Akses ini hanya untuk dukungan dan TERCATAT di audit log.
+        Akses ini hanya untuk dukungan dan TERCATAT di log audit.
       </p>
       {loading ? (
         <p className="muted">Memuat percakapan…</p>
@@ -451,7 +451,7 @@ export default function AdminSinebotPage() {
   if (profile?.role !== 'admin') {
     return (
       <div className="page">
-        <h1>SINEBOT &amp; Helpdesk</h1>
+        <h1>SINEBOT &amp; Meja Bantuan</h1>
         <p className="empty">Halaman ini hanya untuk admin.</p>
       </div>
     )
@@ -459,13 +459,13 @@ export default function AdminSinebotPage() {
 
   return (
     <div className="page">
-      <h1>SINEBOT &amp; Helpdesk</h1>
+      <h1>SINEBOT &amp; Meja Bantuan</h1>
       <p className="muted">
         Konsol admin untuk asisten SINEBOT: ringkasan pemakaian, basis pengetahuan,
         percakapan dukungan, dan kualitas jawaban. Tiket bantuan ada di{' '}
         <Link to="/admin/tiket">Tiket Bantuan</Link>, pengaturan di{' '}
-        <Link to="/admin/pengaturan">Pengaturan</Link>, dan audit log di{' '}
-        <Link to="/admin/moderasi">Moderasi &amp; Audit Log</Link>.
+        <Link to="/admin/pengaturan">Pengaturan</Link>, dan log audit di{' '}
+        <Link to="/admin/moderasi">Moderasi &amp; Log Audit</Link>.
       </p>
       <div className="pill-tabs" role="tablist" aria-label="Bagian konsol SINEBOT">
         {TABS.map((t) => (

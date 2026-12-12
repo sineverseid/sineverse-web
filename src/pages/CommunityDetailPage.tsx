@@ -603,7 +603,7 @@ export default function CommunityDetailPage() {
     })
     setJoining(false)
     if (insErr) {
-      setNotice('Gagal bergabung ke community ini. Coba lagi nanti.')
+      setNotice('Gagal bergabung ke komunitas ini. Coba lagi nanti.')
       return
     }
     setIsMember(true)
@@ -625,7 +625,7 @@ export default function CommunityDetailPage() {
       setPosts([])
       setPostsError('Feed tidak bisa dimuat saat ini. Coba lagi nanti.')
     }
-    setNotice(`Kamu kini menjadi anggota community "${community.name}".`)
+    setNotice(`Kamu kini menjadi anggota komunitas "${community.name}".`)
   }
 
   async function handleToggleSeeking() {
@@ -643,8 +643,8 @@ export default function CommunityDetailPage() {
     await logAudit('community.seeking_mentor', 'communities', community.id, { seeking_mentor: next })
     setNotice(
       next
-        ? 'Community ini sekarang ditandai sedang mencari pembimbing. Mentor akan melihatnya di halaman Community.'
-        : 'Penanda "Mencari pembimbing" dimatikan untuk community ini.',
+        ? 'Komunitas ini sekarang ditandai sedang mencari pembimbing. Mentor akan melihatnya di halaman Komunitas.'
+        : 'Penanda "Mencari pembimbing" dimatikan untuk komunitas ini.',
     )
   }
 
@@ -1453,7 +1453,7 @@ export default function CommunityDetailPage() {
                   Mencari pembimbing
                 </label>
                 <span className="muted">
-                  {' '}Bila aktif, community ini tampil di "Community Mencari Pembimbing" untuk mentor.
+                  {' '}Bila aktif, komunitas ini tampil di "Komunitas Mencari Pembimbing" untuk mentor.
                 </span>
               </p>
             )}
@@ -1520,7 +1520,7 @@ export default function CommunityDetailPage() {
                 {joining ? 'Bergabung…' : 'Gabung'}
               </button>
             )}
-            {!user && <p className="muted">Masuk dulu untuk bergabung ke community ini.</p>}
+            {!user && <p className="muted">Masuk dulu untuk bergabung ke komunitas ini.</p>}
           </div>
         )}
 

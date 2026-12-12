@@ -287,7 +287,7 @@ export function EventsPage() {
             <>
       {notice && <p className="notice-box">{notice}</p>}
       {canCreate && (
-        <details className="section builder-details">
+        <details className="bagian builder-details">
           <summary>Buat Acara</summary>
           <p className="muted">Mentor dan admin dapat membuat acara internal (workshop, pemutaran, webinar, festival).</p>
           <form className="form" onSubmit={handleCreate}>

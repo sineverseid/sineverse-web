@@ -217,11 +217,11 @@ export default function AssignmentPage() {
     // K3: mentor course tidak mengumpulkan tugasnya sendiri; hanya siswa
     // terdaftar di course ini yang boleh submit.
     if (isCourseMentor) {
-      setNotice('Kamu mentor course ini. Tugas hanya bisa dibaca di sini; nilai pengiriman lewat Antrean Penilaian.')
+      setNotice('Kamu mentor kursus ini. Tugas hanya bisa dibaca di sini; nilai pengiriman lewat Antrean Penilaian.')
       return
     }
     if (enrolled !== true) {
-      setNotice('Tugas ini hanya bisa dikumpulkan oleh siswa yang terdaftar di course-nya. Daftar dulu di halaman course, lalu kembali ke sini.')
+      setNotice('Tugas ini hanya bisa dikumpulkan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus, lalu kembali ke sini.')
       return
     }
     if (!user || !currentAssignment || (!content.trim() && files.length === 0)) {
@@ -237,7 +237,7 @@ export default function AssignmentPage() {
       // pemilik, foldername[1] = course untuk mentor). Path lama
       // <user-id>/<assignment-id>/... selalu ditolak policy.
       if (files.length > 0 && !courseId) {
-        setNotice('Course tugas ini tidak bisa ditentukan, file tidak bisa diunggah. Kirim jawaban teks saja, atau coba lagi.')
+        setNotice('Kursus tugas ini tidak bisa ditentukan, file tidak bisa diunggah. Kirim jawaban teks saja, atau coba lagi.')
         setBusy(false)
         return
       }
@@ -347,15 +347,15 @@ export default function AssignmentPage() {
 
       {isAdmin ? (
         <p className="muted">
-          Kamu masuk sebagai admin (mode pantau): tugas hanya bisa dibaca, tidak bisa dikumpulkan. Pantau pengiriman lewat Monitoring Tugas.
+          Kamu masuk sebagai admin (mode pantau): tugas hanya bisa dibaca, tidak bisa dikumpulkan. Pantau pengiriman lewat Pemantauan Tugas.
         </p>
       ) : isCourseMentor ? (
         <p className="muted">
-          Kamu mentor course ini: tugas hanya bisa dibaca di sini. Nilai pengiriman lewat Antrean Penilaian.
+          Kamu mentor kursus ini: tugas hanya bisa dibaca di sini. Nilai pengiriman lewat Antrean Penilaian.
         </p>
       ) : enrolled !== true ? (
         <p className="notice-box">
-          Tugas ini hanya bisa dikumpulkan oleh siswa yang terdaftar di course-nya. Daftar dulu di halaman course, lalu kembali ke sini untuk mengumpulkan tugas.
+          Tugas ini hanya bisa dikumpulkan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus, lalu kembali ke sini untuk mengumpulkan tugas.
         </p>
       ) : (
       <form className="form" onSubmit={handleSubmit}>

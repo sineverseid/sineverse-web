@@ -214,7 +214,7 @@ export default function MentorMaterialsPage() {
       <PageHeader
         icon="book"
         title="Materi Pembelajaran"
-        subtitle="Semua materi tambahan (bacaan, PDF, gambar, video, file, tautan) di course yang kamu ampu."
+        subtitle="Semua materi tambahan (bacaan, PDF, gambar, video, file, tautan) di kursus yang kamu ampu."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {notice && <p className="notice-box">{notice}</p>}
@@ -226,14 +226,14 @@ export default function MentorMaterialsPage() {
         <EmptyState message="Belum ada materi. Tambah materi dari Penyusun Kursus di pelajaran masing-masing kursus." actionLabel="Buka Penyusun Kursus" actionTo="/mentor/course-builder" />
       ) : (
         <>
-          <p className="muted">{total} materi di {groups.length} lesson.</p>
+          <p className="muted">{total} materi di {groups.length} pelajaran.</p>
           {groups.map((g) => (
             <section className="section" key={`${g.course.id}-${g.lesson.id}`}>
               <div className="dash-section-head">
                 <h2>{g.course.title}</h2>
-                <Link className="dash-more" to={`/lesson/${g.lesson.id}`}>Lihat Lesson →</Link>
+                <Link className="dash-more" to={`/lesson/${g.lesson.id}`}>Lihat Pelajaran →</Link>
               </div>
-              <p className="muted">Lesson: {g.lesson.title}</p>
+              <p className="muted">Pelajaran: {g.lesson.title}</p>
               <ul className="list">
                 {g.resources.map((r) => (
                   <li key={r.id}>
@@ -291,7 +291,7 @@ export default function MentorMaterialsPage() {
                         )}
                         {r.body && <p className="muted">{r.body.length > 160 ? `${r.body.slice(0, 160)}…` : r.body}</p>}
                         <p>
-                          <Link to={`/lesson/${r.lesson_id}`} className="btn btn-ghost btn-small">Buka lesson</Link>{' '}
+                          <Link to={`/lesson/${r.lesson_id}`} className="btn btn-ghost btn-small">Buka pelajaran</Link>{' '}
                           <button type="button" className="btn btn-secondary btn-small" onClick={() => startEdit(r)}>Edit</button>{' '}
                           <button type="button" className="btn btn-ghost btn-small" onClick={() => void handleDelete(r)}>Hapus</button>
                         </p>
@@ -304,7 +304,7 @@ export default function MentorMaterialsPage() {
           ))}
         </>
       )}
-      <p><Link to="/mentor">Kembali ke Mentor Workspace</Link></p>
+      <p><Link to="/mentor">Kembali ke Ruang Kerja Mentor</Link></p>
     </div>
   )
 }

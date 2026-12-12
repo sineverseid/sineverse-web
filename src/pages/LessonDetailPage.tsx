@@ -288,7 +288,7 @@ export default function LessonDetailPage() {
         const fetched = await fetchLesson(id as string)
         if (!fetched) {
           if (!cancelled) {
-            setError('Lesson tidak ditemukan.')
+            setError('Pelajaran tidak ditemukan.')
             setLoading(false)
           }
           return
@@ -296,7 +296,7 @@ export default function LessonDetailPage() {
         l = fetched
       } catch {
         if (!cancelled) {
-          setError('Gagal memuat lesson. Periksa koneksi lalu coba lagi.')
+          setError('Gagal memuat pelajaran. Periksa koneksi lalu coba lagi.')
           setLoading(false)
         }
         return
@@ -337,7 +337,7 @@ export default function LessonDetailPage() {
               // Master Prompt §3: siswa belum boleh memulai course sebelum
               // mentor ditetapkan — berlaku juga untuk akses langsung via URL,
               // bukan hanya lewat tautan lesson di halaman course.
-              setLockedReason('Course ini belum memiliki mentor — lesson belum bisa dimulai.')
+              setLockedReason('Kursus ini belum memiliki mentor — pelajaran belum bisa dimulai.')
               allowed = false
             } else {
               try {
@@ -577,7 +577,7 @@ export default function LessonDetailPage() {
   if (loading || access === 'checking') {
     return (
       <div className="page">
-        <p className="muted">Memuat lesson…</p>
+        <p className="muted">Memuat pelajaran…</p>
       </div>
     )
   }
@@ -585,7 +585,7 @@ export default function LessonDetailPage() {
   if (error || !lesson) {
     return (
       <div className="page">
-        <p className="error-box">{error ?? 'Lesson tidak ditemukan.'}</p>
+        <p className="error-box">{error ?? 'Pelajaran tidak ditemukan.'}</p>
         <Link to="/akademi">Kembali ke Akademi</Link>
       </div>
     )
@@ -594,10 +594,10 @@ export default function LessonDetailPage() {
   if (access === 'locked') {
     return (
       <div className="page">
-        <p className="error-box">{lockedReason ?? 'Lesson ini hanya untuk peserta course.'}</p>
+        <p className="error-box">{lockedReason ?? 'Pelajaran ini hanya untuk peserta kursus.'}</p>
         {courseId ? (
           <Link to={`/course/${courseId}`}>
-            Buka halaman course{courseTitle ? `: ${courseTitle}` : ''}
+            Buka halaman kursus{courseTitle ? `: ${courseTitle}` : ''}
           </Link>
         ) : (
           <Link to="/akademi">Kembali ke Akademi</Link>
@@ -609,10 +609,10 @@ export default function LessonDetailPage() {
   if (sequentialLocked) {
     return (
       <div className="page">
-        <p className="error-box">Section 2 terkunci. Selesaikan dulu seluruh lesson di Section 1.</p>
+        <p className="error-box">Bagian 2 terkunci. Selesaikan dulu seluruh pelajaran di Bagian 1.</p>
         {courseId ? (
           <Link to={`/course/${courseId}`}>
-            Buka halaman course{courseTitle ? `: ${courseTitle}` : ''}
+            Buka halaman kursus{courseTitle ? `: ${courseTitle}` : ''}
           </Link>
         ) : (
           <Link to="/akademi">Kembali ke Akademi</Link>
@@ -692,7 +692,7 @@ export default function LessonDetailPage() {
   if (!pretestDone) unfinishedSteps.push('Pretest')
   if (!materiDone) unfinishedSteps.push('Materi')
   if (!tugasDone) unfinishedSteps.push('Penugasan Terstruktur')
-  if (!vconDone) unfinishedSteps.push('LINK VCON')
+  if (!vconDone) unfinishedSteps.push('Tautan Kelas Daring')
   if (!diskusiDone) unfinishedSteps.push('Forum Diskusi')
   if (!posttestDone) unfinishedSteps.push('Posttest')
 
@@ -1219,7 +1219,7 @@ export default function LessonDetailPage() {
     if (!user || !lesson) return
     // Admin hanya memantau (migrasi 022): RLS juga menolak, ini pesan jelasnya.
     if (isAdmin) {
-      setNotice('Kamu masuk sebagai admin (mode pantau). Admin tidak menandai lesson selesai.')
+      setNotice('Kamu masuk sebagai admin (mode pantau). Admin tidak menandai pelajaran selesai.')
       return
     }
     const l = lesson
@@ -1227,12 +1227,12 @@ export default function LessonDetailPage() {
     try {
       await markLessonCompleted(user.id, l.id)
       setStatus('completed')
-      setNotice('Lesson ditandai selesai.')
+      setNotice('Pelajaran ditandai selesai.')
       // B23: label tombol menjanjikan lanjut — navigasi ke lesson
       // berikutnya setelah menandai selesai (bila ada).
       if (next) navigate(`/lesson/${next.id}`)
     } catch {
-      setNotice('Gagal menandai lesson selesai. Periksa koneksi lalu coba lagi.')
+      setNotice('Gagal menandai pelajaran selesai. Periksa koneksi lalu coba lagi.')
     } finally {
       setSaving(false)
     }
@@ -1475,12 +1475,12 @@ export default function LessonDetailPage() {
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
         {courseId && (
           <Link to={`/course/${courseId}`} className="back-link">
-            ← {courseTitle || 'Course'}
+            ← {courseTitle || 'Kursus'}
           </Link>
         )}
         {/* (D24.13) Tombol pembuka drawer Course Index. */}
         <button type="button" className="btn btn-ghost btn-small" onClick={() => setIndexOpen(true)}>
-          ☰ Course Index
+          ☰ Indeks Kursus
         </button>
       </div>
       {/* (D27c) Nomor "Materi" disamakan dengan nomor Pertemuan yang
@@ -1511,11 +1511,11 @@ export default function LessonDetailPage() {
         <li className={flowClass(pretestDone, false)} title="Pretest">Pretest</li>
         <li className={flowClass(materiDone, lockedMateri)} title="Buku ISBN">Buku ISBN</li>
         <li className={flowClass(materiDone, lockedMateri)} title="Video Ajar">Video Ajar</li>
-        <li className={flowClass(materiDone, lockedMateri)} title="Power Point">Power Point</li>
+        <li className={flowClass(materiDone, lockedMateri)} title="Presentasi">Presentasi</li>
         <li className={flowClass(materiDone, lockedMateri)} title="Artikel Riset">Artikel Riset</li>
         <li className={flowClass(materiDone, lockedMateri)} title="Materi Lainnya">Materi Lainnya</li>
         <li className={flowClass(tugasDone, lockedTugas)} title="Penugasan Terstruktur">Tugas</li>
-        <li className={flowClass(vconDone, lockedVcon)} title="LINK VCON">LINK VCON</li>
+        <li className={flowClass(vconDone, lockedVcon)} title="Tautan Kelas Daring">Tautan Kelas Daring</li>
         <li className={flowClass(diskusiDone, lockedDiskusi)} title="Forum Diskusi">Forum</li>
         <li className={flowClass(posttestDone, lockedPosttest)} title="Posttest">Posttest</li>
         <li className={flowClass(kuesionerDone, lockedKuesioner)} title="Kuesioner">Kuesioner</li>
@@ -1561,7 +1561,7 @@ export default function LessonDetailPage() {
               </>
             ) : null}
             {bukuResources.length === 0 && !lesson.content ? (
-              <p className="no-content">No content</p>
+              <p className="no-content">Belum ada konten</p>
             ) : (
               bukuResources.length > 0 && (
                 <ul className="list">
@@ -1593,7 +1593,7 @@ export default function LessonDetailPage() {
           <>
             {!lesson.video_url ? (
               videoResources.length === 0 ? (
-                <p className="no-content">No content</p>
+                <p className="no-content">Belum ada konten</p>
               ) : null
             ) : embed && embed.kind !== 'link' && embed.embedUrl ? (
               <div className="lesson-video">
@@ -1629,13 +1629,13 @@ export default function LessonDetailPage() {
       )}
       {activityCard(
         3,
-        '4. Power Point',
+        '4. Presentasi',
         materiDone,
         lockedMateri,
         lockedMateri ? (
           lockBox('Pretest')
         ) : pptResources.length === 0 ? (
-          <p className="no-content">No content</p>
+          <p className="no-content">Belum ada konten</p>
         ) : (
           <ul className="list">
             {pptResources.map((r) => (
@@ -1658,7 +1658,7 @@ export default function LessonDetailPage() {
         lockedMateri ? (
           lockBox('Pretest')
         ) : artikelResources.length === 0 ? (
-          <p className="no-content">No content</p>
+          <p className="no-content">Belum ada konten</p>
         ) : (
           <ul className="list">
             {artikelResources.map((r) => (
@@ -1682,7 +1682,7 @@ export default function LessonDetailPage() {
         lockedMateri ? (
           lockBox('Pretest')
         ) : lainResources.length === 0 ? (
-          <p className="no-content">No content</p>
+          <p className="no-content">Belum ada konten</p>
         ) : (
           <ul className="list">
             {lainResources.map((r) => (
@@ -1709,13 +1709,13 @@ export default function LessonDetailPage() {
         tugasDone,
         lockedTugas,
         <>
-          <p className="muted">Kirim tugas project course bila ada. Bila lesson ini tidak punya tugas, langkah ini otomatis terpenuhi.</p>
+          <p className="muted">Kirim tugas proyek kursus bila ada. Bila pelajaran ini tidak punya tugas, langkah ini otomatis terpenuhi.</p>
           {lockedTugas ? (
             lockBox('Materi')
           ) : assignError ? (
             <p className="error-box">{assignError}</p>
           ) : assignments.length === 0 ? (
-            <p className="empty">Tidak ada tugas di lesson ini — lanjut ke LINK VCON.</p>
+            <p className="empty">Tidak ada tugas di pelajaran ini — lanjut ke Tautan Kelas Daring.</p>
           ) : (
             <ul>
               {assignments.map((a) => (
@@ -1731,7 +1731,7 @@ export default function LessonDetailPage() {
 
       {activityCard(
         7,
-        '8. LINK VCON',
+        '8. Tautan Kelas Daring',
         vconDone,
         lockedVcon,
         <>
@@ -1743,7 +1743,7 @@ export default function LessonDetailPage() {
             <p className="empty">Tidak ada kelas live — lanjut ke Forum Diskusi.</p>
           ) : (
             <>
-              <p>Berikut adalah Link VCON untuk Pertemuan ini</p>
+              <p>Berikut adalah tautan kelas daring untuk Pertemuan ini</p>
               <ul className="list">
                 {upcomingLive.map((lc) => {
                   const url = lc.meet_url ?? ''
@@ -1760,7 +1760,7 @@ export default function LessonDetailPage() {
                       </p>
                       {url ? (
                         <p style={{ margin: 0 }}>
-                          LINK URL :{' '}
+                          Tautan :{' '}
                           <a
                             href={url}
                             target="_blank"
@@ -1789,7 +1789,7 @@ export default function LessonDetailPage() {
         lockedDiskusi,
         <>
           {lockedDiskusi ? (
-            lockBox('LINK VCON')
+            lockBox('Tautan Kelas Daring')
           ) : (
             <>
             <p>
@@ -2097,7 +2097,7 @@ export default function LessonDetailPage() {
                           onChange={(e) => setNewPost(e.target.value)}
                           rows={3}
                           required
-                          placeholder="Apa yang ingin kamu tanyakan tentang lesson ini?"
+                          placeholder="Apa yang ingin kamu tanyakan tentang pelajaran ini?"
                         />
                       </label>
                       <label>
@@ -2270,7 +2270,7 @@ export default function LessonDetailPage() {
           {notice && <p className="notice-box">{notice}</p>}
           {isAdmin ? (
             <p className="muted">
-              Kamu masuk sebagai admin (mode pantau): progres lesson hanya bisa dibaca, tidak bisa ditandai selesai.
+              Kamu masuk sebagai admin (mode pantau): progres pelajaran hanya bisa dibaca, tidak bisa ditandai selesai.
             </p>
           ) : (
             <>
@@ -2283,7 +2283,7 @@ export default function LessonDetailPage() {
                 {saving
                   ? 'Menyimpan…'
                   : status === 'completed'
-                    ? 'Lesson Selesai'
+                    ? 'Pelajaran Selesai'
                     : next
                       ? 'Selesai & Lanjutkan →'
                       : 'Tandai Selesai'}
@@ -2298,7 +2298,7 @@ export default function LessonDetailPage() {
 
       {/* P36: tombol nav berbagi lebar secara fleksibel — sebelumnya
           masing-masing maxWidth 45vw + gap bisa overflow layar sempit. */}
-      <nav className="lesson-nav" aria-label="Navigasi lesson">
+      <nav className="lesson-nav" aria-label="Navigasi pelajaran">
         {prev ? (
           <Link
             to={`/lesson/${prev.id}`}
@@ -2356,7 +2356,7 @@ async function fetchModulesByLessonModule(
 ): Promise<{ courseId: string; courseTitle: string } | null> {
   const { data: mod, error } = await supabase
     .from('modules')
-    .select('course_id, courses(title)')
+    .select('course_id, kursus(title)')
     .eq('id', moduleId)
     .maybeSingle()
   if (error || !mod) return null

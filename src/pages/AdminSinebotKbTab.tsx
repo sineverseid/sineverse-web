@@ -21,6 +21,7 @@ import {
   getFaq,
   getKbArticle,
   kbAudienceLabel,
+  kbCategoryLabel,
   kbStatusLabel,
   listFaqs,
   listKbArticles,
@@ -416,7 +417,7 @@ function KbSection({ kind, busyKey, setBusyKey }: KbSectionProps) {
             >
               {KB_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {kbCategoryLabel(c)}
                 </option>
               ))}
             </select>
@@ -503,7 +504,7 @@ function KbSection({ kind, busyKey, setBusyKey }: KbSectionProps) {
               <li key={row.id} className="discussion-item">
                 <p className="discussion-meta">
                   <span className={statusPillClass(row.status)}>{kbStatusLabel(row.status)}</span>{' '}
-                  · {row.category} · v{row.version} · {fmtDate(row.updated_at)}
+                  · {kbCategoryLabel(row.category)} · v{row.version} · {fmtDate(row.updated_at)}
                 </p>
                 <p>
                   <strong>{row.heading}</strong>

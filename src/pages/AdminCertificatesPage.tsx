@@ -14,7 +14,7 @@
 // memakai helper yang sama dari lib/certificates.ts — tanpa duplikasi
 // logika fetch). Route lama /admin/sertifikat/terbitkan me-redirect ke
 // ?tab=terbitkan.
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { activityLabel } from '../lib/activityLabels'
@@ -75,9 +75,9 @@ function typeLabel(type: Certificate['type']): string {
   if (type === 'exam') return 'Ujian'
   if (type === 'work') return 'Karya'
   if (type === 'mentor') return 'Mentor'
-  if (type === 'academy') return 'Academy'
-  if (type === 'event') return 'Event'
-  return 'Course'
+  if (type === 'academy') return 'Akademi'
+  if (type === 'event') return 'Acara'
+  return 'Kursus'
 }
 
 function statusLabel(status: Certificate['status']): string {
@@ -95,6 +95,82 @@ interface EventOption {
 function formatDate(value: string | null): string {
   if (!value) return '—'
   return new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+// Filter tanggal dd/mm/yyyy yang konsisten lintas browser/locale.
+// Input type="date" menampilkan mm/dd/yyyy di browser locale US, jadi
+// diganti input teks berpola dd/mm/yyyy (garis miring disisipkan
+// otomatis saat mengetik angka). Nilai yang diteruskan ke state filter
+// tetap ISO yyyy-mm-dd persis seperti nilai input date sebelumnya —
+// semantik filter tidak berubah. Kosong = tanpa filter tanggal.
+function parseDdMmYyyy(text: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text)
+  if (!m) return null
+  const day = Number(m[1])
+  const month = Number(m[2])
+  const year = Number(m[3])
+  // Tanggal harus nyata di kalender (mis. 31/02/2026 ditolak, termasuk
+  // aturan tahun kabisat) — periksa komponennya kembali setelah dibuat.
+  const d = new Date(Date.UTC(year, month - 1, day))
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return null
+  return `${m[3]}-${m[2]}-${m[1]}`
+}
+
+function maskDdMmYyyy(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 8)
+  if (digits.length <= 2) return digits
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`
+}
+
+function DateFilterInput({
+  label,
+  onIsoChange,
+}: {
+  label: string
+  onIsoChange: (iso: string) => void
+}) {
+  const [text, setText] = useState('')
+  const [showError, setShowError] = useState(false)
+  const errorId = useId()
+  const iso = text === '' ? '' : parseDdMmYyyy(text)
+  const invalid = text !== '' && iso === null
+  return (
+    <label>
+      {label}
+      <input
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder="dd/mm/yyyy"
+        maxLength={10}
+        value={text}
+        aria-invalid={invalid && showError}
+        aria-describedby={invalid && showError ? errorId : undefined}
+        onChange={(e) => {
+          const masked = maskDdMmYyyy(e.target.value)
+          setText(masked)
+          if (masked === '') {
+            setShowError(false)
+            onIsoChange('')
+            return
+          }
+          const parsed = parseDdMmYyyy(masked)
+          // Filter hanya aktif untuk tanggal lengkap yang valid; teks
+          // belum lengkap/salah tidak menyisakan filter lama yang
+          // tersembunyi di balik tampilan yang berbeda.
+          onIsoChange(parsed ?? '')
+          setShowError(masked.length === 10 && parsed === null)
+        }}
+        onBlur={() => setShowError(invalid)}
+      />
+      {invalid && showError && (
+        <span id={errorId} role="alert" style={{ color: 'var(--danger)', fontSize: '0.82rem', fontWeight: 400 }}>
+          Tanggal tidak valid — gunakan format dd/mm/yyyy, mis. 05/12/2026.
+        </span>
+      )}
+    </label>
+  )
 }
 
 /** Lima komponen nilai satu course untuk satu siswa, dari data mentah
@@ -199,7 +275,7 @@ function IssueCourseCertificateTab() {
         setCourses(visible)
         if (visible.length > 0) setSelectedCourseId(visible[0].id)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat course.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kursus.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -262,12 +338,12 @@ function IssueCourseCertificateTab() {
       // Fase 2 — beri tahu pemilik sertifikat, hanya bila baru terbit
       // (alreadyIssued = serial lama, jangan kirim ulang).
       if (!result.alreadyIssued) {
-        const courseTitle = courses.find((c) => c.id === selectedCourseId)?.title ?? 'Course'
+        const courseTitle = courses.find((c) => c.id === selectedCourseId)?.title ?? 'Kursus'
         void notifyIfAllowed(
           row.userId,
           'nilai',
           'certificate',
-          `Sertifikat course terbit: "${courseTitle}"`,
+          `Sertifikat kursus terbit: "${courseTitle}"`,
           `Sertifikat ${result.serial} sudah terbit dengan nilai ${result.score}. Lihat dan unduh di halaman Sertifikat.`,
           { certificate_serial: result.serial, certificate_type: 'course', course_id: selectedCourseId },
         ).catch(() => undefined)
@@ -299,20 +375,20 @@ function IssueCourseCertificateTab() {
   return (
     <>
       <p className="muted">
-        Terbitkan sertifikat course (SVS-CRS) untuk siswa yang sudah lulus. Nilai akhir dihitung
+        Terbitkan sertifikat kursus (SVS-CRS) untuk siswa yang sudah lulus. Nilai akhir dihitung
         dari lima komponen dan dicek ulang di server sebelum sertifikat terbit.
       </p>
       {courses.length === 0 ? (
         <p className="empty">
           {profile?.role === 'mentor'
-            ? 'Belum ada course yang kamu ampu sebagai mentor utama.'
-            : 'Belum ada course.'}
+            ? 'Belum ada kursus yang kamu ampu sebagai mentor utama.'
+            : 'Belum ada kursus.'}
         </p>
       ) : (
         <>
           <section className="section">
             <label>
-              Course
+              Kursus
               <select
                 value={selectedCourseId}
                 onChange={(e) => setSelectedCourseId(e.target.value)}
@@ -324,20 +400,20 @@ function IssueCourseCertificateTab() {
             <p className="muted">Bobot dan ambang lulus: {weightsNote || 'memuat…'}</p>
             {profile?.role === 'mentor' && (
               <p className="muted">
-                Daftar ini menampilkan course dengan kamu sebagai mentor utama atau sebagai
-                co-mentor (course_teachers). Bila course yang kamu ampu tidak muncul di sini,
+                Daftar ini menampilkan kursus dengan kamu sebagai mentor utama atau sebagai
+                co-mentor (course_teachers). Bila kursus yang kamu ampu tidak muncul di sini,
                 hubungi admin.
               </p>
             )}
             <p className="muted">
-              Hanya siswa terdaftar yang belum punya sertifikat course di course ini yang dinilai.
+              Hanya siswa terdaftar yang belum punya sertifikat kursus di kursus ini yang dinilai.
               Tombol "Terbitkan" hanya muncul untuk siswa yang nilainya sudah lulus.
             </p>
             {notice && <p className="notice-box">{notice}</p>}
             {error && <p className="error-box">{error}</p>}
             {loadingCourse && <p className="muted">Memuat…</p>}
             {!loadingCourse && eligibility !== null && eligibility.length === 0 && (
-              <p className="empty">Semua siswa terdaftar di course ini sudah punya sertifikat course, atau belum ada siswa terdaftar.</p>
+              <p className="empty">Semua siswa terdaftar di kursus ini sudah punya sertifikat kursus, atau belum ada siswa terdaftar.</p>
             )}
             {!loadingCourse && eligibility !== null && eligibility.length > 0 && (
               <div className="grade-table-wrap">
@@ -389,11 +465,11 @@ function IssueCourseCertificateTab() {
           </section>
 
           <section className="section">
-            <h2>Sertifikat Course Sudah Terbit ({issued.length})</h2>
+            <h2>Sertifikat Kursus Sudah Terbit ({issued.length})</h2>
             {loadingCourse ? (
               <p className="muted">Memuat…</p>
             ) : issued.length === 0 ? (
-              <p className="empty">Belum ada sertifikat course yang terbit untuk {selectedCourse?.title ?? 'course ini'}.</p>
+              <p className="empty">Belum ada sertifikat kursus yang terbit untuk {selectedCourse?.title ?? 'kursus ini'}.</p>
             ) : (
               <div className="grade-table-wrap">
                 <table className="grade-table">
@@ -623,7 +699,7 @@ export default function AdminCertificatesPage() {
     const course = courses.find((c) => c.id === mentorCourseId)
     const mentorId = course?.mentor_id ?? null
     if (!mentorId) {
-      setMentorError('Course ini belum punya mentor.')
+      setMentorError('Kursus ini belum punya mentor.')
       return
     }
     setMentorError(null)
@@ -639,7 +715,7 @@ export default function AdminCertificatesPage() {
           'nilai',
           'certificate',
           'Sertifikat apresiasi mentor terbit',
-          `Sertifikat apresiasi sebagai mentor course "${course?.title ?? ''}" sudah terbit: ${result.serial}.`,
+          `Sertifikat apresiasi sebagai mentor kursus "${course?.title ?? ''}" sudah terbit: ${result.serial}.`,
           { certificate_serial: result.serial, certificate_type: 'mentor', course_id: mentorCourseId },
         ).catch(() => undefined)
       }
@@ -702,7 +778,7 @@ export default function AdminCertificatesPage() {
     // P60: pencabutan tanpa alasan dilarang — audit log dan halaman
     // verifikasi harus mencatat alasannya.
     if (!revokeReason.trim()) {
-      setMgmtError('Isi alasan pencabutan dulu — alasan wajib dicatat di audit log.')
+      setMgmtError('Isi alasan pencabutan dulu — alasan wajib dicatat di log audit.')
       return
     }
     setMgmtError(null)
@@ -782,14 +858,14 @@ export default function AdminCertificatesPage() {
           academyStudentId,
           'nilai',
           'certificate',
-          'Sertifikat kelulusan Academy terbit',
-          `Selamat! Sertifikat kelulusan Academy sudah terbit: ${result.serial}.`,
+          'Sertifikat kelulusan Akademi terbit',
+          `Selamat! Sertifikat kelulusan Akademi sudah terbit: ${result.serial}.`,
           { certificate_serial: result.serial, certificate_type: 'academy' },
         ).catch(() => undefined)
       }
       await refreshCertificates()
     } catch (err) {
-      setAcademyError(err instanceof Error ? err.message : 'Gagal menerbitkan sertifikat Academy.')
+      setAcademyError(err instanceof Error ? err.message : 'Gagal menerbitkan sertifikat Akademi.')
     } finally {
       setAcademyIssuing(false)
     }
@@ -810,14 +886,14 @@ export default function AdminCertificatesPage() {
           eventStudentId,
           'nilai',
           'certificate',
-          'Sertifikat event terbit',
-          `Sertifikat partisipasi event sudah terbit: ${result.serial}.`,
+          'Sertifikat acara terbit',
+          `Sertifikat partisipasi acara sudah terbit: ${result.serial}.`,
           { certificate_serial: result.serial, certificate_type: 'event' },
         ).catch(() => undefined)
       }
       await refreshCertificates()
     } catch (err) {
-      setEventError(err instanceof Error ? err.message : 'Gagal menerbitkan sertifikat event.')
+      setEventError(err instanceof Error ? err.message : 'Gagal menerbitkan sertifikat acara.')
     } finally {
       setEventIssuing(false)
     }
@@ -982,7 +1058,7 @@ export default function AdminCertificatesPage() {
   }
   // Gate muat/gagal hanya untuk tab Daftar — tab Terbitkan memuat
   // datanya sendiri (dulu halaman mandiri) dan tidak boleh ikut terblokir.
-  if (tab === 'daftar' && loading) return <div className="page"><p className="muted">Memuat sertifikat — mengambil daftar course, sertifikat terbit, dan penerima…</p></div>
+  if (tab === 'daftar' && loading) return <div className="page"><p className="muted">Memuat sertifikat — mengambil daftar kursus, sertifikat terbit, dan penerima…</p></div>
   if (tab === 'daftar' && error) return <div className="page"><p className="error-box">{error}</p></div>
 
   const courseById = new Map(courses.map((c) => [c.id, c.title]))
@@ -1011,7 +1087,7 @@ export default function AdminCertificatesPage() {
       <PageHeader
         icon="certificate"
         title="Kelola Sertifikat"
-        subtitle="Daftar sertifikat yang sudah terbit, manajemen sertifikat (cari, filter, cabut, aktifkan, riwayat), kelayakan sertifikat course, dan penerbitan sertifikat apresiasi mentor, kelulusan Academy, dan event. Sertifikat course diterbitkan di tab Terbitkan Sertifikat."
+        subtitle="Daftar sertifikat yang sudah terbit, manajemen sertifikat (cari, filter, cabut, aktifkan, riwayat), kelayakan sertifikat kursus, dan penerbitan sertifikat apresiasi mentor, kelulusan Akademi, dan acara. Sertifikat kursus diterbitkan di tab Terbitkan Sertifikat."
       />
       <div className="pill-tabs" role="tablist" aria-label="Bagian sertifikat">
         <button
@@ -1047,13 +1123,13 @@ export default function AdminCertificatesPage() {
           <div className="grade-table-wrap">
             <table className="grade-table">
               <thead>
-                <tr><th>Siswa</th><th>Course</th><th>Jenis</th><th>Serial</th><th>Skor</th><th>Tanggal Terbit</th></tr>
+                <tr><th>Siswa</th><th>Kursus</th><th>Jenis</th><th>Serial</th><th>Skor</th><th>Tanggal Terbit</th></tr>
               </thead>
               <tbody>
                 {certificates.map((c) => (
                   <tr key={c.id}>
                     <td>{names.get(c.user_id) ?? 'Siswa'}</td>
-                    <td>{c.course_id ? courseById.get(c.course_id) ?? 'Course' : c.program_name ?? '—'}</td>
+                    <td>{c.course_id ? courseById.get(c.course_id) ?? 'Kursus' : c.program_name ?? '—'}</td>
                     <td>{typeLabel(c.type)}</td>
                     <td>{c.serial}</td>
                     <td>{c.score === null ? '—' : c.score}</td>
@@ -1071,7 +1147,7 @@ export default function AdminCertificatesPage() {
         <p className="muted">
           Cari berdasarkan nama penerima atau nomor serial, filter berdasarkan jenis, status, dan
           tanggal terbit. Pencabutan membutuhkan konfirmasi + alasan, dan setiap perubahan status
-          tercatat di riwayat (audit log). QR sertifikat yang dicabut tetap mengarah ke halaman
+          tercatat di riwayat (log audit). QR sertifikat yang dicabut tetap mengarah ke halaman
           verifikasi yang menampilkan status REVOKED.
         </p>
         <div className="pill-tabs" role="tablist" aria-label="Filter status sertifikat">
@@ -1097,12 +1173,12 @@ export default function AdminCertificatesPage() {
               onChange={(e) => setMgmtType(e.target.value as 'all' | Certificate['type'])}
             >
               <option value="all">Semua jenis</option>
-              <option value="course">Course</option>
+              <option value="course">Kursus</option>
               <option value="exam">Ujian</option>
               <option value="work">Karya</option>
               <option value="mentor">Mentor</option>
-              <option value="academy">Academy</option>
-              <option value="event">Event</option>
+              <option value="academy">Akademi</option>
+              <option value="event">Acara</option>
             </select>
           </label>
           <label>
@@ -1117,22 +1193,8 @@ export default function AdminCertificatesPage() {
               <option value="inactive">Tidak aktif</option>
             </select>
           </label>
-          <label>
-            Terbit dari
-            <input
-              type="date"
-              value={mgmtDateFrom}
-              onChange={(e) => setMgmtDateFrom(e.target.value)}
-            />
-          </label>
-          <label>
-            Terbit sampai
-            <input
-              type="date"
-              value={mgmtDateTo}
-              onChange={(e) => setMgmtDateTo(e.target.value)}
-            />
-          </label>
+          <DateFilterInput label="Terbit dari" onIsoChange={setMgmtDateFrom} />
+          <DateFilterInput label="Terbit sampai" onIsoChange={setMgmtDateTo} />
         </div>
         {mgmtNotice && <p className="notice-box">{mgmtNotice}</p>}
         {mgmtError && <p className="error-box">{mgmtError}</p>}
@@ -1142,14 +1204,14 @@ export default function AdminCertificatesPage() {
           <div className="grade-table-wrap">
             <table className="grade-table">
               <thead>
-                <tr><th>Penerima</th><th>Jenis</th><th>Course / Program</th><th>Serial</th><th>Status</th><th>Tanggal Terbit</th><th>Diterbitkan oleh</th><th>Aksi</th></tr>
+                <tr><th>Penerima</th><th>Jenis</th><th>Kursus / Program</th><th>Serial</th><th>Status</th><th>Tanggal Terbit</th><th>Diterbitkan oleh</th><th>Aksi</th></tr>
               </thead>
               <tbody>
                 {mgmtFiltered.map((c) => (
                   <tr key={c.id}>
                     <td>{names.get(c.user_id) ?? c.recipient_name_snapshot ?? '—'}</td>
                     <td>{typeLabel(c.type)}</td>
-                    <td>{c.course_id ? courseById.get(c.course_id) ?? 'Course' : c.program_name ?? '—'}</td>
+                    <td>{c.course_id ? courseById.get(c.course_id) ?? 'Kursus' : c.program_name ?? '—'}</td>
                     <td>{c.serial}</td>
                     <td>{c.status === 'valid' ? <span className="pill-active">{statusLabel(c.status)}</span> : c.status === 'revoked' ? <span className="task-deadline">{statusLabel(c.status)}</span> : <span className="chip">{statusLabel(c.status)}</span>}</td>
                     <td>{formatDate(c.issued_at)}</td>
@@ -1195,7 +1257,7 @@ export default function AdminCertificatesPage() {
             <p><strong>Konfirmasi pencabutan</strong></p>
             <p className="muted">
               Sertifikat {certificates.find((c) => c.id === revokeConfirmId)?.serial ?? ''} akan
-              dicabut. Tindakan ini tercatat di audit log dan statusnya berubah menjadi REVOKED
+              dicabut. Tindakan ini tercatat di log audit dan statusnya berubah menjadi REVOKED
               di halaman verifikasi publik.
             </p>
             <label>
@@ -1251,12 +1313,12 @@ export default function AdminCertificatesPage() {
       <section className="section">
         <div className="dash-section-head"><h2>Sertifikat Apresiasi Mentor</h2></div>
         <p className="muted">
-          Terbitkan sertifikat apresiasi (SVS-MNT) untuk mentor yang mengampu sebuah course.
-          Satu mentor hanya punya satu sertifikat apresiasi per course; bila sudah pernah
+          Terbitkan sertifikat apresiasi (SVS-MNT) untuk mentor yang mengampu sebuah kursus.
+          Satu mentor hanya punya satu sertifikat apresiasi per kursus; bila sudah pernah
           diterbitkan, nomor serial yang sudah ada akan ditampilkan.
         </p>
         <label>
-          Course
+          Kursus
           <select
             value={mentorCourseId}
             onChange={(e) => {
@@ -1270,7 +1332,7 @@ export default function AdminCertificatesPage() {
           </select>
         </label>
         <p className="muted">
-          Mentor course ini: {mentorName ? <strong>{mentorName}</strong> : 'belum ada mentor'}
+          Mentor kursus ini: {mentorName ? <strong>{mentorName}</strong> : 'belum ada mentor'}
         </p>
         <label>
           Alasan apresiasi
@@ -1296,17 +1358,17 @@ export default function AdminCertificatesPage() {
         {mentorResult && (
           <p className="notice-box">
             Sertifikat mentor terbit: {mentorResult.serial}
-            {mentorResult.alreadyIssued ? ' (sudah pernah diterbitkan sebelumnya untuk course ini).' : '.'}
+            {mentorResult.alreadyIssued ? ' (sudah pernah diterbitkan sebelumnya untuk kursus ini).' : '.'}
           </p>
         )}
         {mentorError && <p className="error-box">{mentorError}</p>}
       </section>
 
       <section className="section">
-        <div className="dash-section-head"><h2>Sertifikat Kelulusan Academy</h2></div>
+        <div className="dash-section-head"><h2>Sertifikat Kelulusan Akademi</h2></div>
         <p className="muted">
-          Terbitkan sertifikat kelulusan Academy (SVS-ACD) untuk siswa yang sudah memegang
-          sertifikat course untuk ke-{courses.length} course. Satu siswa hanya punya satu sertifikat Academy;
+          Terbitkan sertifikat kelulusan Akademi (SVS-ACD) untuk siswa yang sudah memegang
+          sertifikat kursus untuk ke-{courses.length} kursus. Satu siswa hanya punya satu sertifikat Akademi;
           bila sudah pernah diterbitkan, nomor serial yang sudah ada akan ditampilkan.
         </p>
         <label>
@@ -1324,8 +1386,8 @@ export default function AdminCertificatesPage() {
           </select>
         </label>
         <p className="muted">
-          Sertifikat course yang dipegang:{' '}
-          {academyChecking ? 'memeriksa…' : academyCount === null ? '—' : <strong>{academyCount} dari {courses.length} course</strong>}
+          Sertifikat kursus yang dipegang:{' '}
+          {academyChecking ? 'memeriksa…' : academyCount === null ? '—' : <strong>{academyCount} dari {courses.length} kursus</strong>}
         </p>
         <p>
           <button
@@ -1334,15 +1396,15 @@ export default function AdminCertificatesPage() {
             onClick={() => void handleIssueAcademy()}
             disabled={academyIssuing || !academyStudentId || academyCount === null || courses.length === 0 || academyCount < courses.length}
           >
-            {academyIssuing ? 'Menerbitkan…' : 'Terbitkan Sertifikat Academy'}
+            {academyIssuing ? 'Menerbitkan…' : 'Terbitkan Sertifikat Akademi'}
           </button>
         </p>
         {academyCount !== null && academyCount < courses.length && (
-          <p className="muted">Siswa belum memenuhi syarat: baru {academyCount} dari {courses.length} sertifikat course.</p>
+          <p className="muted">Siswa belum memenuhi syarat: baru {academyCount} dari {courses.length} sertifikat kursus.</p>
         )}
         {academyResult && (
           <p className="notice-box">
-            Sertifikat Academy terbit: {academyResult.serial}
+            Sertifikat Akademi terbit: {academyResult.serial}
             {academyResult.alreadyIssued ? ' (sudah pernah diterbitkan sebelumnya).' : '.'}
           </p>
         )}
@@ -1350,14 +1412,14 @@ export default function AdminCertificatesPage() {
       </section>
 
       <section className="section">
-        <div className="dash-section-head"><h2>Sertifikat Event</h2></div>
+        <div className="dash-section-head"><h2>Sertifikat Acara</h2></div>
         <p className="muted">
-          Terbitkan sertifikat partisipasi event (SVS-EVT). Satu penerima hanya punya satu
-          sertifikat per event; bila sudah pernah diterbitkan, nomor serial yang sudah ada
+          Terbitkan sertifikat partisipasi acara (SVS-EVT). Satu penerima hanya punya satu
+          sertifikat per acara; bila sudah pernah diterbitkan, nomor serial yang sudah ada
           akan ditampilkan.
         </p>
         <label>
-          Event
+          Acara
           <select
             value={eventId}
             onChange={(e) => {
@@ -1401,22 +1463,22 @@ export default function AdminCertificatesPage() {
             onClick={() => void handleIssueEvent()}
             disabled={eventIssuing || !eventId || !eventStudentId}
           >
-            {eventIssuing ? 'Menerbitkan…' : 'Terbitkan Sertifikat Event'}
+            {eventIssuing ? 'Menerbitkan…' : 'Terbitkan Sertifikat Acara'}
           </button>
         </p>
         {eventResult && (
           <p className="notice-box">
-            Sertifikat event terbit: {eventResult.serial}
-            {eventResult.alreadyIssued ? ' (sudah pernah diterbitkan sebelumnya untuk event ini).' : '.'}
+            Sertifikat acara terbit: {eventResult.serial}
+            {eventResult.alreadyIssued ? ' (sudah pernah diterbitkan sebelumnya untuk acara ini).' : '.'}
           </p>
         )}
         {eventError && <p className="error-box">{eventError}</p>}
       </section>
 
       <section className="section">
-        <div className="dash-section-head"><h2>Kelayakan Sertifikat Course</h2></div>
+        <div className="dash-section-head"><h2>Kelayakan Sertifikat Kursus</h2></div>
         <label>
-          Course
+          Kursus
           <select
             value={selectedCourseId}
             onChange={(e) => setSelectedCourseId(e.target.value)}
@@ -1427,12 +1489,12 @@ export default function AdminCertificatesPage() {
         </label>
         <p className="muted">Bobot dan ambang lulus: {weightsNote || 'memuat…'}</p>
         <p className="muted">
-          Hanya siswa terdaftar yang belum punya sertifikat course di course ini yang dinilai.
+          Hanya siswa terdaftar yang belum punya sertifikat kursus di kursus ini yang dinilai.
           "Layak" berarti nilai akhir lulus; penerbitan dilakukan di tab Terbitkan Sertifikat.
         </p>
-        {loadingEligibility && <p className="muted">Menghitung kelayakan sertifikat — mengambil nilai, tugas, dan diskusi course ini…</p>}
+        {loadingEligibility && <p className="muted">Menghitung kelayakan sertifikat — mengambil nilai, tugas, dan diskusi kursus ini…</p>}
         {!loadingEligibility && eligibility !== null && eligibility.length === 0 && (
-          <p className="empty">Semua siswa terdaftar di course ini sudah punya sertifikat course, atau belum ada siswa terdaftar.</p>
+          <p className="empty">Semua siswa terdaftar di kursus ini sudah punya sertifikat kursus, atau belum ada siswa terdaftar.</p>
         )}
         {!loadingEligibility && eligibility !== null && eligibility.length > 0 && (
           <div className="grade-table-wrap">
@@ -1472,7 +1534,7 @@ export default function AdminCertificatesPage() {
         </>
       )}
       {tab === 'terbitkan' && <IssueCourseCertificateTab />}
-      <p className="muted"><Link to="/admin">Kembali ke Admin Panel</Link></p>
+      <p className="muted"><Link to="/admin">Kembali ke Panel Admin</Link></p>
     </div>
   )
 }
