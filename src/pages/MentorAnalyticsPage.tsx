@@ -322,14 +322,14 @@ export default function MentorAnalyticsPage() {
       <PageHeader
         icon="chart"
         title="Analitik Kursus"
-        subtitle="Pendaftaran, penyelesaian pelajaran, hasil kuis, penilaian, rata-rata komponen nilai, dan partisipasi diskusi per kursus yang kamu ampu."
+        subtitle="Pendaftaran, penyelesaian pelajaran, hasil quiz, penilaian, rata-rata komponen nilai, dan partisipasi diskusi per kursus yang kamu ampu."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {loading && <p className="muted">Memuat analitik…</p>}
       {error && <p className="error-box">{error}</p>}
       {!loading && !error && rows !== null && rows.length === 0 && (
         <EmptyState
-          message="Belum ada kursus. Kamu belum mengampu kursus apa pun, jadi belum ada analitik."
+          message="Kamu belum mengampu kursus apa pun, jadi belum ada analitik. Ajukan kursus tanpa mentor dari Ruang Kerja Mentor."
         />
       )}
       {!loading && !error && rows !== null && rows.length > 0 && (
@@ -416,7 +416,7 @@ export default function MentorAnalyticsPage() {
         </>
       )}
       <p className="muted">
-        Angka dihitung langsung dari pendaftaran, progres pelajaran, percobaan kuis, pengumpulan, dan
+        Angka dihitung langsung dari pendaftaran, progres pelajaran, percobaan quiz, pengumpulan, dan
         diskusi yang tersimpan. Tidak ada angka contoh.
       </p>
     </div>

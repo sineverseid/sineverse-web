@@ -3,9 +3,9 @@
 // film), kartu login dengan penjelasan lengkap, baris versi, dua tombol
 // daftar (Anggota / Mentor), dan catatan admin.
 //
-// Lupa kata sandi (Fase pendamping, 24 Nov 2026): alur 3 langkah memakai
+// Lupa password (Fase pendamping, 24 Nov 2026): alur 3 langkah memakai
 // kode pemulihan native Supabase — (1) masukkan email terdaftar,
-// (2) masukkan kode 8 digit dari email, (3) buat kata sandi baru.
+// (2) masukkan kode 8 digit dari email, (3) buat password baru.
 // Verifikasi memakai email terdaftar (identitas login) — bukan username,
 // supaya alamat email akun lain tidak bisa ditebak/dibocorkan.
 // Kode dikirim bila template email "Reset Password" di Dashboard memuat
@@ -32,7 +32,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false)
   const [loginNotice, setLoginNotice] = useState<string | null>(null)
 
-  // --- Lupa kata sandi ---
+  // --- Lupa password ---
   const [mode, setMode] = useState<Mode>('login')
   const [forgotStep, setForgotStep] = useState<1 | 2 | 3>(1)
   const [resetEmail, setResetEmail] = useState('')
@@ -49,7 +49,7 @@ export default function LoginPage() {
   // ke effect supaya tidak ada efek samping di body render.
   // Mode 'forgot' dikecualikan: setelah kode diverifikasi, Supabase memberi
   // sesi pemulihan (user terisi) — pengguna harus tetap di halaman ini
-  // sampai kata sandi baru disimpan.
+  // sampai password baru disimpan.
   useEffect(() => {
     if (user && mode === 'login') navigate(from, { replace: true })
   }, [user, from, navigate, mode])
@@ -62,7 +62,7 @@ export default function LoginPage() {
     e.preventDefault()
     setError(null)
     if (!email.trim() || !password) {
-      setError('Isi email dan kata sandi kamu.')
+      setError('Isi email dan password kamu.')
       return
     }
     setBusy(true)
@@ -137,11 +137,11 @@ export default function LoginPage() {
     e.preventDefault()
     setResetError(null)
     if (newPassword.length < 8) {
-      setResetError('Kata sandi baru minimal 8 karakter.')
+      setResetError('Password baru minimal 8 karakter.')
       return
     }
     if (newPassword !== confirmPassword) {
-      setResetError('Konfirmasi kata sandi tidak cocok dengan kata sandi baru.')
+      setResetError('Konfirmasi password tidak cocok.')
       return
     }
     setResetBusy(true)
@@ -161,7 +161,7 @@ export default function LoginPage() {
     setMode('login')
     setForgotStep(1)
     setResetDone(false)
-    setLoginNotice('Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.')
+    setLoginNotice('Password berhasil diubah. Silakan masuk dengan password baru.')
   }
 
   async function handleResendCode() {
@@ -182,8 +182,7 @@ export default function LoginPage() {
         <p className="login-eyebrow">YOUR WORLD OF FILMMAKING</p>
         <h1 className="login-title">SINEVERSE</h1>
         <p className="login-desc">
-          Platform nasional untuk pelajar Indonesia: belajar film di Akademi, berdiskusi
-          di setiap pelajaran, membuat proyek lintas sekolah, dan memamerkan karya di Etalase.
+          Belajar film, berproyek lintas sekolah, pamer karya. Gratis untuk pelajar Indonesia.
         </p>
         <p className="login-slogan-pill">{BRAND.slogan}</p>
         <img
@@ -198,9 +197,7 @@ export default function LoginPage() {
           <form className="form login-form" onSubmit={handleSubmit}>
             <h2>Masuk ke SINEVERSE</h2>
             <p className="muted">
-              Cerita besarmu dimulai dari satu adegan kecil. Masuk dan lanjutkan perjalananmu
-              membuat film — belajar, berkarya, dan berkolaborasi bersama pelajar dari seluruh
-              Indonesia.
+              Lanjutkan perjalanan filmmu.
             </p>
             <label>
               Email
@@ -214,7 +211,7 @@ export default function LoginPage() {
               />
             </label>
             <label>
-              Kata Sandi
+              Password
               <span className="password-field">
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -228,7 +225,7 @@ export default function LoginPage() {
                   type="button"
                   className="btn btn-ghost btn-small"
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                  aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
                 >
                   {showPassword ? 'Sembunyikan' : 'Lihat'}
                 </button>
@@ -236,7 +233,7 @@ export default function LoginPage() {
             </label>
             <p className="login-forgot">
               <button type="button" className="link-button" onClick={openForgot}>
-                Lupa kata sandi?
+                Lupa password?
               </button>
             </p>
             {loginNotice && <p className="notice-box">{loginNotice}</p>}
@@ -261,18 +258,18 @@ export default function LoginPage() {
                     : handleForgotPassword
             }
           >
-            <h2>Lupa Kata Sandi</h2>
+            <h2>Lupa Password</h2>
             {resetDone ? (
               <>
                 <p className="notice-box">
-                  Kata sandi kamu berhasil diubah. Silakan masuk dengan kata sandi baru.
+                  Kata sandi kamu berhasil diubah. Silakan masuk dengan password baru.
                 </p>
                 <button
                   type="button"
                   className="btn btn-primary btn-block"
                   onClick={handleResetDone}
                 >
-                  Masuk dengan Kata Sandi Baru
+                  Masuk dengan Password Baru
                 </button>
               </>
             ) : forgotStep === 1 ? (
@@ -345,11 +342,11 @@ export default function LoginPage() {
             ) : (
               <>
                 <p className="muted">
-                  Kode terverifikasi. Buat kata sandi baru untuk akun <strong>{resetEmail}</strong>
+                  Kode terverifikasi. Buat password baru untuk akun <strong>{resetEmail}</strong>
                   .
                 </p>
                 <label>
-                  Kata Sandi Baru
+                  Password Baru
                   <span className="password-field">
                     <input
                       type={showNewPassword ? 'text' : 'password'}
@@ -363,26 +360,26 @@ export default function LoginPage() {
                       type="button"
                       className="btn btn-ghost btn-small"
                       onClick={() => setShowNewPassword((v) => !v)}
-                      aria-label={showNewPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                      aria-label={showNewPassword ? 'Sembunyikan password' : 'Lihat password'}
                     >
                       {showNewPassword ? 'Sembunyikan' : 'Lihat'}
                     </button>
                   </span>
                 </label>
                 <label>
-                  Konfirmasi Kata Sandi Baru
+                  Konfirmasi Password Baru
                   <input
                     type={showNewPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     autoComplete="new-password"
                     required
-                    placeholder="Ulangi kata sandi baru"
+                    placeholder="Ulangi password baru"
                   />
                 </label>
                 {resetError && <p className="error-box">{resetError}</p>}
                 <button type="submit" className="btn btn-primary btn-block" disabled={resetBusy}>
-                  {resetBusy ? 'Menyimpan…' : 'Simpan Kata Sandi Baru'}
+                  {resetBusy ? 'Menyimpan…' : 'Simpan Password Baru'}
                 </button>
               </>
             )}
@@ -401,7 +398,7 @@ export default function LoginPage() {
 
         <div className="login-register">
           <Link to="/register" className="btn btn-primary btn-block">
-            + Daftar sebagai Anggota (Siswa)
+            + Daftar sebagai Pelajar
           </Link>
           <Link to="/register?role=mentor" className="btn btn-secondary btn-block">
             + Daftar sebagai Mentor (Pengajar)

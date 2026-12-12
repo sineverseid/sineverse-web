@@ -158,7 +158,7 @@ function OverviewTab() {
           </div>
           <div className="sinebot-admin-stat">
             <div className="sinebot-admin-num">{overview.kb_draft}</div>
-            <div className="sinebot-admin-label">Artikel KB draft</div>
+            <div className="sinebot-admin-label">Artikel KB draf</div>
           </div>
           <div className="sinebot-admin-stat">
             <div className="sinebot-admin-num">{overview.kb_archived}</div>
@@ -168,7 +168,7 @@ function OverviewTab() {
             <div className="sinebot-admin-num">
               {overview.faq_published}/{overview.faq_draft}/{overview.faq_archived}
             </div>
-            <div className="sinebot-admin-label">FAQ terbit / draft / arsip</div>
+            <div className="sinebot-admin-label">FAQ terbit / draf / arsip</div>
           </div>
         </div>
         <p className="muted">

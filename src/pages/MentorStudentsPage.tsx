@@ -241,7 +241,7 @@ export default function MentorStudentsPage() {
       {error && <p className="error-box">{error}</p>}
       {!loading && !error && rows !== null && rows.length === 0 && (
         <EmptyState
-          message="Belum ada siswa. Belum ada siswa yang mengambil kursus yang kamu ampu."
+          message="Belum ada siswa yang mengambil kursus yang kamu ampu. Siswa yang mendaftar akan tampil di sini."
         />
       )}
       {!loading && !error && rows !== null && rows.length > 0 && (

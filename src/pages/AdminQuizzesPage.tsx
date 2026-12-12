@@ -102,7 +102,7 @@ export default function AdminQuizzesPage() {
         )
         if (!cancelled) setRows(out)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat kuis.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat quiz.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -129,16 +129,16 @@ export default function AdminQuizzesPage() {
       <PageHeader
         icon="exam"
         title="Kelola Quiz"
-        subtitle="Semua kuis, pretest, dan posttest di semua kursus beserta hasil percobaannya."
+        subtitle="Semua quiz, pretest, dan posttest di semua kursus beserta hasil percobaannya."
       />
       <p>
         <Link to="/mentor/course-builder" className="btn btn-primary">Buka Penyusun Kursus</Link>
       </p>
       <p className="muted">
         Quiz, pretest, dan posttest dibuat dari Penyusun Kursus: pilih kursus, buka penyusunnya,
-        lalu tambah kuis di pelajaran yang diinginkan.
+        lalu tambah quiz di pelajaran yang diinginkan.
       </p>
-      {rows !== null && rows.length === 0 && <p className="empty">Belum ada kuis.</p>}
+      {rows !== null && rows.length === 0 && <p className="empty">Belum ada quiz. Buat quiz dari Penyusun Kursus di pelajaran yang diinginkan.</p>}
       {rows !== null && rows.length > 0 && (
         <div className="grade-table-wrap">
           <table className="grade-table">
@@ -164,7 +164,7 @@ export default function AdminQuizzesPage() {
                   <td>{r.quiz.passing_score}</td>
                   <td>{r.attempts}</td>
                   <td>{r.avgBest === null ? '—' : r.avgBest.toFixed(1)}</td>
-                  <td><Link to={`/kuis/${r.quiz.id}`}>Lihat kuis</Link></td>
+                  <td><Link to={`/kuis/${r.quiz.id}`}>Lihat quiz</Link></td>
                 </tr>
               ))}
             </tbody>

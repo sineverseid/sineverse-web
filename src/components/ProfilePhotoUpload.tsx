@@ -40,7 +40,7 @@ export default function ProfilePhotoUpload() {
       const uploadFile = new File([blob], `photo.${ext}`, { type: blob.type })
       const url = await uploadToBucket('profile-photos', `${user.id}/photo.${ext}`, uploadFile)
       if (!url) {
-        setNotice('Bucket profile-photos belum tersedia — foto tidak bisa diunggah. Minta admin membuat bucket-nya di Dashboard Supabase (lihat supabase/README.md). Foto lama tetap dipakai.')
+        setNotice('Foto belum bisa diunggah saat ini. Foto lama tetap dipakai — coba lagi nanti atau hubungi admin.')
         return
       }
       try {

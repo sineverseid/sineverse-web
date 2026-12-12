@@ -273,7 +273,7 @@ export default function AdminUsersPage() {
       <PageHeader
         icon="community"
         title="Pengguna"
-        subtitle="Semua akun terdaftar di platform, per role. Admin dapat mengubah peran dan menghapus pengguna (siswa/mentor) dari tabel; setiap perubahan dan penghapusan tercatat di log audit."
+        subtitle="Semua akun terdaftar. Perubahan peran dan penghapusan tercatat di log audit."
       />
       {notice && <p className="notice-box">{notice}</p>}
       <p className="muted">Peranmu sendiri tidak bisa diubah dari halaman ini. Peran mentor juga berubah otomatis saat lamaran disetujui. Akunmu sendiri dan akun admin lain tidak bisa dihapus.</p>
@@ -316,7 +316,7 @@ export default function AdminUsersPage() {
               : `Menampilkan ${page * PAGE_SIZE + 1}–${Math.min(total, (page + 1) * PAGE_SIZE)} dari ${total.toLocaleString('id-ID')} pengguna`}
           </p>
           {filtered.length === 0 ? (
-            <EmptyState message="Tidak ada pengguna. Tidak ada pengguna yang cocok dengan filter ini." />
+            <EmptyState message="Tidak ada pengguna yang cocok dengan filter ini. Coba ubah filter atau kata pencarian." />
           ) : (
             <div className="grade-table-wrap users-table-wrap">
               <table className="grade-table users-table">
@@ -394,7 +394,7 @@ export default function AdminUsersPage() {
                           </select>
                         ) : (
                           <span
-                            title="Jenjang yang diampu mentor (penanda; alur klaim mengampu tidak berubah)"
+                            title="Jenjang yang diampu mentor (penanda; alur pengajuan mengampu tidak berubah)"
                             style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}
                           >
                             {JENJANG_OPTIONS.map((o) => (

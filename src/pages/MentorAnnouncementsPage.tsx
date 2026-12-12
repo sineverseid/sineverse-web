@@ -170,7 +170,7 @@ export default function MentorAnnouncementsPage() {
         <h2>Pengumuman dari Admin</h2>
         {adminNotice && <p className="notice-box">{adminNotice}</p>}
         {adminItems.length === 0 ? (
-          <EmptyState message="Belum ada pengumuman dari admin." />
+          <EmptyState message="Belum ada pengumuman dari admin. Pengumuman baru akan tampil di sini." />
         ) : (
           <ul className="discussion-list">
             {adminItems.map((a) => (
@@ -211,7 +211,7 @@ export default function MentorAnnouncementsPage() {
             </label>
             <label>
               Judul
-              <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Mis. Jadwal kelas live minggu ini" />
+              <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Mis. Jadwal kelas daring minggu ini" />
             </label>
             <label>
               Isi pengumuman
@@ -225,7 +225,7 @@ export default function MentorAnnouncementsPage() {
       <section className="section">
         <h2>Pengumuman Saya</h2>
         {items.length === 0 ? (
-          <EmptyState message="Belum ada pengumuman yang kamu kirim." />
+          <EmptyState message="Belum ada pengumuman yang kamu kirim. Kirim pengumuman pertamamu lewat formulir di atas." />
         ) : (
           <ul className="discussion-list">
             {items.map((a) => (

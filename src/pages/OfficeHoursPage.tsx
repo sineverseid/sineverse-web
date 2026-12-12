@@ -159,7 +159,7 @@ export default function OfficeHoursPage() {
       <WorkspaceNav entries={MENTOR_NAV} />
       {notice && <p className="notice-box">{notice}</p>}
       {hours.length === 0 ? (
-        <p className="empty">Belum ada jam konsultasi yang dijadwalkan.</p>
+        <p className="empty">Belum ada jam konsultasi yang dijadwalkan. Jadwal baru akan tampil di sini.</p>
       ) : (
         <ul className="discussion-list">
           {hours.map((oh) => {

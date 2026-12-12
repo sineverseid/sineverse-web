@@ -589,6 +589,7 @@ export default function Layout() {
                   <li><Link to="/komunitas/perkenalan">Komunitas</Link></li>
                   <li><Link to="/proyek/perkenalan">Proyek</Link></li>
                   <li><Link to="/showcase/perkenalan">Etalase</Link></li>
+                  <li><Link to="/smp">Jalur SMP</Link></li>
                   <li><Link to="/jurnal">Jurnal</Link></li>
                 </ul>
               </nav>
@@ -599,6 +600,7 @@ export default function Layout() {
                   <li><Link to="/tentang">Tentang SINEVERSE</Link></li>
                   <li><Link to="/syarat">Syarat &amp; Ketentuan</Link></li>
                   <li><Link to="/privasi">Kebijakan Privasi</Link></li>
+                  <li><Link to="/kebijakan-perlindungan-anak">Kebijakan Perlindungan Anak</Link></li>
                   <li><Link to="/sertifikat/verifikasi">Verifikasi Sertifikat</Link></li>
                 </ul>
               </nav>

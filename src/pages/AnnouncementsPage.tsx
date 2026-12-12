@@ -135,7 +135,7 @@ export default function AnnouncementsPage() {
       <PageHeader icon="announcement" title="Pengumuman" />
       {notice && <p className="notice-box">{notice}</p>}
       {items.length === 0 ? (
-        <EmptyState message="Belum ada pengumuman." />
+        <EmptyState message="Belum ada pengumuman. Pengumuman baru dari admin atau mentor akan tampil di sini." />
       ) : (
         <ul className="discussion-list">
           {items.map((a) => (

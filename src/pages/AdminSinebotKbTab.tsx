@@ -42,7 +42,7 @@ const PAGE_SIZE = 20
 
 const STATUS_FILTERS: { value: KbStatus | 'all'; label: string }[] = [
   { value: 'all', label: 'Semua' },
-  { value: 'draft', label: 'Draft' },
+  { value: 'draft', label: 'Draf' },
   { value: 'published', label: 'Terbit' },
   { value: 'archived', label: 'Arsip' },
 ]
@@ -460,7 +460,7 @@ function KbSection({ kind, busyKey, setBusyKey }: KbSectionProps) {
               onChange={(e) => setFormStatus(e.target.value as KbStatus)}
               disabled={busy}
             >
-              <option value="draft">Draft — belum terlihat pengguna</option>
+              <option value="draft">Draf — belum terlihat pengguna</option>
               <option value="published">Terbit — langsung terlihat pengguna</option>
               <option value="archived">Arsip — disembunyikan, bisa dikembalikan</option>
             </select>
@@ -541,7 +541,7 @@ function KbSection({ kind, busyKey, setBusyKey }: KbSectionProps) {
                       disabled={busy}
                       onClick={() => void handleSetStatus(row.id, 'draft')}
                     >
-                      Kembalikan ke draft
+                      Kembalikan ke draf
                     </button>
                   )}
                   {row.status === 'archived' && (
@@ -560,7 +560,7 @@ function KbSection({ kind, busyKey, setBusyKey }: KbSectionProps) {
                         disabled={busy}
                         onClick={() => void handleSetStatus(row.id, 'draft')}
                       >
-                        Kembalikan ke draft
+                        Kembalikan ke draf
                       </button>
                     </>
                   )}
@@ -651,7 +651,7 @@ export default function AdminSinebotKbTab() {
     <div>
       <p className="muted">
         Kelola panduan dan FAQ yang dipakai SINEBOT dan Pusat Bantuan. Arsip hanya
-        menyembunyikan entri — entri arsip bisa dikembalikan ke draft atau diterbitkan
+        menyembunyikan entri — entri arsip bisa dikembalikan ke draf atau diterbitkan
         lagi. Tidak ada hapus permanen di sini.
       </p>
       <KbSection kind="article" busyKey={busyKey} setBusyKey={setBusyKey} />

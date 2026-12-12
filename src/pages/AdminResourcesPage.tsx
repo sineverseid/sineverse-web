@@ -163,7 +163,7 @@ export default function AdminResourcesPage() {
       {rows !== null && rows.length > 0 && (queryNorm !== '' || courseFilter !== '') && (
         <p className="muted">Menampilkan {visibleRows.length} dari {rows.length} materi.</p>
       )}
-      {rows !== null && rows.length === 0 && <p className="empty">Belum ada materi pembelajaran.</p>}
+      {rows !== null && rows.length === 0 && <p className="empty">Belum ada materi pembelajaran. Materi ditambahkan dari Penyusun Kursus di pelajaran masing-masing kursus.</p>}
       {rows !== null && rows.length > 0 && visibleRows.length === 0 && (
         <p className="empty">Tidak ada materi yang cocok dengan filter ini.</p>
       )}
@@ -197,7 +197,7 @@ export default function AdminResourcesPage() {
                         >
                           {r.resource.url}
                         </span>
-                        <a href={r.resource.url} target="_blank" rel="noreferrer">Buka</a>
+                        <a href={r.resource.url} target="_blank" rel="noreferrer">Buka Materi</a>
                       </>
                     ) : (
                       r.resource.body ? r.resource.body.slice(0, 80) + (r.resource.body.length > 80 ? '…' : '') : '—'

@@ -121,7 +121,7 @@ export default function MentorDiscussionsPage() {
       {error && <p className="error-box">{error}</p>}
       {!loading && !error && rows !== null && total === 0 && (
         <EmptyState
-          message="Belum ada diskusi. Belum ada siswa yang bertanya di pelajaran kursus kamu."
+          message="Belum ada diskusi. Pertanyaan siswa di pelajaran kursusmu akan tampil di sini."
         />
       )}
       {!loading && !error && rows !== null && rows.length > 0 && (

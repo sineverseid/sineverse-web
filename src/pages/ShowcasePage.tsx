@@ -283,7 +283,7 @@ export default function ShowcasePage() {
     }
     await logAudit('film.resubmitted', 'films', film.id, { title: film.title })
     setNotice(
-      'Film dikirim ulang untuk dinilai admin. Status kembali menjadi draft dan menunggu penilaian.',
+      'Film dikirim ulang untuk dinilai admin. Status kembali menjadi draf dan menunggu penilaian.',
     )
     await load()
   }
@@ -349,7 +349,7 @@ export default function ShowcasePage() {
       <PageHeader
         icon="showcase"
         title="Etalase"
-        subtitle={smp ? "Karya siswa SMP hanya tampil publik dengan izin orang tua/wali per karya." : "Film karya pelajar dari seluruh Indonesia."}
+        subtitle={smp ? "Karya pelajar SMP hanya tampil publik dengan izin orang tua/wali per karya." : "Film karya pelajar dari seluruh Indonesia."}
       />
       {notice && <p className="notice-box">{notice}</p>}
 
@@ -454,7 +454,7 @@ export default function ShowcasePage() {
       )}
 
       {films.length === 0 ? (
-        <EmptyState message="Belum ada film yang dipublikasikan." />
+        <EmptyState message="Belum ada film yang dipublikasikan. Film yang lolos kurasi akan tampil di sini — publikasikan film pertamamu lewat formulir Publikasikan Film di bawah." />
       ) : (
         <ul className="course-list">
           {films.map((f) => {
@@ -537,7 +537,7 @@ export default function ShowcasePage() {
             )}
             {smp ? (
               <p className="notice-box">
-                Karya siswa SMP selalu mulai <strong>privat</strong>. Setelah tersimpan, buka
+                Karya pelajar SMP selalu mulai <strong>privat</strong>. Setelah tersimpan, buka
                 karya tersebut untuk meminta izin tampil publik kepada orang tua/wali —
                 izin berlaku per karya dan bisa ditarik kapan pun.
               </p>

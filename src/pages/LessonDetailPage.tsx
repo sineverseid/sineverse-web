@@ -505,7 +505,7 @@ export default function LessonDetailPage() {
               if (!cancelled) setLiveClasses(lcs)
               return lcs
             } catch {
-              if (!cancelled) setLiveClassesError('Kelas live gagal dimuat.')
+              if (!cancelled) setLiveClassesError('Kelas daring gagal dimuat.')
               return [] as LiveClass[]
             }
           })(),
@@ -1077,7 +1077,7 @@ export default function LessonDetailPage() {
       {user && !isAdmin && reportingId === r.id && reportForm(r.id)}
       {user && !isAdmin && replyTo !== r.id && (
         <button type="button" className="btn btn-primary btn-small" onClick={() => setReplyTo(r.id)}>
-          ↩ Balas
+          ↩ Reply
         </button>
       )}
       {user && !isAdmin && replyTo === r.id && replyFormFor(r.id)}
@@ -1801,7 +1801,7 @@ export default function LessonDetailPage() {
           ) : liveClassesError ? (
             <p className="error-box">{liveClassesError}</p>
           ) : upcomingLive.length === 0 ? (
-            <p className="empty">Tidak ada kelas live — lanjut ke Forum Diskusi.</p>
+            <p className="empty">Tidak ada kelas daring — lanjut ke Forum Diskusi.</p>
           ) : (
             <>
               <p>Berikut adalah tautan kelas daring untuk Pertemuan ini</p>
@@ -1812,7 +1812,7 @@ export default function LessonDetailPage() {
                     ? 'Gabung Zoom'
                     : url.includes('meet.google.com')
                       ? 'Gabung Google Meet'
-                      : 'Gabung Kelas Live'
+                      : 'Gabung Kelas Daring'
                   return (
                     <li key={lc.id}>
                       <p style={{ margin: '0 0 0.25rem' }}>
@@ -1832,7 +1832,7 @@ export default function LessonDetailPage() {
                           </a>
                         </p>
                       ) : (
-                        <p className="muted" style={{ margin: 0 }}>Tautan kelas live belum tersedia.</p>
+                        <p className="muted" style={{ margin: 0 }}>Tautan kelas daring belum tersedia.</p>
                       )}
                     </li>
                   )
@@ -1994,7 +1994,7 @@ export default function LessonDetailPage() {
                   {user && !isAdmin && reportingId === selectedThread.id && reportForm(selectedThread.id)}
                   {user && !isAdmin && replyTo !== selectedThread.id && (
                     <button type="button" className="btn btn-primary btn-small" onClick={() => setReplyTo(selectedThread.id)}>
-                      ↩ Balas
+                      ↩ Reply
                     </button>
                   )}
                   {user && !isAdmin && replyTo === selectedThread.id && replyFormFor(selectedThread.id)}
@@ -2044,7 +2044,7 @@ export default function LessonDetailPage() {
                   ) : null}
                   {user && !isAdmin && replyTo !== 'prompt' && (
                     <button type="button" className="btn btn-primary btn-small" onClick={() => setReplyTo('prompt')}>
-                      ↩ Balas
+                      ↩ Reply
                     </button>
                   )}
                   {user && !isAdmin && replyTo === 'prompt' && replyFormFor(null)}

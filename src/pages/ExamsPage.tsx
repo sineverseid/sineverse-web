@@ -112,7 +112,7 @@ export function ExamsPage() {
         subtitle="Lulus ujian kompetensi menerbitkan sertifikat ujian."
       />
       {exams.length === 0 ? (
-        <EmptyState message="Belum ada ujian kompetensi." />
+        <EmptyState message="Belum ada ujian kompetensi. Ujian akan tampil di sini setelah admin membukanya." />
       ) : (
         <>
           {/* K5: empty-state sadar-peran — ujian ADA tapi tidak tersedia
@@ -302,7 +302,7 @@ export function ExamPage() {
             score: null,
             passed: null,
             serial: null,
-            note: 'Jawabanmu tersimpan. Penilaian dan penerbitan sertifikat belum tersedia — RPC ujian di migrasi 009 belum dijalankan (lihat supabase/README.md).',
+            note: 'Jawabanmu tersimpan, tetapi penilaian dan sertifikat belum bisa diterbitkan. Hubungi admin lewat Pusat Bantuan.',
           })
         } else throw rpcErr
       } else {

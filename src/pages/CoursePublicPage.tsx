@@ -42,11 +42,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Dasar Sinematografi',
     desc: 'Pengenalan kamera, komposisi, pencahayaan, dan bahasa visual film.',
     learn: [
-      'Dua minggu pertama ini mengubah caramu melihat. Kamu akan belajar membaca gambar seperti bahasa: kenapa satu shot terasa tegang dan shot lain terasa tenang. Dari mengenal kamera, lensa, dan sensor, mengatur cahaya dan fokus sampai ISO dan aperture, sampai memilih jarak dan sudut kamera yang tepat untuk tiap adegan.',
-      'Semua langsung dipraktikkan — memotret dengan HP pun bisa — lalu gambarmu dianalisis bersama: apa yang berhasil, dan apa yang bisa dibuat lebih kuat.',
+      'Baca gambar seperti bahasa: kenapa satu shot tegang, shot lain tenang. Kamera, lensa, cahaya, fokus, jarak, dan sudut — semua dipraktikkan, cukup HP.',
     ],
     outcome:
-      'Serangkaian shot yang kamu potret sendiri dengan berbagai jarak kamera, sudut, dan pencahayaan — lengkap dengan analisis visual: kenapa setiap gambar dipilih dan apa yang dirasakannya. Semua latihan bisa dikerjakan dengan HP.',
+      'Shot hasil potretanmu sendiri + analisis visualnya. Cukup HP.',
   },
   {
     slug: 'penulisan-skenario',
@@ -54,11 +53,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Penulisan Skenario',
     desc: 'Belajar menulis cerita, struktur tiga babak, dan format naskah film.',
     learn: [
-      'Cerita yang bagus tidak lahir dari kebetulan — ia dibangun. Di sini kamu belajar menemukan ide dan merumuskannya jadi premis yang tajam, menyusunnya dalam struktur tiga babak yang membuat penonton tidak bisa berhenti menonton, dan menciptakan karakter yang punya tujuan, konflik, dan motivasi yang terasa nyata.',
-      'Kamu juga akan menulis dialog yang hidup — yang penting bukan cuma apa yang diucapkan, tapi apa yang tidak diucapkan. Di akhir dua minggu, kamu memegang naskah film pendekmu sendiri, hasil revisi, siap diproduksi.',
+      'Ide jadi premis tajam, struktur tiga babak, karakter dengan konflik nyata, dialog yang hidup. Di akhir: naskah film pendekmu sendiri, siap produksi.',
     ],
     outcome:
-      'Naskah film pendek yang sudah kamu tulis dari ide sampai revisi: logline, sinopsis, karakter dengan konflik dan motivasi yang jelas, dialog dengan subteks, dan format naskah yang benar — siap diproduksi.',
+      'Naskah film pendek dari ide sampai revisi: logline, sinopsis, karakter, dialog, format benar.',
   },
   {
     slug: 'pembuatan-storyboard',
@@ -66,11 +64,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Pembuatan Storyboard',
     desc: 'Mengubah naskah menjadi gambar panel demi panel sebagai panduan syuting.',
     learn: [
-      'Sebelum kamera menyala, film sudah jadi di atas kertas. Kamu akan belajar mengubah naskah menjadi gambar panel demi panel: memilih shot dan angle untuk tiap adegan, menjaga kontinuitas agar cerita mengalir, sampai menyusun shot list dan shooting breakdown yang dipakai kru di lokasi.',
-      'Tidak perlu bisa menggambar bagus — yang penting idemu terbaca. Hasilnya: storyboard lengkap dari sebuah skenario, yang kamu presentasikan sendiri di depan kelas.',
+      'Ubah naskah jadi panel gambar: shot, angle, kontinuitas, shot list. Tidak perlu jago menggambar — yang penting idemu terbaca.',
     ],
     outcome:
-      'Storyboard lengkap dari sebuah skenario — panel demi panel dengan arah kamera dan kontinuitas yang terjaga, plus shot list dan shooting breakdown — siap dipakai sebagai panduan syuting dan dipresentasikan di depan kelas.',
+      'Storyboard lengkap + shot list, siap jadi panduan shooting dan dipresentasikan.',
   },
   {
     slug: 'penyutradaraan',
@@ -78,11 +75,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Penyutradaraan',
     desc: 'Memimpin proses kreatif: mengarahkan pemain, kamera, dan kru di lokasi syuting.',
     learn: [
-      'Sutradara adalah orang yang melihat film itu lebih dulu — sebelum ada yang melihatnya. Kamu akan belajar membaca naskah dan mengubahnya jadi visi: konsep visual, suasana, dan emosi yang ingin dirasakan penonton. Lalu memimpinnya: mengarahkan aktor sampai dialognya jujur, mengatur blocking dan pergerakan kamera, memastikan tiap shot nyambung.',
-      'Di akhir kursus, kamu mensimulasikan penyutradaraan satu adegan penuh — dari visi sampai evaluasi.',
+      'Ubah naskah jadi visi, arahkan aktor, atur blocking dan kamera. Di akhir: simulasi menyutradarai satu adegan penuh.',
     ],
     outcome:
-      'Simulasi penyutradaraan satu adegan secara utuh: interpretasi naskah, visi dan konsep visual, blocking, shot plan dan coverage, sampai pengarahan aktor dan kru — lalu dievaluasi hasilnya.',
+      'Simulasi penyutradaraan satu adegan: visi, blocking, shot plan, pengarahan kru — lalu dievaluasi.',
   },
   {
     slug: 'editing-film',
@@ -90,11 +86,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Editing Film',
     desc: 'Merangkai gambar dan suara menjadi cerita yang utuh dengan ritme yang tepat.',
     learn: [
-      'Film ditulis tiga kali: di naskah, di lokasi syuting, dan di ruang editing — dan potongan terakhir inilah yang menentukan. Kamu akan belajar merangkai gambar jadi cerita: memotong dengan ritme yang tepat, menjaga kontinuitas antar shot, merapikan suara, sampai mewarnai gambar dengan color grading supaya suasananya terasa.',
-      'Semua dengan aplikasi gratis di HP. Di akhir dua minggu, film pendekmu sudah jadi — diekspor, siap ditonton.',
+      'Rangkai gambar jadi cerita: ritme potongan, kontinuitas, suara, color grading. Aplikasi gratis di HP.',
     ],
     outcome:
-      'Film pendek yang sudah kamu edit sampai final: potongan yang menjaga kontinuitas, transisi dan ritme yang tepat, suara yang dirapikan, warna yang di-grade, dan file ekspor siap ditonton. Cukup HP dan aplikasi editing gratis.',
+      'Film pendek final hasil editmu: ritme pas, suara rapi, file siap ditonton. Cukup HP.',
   },
   {
     slug: 'tata-suara-musik-film',
@@ -102,11 +97,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Tata Suara & Musik Film',
     desc: 'Merekam, menata, dan memilih suara serta musik untuk memperkuat cerita.',
     learn: [
-      'Tutup matamu saat menonton film — separuh ceritanya hilang. Suara adalah setengah dari film: dialog yang jernih, suasana yang terasa, musik yang membuat dada sesak di adegan yang tepat. Kamu akan belajar merekam dialog dengan mikrofon yang benar, menangkap ambience dan room tone, menciptakan efek suara Foley dari benda-benda di sekitarmu, sampai me-mixing semuanya agar seimbang dan sinkron dengan gambar.',
-      'Hasilnya: sound design utuh untuk sebuah adegan — dari bisik sampai dentuman.',
+      'Suara adalah separuh film. Rekam dialog jernih, ambience, Foley dari benda sekitarmu, lalu mixing sampai sinkron.',
     ],
     outcome:
-      'Sound design untuk sebuah adegan: dialog yang direkam dan dibersihkan, Foley dan efek suara buatanmu sendiri, musik latar yang memperkuat emosi, dan mixing yang seimbang serta sinkron dengan gambar.',
+      'Sound design satu adegan: dialog bersih, Foley buatanmu, musik, mixing seimbang.',
   },
   {
     slug: 'film-dokumenter',
@@ -114,11 +108,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Film Dokumenter',
     desc: 'Menceritakan kisah nyata: riset, observasi, dan wawancara di lapangan.',
     learn: [
-      'Kisah nyata di sekitarmu lebih dramatis dari fiksi — kalau kamu tahu cara menemukannya. Kamu akan belajar memilih topik dan isu yang layak diceritakan, meriset dan memverifikasi fakta, mewawancarai orang dengan teknik yang membuat mereka terbuka, dan merekam observasi lapangan dengan etis — menghormati izin dan hak subjekmu.',
-      'Di akhir kursus, kamu mempresentasikan film dokumenter pendekmu sendiri, dari kisah nyata yang kamu temukan sendiri.',
+      'Temukan kisah nyata di sekitarmu: riset, verifikasi fakta, wawancara, observasi lapangan yang etis dan berizin.',
     ],
     outcome:
-      'Film dokumenter pendek dari kisah nyata di sekitarmu: topik yang diriset dan diverifikasi, wawancara dan observasi lapangan yang etis, sampai film jadi yang kamu presentasikan di depan kelas.',
+      'Film dokumenter pendek dari kisah nyata pilihanmu, dipresentasikan di kelas.',
   },
   {
     slug: 'mengenal-jobdesk-crew-film',
@@ -126,11 +119,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Mengenal Jobdesk Crew Film',
     desc: 'Mengenal peran dan tanggung jawab setiap kru dalam produksi film.',
     learn: [
-      'Film besar tidak dibuat satu orang — ia dibuat oleh kru yang masing-masing tahu persis tugasnya. Kamu akan mengenal semua departemen dalam produksi: siapa yang memegang kamera, siapa yang mengatur cahaya, siapa yang menjaga suara, siapa yang merancang dunia di dalam frame, dan siapa yang memastikan semuanya jalan sesuai jadwal dan anggaran.',
-      'Lewat simulasi pembagian jobdesk, kamu merasakan langsung cara kerja lokasi syuting sungguhan — dan menemukan peran yang paling cocok untukmu.',
+      'Kenali semua departemen produksi: kamera, cahaya, suara, artistik, jadwal, anggaran. Lewat simulasi, temukan peran yang cocok untukmu.',
     ],
     outcome:
-      'Peta jobdesk produksi yang kamu kuasai: peran dan tanggung jawab setiap departemen — dari sutradara sampai production design — plus pengalaman simulasi pembagian tugas seperti di lokasi syuting sungguhan.',
+      'Peta peran kru produksi yang kamu kuasai + pengalaman simulasi pembagian tugas.',
   },
   {
     slug: 'produksi-manajemen-film',
@@ -138,11 +130,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Produksi & Manajemen Film',
     desc: 'Merencanakan jadwal, anggaran, dan logistik produksi film dari awal sampai akhir.',
     learn: [
-      'Ide bagus bisa mati di tengah jalan kalau produksinya berantakan. Di sini kamu belajar mengurus film dari balik layar: memecah naskah jadi kebutuhan syuting, menyusun anggaran, membuat jadwal yang realistis, mengurus lokasi dan perizinan, sampai memimpin kru dan menyelesaikan masalah yang muncul di lapangan.',
-      'Di akhir dua minggu, kamu memegang rencana produksi lengkap — bekal untuk memimpin produksimu sendiri dari awal sampai akhir.',
+      'Urus film dari balik layar: breakdown naskah, anggaran, jadwal, lokasi, perizinan, memimpin kru.',
     ],
     outcome:
-      'Rencana produksi film yang lengkap: breakdown skenario, anggaran, jadwal syuting, urusan lokasi dan perizinan, sampai laporan evaluasi produksi — bekal untuk memimpin produksimu sendiri.',
+      'Rencana produksi lengkap: breakdown, anggaran, jadwal, lokasi — bekal memimpin produksimu.',
   },
   {
     slug: 'akting-untuk-kamera',
@@ -150,11 +141,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Akting untuk Kamera',
     desc: 'Teknik akting di depan kamera: ekspresi, blocking, dan konsistensi adegan.',
     learn: [
-      'Kamera tidak bisa dibohongi — ia menangkap yang palsu dalam sekejap. Kamu akan belajar akting yang jujur di depan kamera: memahami karakter dari dalam, memainkan emosi lewat ekspresi dan bahasa tubuh, mengucapkan dialog dengan artikulasi yang jelas, sampai menjaga konsistensi dari satu take ke take berikutnya.',
-      'Termasuk cara menghadapi casting dan audition. Di akhir kursus, kamu memerankan satu adegan film penuh — dan penampilanmu dievaluasi seperti di produksi sungguhan.',
+      'Akting jujur di depan kamera: karakter, ekspresi, dialog jelas, konsistensi antar-take. Termasuk casting dan audition.',
     ],
     outcome:
-      'Adegan film yang kamu perankan di depan kamera: karakter yang dipahami, ekspresi dan gestur yang jujur, dialog yang jelas, blocking dan kontinuitas yang terjaga — lalu dievaluasi penampilannya.',
+      'Satu adegan film yang kamu perankan di depan kamera, lalu dievaluasi.',
   },
 ]
 
@@ -214,8 +204,7 @@ export function CoursePublicPage() {
       <div className="course-cta">
         <h3>Siap membuat filmmu sendiri?</h3>
         <p>
-          {course.title} terbuka untuk semua pelajar — tanpa biaya, tanpa pengalaman
-          sebelumnya. Daftar gratis sekarang dan mulai belajar minggu ini.
+          Jalur SMA/SMK, gratis, tanpa pengalaman sebelumnya. Daftar dan mulai minggu ini.
         </p>
         <Link to="/register" className="btn btn-primary">
           Daftar Gratis

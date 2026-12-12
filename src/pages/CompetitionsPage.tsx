@@ -339,7 +339,7 @@ export function CompetitionDetailPage() {
   if (loading) return <div className="page"><p className="muted">Memuat kompetisi…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
   if (missing) return <div className="page"><h1>Kompetisi</h1><MigrationNotice migration="007" /></div>
-  if (!comp) return <div className="page"><p className="empty">Kompetisi tidak ditemukan.</p><Link to="/kompetisi">Kembali</Link></div>
+  if (!comp) return <div className="page"><p className="empty">Kompetisi tidak ditemukan.</p><Link to="/kompetisi">Kembali ke Kompetisi</Link></div>
 
   const currentComp = comp
   const canManage = isAdmin || currentComp.created_by === user?.id

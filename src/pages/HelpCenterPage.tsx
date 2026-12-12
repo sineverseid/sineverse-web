@@ -604,7 +604,7 @@ export default function HelpCenterPage() {
       <PageHeader
         icon="message"
         title="Pusat Bantuan"
-        subtitle="Cari panduan resmi SINEVERSE, baca FAQ, atau tanya SINEBOT lewat tombol chat."
+        subtitle="Cari panduan, baca FAQ, atau tanya SINEBOT."
       />
 
       <div className="sinebot-search" role="search">
@@ -653,8 +653,7 @@ export default function HelpCenterPage() {
             <p className="muted">Mencari panduan…</p>
           ) : searchResults && searchResults.length === 0 ? (
             <p className="muted">
-              Tidak ada panduan yang cocok dengan pencarianmu. Coba kata kunci lain, atau
-              hubungi admin.
+              Tidak ketemu. Coba kata kunci lain, atau hubungi admin.
             </p>
           ) : (
             <ul className="sinebot-article-list">
@@ -684,7 +683,7 @@ export default function HelpCenterPage() {
       ) : kbLoading ? (
         <p className="muted">Memuat panduan…</p>
       ) : kbEmpty ? (
-        <EmptyState message="Panduan sedang disiapkan. Sementara itu, kamu bisa bertanya langsung ke SINEBOT lewat tombol chat di kanan bawah, atau hubungi admin." />
+        <EmptyState message="Panduan sedang disiapkan. Tanya SINEBOT lewat tombol chat, atau hubungi admin." />
       ) : (
         <>
           {filteredArticles.length > 0 && (
@@ -1132,8 +1131,7 @@ export default function HelpCenterPage() {
           </>
         ) : (
           <p className="muted">
-            <Link to="/login">Masuk</Link> untuk membuat tiket dukungan dan melihat tiketmu —
-            admin SINEVERSE akan menindaklanjutinya.
+            <Link to="/login">Masuk</Link> untuk membuat tiket dukungan.
           </p>
         )}
       </section>
@@ -1143,8 +1141,7 @@ export default function HelpCenterPage() {
         <div>
           <h2>Butuh bantuan manusia?</h2>
           <p className="muted">
-            SINEBOT belum bisa menjawab pertanyaanmu? Kirim email ke tim SINEVERSE — admin
-            akan membalas secepatnya.
+            SINEBOT belum bisa menjawab? Email tim SINEVERSE.
           </p>
         </div>
         <a className="btn btn-primary" href={sinebotAdminMailto('Butuh bantuan SINEVERSE')}>

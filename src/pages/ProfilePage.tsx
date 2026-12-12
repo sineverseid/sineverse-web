@@ -207,7 +207,7 @@ export default function ProfilePage() {
             {menuItem('/karya-smp', 'showcase', 'Karya Saya')}
             {menuItem('/proyek-smp', 'project', 'Proyek Kelompok')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
-            {menuItem('/notifikasi/pengaturan', 'settings', 'Pengaturan')}
+            {menuItem('/notifikasi/pengaturan', 'settings', 'Pengaturan Notifikasi')}
             {menuItem('/bantuan', 'info', 'Bantuan & FAQ')}
           </>
         )}
@@ -216,26 +216,26 @@ export default function ProfilePage() {
             {menuItem('/profil/edit', 'user', 'Data Akun')}
             {menuItem('/growth', 'chart', 'Pertumbuhan')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
-            {menuItem('/notifikasi/pengaturan', 'settings', 'Pengaturan')}
+            {menuItem('/notifikasi/pengaturan', 'settings', 'Pengaturan Notifikasi')}
             {menuItem('/bantuan', 'info', 'Bantuan & FAQ')}
           </>
         )}
         {role === 'mentor' && (
           <>
-            {menuItem('/profil/edit', 'user', 'Informasi Akun')}
+            {menuItem('/profil/edit', 'user', 'Data Akun')}
             {menuItem('/akademi', 'academy', 'Kursus yang Diampu')}
-            {menuItem('/mentor/penilaian', 'grade', 'Riwayat Aktivitas')}
+            {menuItem('/mentor/penilaian', 'grade', 'Antrean Penilaian')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
             {/* P48: mentor juga punya jalan ke Pengaturan Notifikasi (siswa punya). */}
-            {menuItem('/notifikasi/pengaturan', 'settings', 'Pengaturan')}
+            {menuItem('/notifikasi/pengaturan', 'settings', 'Pengaturan Notifikasi')}
             {menuItem('/bantuan', 'info', 'Bantuan & FAQ')}
           </>
         )}
         {role === 'admin' && (
           <>
-            {menuItem('/profil/edit', 'user', 'Informasi Akun')}
-            {menuItem('/admin', 'admin', 'Dashboard Admin')}
-            {menuItem('/admin/pengaturan', 'settings', 'Pengaturan')}
+            {menuItem('/profil/edit', 'user', 'Data Akun')}
+            {menuItem('/admin', 'admin', 'Panel Admin')}
+            {menuItem('/admin/pengaturan', 'settings', 'Pengaturan Sistem')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
             {menuItem('/bantuan', 'info', 'Bantuan & FAQ')}
           </>

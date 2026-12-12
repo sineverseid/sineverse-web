@@ -225,7 +225,7 @@ export default function QuizPage() {
       } catch (err) {
         if (!cancelled) {
           if (isMissingTableError(err)) setMissing(true)
-          else setError(err instanceof Error ? err.message : 'Gagal memuat kuis.')
+          else setError(err instanceof Error ? err.message : 'Gagal memuat quiz.')
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -280,7 +280,7 @@ export default function QuizPage() {
       ? `${quizKindLabel(quiz.kind)} - Pertemuan ${meetingNumber}`
       : (quiz?.title ?? 'Quiz')
 
-  if (loading) return <div className="page"><p className="muted">Memuat kuis…</p></div>
+  if (loading) return <div className="page"><p className="muted">Memuat quiz…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
   if (!quiz) return <div className="page"><p className="empty">Quiz tidak ditemukan.</p><Link to="/akademi">Kembali ke Akademi</Link></div>
   if (missing) return <div className="page"><h1>{displayTitle}</h1><p className="muted">{quizKindLabel(quiz.kind)}</p><MigrationNotice migration="003" /></div>
@@ -351,7 +351,7 @@ export default function QuizPage() {
     if (!user || !questions || !currentQuiz) return
     // Admin hanya memantau (migrasi 022): RPC juga menolak, ini pesan jelasnya.
     if (isAdmin) {
-      setResult({ score: null, note: 'Kamu masuk sebagai admin (mode pantau). Admin tidak mengerjakan kuis.' })
+      setResult({ score: null, note: 'Kamu masuk sebagai admin (mode pantau). Admin tidak mengerjakan quiz.' })
       return
     }
     // K4: pratinjau mentor tidak tercatat sebagai attempt; hanya siswa
@@ -413,7 +413,7 @@ export default function QuizPage() {
           if (insErr) throw insErr
           setResult({
             score: null,
-            note: 'Jawabanmu tersimpan. Nilai otomatis belum tersedia — RPC penilaian di migrasi 009 belum dijalankan (lihat supabase/README.md).',
+            note: 'Jawabanmu tersimpan, tetapi nilai otomatis belum tersedia. Mentor akan memeriksa jawabanmu.',
           })
         } else throw rpcErr
       } else {
@@ -608,7 +608,7 @@ export default function QuizPage() {
           </button>
         </p>
       )}
-      {blocked && <p className="error-box">Batas percobaan kuis ini sudah tercapai ({maxAttempts} kali).</p>}
+      {blocked && <p className="error-box">Batas percobaan quiz ini sudah tercapai ({maxAttempts} kali).</p>}
 
       {/* (b) Kartu "Detail Pengerjaan Quiz" di atas form. */}
       <section
@@ -693,7 +693,7 @@ export default function QuizPage() {
             terdaftar harus melihat pesan enrollment di bawah, bukan status
             kosong soal — walau soalnya ada. */}
         {totalQuestions === 0 && (isAdmin || isCourseMentor || enrolled !== false) ? (
-          <p className="empty">Belum ada soal untuk kuis ini. Mentor menambahkan soal lewat Penyusun Kursus.</p>
+          <p className="empty">Belum ada soal untuk quiz ini. Mentor menambahkan soal lewat Penyusun Kursus.</p>
         ) : isAdmin || isCourseMentor ? (
           <>
             <p className="muted">

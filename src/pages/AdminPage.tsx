@@ -1623,7 +1623,7 @@ export default function AdminPage() {
 
       <section className="section" id="klaim-mengampu">
         <div className="dash-section-head"><h2>Pengajuan Mengampu ({claims.filter((c) => c.status === 'pending').length} menunggu)</h2></div>
-        {claims.filter((c) => c.status === 'pending').length === 0 ? <p className="empty">Tidak ada klaim mengampu yang menunggu.</p> : (
+        {claims.filter((c) => c.status === 'pending').length === 0 ? <p className="empty">Tidak ada pengajuan mengampu yang menunggu.</p> : (
           <ul className="list">
             {claims.filter((c) => c.status === 'pending').map((c) => {
               const claimedCourse = courses.find((x) => x.id === c.course_id)
@@ -2009,7 +2009,7 @@ export default function AdminPage() {
           {editingAnn?.attachment_name && !annFile && (
             <p className="muted">
               Lampiran saat ini: {editingAnn.attachment_name}{' '}
-              <button type="button" className="btn btn-ghost btn-small" onClick={() => void handleOpenAnnouncementAttachment(editingAnn)}>Buka</button>{' '}
+              <button type="button" className="btn btn-ghost btn-small" onClick={() => void handleOpenAnnouncementAttachment(editingAnn)}>Buka Lampiran</button>{' '}
               <label style={{ display: 'inline-flex', gap: '0.35rem', alignItems: 'center' }}>
                 <input type="checkbox" checked={annRemoveAttachment} onChange={(e) => setAnnRemoveAttachment(e.target.checked)} />
                 Hapus lampiran

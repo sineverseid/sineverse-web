@@ -311,7 +311,7 @@ export default function CourseBuilderPage() {
 
   if (loading) return <div className="page"><p className="muted">Memuat Penyusun Kursus…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
-  if (!course) return <div className="page"><p className="empty">Kursus tidak ditemukan.</p><Link to="/mentor">Kembali</Link></div>
+  if (!course) return <div className="page"><p className="empty">Kursus tidak ditemukan.</p><Link to="/mentor">Kembali ke Ruang Kerja Mentor</Link></div>
   if (!canEdit) {
     return (
       <div className="page">
@@ -830,7 +830,7 @@ export default function CourseBuilderPage() {
   async function addQuizQuestion(e: FormEvent) {
     e.preventDefault()
     if (!qqQuiz) {
-      setNotice('Pilih kuis dulu.')
+      setNotice('Pilih quiz dulu.')
       return
     }
     const options = qqKind === 'mc'
@@ -854,7 +854,7 @@ export default function CourseBuilderPage() {
       setQqOptions('')
       setQqAnswer('')
       setQqExpl('')
-      ok('Soal kuis ditambahkan. Jawaban benar hanya terlihat oleh pengajar kursus / admin — tidak pernah dikirim ke siswa.')
+      ok('Soal quiz ditambahkan. Jawaban benar hanya terlihat oleh pengajar kursus / admin — tidak pernah dikirim ke siswa.')
       await refresh(currentCourse.id)
     }
   }
@@ -914,7 +914,7 @@ export default function CourseBuilderPage() {
   async function addLiveClass(e: FormEvent) {
     e.preventDefault()
     if (!lcTitle.trim()) {
-      setNotice('Isi judul kelas live dulu.')
+      setNotice('Isi judul kelas daring dulu.')
       return
     }
     setLcSaving(true)
@@ -929,7 +929,7 @@ export default function CourseBuilderPage() {
       setLcTitle('')
       setLcScheduled('')
       setLcMeetUrl('')
-      ok('Kelas live dijadwalkan.')
+      ok('Kelas daring dijadwalkan.')
       await refresh(currentCourse.id)
     } catch (err) {
       fail(err)
@@ -941,10 +941,10 @@ export default function CourseBuilderPage() {
   async function cancelLiveClass(liveClassId: string, title?: string) {
     // P35: batalkan kelas live butuh konfirmasi — sebelumnya satu klik
     // langsung menghapus (materi/pengumuman memakai window.confirm).
-    if (!window.confirm(`Batalkan kelas live "${title ?? 'ini'}"? Tindakan ini tidak bisa dibatalkan.`)) return
+    if (!window.confirm(`Batalkan kelas daring "${title ?? 'ini'}"? Tindakan ini tidak bisa dibatalkan.`)) return
     try {
       await deleteLiveClass(liveClassId)
-      ok('Kelas live dibatalkan.')
+      ok('Kelas daring dibatalkan.')
       await refresh(currentCourse.id)
     } catch (err) {
       fail(err)
@@ -1033,7 +1033,7 @@ export default function CourseBuilderPage() {
     } else if (kind === 'quizQuestion') {
       table = 'quiz_questions'
       patch = { question: draftText.trim(), correct_answer: draftAnswer.trim(), explanation: draftExpl.trim() || null, ...(parsedOptions ? { options: parsedOptions } : {}) }
-      doneMsg = 'Soal kuis disimpan.'
+      doneMsg = 'Soal quiz disimpan.'
     } else if (kind === 'exam') {
       table = 'competency_exams'
       patch = {
@@ -1414,7 +1414,7 @@ export default function CourseBuilderPage() {
       </section>
 
       {/* (D27) Kelola Lesson: pilih satu lesson, lihat dan atur isinya
-          (materi, topik diskusi, tugas, kuis) dalam satu tempat — susunan
+          (materi, topik diskusi, tugas, quiz) dalam satu tempat — susunan
           mengikuti urutan Pertemuan, bukan per jenis konten. */}
       <section className="section" id="kelola-lesson">
         <h2>Kelola Pelajaran</h2>
@@ -1506,7 +1506,7 @@ export default function CourseBuilderPage() {
               <h3>Quiz (Pretest / Posttest)</h3>
               {(() => {
                 const items = quizzes.filter((q) => q.lesson_id === managedLesson.id)
-                if (items.length === 0) return <p className="muted">Belum ada kuis untuk pelajaran ini.</p>
+                if (items.length === 0) return <p className="muted">Belum ada quiz untuk pelajaran ini.</p>
                 return (
                   <ul className="list">
                     {items.map((q) => (
@@ -1888,9 +1888,9 @@ export default function CourseBuilderPage() {
               {allLessons.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
             </select>
           </label>
-          <label>Judul kuis<input value={quizTitle} onChange={(e) => setQuizTitle(e.target.value)} required /></label>
+          <label>Judul quiz<input value={quizTitle} onChange={(e) => setQuizTitle(e.target.value)} required /></label>
           <label>
-            Jenis kuis
+            Jenis quiz
             <select value={quizKind} onChange={(e) => setQuizKind(e.target.value as QuizKind)} style={selectStyle}>
               <option value="quiz">Quiz</option>
               <option value="pretest">Pretest</option>
@@ -1905,7 +1905,7 @@ export default function CourseBuilderPage() {
           <label>
             Quiz
             <select value={qqQuiz} onChange={(e) => setQqQuiz(e.target.value)} required style={selectStyle}>
-              <option value="">— Pilih kuis —</option>
+              <option value="">— Pilih quiz —</option>
               {quizzes.map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}
             </select>
           </label>
@@ -1929,7 +1929,7 @@ export default function CourseBuilderPage() {
           <>
             <h3>Quiz yang Sudah Dibuat</h3>
             {/* (D27) Dikelompokkan per lesson dan TERLIPAT secara default;
-                soal tiap kuis juga terlipat — tidak pernah tampil semua
+                soal tiap quiz juga terlipat — tidak pernah tampil semua
                 soal terbuka secara default. */}
             {groupByLesson(quizzes).map(({ lesson, items }) => {
               const key = `kuis-${lesson?.id ?? 'lain'}`
@@ -1938,7 +1938,7 @@ export default function CourseBuilderPage() {
               return (
                 <div key={key} className="builder-group">
                   <button type="button" className="builder-group-toggle" onClick={() => toggleGroup(key)} aria-expanded={open}>
-                    {open ? '▾' : '▸'} {label} ({items.length} kuis)
+                    {open ? '▾' : '▸'} {label} ({items.length} quiz)
                   </button>
                   {open && (
                     <ul className="list">
@@ -1952,7 +1952,7 @@ export default function CourseBuilderPage() {
                               <strong>{q.title}</strong> ({q.kind === 'pretest' ? 'Pretest' : q.kind === 'posttest' ? 'Posttest' : 'Quiz'}) · lulus {q.passing_score}
                             </p>
                             <div className="form-actions">
-                              {editDeleteButtons('quiz', q.id, `kuis "${q.title}"`, 'quizzes', { title: q.title, num: String(q.passing_score) })}
+                              {editDeleteButtons('quiz', q.id, `quiz "${q.title}"`, 'quizzes', { title: q.title, num: String(q.passing_score) })}
                             </div>
                             {editing?.kind === 'quiz' && editing.id === q.id && editForm('quiz')}
                             {qs.length > 0 && (
@@ -1966,7 +1966,7 @@ export default function CourseBuilderPage() {
                                       <li key={qq.id}>
                                         <p>{qq.question}</p>
                                         <div className="form-actions">
-                                          {editDeleteButtons('quizQuestion', qq.id, 'soal kuis ini', 'quiz_questions', { text: qq.question, answer: qq.correct_answer ?? '', expl: qq.explanation ?? '', options: (qq.options ?? []).join('\n'), qkind: qq.kind })}
+                                          {editDeleteButtons('quizQuestion', qq.id, 'soal quiz ini', 'quiz_questions', { text: qq.question, answer: qq.correct_answer ?? '', expl: qq.explanation ?? '', options: (qq.options ?? []).join('\n'), qkind: qq.kind })}
                                         </div>
                                         {editing?.kind === 'quizQuestion' && editing.id === qq.id && editForm('quizQuestion')}
                                       </li>
@@ -2068,21 +2068,21 @@ export default function CourseBuilderPage() {
       </details>
 
       <details className="bagian builder-details">
-        <summary>Kelas Live</summary>
+        <summary>Kelas Daring</summary>
         <p className="muted">
           Jadwalkan sesi tatap muka daring untuk kursus ini. Siswa yang terdaftar
           bisa melihat jadwal dan tautan meet-nya.
         </p>
         <form className="form" onSubmit={addLiveClass}>
-          <label>Judul kelas live<input value={lcTitle} onChange={(e) => setLcTitle(e.target.value)} required placeholder="Contoh: Bedah Naskah Bareng Mentor" /></label>
+          <label>Judul kelas daring<input value={lcTitle} onChange={(e) => setLcTitle(e.target.value)} required placeholder="Contoh: Bedah Naskah Bareng Mentor" /></label>
           <label>Jadwal (opsional)<input type="datetime-local" value={lcScheduled} onChange={(e) => setLcScheduled(e.target.value)} /></label>
           <label>Tautan meet (opsional)<input type="url" value={lcMeetUrl} onChange={(e) => setLcMeetUrl(e.target.value)} placeholder="https://…" /></label>
           <button type="submit" className="btn btn-primary" disabled={lcSaving}>
-            {lcSaving ? 'Menyimpan…' : 'Jadwalkan Kelas Live'}
+            {lcSaving ? 'Menyimpan…' : 'Jadwalkan Kelas Daring'}
           </button>
         </form>
         {liveClasses.length === 0 ? (
-          <p className="empty">Belum ada kelas live terjadwal.</p>
+          <p className="empty">Belum ada kelas daring terjadwal. Tambahkan jadwalnya lewat formulir di atas.</p>
         ) : (
           <ul>
             {liveClasses.map((lc) => (

@@ -1210,7 +1210,7 @@ export default function AdminCertificatesPage() {
       <PageHeader
         icon="certificate"
         title="Kelola Sertifikat"
-        subtitle="Daftar sertifikat yang sudah terbit, manajemen sertifikat (cari, filter, cabut, aktifkan, riwayat), kelayakan sertifikat kursus, dan penerbitan sertifikat apresiasi mentor, kelulusan Akademi, dan acara. Sertifikat kursus diterbitkan di tab Terbitkan Sertifikat."
+        subtitle="Sertifikat yang sudah terbit dan penerbitan sertifikat baru."
       />
       <div className="pill-tabs" role="tablist" aria-label="Bagian sertifikat">
         <button

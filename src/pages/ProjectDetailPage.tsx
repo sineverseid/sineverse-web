@@ -255,7 +255,7 @@ export default function ProjectDetailPage() {
   if (loading) return <div className="page"><p className="muted">Memuat proyek…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
   if (missing) return <div className="page"><h1>Proyek</h1><MigrationNotice migration="005" /></div>
-  if (!project) return <div className="page"><p className="empty">Proyek tidak ditemukan.</p><Link to="/proyek">Kembali</Link></div>
+  if (!project) return <div className="page"><p className="empty">Proyek tidak ditemukan.</p><Link to="/proyek">Kembali ke Proyek</Link></div>
 
   const currentProject = project
   const refresh = () => loadAll(currentProject.id)

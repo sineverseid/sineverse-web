@@ -929,7 +929,7 @@ export default function CommunitiesPage() {
             <Link to="/admin">Panel Admin →</Link>
           </div>
           {items.length === 0 ? (
-            <EmptyState message="Belum ada komunitas." />
+            <EmptyState message="Belum ada komunitas. Komunitas yang disetujui admin akan tampil di sini." />
           ) : (
             <ul className="discussion-list">
               {items.map((c) => (
@@ -1237,7 +1237,7 @@ export default function CommunitiesPage() {
       />
       {notice && <p className="notice-box">{notice}</p>}
       {items.length === 0 ? (
-        <EmptyState message="Belum ada komunitas yang disetujui." />
+        <EmptyState message="Belum ada komunitas yang disetujui. Usulan komunitas ditinjau admin — pantau lagi nanti." />
       ) : (
         <ul className="course-list">
           {items.map((c) => (

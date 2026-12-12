@@ -190,7 +190,7 @@ export default function FinalProjectDetailPage() {
 
   if (loading) return <div className="page"><p className="muted">Memuat Proyek Akhir…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p><Link to="/proyek-akhir">← Kembali ke Proyek Akhir</Link></div>
-  if (!project) return <div className="page"><p className="empty">Proyek tidak ditemukan.</p><Link to="/proyek-akhir">Kembali</Link></div>
+  if (!project) return <div className="page"><p className="empty">Proyek tidak ditemukan.</p><Link to="/proyek-akhir">Kembali ke Proyek Akhir</Link></div>
 
   const current = project
   const refresh = () => loadAll(current.id)

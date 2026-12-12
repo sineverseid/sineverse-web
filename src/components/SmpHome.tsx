@@ -87,11 +87,11 @@ function ProjectCard({ progress }: { progress: SmpCourseProgress }) {
       <h2>Film Pendek Kelompokmu</h2>
       {module5.length === 0 ? (
         <p>
-          Di akhir kursus, kamu dan kelompokmu (4–6 siswa) membuat film pendek 1–3 menit
-          hanya dengan HP, lalu menayangkannya di kelas.
+          Di akhir kursus, kamu dan kelompokmu (4–6 pelajar) membuat film pendek 1–3 menit
+          hanya dengan HP, lalu membagikannya di Etalase SMP dengan izin orang tua/wali.
         </p>
       ) : done >= module5.length ? (
-        <p>Film kelompok dan jurnal proses sudah terkumpul. Sampai jumpa di tayang kelas!</p>
+        <p>Film kelompok dan jurnal proses sudah terkumpul. Rayakan karyamu di Etalase SMP!</p>
       ) : started ? (
         <p>
           Tahapan produksi sedang berjalan: {done} dari {module5.length} tahap Modul 5
@@ -100,7 +100,7 @@ function ProjectCard({ progress }: { progress: SmpCourseProgress }) {
       ) : (
         <p>
           Proyek film kelompok dimulai di Modul 5 (Pertemuan 10–12): merencanakan, syuting,
-          lalu tayang kelas. Selesaikan modul sebelumnya dulu, ya.
+          lalu berbagi karya di Etalase SMP. Selesaikan modul sebelumnya dulu, ya.
         </p>
       )}
       <p>
@@ -158,8 +158,8 @@ export default function SmpHome({
         <h1>Halo, {firstName(profile?.name)}!</h1>
         <p className="smp-hero-text">
           Siap membuat film pertamamu? Di sini kamu belajar bercerita dengan gambar, hanya
-          dengan HP dan kelompokmu. Pelan-pelan saja — setiap pertemuan membawamu selangkah
-          lebih dekat ke tayang kelas.
+          dengan HP, bersama teman dari seluruh Indonesia. Pelan-pelan saja — setiap
+          pertemuan membawamu selangkah lebih dekat ke film pertamamu.
         </p>
         {(profile?.school || profile?.kelas) && (
           <p className="smp-hero-meta">
@@ -228,8 +228,8 @@ export default function SmpHome({
           <p className="smp-eyebrow">Mulai Belajar</p>
           <h2>{data.availableCourses[0].title}</h2>
           <p>
-            Kursus pertamamu sudah siap: 12 pertemuan, dari mengenal film sampai tayang kelas
-            bersama kelompokmu.
+            Kursus pertamamu sudah siap: 12 pertemuan, dari mengenal film sampai berbagi karya
+            di Etalase SMP bersama kelompokmu.
           </p>
           <p>
             <Link to={`/course/${data.availableCourses[0].id}`} className="btn btn-primary">

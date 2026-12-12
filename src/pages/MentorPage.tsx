@@ -228,7 +228,7 @@ export default function MentorPage() {
       <PageHeader
         icon="mentor"
         title="Ruang Kerja Mentor"
-        subtitle="Kursus yang kamu ampu, antrean penilaian, dan jadwal mentoring."
+        subtitle="Kursus yang kamu ampu, antrean penilaian, dan jam konsultasi."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {notice && <p className="notice-box">{notice}</p>}

@@ -360,7 +360,7 @@ export default function AdminLibraryPage() {
               </label>
             </form>
             {!items || items.length === 0 ? (
-              <EmptyState message="Pustaka kosong. Belum ada item Pustaka." />
+              <EmptyState message="Pustaka masih kosong. Tambah item pertama lewat formulir di atas." />
             ) : visibleItems.length === 0 ? (
               <p className="empty">Tidak ada item yang cocok dengan pencarian “{query.trim()}”.</p>
             ) : (

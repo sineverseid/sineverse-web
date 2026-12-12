@@ -31,7 +31,7 @@ import { fetchProfileNames } from '../lib/supabase'
 const STAGE_HINT: Record<number, string> = {
   10: 'Merencanakan: ide, naskah sederhana, pembagian tugas, jadwal syuting, jurnal dimulai.',
   11: 'Syuting: bekerja sama di lokasi, izin dan keselamatan dijaga, kendala ditulis di jurnal.',
-  12: 'Tayang kelas: edit final, kumpul film + jurnal lengkap + refleksi, merayakan karya.',
+  12: 'Berbagi karya: edit final, kumpul film + jurnal lengkap + refleksi, lalu rayakan di Etalase SMP.',
 }
 
 function stageStatus(submitted: boolean, locked: boolean): string {

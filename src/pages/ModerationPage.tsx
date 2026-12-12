@@ -93,7 +93,7 @@ function targetTypeLabel(t: string): string {
   if (t === 'assignments') return 'Tugas'
   if (t === 'quizzes') return 'Quiz'
   if (t === 'submissions') return 'Pengumpulan tugas'
-  if (t === 'quiz_attempts') return 'Percobaan kuis'
+  if (t === 'quiz_attempts') return 'Percobaan quiz'
   if (t === 'library_items') return 'Item Pustaka'
   if (t === 'lesson_resources') return 'Materi'
   if (t === 'events') return 'Acara'

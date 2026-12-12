@@ -132,11 +132,11 @@ export default function MentorsPage() {
     <div className="page">
       <PageHeader
         icon="mentor"
-        title="Mentors"
+        title="Mentor"
         subtitle={
           verifiedOnly
-            ? 'Mentor terverifikasi SINEVERSE. Lihat kursus yang diampu dan sesi mentoring yang tersedia.'
-            : 'Mentor SINEVERSE. Lihat kursus yang diampu dan sesi mentoring yang tersedia.'
+            ? 'Mentor terverifikasi SINEVERSE. Lihat kursus yang diampu dan jam konsultasi yang tersedia.'
+            : 'Mentor SINEVERSE. Lihat kursus yang diampu dan jam konsultasi yang tersedia.'
         }
       />
       {loading && <p className="muted">Memuat mentor…</p>}
@@ -145,8 +145,8 @@ export default function MentorsPage() {
         <EmptyState
           message={
             verifiedOnly
-              ? 'Belum ada mentor. Belum ada mentor terverifikasi di platform.'
-              : 'Belum ada mentor di platform.'
+              ? 'Belum ada mentor terverifikasi. Mentor yang terverifikasi akan tampil di sini.'
+              : 'Belum ada mentor. Mentor yang bergabung akan tampil di sini.'
           }
         />
       )}
@@ -203,7 +203,7 @@ export default function MentorsPage() {
                 {r.courses.length === 0 ? 'Belum mengampu kursus.' : r.courses.join(', ')}
               </p>
               <p>
-                <strong>Sesi mentoring:</strong>{' '}
+                <strong>Jam konsultasi:</strong>{' '}
                 {hoursError
                   ? 'Jadwal gagal dimuat.'
                   : r.officeHours.length === 0

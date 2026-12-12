@@ -49,13 +49,12 @@ function ContactBox() {
     <div className="section">
       <h2>Hubungi Pengelola</h2>
       <p>
-        Ada pertanyaan, laporan, atau permintaan terkait akun dan data anak? Sampaikan kepada
-        pengelola platform melalui halaman Tentang.
+        Pertanyaan, laporan, atau permintaan terkait akun dan data anak:
       </p>
       <p>
-        <Link to="/tentang" className="btn btn-primary">
-          Ke Halaman Tentang
-        </Link>
+        <a href="mailto:sineverse.id@gmail.com" className="btn btn-primary">
+          sineverse.id@gmail.com
+        </a>
       </p>
     </div>
   )
@@ -73,17 +72,13 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
         <>
           <div className="section">
             <p>
-              SINEVERSE menyediakan jalur belajar film online khusus pelajar SMP yang terbuka
-              untuk pelajar SMP di seluruh Indonesia. Jalur ini berada dalam satu platform yang
-              sama, tetapi terpisah dari jalur SMA/SMK: pelajar SMP belajar dan berkenalan dengan
-              teman-teman dari berbagai daerah di ruangnya sendiri, bukan bercampur dengan
-              pelajar SMA/SMK.
+              Jalur belajar film online khusus pelajar SMP se-Indonesia, terpisah dari jalur
+              SMA/SMK.
             </p>
             <div className="notice-box">
               <p>
-                Ringkasnya: akun pelajar SMP hanya aktif setelah orang tua/wali menyetujui,
-                komunitasnya nasional dan termoderasi, tidak ada pesan pribadi (DM) 1-1, dan
-                setiap postingan serta komentar ditinjau dulu sebelum tampil.
+                Ringkasnya: akun aktif setelah orang tua/wali menyetujui, komunitas nasional
+                termoderasi, tanpa DM 1-1, postingan/komentar ditinjau dulu sebelum tampil.
               </p>
             </div>
           </div>
@@ -91,22 +86,18 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
           <div className="section">
             <h2>Persetujuan Orang Tua/Wali</h2>
             <p>
-              Pelajar SMP mendaftar langsung, lalu akunnya menunggu persetujuan orang tua/wali.
-              Persetujuan diberikan melalui tautan unik yang dikirim ke email orang tua/wali.
-              Selama persetujuan belum diberikan, pelajar belum bisa belajar, masuk komunitas,
-              menampilkan karya di etalase, atau berkomentar.
+              Daftar langsung, lalu akun menunggu persetujuan orang tua/wali lewat link unik
+              ke email mereka. Sebelum disetujui: belum bisa belajar, masuk komunitas,
+              menampilkan karya, atau berkomentar.
             </p>
             <p>
-              Orang tua/wali dapat menolak persetujuan, atau menarik kembali persetujuan yang
-              sudah diberikan, melalui tautan yang sama. Admin platform juga dapat menarik
-              persetujuan bila diperlukan, misalnya bila ada laporan atau dugaan penyalahgunaan.
-              Bila persetujuan ditolak atau ditarik, akun tidak dapat digunakan untuk kegiatan di
-              atas.
+              Persetujuan bisa ditolak/ditarik lewat link yang sama. Admin juga bisa menariknya
+              bila ada laporan/penyalahgunaan. Ditolak/ditarik = akun tidak bisa dipakai untuk
+              kegiatan di atas.
             </p>
             <p>
-              Guru pendamping atau dukungan sekolah bukan syarat untuk bergabung di jalur SMP,
-              dan tidak menggantikan persetujuan orang tua/wali. Pengawasan di platform dilakukan
-              oleh admin dan mentor moderator.
+              Guru pendamping/sekolah bukan syarat dan tidak menggantikan persetujuan orang
+              tua/wali. Pengawasan: admin + mentor moderator.
             </p>
           </div>
 
@@ -114,19 +105,16 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
             <h2>Komunitas SMP Nasional Termoderasi</h2>
             <ul>
               <li>
-                Komunitas pelajar SMP bersifat nasional: pelajar SMP dari berbagai daerah di
-                Indonesia dapat belajar dan berkenalan dalam satu ruang khusus SMP, bersama admin
-                dan mentor moderator, terpisah dari jalur SMA/SMK.
+                Satu ruang nasional khusus SMP, bersama admin dan mentor moderator, terpisah
+                dari SMA/SMK.
               </li>
-              <li>Tidak ada pesan pribadi atau DM 1-1 untuk pelajar SMP.</li>
+              <li>Tidak ada DM 1-1 untuk pelajar SMP.</li>
               <li>
-                Postingan dan komentar pelajar SMP masuk antrean moderasi dan ditinjau admin atau
-                mentor moderator sebelum tampil (pra-moderasi). Jadi, postingan dan komentar
-                tidak langsung muncul begitu dikirim.
+                Postingan/komentar ditinjau moderator sebelum tampil (pra-moderasi) — tidak
+                langsung muncul.
               </li>
               <li>
-                Setiap komentar dan karya dilengkapi tombol lapor, dan tindakan moderasi atas
-                laporan tersebut tercatat.
+                Setiap komentar/karya ada tombol lapor; tindakan moderasi tercatat.
               </li>
             </ul>
           </div>
@@ -134,8 +122,8 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
           <div className="section">
             <h2>Karya Pelajar SMP</h2>
             <p>
-              Secara bawaan (default), karya pelajar SMP tidak tampil untuk publik. Karya hanya
-              dapat ditampilkan ke publik bila semua syarat berikut terpenuhi:
+              Karya pelajar SMP tidak tampil publik secara default. Tampil publik hanya bila
+              semua syarat terpenuhi:
             </p>
             <ul>
               <li>dipilih secara khusus untuk karya tersebut (opt-in per karya), bukan berlaku untuk semua karya sekaligus;</li>
@@ -146,41 +134,24 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
               </li>
               <li>lolos kurasi admin.</li>
             </ul>
-            <p>
-              Bila salah satu syarat tidak terpenuhi, karya tetap tidak tampil untuk publik.
-            </p>
           </div>
 
           <div className="section">
             <h2>Melaporkan Konten</h2>
             <p>
-              Setiap komentar dan karya dilengkapi tombol lapor. Bila ada komentar atau karya yang
-              tidak pantas, mengganggu, atau membahayakan, gunakan tombol lapor tersebut. Admin
-              atau mentor moderator dapat menyembunyikan atau menghapus konten yang dilaporkan,
-              dan tindakan moderasi tersebut tercatat.
+              Ada yang tidak pantas/membahayakan? Tekan tombol lapor di komentar/karya itu.
+              Moderator bisa menyembunyikan/menghapusnya; tindakannya tercatat.
             </p>
           </div>
 
           <div className="section">
             <h2>Data Anak Diminimalkan</h2>
             <p>
-              Kami hanya meminta data yang diperlukan untuk menjalankan akun dan pembelajaran
-              jalur SMP. Kami tidak meminta NIK, KTP, atau alamat rumah anak. Orang tua/wali yang
-              ingin bertanya atau menyampaikan permintaan terkait data anak dapat menghubungi
-              pengelola melalui halaman Tentang.
+              Hanya data yang perlu untuk akun dan belajar. Tidak meminta NIK, KTP, atau alamat
+              rumah anak.
             </p>
           </div>
 
-          <div className="section">
-            <h2>Baca Juga</h2>
-            <p>
-              Aturan yang berlaku bagi pelajar SMP ada di{' '}
-              <Link to="/aturan-komunitas-smp">Aturan Komunitas SMP</Link>. Orang tua/wali dapat
-              membaca <Link to="/panduan-orang-tua">Panduan Orang Tua/Wali</Link>, dan pengawas
-              komunitas dapat membaca{' '}
-              <Link to="/panduan-guru-pendamping">Panduan Moderator/Mentor</Link>.
-            </p>
-          </div>
         </>
       )}
 
@@ -188,15 +159,13 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
         <>
           <div className="section">
             <p>
-              Halaman ini untuk pelajar SMP yang belajar di SINEVERSE. Jalur SMP terpisah dari
-              jalur SMA/SMK, dan komunitasmu berisi teman-teman pelajar SMP dari berbagai daerah
-              di Indonesia, bersama admin dan mentor moderator yang mengawasi ruang ini.
+              Untuk pelajar SMP di SINEVERSE. Komunitasmu: teman SMP se-Indonesia + moderator,
+              terpisah dari SMA/SMK.
             </p>
             <div className="notice-box">
               <p>
-                Akunmu aktif setelah orang tua/walimu menyetujui lewat tautan email. Postingan
-                dan komentarmu ditinjau admin atau mentor moderator dulu sebelum tampil, jadi
-                tidak langsung muncul.
+                Akun aktif setelah orang tua/walimu menyetujui. Postingan/komentarmu ditinjau
+                moderator dulu sebelum tampil.
               </p>
             </div>
           </div>
@@ -204,16 +173,14 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
           <div className="section">
             <h2>Yang Perlu Kamu Tahu</h2>
             <ul>
-              <li>Tidak ada pesan pribadi atau DM 1-1 di jalur SMP. Semua obrolan berlangsung terbuka di ruang komunitas yang termoderasi.</li>
+              <li>Tidak ada DM 1-1. Semua obrolan terbuka di ruang termoderasi.</li>
               <li>
-                Kamu berkenalan dengan teman dari berbagai daerah di ruang komunitas SMP — jaga
-                data pribadimu dan jangan membagikannya ke siapa pun di platform ini.
+                Temanmu dari berbagai daerah — jaga data pribadimu, jangan bagikan ke siapa pun.
               </li>
               <li>
-                Karyamu secara bawaan tidak tampil untuk publik. Karya hanya bisa tampil publik
-                bila dipilih khusus untuk karya itu, orang tua/walimu menyetujui penayangannya
-                secara khusus, ada pernyataan bahwa semua anak yang muncul di karya itu sudah
-                berizin, dan lolos kurasi admin.
+                Karyamu tidak tampil publik secara default. Tampil publik hanya dengan izin
+                khusus orang tua/wali per karya, pernyataan izin semua anak di karya itu, dan
+                lolos kurasi admin.
               </li>
             </ul>
           </div>
@@ -223,20 +190,18 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
             <ul>
               <li>Berkomentarlah dengan sopan. Kritik karya boleh, mengejek orangnya tidak boleh.</li>
               <li>
-                Dilarang mengunggah atau menulis konten yang mengandung pornografi, kekerasan
-                yang tidak pantas, ujaran kebencian, perundungan (bullying), atau kata-kata kasar
-                yang menyerang orang lain.
+                Dilarang upload/menulis pornografi, kekerasan tidak pantas, ujaran kebencian,
+                perundungan, atau kata kasar menyerang orang.
               </li>
               <li>
-                Jangan membagikan data pribadi di postingan atau komentar: nomor telepon/WA,
-                alamat rumah, lokasi persismu, kata sandi, atau data pribadi temanmu.
+                Jangan bagikan data pribadi: nomor telepon/WA, alamat rumah, lokasi persis,
+                password, atau data temanmu.
               </li>
               <li>
-                Jangan mengajak teman berpindah ke aplikasi chat lain, dan jangan menerima ajakan
-                seperti itu dari siapa pun di platform ini. Ceritakan kepada orang tua/walimu dan
-                laporkan lewat tombol lapor bila ada yang mengajak.
+                Jangan ajak/terima ajakan pindah ke aplikasi chat lain. Ada yang mengajak?
+                Cerita ke orang tua/wali + tekan tombol lapor.
               </li>
-              <li>Unggah hanya karya buatanmu sendiri atau karya timmu yang memang boleh kamu unggah.</li>
+              <li>Upload hanya karya sendiri/tim yang memang boleh kamu upload.</li>
               <li>
                 Bila karyamu menampilkan teman-temanmu, pastikan mereka — dan orang tua/wali
                 mereka — mengizinkan karya itu ditampilkan.
@@ -247,10 +212,8 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
           <div className="section">
             <h2>Bila Ada yang Mengganggu</h2>
             <p>
-              Bila kamu melihat komentar atau karya yang tidak pantas atau membuatmu tidak nyaman,
-              tekan tombol lapor pada komentar atau karya tersebut. Admin atau mentor moderator
-              dapat menyembunyikan atau menghapus konten itu, dan tindakannya tercatat. Kamu juga
-              selalu boleh bercerita kepada orang tua/walimu.
+              Ada yang tidak pantas/membuat tidak nyaman? Tekan tombol lapor. Moderator bisa
+              menyembunyikan/menghapusnya. Cerita ke orang tua/walimu juga boleh.
             </p>
             <p className="muted">
               Melanggar aturan ini dapat membuat postingan atau komentarmu tidak ditampilkan,
@@ -258,16 +221,6 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
             </p>
           </div>
 
-          <div className="section">
-            <h2>Baca Juga</h2>
-            <p>
-              Cara kami menjaga keamanan jalur SMP dijelaskan di{' '}
-              <Link to="/kebijakan-perlindungan-anak">Perlindungan Anak</Link>. Orang tua/walimu
-              dapat membaca <Link to="/panduan-orang-tua">Panduan Orang Tua/Wali</Link>, dan
-              pengawas komunitas dapat membaca{' '}
-              <Link to="/panduan-guru-pendamping">Panduan Moderator/Mentor</Link>.
-            </p>
-          </div>
         </>
       )}
 
@@ -275,49 +228,41 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
         <>
           <div className="section">
             <p>
-              SINEVERSE menyediakan jalur belajar film online khusus pelajar SMP yang terbuka
-              untuk pelajar SMP di seluruh Indonesia, terpisah dari jalur SMA/SMK dalam satu
-              platform yang sama. Anak Anda mendaftar langsung; halaman ini menjelaskan peran
-              Anda sebagai orang tua/wali dan apa yang terjadi setelah anak Anda mendaftar.
+              Jalur belajar film online khusus pelajar SMP se-Indonesia, terpisah dari SMA/SMK.
+              Anak Anda daftar langsung; ini peran Anda setelahnya.
             </p>
             <div className="notice-box">
               <p>
-                Akun anak Anda tidak aktif sebelum Anda menyetujui. Persetujuan diberikan lewat
-                tautan unik yang dikirim ke email Anda, dan Anda dapat menolak atau menariknya
-                kembali lewat tautan yang sama.
+                Akun anak tidak aktif sebelum Anda menyetujui lewat link unik di email Anda.
+                Bisa ditolak/ditarik lewat link yang sama.
               </p>
             </div>
           </div>
 
           <div className="section">
-            <h2>Persetujuan Melalui Tautan Email</h2>
+            <h2>Persetujuan Lewat Link Email</h2>
             <ul>
               <li>
-                Setelah anak mendaftar, tautan persetujuan unik dikirim ke email orang tua/wali
-                yang didaftarkan. Periksa isi tautan itu sebelum memutuskan.
+                Link persetujuan unik dikirim ke email Anda. Periksa isinya sebelum memutuskan.
               </li>
               <li>
-                Selama Anda belum menyetujui, anak belum bisa belajar, masuk komunitas,
-                menampilkan karya di etalase, atau berkomentar.
+                Belum Anda setujui = anak belum bisa belajar, masuk komunitas, menampilkan
+                karya, atau berkomentar.
               </li>
               <li>
-                Anda dapat menolak persetujuan, atau menarik kembali persetujuan yang sudah
-                diberikan, melalui tautan yang sama. Bila persetujuan ditolak atau ditarik, akun
-                tidak dapat digunakan untuk kegiatan di atas.
+                Tolak/tarik persetujuan lewat link yang sama; akun lalu tidak bisa dipakai
+                untuk kegiatan di atas.
               </li>
               <li>
-                Admin platform juga dapat menarik persetujuan bila diperlukan, misalnya bila ada
-                laporan atau dugaan penyalahgunaan.
+                Admin juga bisa menarik persetujuan bila ada laporan/penyalahgunaan.
               </li>
               <li>
-                Jangan meneruskan tautan persetujuan Anda kepada orang lain, karena tautan itu
-                mewakili keputusan Anda sebagai orang tua/wali.
+                Jangan teruskan link itu — link mewakili keputusan Anda.
               </li>
             </ul>
             <p>
-              Guru pendamping atau dukungan sekolah bukan syarat bagi anak Anda untuk bergabung,
-              dan tidak menggantikan persetujuan Anda. Keputusan tetap di tangan Anda, sedangkan
-              pengawasan di platform dilakukan oleh admin dan mentor moderator.
+              Guru/sekolah bukan syarat dan tidak menggantikan persetujuan Anda. Pengawasan:
+              admin + mentor moderator.
             </p>
           </div>
 
@@ -325,14 +270,11 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
             <h2>Dengan Siapa Anak Berinteraksi</h2>
             <ul>
               <li>
-                Komunitas jalur SMP bersifat nasional: anak Anda belajar dan berkenalan dengan
-                pelajar SMP dari berbagai daerah di Indonesia dalam satu ruang khusus SMP,
-                bersama admin dan mentor moderator, terpisah dari jalur SMA/SMK.
+                Satu ruang nasional khusus SMP + moderator, terpisah dari SMA/SMK.
               </li>
-              <li>Tidak ada pesan pribadi atau DM 1-1 untuk pelajar SMP; semua obrolan berlangsung terbuka di ruang komunitas.</li>
+              <li>Tidak ada DM 1-1; semua obrolan terbuka di ruang komunitas.</li>
               <li>
-                Postingan dan komentar anak masuk antrean moderasi dan ditinjau admin atau mentor
-                moderator sebelum tampil (pra-moderasi).
+                Postingan/komentar anak ditinjau moderator sebelum tampil (pra-moderasi).
               </li>
             </ul>
           </div>
@@ -340,32 +282,25 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
           <div className="section">
             <h2>Karya Anak dan Penayangan Publik</h2>
             <p>
-              Secara bawaan (default), karya anak Anda tidak tampil untuk publik. Penayangan
-              publik hanya terjadi bila dipilih khusus untuk karya tersebut (opt-in per karya),
-              Anda memberikan persetujuan khusus untuk penayangan karya itu, disertai pernyataan
-              bahwa semua anak yang muncul dalam karya tersebut sudah berizin, dan lolos kurasi
-              admin. Persetujuan akun di awal tidak otomatis berarti menyetujui penayangan publik
-              karya.
+              Karya anak tidak tampil publik secara default. Tampil publik hanya bila: dipilih
+              per karya, Anda setujui khusus, semua anak di karya itu berizin, lolos kurasi
+              admin. Setuju akun ≠ setuju tayang publik.
             </p>
           </div>
 
           <div className="section">
             <h2>Melaporkan dan Meminta Bantuan</h2>
             <p>
-              Setiap komentar dan karya dilengkapi tombol lapor. Admin atau mentor moderator dapat
-              menyembunyikan atau menghapus konten yang dilaporkan, dan tindakan moderasi tersebut
-              tercatat. Bila Anda menemukan sesuatu yang mengkhawatirkan, laporkan lewat tombol
-              tersebut atau hubungi pengelola platform melalui halaman Tentang.
+              Ada yang mengkhawatirkan? Tekan tombol lapor di komentar/karya itu, atau hubungi
+              pengelola di bawah.
             </p>
           </div>
 
           <div className="section">
             <h2>Data Anak</h2>
             <p>
-              Data anak diminimalkan: hanya data yang diperlukan untuk akun dan pembelajaran yang
-              diminta. Kami tidak meminta NIK, KTP, atau alamat rumah anak. Pertanyaan atau
-              permintaan terkait data anak dapat disampaikan kepada pengelola melalui halaman
-              Tentang.
+              Hanya data yang perlu untuk akun dan belajar. Tidak meminta NIK, KTP, atau alamat
+              rumah anak.
             </p>
           </div>
 
@@ -374,9 +309,8 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
             <ul>
               <li>Tanyakan sesekali apa yang sedang anak pelajari dan karya apa yang sedang dibuatnya.</li>
               <li>
-                Ingatkan anak untuk tidak membagikan nomor telepon/WA, alamat rumah, atau kata
-                sandi di postingan dan komentar, dan untuk bercerita kepada Anda serta melaporkan
-                lewat tombol lapor bila ada yang mengajak berpindah ke aplikasi chat lain.
+                Ingatkan: jangan bagikan nomor telepon/WA, alamat rumah, password. Ada ajakan
+                pindah aplikasi chat? Cerita ke Anda + tombol lapor.
               </li>
               <li>
                 Sepakati waktu penggunaan gawai yang wajar, termasuk jeda istirahat dan tidak
@@ -385,16 +319,6 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
             </ul>
           </div>
 
-          <div className="section">
-            <h2>Baca Juga</h2>
-            <p>
-              Penjelasan lengkap ada di{' '}
-              <Link to="/kebijakan-perlindungan-anak">Perlindungan Anak</Link>, aturan bagi pelajar
-              ada di <Link to="/aturan-komunitas-smp">Aturan Komunitas SMP</Link>, dan peran
-              pengawas komunitas ada di{' '}
-              <Link to="/panduan-guru-pendamping">Panduan Moderator/Mentor</Link>.
-            </p>
-          </div>
         </>
       )}
 
@@ -411,7 +335,7 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
               <p>
                 Guru pendamping atau dukungan sekolah bukan syarat bagi pelajar SMP untuk
                 bergabung, dan pendampingan siapa pun tidak menggantikan persetujuan orang
-                tua/wali — akun pelajar tetap menunggu persetujuan orang tua/wali lewat tautan
+                tua/wali — akun pelajar tetap menunggu persetujuan orang tua/wali lewat link
                 email unik sebelum bisa belajar, masuk komunitas, menampilkan karya di etalase,
                 atau berkomentar.
               </p>
@@ -436,7 +360,7 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
               </li>
               <li>
                 Mengingatkan pelajar untuk tidak membagikan data pribadi (nomor telepon/WA, alamat
-                rumah, lokasi persis, kata sandi) dan tidak mengajak atau menerima ajakan
+                rumah, lokasi persis, password) dan tidak mengajak atau menerima ajakan
                 berpindah ke aplikasi chat lain.
               </li>
               <li>
@@ -485,7 +409,7 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
                 diperlukan.
               </li>
               <li>
-                Orang tua/wali dapat menolak atau menarik persetujuan akun anaknya lewat tautan
+                Orang tua/wali dapat menolak atau menarik persetujuan akun anaknya lewat link
                 email yang sama; hormati keputusan tersebut dan jangan mengaktifkan kembali akun
                 atas nama mereka.
               </li>
@@ -496,21 +420,12 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
             <h2>Data Pelajar</h2>
             <p>
               Data anak diminimalkan dan platform tidak meminta NIK, KTP, atau alamat rumah anak.
-              Jangan meminta pelajar mengunggah data semacam itu ke postingan, komentar, atau
+              Jangan meminta pelajar upload data semacam itu ke postingan, komentar, atau
               karya. Pertanyaan terkait data pelajar dapat diteruskan kepada pengelola melalui
               halaman Tentang.
             </p>
           </div>
 
-          <div className="section">
-            <h2>Baca Juga</h2>
-            <p>
-              Penjelasan lengkap ada di{' '}
-              <Link to="/kebijakan-perlindungan-anak">Perlindungan Anak</Link>, aturan bagi pelajar
-              ada di <Link to="/aturan-komunitas-smp">Aturan Komunitas SMP</Link>, dan penjelasan
-              untuk orang tua ada di <Link to="/panduan-orang-tua">Panduan Orang Tua/Wali</Link>.
-            </p>
-          </div>
         </>
       )}
 

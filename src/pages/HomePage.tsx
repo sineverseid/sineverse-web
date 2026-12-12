@@ -79,7 +79,7 @@ import type {
 // kembali ke ilustrasi cukup dengan mengembalikan daftar ini.
 const HERO_SLIDES = [
   { src: './home-hero-cinematic.webp', alt: 'Pelajar dengan kamera di tripod di lokasi syuting' },
-  { src: './home-hero-shoot.webp', alt: 'Pelajar SMA/SMK sedang syuting film pendek di luar ruangan' },
+  { src: './home-hero-shoot.webp', alt: 'Pelajar sedang syuting film pendek di luar ruangan' },
   { src: './home-hero-screening.webp', alt: 'Pemutaran film malam di lapangan dengan layar besar' },
 ]
 
@@ -176,9 +176,9 @@ const LANDING_COURSES: { id: string; slug: string; title: string; desc: string }
 
 // Angka platform di strip statistik hero (sumber sama seperti di atas).
 const LANDING_STATS = [
-  { value: '10', label: 'Kursus' },
-  { value: '110', label: 'Pelajaran' },
-  { value: '20', label: 'Minggu' },
+  { value: '11', label: 'Kursus' },
+  { value: '122', label: 'Pelajaran' },
+  { value: '2', label: 'Jalur belajar' },
   { value: 'Gratis', label: 'Biaya belajar' },
 ]
 
@@ -192,12 +192,12 @@ const HOW_STEPS = [
   {
     n: '2',
     title: 'Belajar 20 minggu',
-    desc: 'Ikuti 10 kursus dari Dasar Sinematografi sampai Akting untuk Kamera, dengan materi, video, kuis, dan tugas praktik yang dibimbing mentor.',
+    desc: '10 kursus, materi + video + Quiz + tugas praktik, dibimbing mentor.',
   },
   {
     n: '3',
     title: 'Berkarya & sertifikat',
-    desc: 'Buat film bersama tim lintas sekolah, bangun portofolio, dan raih sertifikat setelah memenuhi syarat kelulusan.',
+    desc: 'Buat film bareng tim lintas sekolah. Lulus = portofolio + sertifikat.',
   },
 ]
 // FAQ calon siswa — jawaban dari dokumen SINEVERSE yang sudah ada:
@@ -209,27 +209,27 @@ const HOW_STEPS = [
 const FAQ_ITEMS = [
   {
     q: 'Apakah belajar di SINEVERSE gratis?',
-    a: 'Ya. SINEVERSE menyediakan pembelajaran pembuatan film gratis dan terstruktur untuk pelajar — dari dasar hingga lanjutan, termasuk materi, video, modul, dan bimbingan mentor.',
+    a: 'Ya, gratis. Materi, video, modul, dan bimbingan mentor — dari dasar sampai lanjutan.',
   },
   {
     q: 'Siapa yang bisa bergabung?',
-    a: 'Pelajar di seluruh Indonesia, baik yang baru mengenal film maupun yang sudah berkarya. Pelajar SMA/SMK dapat langsung membuat akun; pelajar SMP juga dapat langsung membuat akun dengan persetujuan orang tua/wali. Mentor dan praktisi film dapat bergabung sebagai pengajar setelah diverifikasi admin, dan sekolah dapat mendaftarkan klub filmnya.',
+    a: 'Pelajar se-Indonesia, pemula atau yang sudah berkarya. SMA/SMK langsung daftar; SMP daftar langsung dengan persetujuan orang tua/wali. Mentor bergabung setelah diverifikasi admin.',
   },
   {
     q: 'Bagaimana sistem belajarnya?',
-    a: 'Kamu mengikuti 10 kursus selama 20 minggu — 2 minggu per kursus — lewat materi pembelajaran, video, modul, diskusi, kuis, dan tugas praktik yang dibimbing oleh mentor.',
+    a: '10 kursus dalam 20 minggu (2 minggu per kursus): materi, video, diskusi, Quiz, dan tugas praktik dibimbing mentor.',
   },
   {
     q: 'Bagaimana penilaian dan kelulusan?',
-    a: 'Penilaian di SINEVERSE berdasarkan karyamu: tugas praktik mingguan, tugas akhir praktik, kuis, dan keaktifanmu di diskusi. Yang paling menentukan adalah karya praktik — bukan hafalan. Kamu dinyatakan lulus setelah menyelesaikan kursus dan memenuhi syarat kelulusan, lalu bisa lanjut ke kursus berikutnya dan meraih sertifikat di akhir 20 minggu.',
+    a: 'Dari karyamu: tugas praktik, tugas akhir, Quiz, dan diskusi. Karya praktik paling menentukan — bukan hafalan. Selesai 20 minggu dan memenuhi syarat = sertifikat.',
   },
   {
     q: 'Apakah ada sertifikat?',
-    a: 'Ya. Kamu memperoleh sertifikat atas capaian belajar dan karya setelah memenuhi persyaratan kelulusan. Keaslian sertifikat bisa dicek di halaman Verifikasi Sertifikat.',
+    a: 'Ya, setelah memenuhi syarat kelulusan. Keasliannya bisa dicek di halaman Verifikasi Sertifikat.',
   },
   {
     q: 'Apakah perlu pengalaman membuat film sebelumnya?',
-    a: 'Tidak. Kursus pertama, Dasar Sinematografi, dimulai dari pengenalan kamera, komposisi, dan bahasa visual film — cocok untuk pemula yang baru pertama kali memegang kamera.',
+    a: 'Tidak. Mulai dari nol: kamera, komposisi, bahasa visual. Cukup HP.',
   },
 ]
 
@@ -649,20 +649,7 @@ export default function HomePage() {
             </div>
             {aboutOpen && (
               <div className="landing-about-more">
-                <p>
-                  SINEVERSE adalah platform pendidikan dan komunitas perfilman yang dirancang
-                  untuk pelajar di seluruh Indonesia.
-                </p>
-                <p>
-                  SINEVERSE menjadi ruang bagi generasi muda untuk belajar pembuatan film,
-                  mengembangkan kreativitas, bertukar pengetahuan, menemukan teman berkarya, dan
-                  berkolaborasi menghasilkan film.
-                </p>
-                <p>
-                  Kami percaya bahwa setiap anak muda memiliki cerita yang layak untuk
-                  diceritakan. Melalui SINEVERSE, setiap pelajar memiliki kesempatan untuk
-                  mengenal dunia perfilman dan mengembangkan potensinya.
-                </p>
+                <p>Setiap anak muda punya cerita yang layak diceritakan.</p>
                 <div className="landing-values">
                   {VALUES.map((v) => (
                     <div key={v.title} className="landing-value">
@@ -677,47 +664,18 @@ export default function HomePage() {
                     </div>
                   ))}
                 </div>
-                <h3>Latar Belakang</h3>
-                <p>
-                  SINEVERSE dibangun dari keyakinan bahwa belajar film tidak seharusnya hanya
-                  bisa diakses segelintir orang. Banyak pelajar yang tertarik dengan
-                  dunia film, menonton, merekam, mengedit, tetapi belum punya ruang terarah
-                  untuk belajar dari dasar, berlatih bersama mentor, dan berkarya dalam tim.
-                  SINEVERSE hadir untuk mengisi ruang itu: satu tempat untuk belajar, berkarya,
-                  dan berkolaborasi.
-                </p>
                 <h3>Visi</h3>
-                <p>
-                  Generasi muda Indonesia yang melek film, percaya diri bercerita lewat karya,
-                  dan terhubung dalam komunitas kreatif yang saling mendukung.
-                </p>
+                <p>Generasi muda Indonesia yang melek film dan percaya diri bercerita lewat karya.</p>
                 <h3>Misi</h3>
                 <ul>
-                  <li>Menyediakan pembelajaran pembuatan film gratis dan terstruktur, dari dasar hingga lanjutan.</li>
-                  <li>Membangun komunitas pembuat film muda lintas sekolah dan daerah.</li>
-                  <li>Membuka ruang kolaborasi nyata untuk menghasilkan karya film.</li>
+                  <li>Belajar film gratis dan terstruktur, dasar sampai lanjutan.</li>
+                  <li>Komunitas pembuat film muda lintas sekolah dan daerah.</li>
+                  <li>Ruang kolaborasi nyata menghasilkan karya.</li>
                 </ul>
-                <h3>Tujuan</h3>
                 <p>
-                  Memberi pelajar akses belajar film yang terarah, melatih kemampuan produksi
-                  lewat tugas dan proyek nyata, serta menumbuhkan apresiasi terhadap karya film
-                  anggota.
+                  Pelajar se-Indonesia bisa bergabung. Jalur SMP perlu persetujuan orang
+                  tua/wali; mentor diverifikasi admin.
                 </p>
-                <h3>Siapa yang Dapat Bergabung</h3>
-                <p>
-                  Pelajar di seluruh Indonesia, baik yang baru mengenal film maupun yang sudah
-                  berkarya. Pelajar SMA/SMK dapat langsung membuat akun; pelajar SMP bergabung
-                  dengan persetujuan orang tua/wali. Mentor dan praktisi film
-                  dapat bergabung sebagai pengajar setelah diverifikasi admin. Sekolah dapat
-                  mendaftarkan klub filmnya.
-                </p>
-                <h3>Manfaat</h3>
-                <ul>
-                  <li>Akses materi dan bimbingan mentor.</li>
-                  <li>Kesempatan berkarya dalam proyek kolaborasi lintas sekolah.</li>
-                  <li>Portofolio dan sertifikat atas capaian belajar dan karya.</li>
-                  <li>Jaringan pembuat film muda dari berbagai daerah.</li>
-                </ul>
                 <p>
                   <Link to="/tentang">Baca halaman Tentang SINEVERSE</Link>
                 </p>
@@ -737,16 +695,10 @@ export default function HomePage() {
                 <p className="jenjang-card-tag">SMP · Terbuka Nasional</p>
                 <h3>Membuat Film Pertamaku</h3>
                 <p>
-                  12 pertemuan dalam 12 minggu untuk pelajar SMP di seluruh Indonesia:
-                  mengenal film, menulis cerita, kamera HP, editing dasar, lalu produksi
-                  film pendek kelompok 1–3 menit. Belajar dan berkenalan dengan teman
-                  lintas daerah di komunitas SMP nasional yang termoderasi, tanpa pesan
-                  pribadi.
+                  12 pertemuan: cerita, kamera HP, editing, film pendek kelompok. Komunitas
+                  nasional termoderasi, tanpa DM.
                 </p>
-                <p>
-                  Terbuka untuk pelajar SMP Indonesia — daftar langsung dan gratis, akun
-                  aktif setelah persetujuan orang tua/wali.
-                </p>
+                <p>Gratis, daftar langsung. Akun aktif setelah orang tua/wali menyetujui.</p>
                 <Link to="/smp" className="btn btn-primary">
                   Lihat Jalur SMP
                   <span aria-hidden="true"> →</span>
@@ -755,12 +707,8 @@ export default function HomePage() {
               <article className="jenjang-card">
                 <p className="jenjang-card-tag">SMA/SMK</p>
                 <h3>Belajar Film dari Nol sampai Produksi</h3>
-                <p>
-                  10 kursus selama 20 minggu untuk pelajar SMA/SMK, dari dasar sinematografi
-                  sampai produksi dan akting di depan kamera, lengkap dengan komunitas,
-                  etalase karya, dan proyek akhir.
-                </p>
-                <p>Pelajar SMA/SMK dapat langsung membuat akun dan mulai belajar.</p>
+                <p>10 kursus dalam 20 minggu: sinematografi sampai produksi dan akting.</p>
+                <p>Gratis. Daftar langsung, mulai belajar.</p>
                 <Link to="/register" className="btn btn-primary">
                   Daftar Jalur SMA/SMK
                   <span aria-hidden="true"> →</span>
@@ -1089,7 +1037,7 @@ function SiswaHome(props: SiswaHomeProps) {
       <nav className="quick-grid" aria-label="Jalan pintas">
         <Link to="/akademi/perkenalan" className="quick-tile">
           <Icon name="academy" size={24} />
-          Kursus Saya
+          Akademi
         </Link>
         <Link to="/tenggat" className="quick-tile">
           <Icon name="fileText" size={24} />
@@ -1097,11 +1045,11 @@ function SiswaHome(props: SiswaHomeProps) {
         </Link>
         <Link to="/nilai" className="quick-tile">
           <Icon name="chart" size={24} />
-          Nilai
+          Gradebook
         </Link>
         <Link to="/pustaka" className="quick-tile">
           <Icon name="library" size={24} />
-          Materi
+          Pustaka
         </Link>
         <Link to="/komunitas/perkenalan" className="quick-tile">
           <Icon name="community" size={24} />
@@ -1122,7 +1070,7 @@ function SiswaHome(props: SiswaHomeProps) {
       </nav>
 
       {enrolledIds.length > 0 && (
-        <section className="ring-card" aria-label="Progress belajar">
+        <section className="ring-card" aria-label="Progres belajar">
           <div className="ring-wrap">
             <svg className="ring-svg" viewBox="0 0 96 96" aria-hidden="true">
               <circle className="ring-bg" cx="48" cy="48" r="42" />
@@ -1153,7 +1101,7 @@ function SiswaHome(props: SiswaHomeProps) {
                 aria-valuenow={progressPct}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label={`Progress belajar: ${progressPct} persen`}
+                aria-label={`Progres belajar: ${progressPct} persen`}
               >
                 <div className="progress-fill" style={{ width: `${progressPct}%` }} />
               </div>
@@ -1870,15 +1818,6 @@ function MentorHome(props: {
           <div style={{ marginBottom: '0.75rem' }}>
             <span className="pill-active">Mentor</span>
           </div>
-          <p className="admin-home-hero-sub">
-            <span style={{ whiteSpace: 'nowrap' }}>{rows.length} kursus diampu</span>
-            {' · '}
-            <span style={{ whiteSpace: 'nowrap' }}>{totalStudents} siswa</span>
-            {' · '}
-            <span style={{ whiteSpace: 'nowrap' }}>
-              {pendingTotal} tugas menunggu dinilai
-            </span>
-          </p>
           <div className="admin-home-hero-actions">
             <Link to="/mentor/penilaian" className="btn btn-primary">
               Buka Antrean Penilaian
@@ -1899,7 +1838,7 @@ function MentorHome(props: {
         <div className="admin-home-stat">
           <span className="admin-home-stat-num">{rows.length}</span>
           <span className="admin-home-stat-label">Kursus diampu</span>
-          <span className="admin-home-stat-sub">Semester 1 · Dasar-Dasar Perfilman</span>
+          <span className="admin-home-stat-sub">diampu saat ini</span>
         </div>
         <div className="admin-home-stat">
           <span className="admin-home-stat-num">{totalStudents}</span>
@@ -2257,15 +2196,15 @@ const ADMIN_HOME_SHORTCUTS: { to: string; title: string; desc: string }[] = [
   { to: '/admin', title: 'Ringkasan', desc: 'Ringkasan dan antrean yang perlu tindakan.' },
   {
     to: '/admin/pengguna',
-    title: 'Pengguna & Komunitas',
-    desc: 'Pengguna, lamaran mentor, dan komunitas.',
+    title: 'Pengguna',
+    desc: 'Daftar dan kelola akun pengguna.',
   },
-  { to: '/admin/rps', title: 'Akademi', desc: 'Kursus, modul, pelajaran, dan RPS.' },
-  { to: '/admin/tiket', title: 'Dukungan', desc: 'Tiket bantuan dan laporan yang masuk.' },
+  { to: '/admin/rps', title: 'Editor RPS', desc: 'Rencana pembelajaran semester.' },
+  { to: '/admin/tiket', title: 'Dukungan', desc: 'Tiket bantuan yang masuk.' },
   {
     to: '/admin/analitik',
-    title: 'Laporan & Pengaturan',
-    desc: 'Analitik, pengumuman, dan pengaturan platform.',
+    title: 'Analitik',
+    desc: 'Statistik platform dan akademi.',
   },
 ]
 
@@ -2379,7 +2318,7 @@ function AdminHome(props: { profileName: string; courses: Course[] }) {
         <div className="dash-hero-shade" aria-hidden="true" />
         <div className="dash-hero-accent" aria-hidden="true" />
         <div className="dash-hero-content">
-          <p className="admin-home-hero-eyebrow">ADMIN PANEL</p>
+          <p className="admin-home-hero-eyebrow">PANEL ADMIN</p>
           <h1 className="admin-home-hero-title">Halo, {firstName}</h1>
           <p className="admin-home-hero-sub">
             {formatCountId(counts.users)} pengguna · {formatCountId(counts.schools)} sekolah ·{' '}

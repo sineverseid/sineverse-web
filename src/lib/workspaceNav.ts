@@ -50,7 +50,7 @@ export const ADMIN_NAV_GROUPS: WorkspaceNavGroup[] = [
     entries: [
       { to: '/admin/pengguna', label: 'Pengguna', icon: 'community' },
       { to: '/admin#lamaran-mentor', label: 'Lamaran Mentor', icon: 'user' },
-      { to: '/admin#klaim-mengampu', label: 'Klaim Mengampu', icon: 'fileText' },
+      { to: '/admin#klaim-mengampu', label: 'Pengajuan Mengampu', icon: 'fileText' },
       { to: '/admin#verifikasi-sekolah', label: 'Verifikasi Sekolah', icon: 'school' },
       { to: '/admin#komunitas', label: 'Komunitas', icon: 'community' },
       { to: '/admin/acara', label: 'Acara & Festival', icon: 'event' },

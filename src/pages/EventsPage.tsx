@@ -594,7 +594,7 @@ export function EventDetailPage() {
   if (loading) return <div className="page"><p className="muted">Memuat acara…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
   if (missing) return <div className="page"><h1>Acara</h1><MigrationNotice migration="007" /></div>
-  if (!event) return <div className="page"><p className="empty">Acara tidak ditemukan.</p><Link to="/acara">Kembali</Link></div>
+  if (!event) return <div className="page"><p className="empty">Acara tidak ditemukan.</p><Link to="/acara">Kembali ke Acara</Link></div>
 
   const currentEvent = event
   const full = currentEvent.capacity !== null && count >= currentEvent.capacity

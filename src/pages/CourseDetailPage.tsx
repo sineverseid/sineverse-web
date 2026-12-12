@@ -359,7 +359,7 @@ export default function CourseDetailPage() {
             const lc = await fetchLiveClasses(c.id)
             if (!cancelled) setLiveClasses(lc)
           } catch {
-            if (!cancelled) setLiveError('Kelas live gagal dimuat. Coba muat ulang halaman.')
+            if (!cancelled) setLiveError('Kelas daring gagal dimuat. Coba muat ulang halaman.')
           }
         })()
 
@@ -977,7 +977,7 @@ export default function CourseDetailPage() {
                         </a>
                       </p>
                     ) : (
-                      <p className="muted" style={{ margin: 0 }}>Tautan kelas live belum tersedia.</p>
+                      <p className="muted" style={{ margin: 0 }}>Tautan kelas daring belum tersedia.</p>
                     )}
                   </li>
                 ))}
@@ -1490,7 +1490,7 @@ export default function CourseDetailPage() {
         </p>
       )}
       <p className="muted">
-        Setelah semua tugas terkumpul dan film akhir tayang di kelas, mentor atau admin
+        Setelah semua tugas terkumpul dan film akhir kelompokmu selesai, mentor atau admin
         menerbitkan sertifikat penyelesaian kursus ini untukmu. Sertifikatmu tampil di halaman{' '}
         <Link to="/sertifikat">Sertifikat Saya</Link>.
       </p>
@@ -1502,7 +1502,7 @@ export default function CourseDetailPage() {
       <h2>Kelas Daring</h2>
       {liveError && <p className="error-box">{liveError}</p>}
       {liveClasses.length === 0 ? (
-        <p className="empty">Segera hadir — belum ada kelas live yang dijadwalkan untuk kursus ini.</p>
+        <p className="empty">Belum ada kelas daring yang dijadwalkan untuk kursus ini. Jadwalnya akan tampil di sini.</p>
       ) : (
         <ul>
           {liveClasses.map((lc) => (
@@ -1690,7 +1690,7 @@ export default function CourseDetailPage() {
             <section className="section" aria-label="Kelas Daring">
               <h2>Kelas Daring</h2>
               <p className="muted">
-                Kelas live dan tautan Meet hanya tersedia untuk siswa yang terdaftar di kursus ini.
+                Kelas daring dan tautan Meet hanya tersedia untuk siswa yang terdaftar di kursus ini.
                 {!user ? (
                   <>
                     {' '}

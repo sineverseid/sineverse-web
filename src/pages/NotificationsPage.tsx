@@ -41,7 +41,7 @@ const KIND_LABELS: Record<string, string> = {
   enrollment: 'Pendaftaran',
   event: 'Acara',
   reminder_assignment: 'Pengingat Tugas',
-  reminder_live_class: 'Pengingat Kelas Live',
+  reminder_live_class: 'Pengingat Kelas Daring',
   reminder_grading: 'Pengingat Penilaian',
   reminder_event: 'Pengingat Acara',
   assignment: 'Tugas',

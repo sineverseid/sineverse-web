@@ -95,8 +95,8 @@ export default function ParentConsentPage() {
       <div className="page">
         <h1>Persetujuan Orang Tua/Wali</h1>
         <p className="error-box">
-          Tautan persetujuan tidak ditemukan atau sudah kedaluwarsa. Minta tautan baru lewat
-          siswa atau pengelola SINEVERSE.
+          Link persetujuan tidak ditemukan atau sudah kedaluwarsa. Minta link baru lewat
+          anak Anda atau pengelola SINEVERSE.
         </p>
         <p>
           <Link to="/panduan-orang-tua">Baca Panduan Orang Tua</Link>
@@ -112,7 +112,7 @@ export default function ParentConsentPage() {
     <div className="page">
       <h1>
         {isAccount
-          ? 'Persetujuan Akun Siswa SMP'
+          ? 'Persetujuan Akun Pelajar SMP'
           : 'Persetujuan Penayangan Publik Karya'}
       </h1>
       <p className="muted">
@@ -129,13 +129,13 @@ export default function ParentConsentPage() {
             <p>
               <strong>{studentName}</strong>
               {consent.school_name ? ` dari ${consent.school_name}` : ''} mendaftar sebagai
-              siswa SMP di SINEVERSE, platform belajar pembuatan film. Akunnya{' '}
+              pelajar SMP di SINEVERSE, platform belajar film. Akunnya{' '}
               <strong>belum aktif</strong> sebelum Anda menyetujui.
             </p>
             <ul>
-              <li>Jalur SMP terpisah dari SMA/SMK dan tertutup per sekolah.</li>
-              <li>Tidak ada pesan pribadi dan tidak ada kontak dengan sekolah lain.</li>
-              <li>Komentar anak diperiksa mentor moderator/admin sebelum tampil.</li>
+              <li>Ruang khusus SMP, terpisah dari SMA/SMK. Komunitasnya nasional: anak berkenalan dengan pelajar SMP se-Indonesia.</li>
+              <li>Tidak ada DM 1-1. Semua obrolan terbuka di ruang termoderasi.</li>
+              <li>Postingan dan komentar anak diperiksa moderator sebelum tampil.</li>
               <li>Karya anak tidak tampil publik tanpa izin terpisah dari Anda.</li>
               <li>Data yang dipakai hanya data akun belajar; SINEVERSE tidak meminta NIK, KTP, atau alamat rumah.</li>
             </ul>
@@ -143,14 +143,14 @@ export default function ParentConsentPage() {
         ) : (
           <>
             <p>
-              Karya <strong>{consent.film_title || 'film siswa'}</strong> milik{' '}
+              Karya <strong>{consent.film_title || 'film pelajar'}</strong> milik{' '}
               <strong>{studentName}</strong> diminta untuk ditayangkan di etalase publik
               SINEVERSE, yang bisa dilihat pengunjung umum.
             </p>
             <ul>
               <li>Izin ini hanya untuk karya tersebut, bukan semua karya anak.</li>
-              <li>Siswa menyatakan semua anak yang muncul/terdengar di karya sudah berizin.</li>
-              <li>Anda bisa menarik izin ini kapan pun lewat tautan yang sama.</li>
+              <li>Pelajar menyatakan semua anak yang muncul/terdengar di karya sudah berizin.</li>
+              <li>Anda bisa menarik izin ini kapan pun lewat link yang sama.</li>
             </ul>
           </>
         )}
@@ -193,8 +193,8 @@ export default function ParentConsentPage() {
             </button>
           </p>
           <p className="muted">
-            Bila Anda tidak merasa mendaftarkan anak, pilih “Saya Tolak” atau abaikan tautan
-            ini. Jangan teruskan tautan ini ke orang lain.
+            Bila Anda tidak merasa mendaftarkan anak, pilih “Saya Tolak” atau abaikan link
+            ini. Jangan teruskan link ini ke orang lain.
           </p>
         </section>
       )}
@@ -210,8 +210,8 @@ export default function ParentConsentPage() {
 
       {(consent.status === 'ditolak' || consent.status === 'dicabut') && (
         <p className="notice-box">
-          Persetujuan ini tidak berlaku. Bila ingin mengaktifkan lagi, siswa perlu meminta
-          tautan persetujuan baru.
+          Persetujuan ini tidak berlaku. Bila ingin mengaktifkan lagi, pelajar perlu meminta
+          link persetujuan baru.
         </p>
       )}
     </div>

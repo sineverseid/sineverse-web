@@ -178,7 +178,7 @@ export default function ProjectsPage() {
       />
       {notice && <p className="notice-box">{notice}</p>}
       {projects.length === 0 ? (
-        <EmptyState message="Belum ada proyek." />
+        <EmptyState message="Belum ada proyek. Buat proyek pertamamu lewat formulir Buat Proyek Baru di bawah, lalu cari kru untuk bergabung." />
       ) : (
         <ul className="course-list">
           {projects.map((p) => {

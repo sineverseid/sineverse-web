@@ -16,7 +16,7 @@ const MODULES: { title: string; weeks: string; desc: string }[] = [
 const SAFETY_POINTS: { title: string; desc: string }[] = [
   { title: 'Persetujuan orang tua/wali', desc: 'Akun aktif setelah orang tua/wali menyetujui.' },
   { title: 'Komunitas termoderasi', desc: 'Ruang khusus SMP, diawasi moderator.' },
-  { title: 'Tanpa pesan pribadi', desc: 'Tidak ada DM. Semua obrolan terbuka dan aman.' },
+  { title: 'Tanpa DM', desc: 'Semua obrolan terbuka dan termoderasi.' },
   { title: 'Karya berizin', desc: 'Karya tampil publik hanya dengan izin orang tua/wali.' },
 ]
 
@@ -35,7 +35,7 @@ export default function SmpPublicPage() {
         </p>
       </div>
       <p>
-        <Link to="/register" className="btn btn-primary">
+        <Link to="/register?jenjang=smp" className="btn btn-primary">
           Daftar sebagai Pelajar SMP
           <span aria-hidden="true"> →</span>
         </Link>
@@ -75,7 +75,7 @@ export default function SmpPublicPage() {
       <section className="section" aria-label="Daftar jalur SMP">
         <h2>Siap Membuat Film Pertamamu?</h2>
         <p>
-          <Link to="/register" className="btn btn-primary">
+          <Link to="/register?jenjang=smp" className="btn btn-primary">
             Daftar sebagai Pelajar SMP
             <span aria-hidden="true"> →</span>
           </Link>

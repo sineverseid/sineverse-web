@@ -137,7 +137,7 @@ export default function AdminAssignmentsPage() {
         Tugas dibuat dari Penyusun Kursus: pilih kursus, buka penyusunnya, lalu tambah tugas
         di pelajaran yang diinginkan.
       </p>
-      {rows !== null && rows.length === 0 && <p className="empty">Belum ada tugas.</p>}
+      {rows !== null && rows.length === 0 && <p className="empty">Belum ada tugas. Tugas dibuat mentor/admin dari Penyusun Kursus di pelajaran masing-masing kursus.</p>}
       {rows !== null && rows.length > 0 && (
         <div className="grade-table-wrap">
           <table className="grade-table">

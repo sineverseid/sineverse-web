@@ -188,7 +188,7 @@ export default function CrewFinderPage() {
       <PageHeader
         icon="crew"
         title="Pencari Kru"
-        subtitle="Temukan kru untuk proyek filmmu. Hanya anggota yang membuka diri untuk kru yang tampil di sini, dan hanya info publik yang ditampilkan, alamat email tidak pernah ditampilkan."
+        subtitle="Temukan kru untuk proyek filmmu. Email anggota tidak pernah ditampilkan."
       />
       <div className="filters">
         <input
@@ -230,7 +230,7 @@ export default function CrewFinderPage() {
       </div>
       <p className="muted">{filtered.length} kru ditemukan</p>
       {totalCrew === 0 ? (
-        <p className="empty">Belum ada kru yang membuka diri untuk proyek.</p>
+        <p className="empty">Belum ada kru yang membuka diri untuk proyek. Coba lagi nanti, atau ajak temanmu melengkapi profilnya supaya tampil di sini.</p>
       ) : filtered.length === 0 ? (
         <p className="empty">
           {hasActiveFilter

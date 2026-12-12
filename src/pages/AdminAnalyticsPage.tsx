@@ -279,7 +279,7 @@ export default function AdminAnalyticsPage() {
           const failed = (
             [
               ['progres pelajaran', progErr],
-              ['kuis', quizErr],
+              ['quiz', quizErr],
               ['tugas', assignErr],
               ['diskusi', discErr],
             ] as const
@@ -309,7 +309,7 @@ export default function AdminAnalyticsPage() {
         {
           const failed = (
             [
-              ['percobaan kuis', attErr],
+              ['percobaan quiz', attErr],
               ['submission', subErr],
             ] as const
           )
@@ -729,7 +729,7 @@ export default function AdminAnalyticsPage() {
       </section>
 
       <p className="muted">
-        Angka dihitung langsung dari pendaftaran, progres pelajaran, percobaan kuis, pengumpulan, dan
+        Angka dihitung langsung dari pendaftaran, progres pelajaran, percobaan quiz, pengumpulan, dan
         diskusi yang tersimpan. Tidak ada angka contoh.
       </p>
         </>

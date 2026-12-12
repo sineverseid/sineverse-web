@@ -98,7 +98,7 @@ export default function MentorQuizzesPage() {
         })
         if (!cancelled) setRows(out)
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat daftar kuis.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat daftar quiz.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -125,11 +125,11 @@ export default function MentorQuizzesPage() {
       <PageHeader
         icon="exam"
         title="Daftar Quiz"
-        subtitle="Semua kuis, pretest, dan posttest di kursus yang kamu ampu."
+        subtitle="Semua quiz, pretest, dan posttest di kursus yang kamu ampu."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {rows.length === 0 ? (
-        <EmptyState message="Belum ada kuis. Buat kuis dari Penyusun Kursus di pelajaran masing-masing kursus." actionLabel="Buka Penyusun Kursus" actionTo="/mentor/course-builder" />
+        <EmptyState message="Belum ada quiz. Buat quiz dari Penyusun Kursus di pelajaran masing-masing kursus." actionLabel="Buka Penyusun Kursus" actionTo="/mentor/course-builder" />
       ) : (
         <div className="grade-table-wrap">
           <table className="grade-table">
@@ -154,7 +154,7 @@ export default function MentorQuizzesPage() {
                   <td>{quiz.passing_score}</td>
                   <td>{attempts}</td>
                   <td>
-                    <Link to={`/kuis/${quiz.id}`}>Lihat kuis</Link>
+                    <Link to={`/kuis/${quiz.id}`}>Lihat quiz</Link>
                     {' · '}
                     <Link to={`/mentor/course/${course.id}`}>Kelola di Penyusun Kursus</Link>
                   </td>

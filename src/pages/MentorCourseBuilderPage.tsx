@@ -55,7 +55,7 @@ export default function MentorCourseBuilderPage() {
       <PageHeader
         icon="academy"
         title="Penyusun Kursus"
-        subtitle="Pilih kursus untuk menyusun modul, pelajaran, tugas, kuis, dan ujian."
+        subtitle="Pilih kursus untuk menyusun modul, pelajaran, tugas, quiz, dan ujian."
       />
       <WorkspaceNav entries={MENTOR_NAV} />
       {courses.length === 0 ? (

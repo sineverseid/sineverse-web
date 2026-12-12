@@ -206,7 +206,7 @@ export default function GuardianTeacherPage() {
         <p className="muted">Memuat…</p>
       ) : assignments === null ? (
         <p className="notice-box">
-          Fitur mentor moderator belum aktif di server — migrasi 091 belum diterapkan.
+          Fitur mentor moderator belum aktif. Coba lagi nanti — bila terus muncul, hubungi admin.
         </p>
       ) : (
         <>
@@ -241,7 +241,8 @@ export default function GuardianTeacherPage() {
                             onClick={() =>
                               void act(async () => {
                                 const communityId = await ensureSmpSchoolCommunity(a.school_id)
-                                return `Komunitas tertutup ${a.school_name} siap. Buka dari menu Komunitas (${communityId}).`
+                                void communityId
+                                return `Komunitas ${a.school_name} siap. Buka dari menu Komunitas.`
                               })
                             }
                           >
@@ -312,7 +313,7 @@ export default function GuardianTeacherPage() {
                   />
                 </label>
                 <button type="submit" className="btn btn-primary" disabled={busy || !selectedSchool}>
-                  Ajukan sebagai Guru Pendamping
+                  Ajukan Sekolah Dampingan
                 </button>
               </form>
             )}

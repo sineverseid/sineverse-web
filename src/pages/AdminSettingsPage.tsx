@@ -42,7 +42,7 @@ export default function AdminSettingsPage() {
       <PageHeader
         icon="settings"
         title="Pengaturan Sistem"
-        subtitle="Identitas platform dan tautan pengelolaan. Pengaturan sensitif (auth, database) hanya diubah lewat dashboard Supabase."
+        subtitle="Identitas platform dan tautan pengelolaan."
       />
       <section className="section">
         <div className="dash-section-head"><h2>Pengaturan</h2></div>

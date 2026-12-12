@@ -48,7 +48,8 @@ export function isMissingColumnError(err: unknown): boolean {
   )
 }
 export function missingMigrationMessage(migration: string): string {
-  return `Fitur ini aktif setelah migrasi ${migration} dijalankan — lihat supabase/README.md.`
+  void migration
+  return 'Fitur ini belum aktif. Coba lagi nanti — bila terus muncul, hubungi admin lewat Pusat Bantuan.'
 }
 
 export function fmtDate(value: string | null | undefined): string {

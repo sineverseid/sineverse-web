@@ -197,7 +197,7 @@ export default function FilmDetailPage() {
         {/* B43: judul film privat/draf tidak boleh bocor ke non-pemilik. */}
         <h1>Film tidak tersedia</h1>
         <p className="notice-box">
-          Film ini masih draft atau dinilai tidak layak tampil. Hanya pemilik dan admin yang bisa melihatnya.
+          Film ini masih draf atau belum layak tampil. Hanya pemilik dan admin yang bisa melihatnya.
         </p>
       </div>
     )
@@ -241,7 +241,7 @@ export default function FilmDetailPage() {
     }
     await logAudit('film.resubmitted', 'films', currentFilm.id, { title: currentFilm.title })
     setNotice(
-      'Film dikirim ulang untuk dinilai admin. Status kembali menjadi draft dan menunggu penilaian.',
+      'Film dikirim ulang untuk dinilai admin. Status kembali menjadi draf dan menunggu penilaian.',
     )
     setFilm({ ...currentFilm, status: 'draft', reviewed_by: null, review_note: null, reviewed_at: null })
   }
@@ -394,7 +394,7 @@ export default function FilmDetailPage() {
         <section className="section">
           <h2>Izin Tampil Publik Karya Ini</h2>
           {filmConsent === 'belum_aktif' ? (
-            <p className="notice-box">Izin tampil belum aktif di server (migrasi 091 belum diterapkan). Karya tetap privat.</p>
+            <p className="notice-box">Izin tampil belum aktif. Karya tetap privat — coba lagi nanti.</p>
           ) : filmConsent ? (
             <p className="notice-box">
               Status izin tampil: <strong>{consentStatusLabel(filmConsent.status)}</strong> ·

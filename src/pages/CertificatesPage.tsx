@@ -236,37 +236,24 @@ export function CertificatesPage() {
               peran — mentor/admin tidak punya nilai akhir sebagai siswa. */}
           {profile?.role === 'mentor' ? (
             <>
-              Belum ada sertifikat. Sertifikat apresiasi mentor diterbitkan admin untuk mentor
-              kursus. Sertifikat kursus diterbitkan mentor atau admin setelah nilai akhir siswa
-              lulus. Sertifikat ujian terbit otomatis saat siswa lulus ujian kompetensi.
-              Sertifikat karya diterbitkan untuk pemenang kompetisi. Sertifikat kelulusan
-              Akademi diterbitkan admin setelah siswa memegang sertifikat dari kesepuluh kursus.
-              Sertifikat acara diterbitkan admin untuk partisipasi acara.
+              Belum ada sertifikat. Sertifikat apresiasi mentor diterbitkan admin — sertifikat
+              yang kamu terima akan tampil di sini.
             </>
           ) : profile?.role === 'admin' ? (
             <>
-              Belum ada sertifikat. Sertifikat kursus diterbitkan mentor atau admin setelah nilai
-              akhir siswa lulus. Sertifikat ujian terbit otomatis saat siswa lulus ujian
-              kompetensi. Sertifikat karya diterbitkan untuk pemenang kompetisi. Sertifikat
-              apresiasi mentor diterbitkan admin untuk mentor kursus. Sertifikat kelulusan
-              Akademi diterbitkan admin setelah siswa memegang sertifikat dari kesepuluh kursus.
-              Sertifikat acara diterbitkan admin untuk partisipasi acara.
+              Belum ada sertifikat. Sertifikat yang terbit untukmu akan tampil di sini.
             </>
           ) : profile?.role === 'siswa' && profile?.jenjang === 'smp' ? (
             <>
               Belum ada sertifikat. Di jalur SMP kamu dinilai dengan rubrik dan badge, bukan
               angka persen. Setelah semua tugas kursusmu terkumpul dan film akhir kelompokmu
-              tayang di kelas, mentor atau admin menerbitkan sertifikat penyelesaian untukmu —
+              selesai, mentor atau admin menerbitkan sertifikat penyelesaian untukmu —
               sertifikat itu akan tampil di sini dan bisa kamu unduh.
             </>
           ) : (
             <>
-              Belum ada sertifikat. Sertifikat kursus diterbitkan mentor atau admin setelah nilai
-              akhirmu lulus. Sertifikat ujian terbit otomatis saat kamu lulus ujian kompetensi.
-              Sertifikat karya diterbitkan untuk pemenang kompetisi. Sertifikat apresiasi mentor
-              diterbitkan admin untuk mentor kursus. Sertifikat kelulusan Akademi diterbitkan
-              admin setelah kamu memegang sertifikat dari kesepuluh kursus. Sertifikat acara
-              diterbitkan admin untuk partisipasi acara.
+              Belum ada sertifikat. Selesaikan kursus dan lulus untuk meraih sertifikat
+              pertamamu — sertifikat yang terbit akan tampil di sini.
             </>
           )}
         </p>

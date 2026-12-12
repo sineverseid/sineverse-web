@@ -192,7 +192,7 @@ export default function GradebookPage() {
           setSmpCourseTitles(smpTitles)
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat nilai.')
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat Gradebook.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -252,7 +252,7 @@ export default function GradebookPage() {
     <div className="page">
       <PageHeader
         icon="grade"
-        title="Nilai Saya"
+        title="Gradebook"
         subtitle={
           grades.length === 0 && smpCourseTitles.length > 0
             ? 'Kursus SMP dinilai dengan rubrik dan badge, bukan nilai persentase.'

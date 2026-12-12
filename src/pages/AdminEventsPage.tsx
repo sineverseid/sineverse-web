@@ -236,7 +236,7 @@ export default function AdminEventsPage() {
           <section className="section">
             <h2>Semua Acara ({events?.length ?? 0})</h2>
             {!events || events.length === 0 ? (
-              <EmptyState message="Belum ada acara. Belum ada acara yang dibuat." />
+              <EmptyState message="Belum ada acara. Buat acara pertama lewat formulir di atas." />
             ) : (
               <ul className="discussion-list">
                 {events.map((ev) => (
@@ -265,7 +265,7 @@ export default function AdminEventsPage() {
           <section className="section">
             <h2>Semua Kompetisi ({competitions?.length ?? 0})</h2>
             {!competitions || competitions.length === 0 ? (
-              <EmptyState message="Belum ada kompetisi. Belum ada kompetisi yang dibuat." />
+              <EmptyState message="Belum ada kompetisi. Buat kompetisi pertama lewat formulir di atas." />
             ) : (
               <ul className="discussion-list">
                 {competitions.map((c) => (

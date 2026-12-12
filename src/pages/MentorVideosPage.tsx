@@ -132,7 +132,7 @@ export default function MentorVideosPage() {
   if (!isMentor) {
     return (
       <div className="page">
-        <h1>Video Management</h1>
+        <h1>Kelola Video</h1>
         <p className="empty">Halaman ini hanya untuk mentor.</p>
       </div>
     )
@@ -150,7 +150,7 @@ export default function MentorVideosPage() {
     <div className="page">
       <PageHeader
         icon="film"
-        title="Video Management"
+        title="Kelola Video"
         subtitle="Status video setiap pelajaran di kursus yang kamu ampu."
       />
       <WorkspaceNav entries={MENTOR_NAV} />

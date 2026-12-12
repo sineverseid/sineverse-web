@@ -317,8 +317,8 @@ export default function CourseGradeBookPage() {
       </p>
       <p className="muted">
         {book.vcon_scheduled === 0
-          ? 'Tidak ada kelas live yang dijadwalkan di kursus ini — kolom Tautan Kelas Daring tidak ditampilkan karena kehadiran kelas daring tidak tercatat di basis data (klik gabung hanya tercatat di sesi ini).'
-          : `${book.vcon_scheduled} kelas live terjadwal di kursus ini — kehadiran kelas daring tidak tercatat di basis data (klik gabung hanya tercatat di sesi ini), jadi kolom Tautan Kelas Daring tidak ditampilkan.`}
+          ? 'Tidak ada kelas daring yang dijadwalkan di kursus ini, jadi kolom Tautan Kelas Daring tidak ditampilkan.'
+          : `${book.vcon_scheduled} kelas daring terjadwal di kursus ini. Kehadirannya tidak tercatat, jadi kolom Tautan Kelas Daring tidak ditampilkan.`}
       </p>
       <p className="muted">
         Nilai Akhir = Pretest 5% + Posttest 15% + Tugas mingguan 30% + Tugas

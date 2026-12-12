@@ -581,7 +581,7 @@ export default function CommunityDetailPage() {
   if (loading) return <div className="page"><p className="muted">Memuat komunitas…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
   if (posts === null) return <div className="page"><h1>Komunitas</h1><MigrationNotice migration="004" /></div>
-  if (!community) return <div className="page"><p className="empty">Komunitas tidak ditemukan.</p><Link to="/komunitas">Kembali</Link></div>
+  if (!community) return <div className="page"><p className="empty">Komunitas tidak ditemukan.</p><Link to="/komunitas">Kembali ke Komunitas</Link></div>
 
   const canPin = profile?.role === 'admin' || community.created_by === user?.id
   // Fase 6 (070): mentor anggota dengan saklar can_pin boleh menyematkan

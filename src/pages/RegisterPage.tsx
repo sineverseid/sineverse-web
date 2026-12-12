@@ -1,7 +1,7 @@
 // SINEVERSE — Pendaftaran Anggota (Siswa) & Mentor (Pengajar), sama dengan
 // formulir pendaftaran artefak (aksi registerstudent / applymentor):
 // foto profil OPSIONAL (tanpa batas ukuran; diperkecil di browser), nama,
-// username (unik, disarankan otomatis dari nama), email, kata sandi (min.
+// username (unik, disarankan otomatis dari nama), email, password (min.
 // 8 karakter) + konfirmasi, telepon/WA, tanggal lahir, jenis kelamin,
 // kota, lalu jalur Siswa: provinsi, kabupaten/kota, sekolah (pilih dari
 // daftar terverifikasi atau ajukan manual untuk ditinjau admin), kelas
@@ -41,7 +41,7 @@ import {
   fetchRegencies,
   searchSchools,
 } from '../lib/supabase'
-import { JENJANG_OPTIONS, KELAS_BY_JENJANG } from '../lib/jenjang'
+import { JENJANG_OPTIONS, KELAS_BY_JENJANG, isJenjang } from '../lib/jenjang'
 import type {
   Jenjang,
   MentorApplicationInput,
@@ -108,7 +108,10 @@ export default function RegisterPage() {
   const [kelas, setKelas] = useState('')
   // Fase 1 jenjang (migrasi 090): jenjang siswa menentukan pilihan
   // sekolah, pilihan kelas, dan katalog kursus yang terlihat.
-  const [jenjang, setJenjang] = useState<Jenjang | ''>('')
+  // CTA halaman /smp mengantar ke /register?jenjang=smp — jenjang terpilih
+  // otomatis, pelajar tinggal lanjut mengisi.
+  const jenjangParam = searchParams.get('jenjang')
+  const [jenjang, setJenjang] = useState<Jenjang | ''>(isJenjang(jenjangParam) ? jenjangParam : '')
   // Jalur mentor: jenjang yang ingin diampu (opsional, penanda saja).
   const [jenjangDiampu, setJenjangDiampu] = useState<Jenjang[]>([])
   const [interests, setInterests] = useState('')
@@ -379,8 +382,8 @@ export default function RegisterPage() {
     if (usernameStatus === 'taken') return 'Username sudah dipakai. Pilih username lain.'
     if (usernameStatus === 'checking') return 'Tunggu sebentar — username sedang diperiksa.'
     if (!email.trim()) return 'Isi alamat email kamu.'
-    if (password.length < 8) return 'Kata sandi minimal 8 karakter.'
-    if (password !== confirm) return 'Konfirmasi kata sandi tidak cocok.'
+    if (password.length < 8) return 'Password minimal 8 karakter.'
+    if (password !== confirm) return 'Konfirmasi password tidak cocok.'
     if (phone.trim().length < 9) return 'Nomor telepon/WA minimal 9 karakter.'
     if (dobError) return dobError
     if (!birthDate) return 'Isi tanggal lahir kamu.'
@@ -412,7 +415,7 @@ export default function RegisterPage() {
         if (guardianName.trim().length < 2) return 'Isi nama orang tua/wali kamu.'
         if (!guardianRelation) return 'Pilih hubungan orang tua/wali dengan kamu.'
         if (!guardianEmail.trim().includes('@')) {
-          return 'Isi email orang tua/wali yang benar — tautan persetujuan dikirim ke sana.'
+          return 'Isi email orang tua/wali yang benar — link persetujuan dikirim ke sana.'
         }
       }
     }
@@ -500,7 +503,7 @@ export default function RegisterPage() {
       setError(err)
       return
     }
-    // Titipkan payload (tanpa kata sandi) untuk diselesaikan setelah masuk:
+    // Titipkan payload (tanpa password) untuk diselesaikan setelah masuk:
     // foto file diunggah ke bucket, profil dilengkapi, pengajuan sekolah
     // manual dikirim, lamaran mentor dikirim.
     // B16-followup: savePendingRegistration kini melempar bila localStorage
@@ -598,9 +601,7 @@ export default function RegisterPage() {
                   <strong>{registeredEmail}</strong>.
                 </p>
                 <p className="muted">
-                  Buka email itu dan klik tautan konfirmasi — akunmu langsung aktif dan kamu
-                  akan kembali ke aplikasi. Kalau tidak sempat klik tautan, masukkan kode
-                  8 digit dari email yang sama di bawah ini.
+                  Klik link konfirmasi di email itu, atau masukkan kode 8 digitnya di bawah.
                 </p>
                 <form onSubmit={handleVerifyCode}>
                   <label>
@@ -621,10 +622,6 @@ export default function RegisterPage() {
                     {verifyBusy ? 'Memverifikasi…' : 'Verifikasi Kode'}
                   </button>
                 </form>
-                <p className="muted">
-                  Email kamu berisi tautan konfirmasi dan kode 8 digit — dua-duanya bisa
-                  dipakai. Klik tautan, atau masukkan kodenya di atas.
-                </p>
                 <button
                   type="button"
                   className="btn btn-secondary btn-block"
@@ -635,10 +632,7 @@ export default function RegisterPage() {
                     ? `Kirim ulang email (${resendCooldown} dtk)`
                     : 'Kirim Ulang Email Konfirmasi'}
                 </button>
-                <p className="muted">
-                  Belum menerima email? Periksa folder spam. Setelah klik tautan di email,
-                  kamu akan kembali ke aplikasi dan bisa langsung masuk.
-                </p>
+                <p className="muted">Belum menerima? Periksa folder spam.</p>
               </>
             ) : (
               <>
@@ -654,7 +648,7 @@ export default function RegisterPage() {
                     </>
                   )}
                   {completion?.photoUploaded && (
-                    <> Foto profil kamu sudah terunggah.</>
+                    <> Foto profil kamu sudah ter-upload.</>
                   )}
                   {completion?.schoolSubmitted && (
                     <> Pengajuan sekolahmu sedang ditinjau admin.</>
@@ -686,8 +680,7 @@ export default function RegisterPage() {
         <p className="login-eyebrow">YOUR WORLD OF FILMMAKING</p>
         <h1 className="login-title">SINEVERSE</h1>
         <p className="login-desc">
-          Platform nasional untuk pelajar Indonesia: belajar film di Akademi, berdiskusi
-          di setiap pelajaran, membuat proyek lintas sekolah, dan memamerkan karya di Etalase.
+          Belajar film, berproyek lintas sekolah, pamer karya. Gratis untuk pelajar Indonesia.
         </p>
         <p className="login-slogan-pill">{BRAND.slogan}</p>
         <img
@@ -703,7 +696,7 @@ export default function RegisterPage() {
             to="/register"
             className={`btn btn-block ${isMentorPath ? 'btn-secondary' : 'btn-primary'}`}
           >
-            Daftar sebagai Anggota (Siswa)
+            Daftar sebagai Pelajar
           </Link>
           <Link
             to="/register?role=mentor"
@@ -714,16 +707,15 @@ export default function RegisterPage() {
         </div>
 
         <form className="form" onSubmit={handleSubmit}>
-          <h2>{isMentorPath ? 'Daftar sebagai Mentor (Pengajar)' : 'Daftar sebagai Anggota (Siswa)'}</h2>
+          <h2>{isMentorPath ? 'Daftar sebagai Mentor (Pengajar)' : 'Daftar sebagai Pelajar'}</h2>
           {isMentorPath ? (
             <p className="muted">
-              Buat akun dulu, verifikasi email, lalu lamaran mentor kamu dikirim otomatis.
-              Mentor baru aktif mengajar setelah diverifikasi admin.
+              Buat akun, verifikasi email, lamaran terkirim otomatis. Mengajar setelah
+              diverifikasi admin.
             </p>
           ) : (
             <p className="muted">
-              Buat akun untuk mulai belajar pembuatan film. Foto profil opsional — bisa ditambahkan
-              nanti di Profil.
+              Gratis. Foto profil opsional, bisa ditambah nanti.
             </p>
           )}
 
@@ -740,12 +732,11 @@ export default function RegisterPage() {
                 />
               </span>
               {photoFile && (
-                <img src={photoFile.dataUrl} alt="Pratinjau foto profil" className="photo-preview" />
+                <img src={photoFile.dataUrl} alt="Preview foto profil" className="photo-preview" />
               )}
             </span>
             <span className="muted" style={{ fontWeight: 400 }}>
-              JPG/PNG/WebP, tanpa batas ukuran (foto besar diperkecil otomatis). Boleh
-              dikosongkan.
+              JPG/PNG/WebP, tanpa batas ukuran.
             </span>
           </label>
 
@@ -778,9 +769,9 @@ export default function RegisterPage() {
               {usernameStatus === 'checking' && 'Memeriksa ketersediaan username…'}
               {usernameStatus === 'available' && 'Username tersedia.'}
               {usernameStatus === 'taken' && 'Username sudah dipakai — pilih yang lain.'}
-              {usernameStatus === 'error' && 'Tidak dapat memeriksa username saat ini — tetap bisa lanjut, sistem akan memberi tahu bila sudah dipakai.'}
+              {usernameStatus === 'error' && 'Belum bisa memeriksa username — tetap bisa lanjut.'}
               {usernameStatus === 'idle' &&
-                'Nama pengguna unik kamu: huruf kecil, angka, tanda hubung (-), dan garis bawah (_). Terisi otomatis dari nama — boleh diubah.'}
+                'Huruf kecil, angka, - dan _. Terisi otomatis dari nama, boleh diubah.'}
             </span>
           </label>
           <label>
@@ -796,7 +787,7 @@ export default function RegisterPage() {
             />
           </label>
           <label>
-            Kata Sandi
+            Password
             <span className="password-field">
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -812,14 +803,14 @@ export default function RegisterPage() {
                 type="button"
                 className="btn btn-ghost btn-small"
                 onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
               >
                 {showPassword ? 'Sembunyikan' : 'Lihat'}
               </button>
             </span>
           </label>
           <label>
-            Konfirmasi Kata Sandi
+            Konfirmasi Password
             <input
               type={showPassword ? 'text' : 'password'}
               value={confirm}
@@ -828,7 +819,7 @@ export default function RegisterPage() {
               required
               minLength={8}
               maxLength={100}
-              placeholder="Ulangi kata sandi"
+              placeholder="Ulangi password"
             />
           </label>
           <label>
@@ -1020,8 +1011,7 @@ export default function RegisterPage() {
                     />
                   </label>
                   <p className="muted">
-                    Sekolahmu akan diajukan ke admin untuk ditinjau — belum langsung masuk
-                    daftar resmi. Kamu tetap bisa belajar sambil menunggu.
+                    Sekolahmu diajukan ke admin. Kamu tetap bisa belajar sambil menunggu.
                   </p>
                   <button
                     type="button"
@@ -1123,10 +1113,9 @@ export default function RegisterPage() {
               {jenjang === 'smp' && (
                 <>
                   <div className="notice-box">
-                    <strong>Persetujuan orang tua/wali wajib untuk siswa SMP.</strong>{' '}
-                    Setelah kamu mendaftar dan memverifikasi email, tautan persetujuan
-                    dikirim ke email orang tua/walimu. Akunmu aktif setelah mereka
-                    menyetujui. Baca{' '}
+                    <strong>Persetujuan orang tua/wali wajib untuk pelajar SMP.</strong>{' '}
+                    Link persetujuan dikirim ke email orang tua/walimu setelah verifikasi
+                    email. Akun aktif setelah mereka menyetujui. Baca{' '}
                     <Link to="/panduan-orang-tua">Panduan Orang Tua</Link>.
                   </div>
                   <label>
@@ -1184,11 +1173,10 @@ export default function RegisterPage() {
           )}
 
           <div className="notice-box">
-            <strong>Perlindungan data &amp; pengguna di bawah 18 tahun.</strong> SINEVERSE tidak
-            pernah meminta NIK, KTP, alamat rumah, atau dokumen sensitif apa pun. Data yang kamu
-            isi hanya dipakai untuk akun belajar dan ditampilkan seperlunya (nama, username,
-            sekolah, foto profil). Bila kamu di bawah 18 tahun, pastikan orang tua/wali
-            mengetahui pendaftaran ini — mereka dapat menghubungi pengelola lewat halaman{' '}
+            <strong>Data kamu aman.</strong> Tidak pernah meminta NIK, KTP, alamat rumah, atau
+            dokumen sensitif. Data hanya untuk akun belajar, ditampilkan seperlunya. Di bawah
+            18 tahun? Pastikan orang tua/wali tahu pendaftaran ini — mereka bisa menghubungi
+            pengelola lewat halaman{' '}
             <Link to="/tentang">Tentang</Link> bila ada yang perlu ditanyakan.
           </div>
           <label className="checkbox-item">
