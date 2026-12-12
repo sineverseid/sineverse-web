@@ -72,8 +72,8 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
         <>
           <div className="section">
             <p>
-              Jalur belajar film online khusus pelajar SMP se-Indonesia, terpisah dari jalur
-              SMA/SMK.
+              Jalur belajar film online khusus pelajar SMP se-Indonesia usia 12 tahun ke atas,
+              terpisah dari jalur SMA/SMK.
             </p>
             <div className="notice-box">
               <p>

@@ -413,6 +413,14 @@ export default function RegisterPage() {
       if (!kelas) return 'Pilih kelas.'
       if (interests.trim().length < 2) return 'Isi minat kamu (mis. sinematografi, editing).'
       if (jenjang === 'smp') {
+        // Batas usia minimum jalur SMP 12 tahun (keputusan Founder 12 Des 2026).
+        const dob = new Date(`${birthDate}T00:00:00`)
+        const now = new Date()
+        let age = now.getFullYear() - dob.getFullYear()
+        if (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())) age -= 1
+        if (age < 12) {
+          return 'Jalur SMP untuk usia 12 tahun ke atas. Kalau usiamu belum 12 tahun, tunggu dulu ya — kami senang kamu tertarik belajar film.'
+        }
         if (guardianName.trim().length < 2) return 'Isi nama orang tua/wali kamu.'
         if (!guardianRelation) return 'Pilih hubungan orang tua/wali dengan kamu.'
         if (!guardianEmail.trim().includes('@')) {

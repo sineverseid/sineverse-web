@@ -30,8 +30,8 @@ export default function SmpPublicPage() {
       </p>
       <div className="notice-box">
         <p>
-          <strong>Gratis.</strong> Daftar langsung, tanpa lewat sekolah. Akun aktif setelah
-          orang tua/wali menyetujui.
+          <strong>Gratis</strong> untuk usia <strong>12 tahun ke atas</strong>. Daftar langsung,
+          tanpa lewat sekolah. Akun aktif setelah orang tua/wali menyetujui.
         </p>
       </div>
       <p>
