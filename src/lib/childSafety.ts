@@ -567,3 +567,85 @@ export async function fetchFilmConsent(
   }
   return ((data ?? [])[0] as ParentConsent | undefined) ?? null
 }
+
+// ---------------------------------------------------------------------------
+// Kontrol orang tua (migrasi 103): ringkasan aktivitas + permintaan data
+// ---------------------------------------------------------------------------
+
+export interface ParentActivity {
+  student_name: string | null
+  consent_status: string
+  lessons_completed: number
+  community_posts_approved: number
+  community_posts_pending: number
+  projects_joined: number
+  films_total: number
+  films_public: number
+  last_activity_at: string | null
+}
+
+export async function fetchParentActivityByToken(
+  token: string,
+): Promise<ParentActivity | null> {
+  const { data, error } = await supabase.rpc('get_parent_activity_by_token', {
+    p_token: token,
+  })
+  if (error) {
+    if (isMissingRpcError(error)) return null
+    throw error
+  }
+  const rows = (data ?? []) as ParentActivity[]
+  return rows[0] ?? null
+}
+
+export async function requestParentDataAction(
+  token: string,
+  requestType: 'hapus_akun_data' | 'akses_data' | 'koreksi_data',
+): Promise<string> {
+  const { data, error } = await supabase.rpc('request_parent_data_action', {
+    p_token: token,
+    p_request_type: requestType,
+    p_note: null,
+  })
+  if (error) throw error
+  return data as string
+}
+
+export interface ParentDataRequest {
+  id: string
+  student_id: string
+  student_name?: string
+  request_type: string
+  note: string | null
+  status: string
+  created_at: string
+}
+
+export async function fetchParentDataRequests(): Promise<ParentDataRequest[] | null> {
+  const { data, error } = await supabase
+    .from('parent_data_requests')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(100)
+  if (error) {
+    if (isMissingRpcError(error)) return null
+    throw error
+  }
+  const rows = (data ?? []) as ParentDataRequest[]
+  const names = await fetchProfileNames(rows.map((r) => r.student_id)).catch(
+    () => new Map<string, string>(),
+  )
+  return rows.map((r) => ({ ...r, student_name: names.get(r.student_id) ?? r.student_id }))
+}
+
+export async function updateParentDataRequest(
+  id: string,
+  status: 'diproses' | 'selesai' | 'ditolak',
+  adminId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('parent_data_requests')
+    .update({ status, handled_by: adminId, handled_at: new Date().toISOString() })
+    .eq('id', id)
+  if (error) throw error
+}

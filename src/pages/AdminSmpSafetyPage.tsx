@@ -14,6 +14,8 @@ import {
   consentStatusLabel,
   fetchAllConsents,
   fetchOpenReports,
+  fetchParentDataRequests,
+  updateParentDataRequest,
   fetchPendingModeration,
   moderateSmpContent,
   resolveReport,
@@ -21,6 +23,7 @@ import {
 } from '../lib/childSafety'
 import type {
   ParentConsent,
+  ParentDataRequest,
   PendingModerationItem,
   SmpReport,
 } from '../lib/childSafety'
@@ -32,6 +35,7 @@ export default function AdminSmpSafetyPage() {
   const [consents, setConsents] = useState<ParentConsent[] | null>(null)
   const [pending, setPending] = useState<PendingModerationItem[] | null>(null)
   const [reports, setReports] = useState<SmpReport[] | null>(null)
+  const [dataRequests, setDataRequests] = useState<ParentDataRequest[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -40,14 +44,16 @@ export default function AdminSmpSafetyPage() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [c, p, r] = await Promise.all([
+      const [c, p, r, dr] = await Promise.all([
         fetchAllConsents(),
         fetchPendingModeration(),
         fetchOpenReports(),
+        fetchParentDataRequests().catch(() => null),
       ])
       setConsents(c)
       setPending(p)
       setReports(r)
+      setDataRequests(dr)
     } catch {
       setError('Data keamanan SMP gagal dimuat. Coba muat ulang halaman ini.')
     } finally {
@@ -222,6 +228,59 @@ export default function AdminSmpSafetyPage() {
                             Hapus
                           </button>
                         </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="section">
+                <h2>Permintaan Data Orang Tua ({dataRequests?.length ?? 0})</h2>
+                {(dataRequests ?? []).length === 0 ? (
+                  <p className="empty">Tidak ada permintaan data dari orang tua.</p>
+                ) : (
+                  <ul className="discussion-list">
+                    {(dataRequests ?? []).map((r) => (
+                      <li key={r.id} className="discussion-item">
+                        <p className="discussion-meta">
+                          {r.request_type === 'hapus_akun_data'
+                            ? 'Hapus akun & data'
+                            : r.request_type === 'akses_data'
+                              ? 'Akses data'
+                              : 'Koreksi data'}{' '}
+                          · {r.student_name} · {fmtDate(r.created_at)} · status {r.status}
+                        </p>
+                        {r.note && <p>{r.note}</p>}
+                        {user && r.status !== 'selesai' && (
+                          <p style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-small"
+                              disabled={busyId === r.id}
+                              onClick={() =>
+                                void act(r.id, async () => {
+                                  await updateParentDataRequest(r.id, 'diproses', user.id)
+                                  return 'Permintaan ditandai diproses.'
+                                })
+                              }
+                            >
+                              Diproses
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-small"
+                              disabled={busyId === r.id}
+                              onClick={() =>
+                                void act(r.id, async () => {
+                                  await updateParentDataRequest(r.id, 'selesai', user.id)
+                                  return 'Permintaan ditandai selesai.'
+                                })
+                              }
+                            >
+                              Selesai
+                            </button>
+                          </p>
+                        )}
                       </li>
                     ))}
                   </ul>

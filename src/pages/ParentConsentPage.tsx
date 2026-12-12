@@ -8,9 +8,11 @@ import {
   consentStatusLabel,
   decideParentConsent,
   fetchConsentByToken,
+  fetchParentActivityByToken,
+  requestParentDataAction,
   revokeParentConsentByToken,
 } from '../lib/childSafety'
-import type { ConsentByToken } from '../lib/childSafety'
+import type { ConsentByToken, ParentActivity } from '../lib/childSafety'
 import { friendlyError } from '../lib/friendlyError'
 
 export default function ParentConsentPage() {
@@ -21,6 +23,7 @@ export default function ParentConsentPage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [agreed, setAgreed] = useState(false)
+  const [activity, setActivity] = useState<ParentActivity | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -32,6 +35,10 @@ export default function ParentConsentPage() {
       try {
         const row = await fetchConsentByToken(token)
         if (!cancelled) setConsent(row)
+        if (row?.scope === 'akun') {
+          const act = await fetchParentActivityByToken(token).catch(() => null)
+          if (!cancelled) setActivity(act)
+        }
       } catch {
         if (!cancelled) setError('Persetujuan gagal dimuat. Coba muat ulang halaman ini.')
       } finally {
@@ -78,6 +85,28 @@ export default function ParentConsentPage() {
       setNotice('Persetujuan sudah ditarik. Akses terkait dihentikan.')
     } catch (err) {
       setError(friendlyError(err, 'Penarikan gagal. Coba lagi.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function requestDeletion() {
+    if (!token || busy) return
+    if (
+      !window.confirm(
+        'Ajukan permintaan penghapusan akun dan data anak? Pengelola akan memproses dan mengabari Anda lewat email ini.',
+      )
+    )
+      return
+    setBusy(true)
+    setError(null)
+    try {
+      await requestParentDataAction(token, 'hapus_akun_data')
+      setNotice(
+        'Permintaan penghapusan akun/data sudah tercatat. Pengelola memproses paling lambat 30 hari dan mengabari Anda lewat email.',
+      )
+    } catch (err) {
+      setError(friendlyError(err, 'Permintaan gagal dikirim. Coba lagi.'))
     } finally {
       setBusy(false)
     }
@@ -205,6 +234,43 @@ export default function ParentConsentPage() {
           <p className="notice-box">Persetujuan ini sedang berlaku.</p>
           <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void revoke()}>
             Tarik Persetujuan
+          </button>
+        </section>
+      )}
+
+      {isAccount && activity && (
+        <section className="section">
+          <h2>Aktivitas Anak</h2>
+          <ul>
+            <li>Pelajaran selesai: {activity.lessons_completed}</li>
+            <li>Postingan komunitas tampil: {activity.community_posts_approved}
+              {activity.community_posts_pending > 0
+                ? ` (${activity.community_posts_pending} menunggu pemeriksaan moderator)`
+                : ''}</li>
+            <li>Proyek kelompok diikuti: {activity.projects_joined}</li>
+            <li>Karya dibuat: {activity.films_total} · tampil publik berizin: {activity.films_public}</li>
+            {activity.last_activity_at && (
+              <li>
+                Aktivitas terakhir:{' '}
+                {new Date(activity.last_activity_at).toLocaleDateString('id-ID', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}
+              </li>
+            )}
+          </ul>
+          <p className="muted">
+            Ringkasan ini hanya angka. Isi obrolan anak tidak ditampilkan di sini; semua
+            obrolan anak sudah diperiksa moderator sebelum tampil.
+          </p>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={busy}
+            onClick={() => void requestDeletion()}
+          >
+            Minta Hapus Akun &amp; Data Anak
           </button>
         </section>
       )}
