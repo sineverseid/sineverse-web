@@ -9,10 +9,11 @@ import {
   decideParentConsent,
   fetchConsentByToken,
   fetchParentActivityByToken,
+  fetchParentMonthlyReportByToken,
   requestParentDataAction,
   revokeParentConsentByToken,
 } from '../lib/childSafety'
-import type { ConsentByToken, ParentActivity } from '../lib/childSafety'
+import type { ConsentByToken, ParentActivity, ParentMonthlyReport } from '../lib/childSafety'
 import { friendlyError } from '../lib/friendlyError'
 
 export default function ParentConsentPage() {
@@ -24,6 +25,8 @@ export default function ParentConsentPage() {
   const [notice, setNotice] = useState<string | null>(null)
   const [agreed, setAgreed] = useState(false)
   const [activity, setActivity] = useState<ParentActivity | null>(null)
+  const [monthOffset, setMonthOffset] = useState(0)
+  const [monthly, setMonthly] = useState<ParentMonthlyReport | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -38,6 +41,8 @@ export default function ParentConsentPage() {
         if (row?.scope === 'akun') {
           const act = await fetchParentActivityByToken(token).catch(() => null)
           if (!cancelled) setActivity(act)
+          const rep = await fetchParentMonthlyReportByToken(token, 0).catch(() => null)
+          if (!cancelled) setMonthly(rep)
         }
       } catch {
         if (!cancelled) setError('Persetujuan gagal dimuat. Coba muat ulang halaman ini.')
@@ -272,6 +277,55 @@ export default function ParentConsentPage() {
           >
             Minta Hapus Akun &amp; Data Anak
           </button>
+        </section>
+      )}
+
+      {isAccount && monthly && (
+        <section className="section">
+          <h2>Laporan Bulanan</h2>
+          <p style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {[0, 1].map((offset) => (
+              <button
+                key={offset}
+                type="button"
+                className={monthOffset === offset ? 'btn btn-primary' : 'btn btn-ghost'}
+                disabled={busy}
+                onClick={() => {
+                  if (!token) return
+                  setMonthOffset(offset)
+                  void fetchParentMonthlyReportByToken(token, offset)
+                    .then(setMonthly)
+                    .catch(() => setMonthly(null))
+                }}
+              >
+                {offset === 0 ? 'Bulan ini' : 'Bulan lalu'}
+              </button>
+            ))}
+          </p>
+          <p className="muted">
+            Periode{' '}
+            {new Date(`${monthly.period_start}T00:00:00`).toLocaleDateString('id-ID', {
+              month: 'long',
+              year: 'numeric',
+            })}
+          </p>
+          <ul>
+            <li>Pelajaran selesai: {monthly.lessons_completed}</li>
+            <li>Postingan komunitas tampil: {monthly.community_posts_approved}
+              {monthly.community_posts_pending > 0
+                ? ` (${monthly.community_posts_pending} menunggu pemeriksaan)`
+                : ''}
+              {monthly.community_posts_rejected > 0
+                ? ` · ${monthly.community_posts_rejected} tidak diloloskan moderator`
+                : ''}</li>
+            <li>Proyek kelompok baru diikuti: {monthly.projects_joined}</li>
+            <li>Karya dibuat: {monthly.films_created} · tampil publik berizin: {monthly.films_public}</li>
+            <li>Laporan keamanan yang diajukan anak: {monthly.reports_filed}</li>
+          </ul>
+          <p className="muted">
+            Laporan ini hanya angka ringkasan. Isi obrolan anak tidak ditampilkan;
+            semua obrolan anak diperiksa moderator sebelum tampil.
+          </p>
         </section>
       )}
 

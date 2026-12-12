@@ -385,13 +385,14 @@ export default function RegisterPage() {
     if (!email.trim()) return 'Isi alamat email kamu.'
     if (password.length < 8) return 'Password minimal 8 karakter.'
     if (password !== confirm) return 'Konfirmasi password tidak cocok.'
-    if (phone.trim().length < 9) return 'Nomor telepon/WA minimal 9 karakter.'
+    // Minimisasi SMP (migrasi 104): telepon siswa tidak dikumpulkan.
+    if (!(!isMentorPath && jenjang === 'smp') && phone.trim().length < 9) return 'Nomor telepon/WA minimal 9 karakter.'
     if (dobError) return dobError
     if (!birthDate) return 'Isi tanggal lahir kamu.'
     if (birthDate > TODAY) {
       return 'Tanggal lahir tidak boleh di masa depan.'
     }
-    if (!gender) return 'Pilih jenis kelamin.'
+    if (!(!isMentorPath && jenjang === 'smp') && !gender) return 'Pilih jenis kelamin.'
     // Wilayah berlaku untuk kedua jalur (siswa dan mentor).
     if (!province) return 'Pilih provinsi.'
     if (!regency) return 'Pilih kabupaten/kota.'
@@ -449,16 +450,17 @@ export default function RegisterPage() {
     // Kota tempat tinggal tidak lagi ditanya terpisah (perintah Founder
     // 22 Nov 18:19): kota profil diisi dari nama kabupaten/kota yang
     // dipilih, berlaku untuk jalur siswa maupun mentor.
-    const cityValue = regencies.find((r) => r.code === regency)?.name ?? ''
+    // Minimisasi SMP: kota tidak disimpan untuk anak (provinsi cukup).
+    const cityValue = !isMentorPath && jenjang === 'smp' ? '' : (regencies.find((r) => r.code === regency)?.name ?? '')
     // Data profil lengkap dikirim sebagai user_metadata — trigger database
     // (migrasi 010) mengisinya ke tabel profiles saat akun dibuat.
     // Username TIDAK lewat metadata (duplikat akan menggagalkan signup);
     // username ditulis lewat patch profil setelah pengguna masuk.
     const metadata: Record<string, unknown> = {
-      phone: phone.trim(),
+      phone: !isMentorPath && jenjang === 'smp' ? '' : phone.trim(),
       city: cityValue,
       birth_date: birthDate,
-      gender,
+      gender: !isMentorPath && jenjang === 'smp' ? '' : gender,
       school: displaySchool,
       kelas: isMentorPath ? '' : kelas,
       interests: interestList,
@@ -467,9 +469,9 @@ export default function RegisterPage() {
     const payload: RegistrationPayload = {
       name: name.trim(),
       email: cleanEmail,
-      phone: phone.trim(),
+      phone: !isMentorPath && jenjang === 'smp' ? '' : phone.trim(),
       birthDate,
-      gender,
+      gender: !isMentorPath && jenjang === 'smp' ? '' : gender,
       city: cityValue,
       role: isMentorPath ? 'mentor' : 'siswa',
       school: displaySchool,
@@ -831,6 +833,7 @@ export default function RegisterPage() {
               placeholder="Ulangi password"
             />
           </label>
+          {!( !isMentorPath && jenjang === 'smp') && (
           <label>
             Nomor Telepon / WA
             <input
@@ -844,6 +847,7 @@ export default function RegisterPage() {
               placeholder="08xxxxxxxxxx"
             />
           </label>
+          )}
           {/* LC9: tiga field terpisah supaya tanggal lahir bisa diketik
               angka per angka tanpa jatuh ke segmen yang salah. */}
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
@@ -891,6 +895,7 @@ export default function RegisterPage() {
             </div>
             {dobError && <p className="error-box" style={{ marginTop: '0.5rem' }}>{dobError}</p>}
           </fieldset>
+          {!( !isMentorPath && jenjang === 'smp') && (
           <label>
             Jenis Kelamin
             <select value={gender} onChange={(e) => setGender(e.target.value)} required>
@@ -899,6 +904,7 @@ export default function RegisterPage() {
               <option value="Perempuan">Perempuan</option>
             </select>
           </label>
+          )}
           <label>
             Provinsi
             <select value={province} onChange={(e) => { setProvince(e.target.value); setRegency(''); setSelectedSchool(null); setSchoolQuery(''); setSchoolResults([]) }} required>

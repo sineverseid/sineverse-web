@@ -239,9 +239,10 @@ export default function EditProfilePage() {
           : {}),
         interests,
         birth_date: birthDate || null,
-        gender: gender || null,
-        phone: phone.trim() || null,
-        city: city.trim() || null,
+        // Minimisasi SMP (migrasi 104): field ini tidak disimpan untuk anak.
+        gender: profile?.role === 'siswa' && profile?.jenjang === 'smp' ? null : gender || null,
+        phone: profile?.role === 'siswa' && profile?.jenjang === 'smp' ? null : phone.trim() || null,
+        city: profile?.role === 'siswa' && profile?.jenjang === 'smp' ? null : city.trim() || null,
         bio: bio.trim() || null,
       })
       await refreshProfile()
@@ -503,6 +504,7 @@ export default function EditProfilePage() {
             onChange={(e) => setBirthDate(e.target.value)}
           />
         </label>
+        {!(profile?.role === 'siswa' && profile?.jenjang === 'smp') && (
         <label>
           Jenis Kelamin
           <select value={gender} onChange={(e) => setGender(e.target.value)}>
@@ -511,6 +513,8 @@ export default function EditProfilePage() {
             <option value="Perempuan">Perempuan</option>
           </select>
         </label>
+        )}
+        {!(profile?.role === 'siswa' && profile?.jenjang === 'smp') && (
         <label>
           Telepon / WA
           <input
@@ -521,6 +525,8 @@ export default function EditProfilePage() {
             placeholder="08xxxxxxxxxx"
           />
         </label>
+        )}
+        {!(profile?.role === 'siswa' && profile?.jenjang === 'smp') && (
         <label>
           Kota
           <input
@@ -531,6 +537,7 @@ export default function EditProfilePage() {
             placeholder="Kota tempat tinggal"
           />
         </label>
+        )}
         <label>
           Bio
           <textarea

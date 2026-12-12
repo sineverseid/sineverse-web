@@ -649,3 +649,35 @@ export async function updateParentDataRequest(
     .eq('id', id)
   if (error) throw error
 }
+
+// Laporan bulanan orang tua (migrasi 104): agregat per bulan lewat
+// tautan kelola yang sama; offset 0 = bulan berjalan, 1 = bulan lalu.
+export interface ParentMonthlyReport {
+  student_name: string | null
+  period_start: string
+  period_end: string
+  lessons_completed: number
+  community_posts_approved: number
+  community_posts_pending: number
+  community_posts_rejected: number
+  projects_joined: number
+  films_created: number
+  films_public: number
+  reports_filed: number
+}
+
+export async function fetchParentMonthlyReportByToken(
+  token: string,
+  monthOffset: number,
+): Promise<ParentMonthlyReport | null> {
+  const { data, error } = await supabase.rpc('get_parent_monthly_report_by_token', {
+    p_token: token,
+    p_month_offset: monthOffset,
+  })
+  if (error) {
+    if (isMissingRpcError(error)) return null
+    throw error
+  }
+  const rows = (data ?? []) as ParentMonthlyReport[]
+  return rows[0] ?? null
+}

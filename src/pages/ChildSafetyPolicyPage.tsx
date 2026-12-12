@@ -147,8 +147,8 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
           <div className="section">
             <h2>Data Anak Diminimalkan</h2>
             <p>
-              Hanya data yang perlu untuk akun dan belajar. Tidak meminta NIK, KTP, atau alamat
-              rumah anak.
+              Hanya data yang perlu untuk akun dan belajar. Tidak meminta NIK, KTP, alamat
+              rumah, nomor telepon, atau jenis kelamin anak.
             </p>
           </div>
 
@@ -299,8 +299,8 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
           <div className="section">
             <h2>Data Anak</h2>
             <p>
-              Hanya data yang perlu untuk akun dan belajar. Tidak meminta NIK, KTP, atau alamat
-              rumah anak.
+              Hanya data yang perlu untuk akun dan belajar. Tidak meminta NIK, KTP, alamat
+              rumah, nomor telepon, atau jenis kelamin anak.
             </p>
           </div>
 
@@ -419,7 +419,7 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
           <div className="section">
             <h2>Data Pelajar</h2>
             <p>
-              Data anak diminimalkan dan platform tidak meminta NIK, KTP, atau alamat rumah anak.
+              Data anak diminimalkan dan platform tidak meminta NIK, KTP, alamat rumah, nomor telepon, atau jenis kelamin anak.
               Jangan meminta pelajar upload data semacam itu ke postingan, komentar, atau
               karya. Pertanyaan terkait data pelajar dapat diteruskan kepada pengelola melalui
               halaman Tentang.

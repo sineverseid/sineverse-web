@@ -401,10 +401,12 @@ export default function ProfilePage() {
           </div>
           </>
           )}
+          {!isSmpStudent && (
           <div>
             <dt>Kota</dt>
             <dd>{profile?.city ?? '—'}</dd>
           </div>
+          )}
           <div>
             <dt>Bio</dt>
             <dd>
