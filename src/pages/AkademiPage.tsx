@@ -22,7 +22,13 @@ import Icon from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { RPS_COURSE_ORDER, rpsWeekLabel } from '../lib/brand'
 import { fetchCourses, fetchProfileNames, supabase } from '../lib/supabase'
-import type { Course } from '../lib/types'
+import {
+  courseJenjang,
+  filterCoursesForProfile,
+  jenjangLabel,
+  JENJANG_OPTIONS,
+} from '../lib/jenjang'
+import type { Course, Jenjang } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 
@@ -57,6 +63,8 @@ export default function AkademiPage() {
   const [myTab, setMyTab] = useState<'aktif' | 'selesai'>('aktif')
   // Tab status course (admin): Aktif = ada mentor, Nonaktif = tanpa mentor.
   const [adminStatusTab, setAdminStatusTab] = useState<'semua' | 'aktif' | 'nonaktif'>('semua')
+  // Filter jenjang kursus (admin, Fase 1 jalur SMP migrasi 090).
+  const [adminJenjangTab, setAdminJenjangTab] = useState<'semua' | Jenjang>('semua')
   // Klaim mengampu saya per course (mentor saja; null = belum dimuat).
   const [myClaims, setMyClaims] = useState<Map<
     string,
@@ -288,7 +296,17 @@ export default function AkademiPage() {
     () => courses.filter((c) => c.mentor_id === user?.id),
     [courses, user?.id],
   )
-  const visibleCourses = isMentor ? myCourses : courses
+  // Mentor hanya melihat course yang diampunya. Siswa hanya melihat
+  // kursus jenjangnya (Fase 1 jalur SMP: siswa SMP belum punya kursus
+  // sampai kurikulum SMP rilis — keadaan kosong, bukan katalog SMA/SMK).
+  // Admin melihat semua course (katalog di bawah Progres Academy).
+  // Kursus yang sudah diambil siswa tidak disaring di sini — Kursus
+  // Saya dibangun dari enrollment apa adanya.
+  const visibleCourses = isMentor
+    ? myCourses
+    : isSiswa
+      ? filterCoursesForProfile(courses, profile)
+      : courses
 
   const categories = useMemo(() => {
     const cats = [...new Set(visibleCourses.map((c) => c.category ?? 'Lainnya'))]
@@ -296,12 +314,16 @@ export default function AkademiPage() {
   }, [visibleCourses])
 
   // 10 course kurikulum Semester 1, dalam urutan RPS (bukan alfabetis).
+  // Untuk siswa disaring jenjangnya: kurikulum Semester 1 adalah jalur
+  // SMA/SMK, jadi siswa SMP tidak melihatnya (bagian kurikulum dan
+  // rekomendasi ikut kosong, katalog menampilkan keadaan kosong SMP).
   const kurikulumCourses = useMemo(() => {
     const byId = new Map(courses.map((c) => [c.id, c]))
-    return (RPS_COURSE_ORDER as readonly string[])
+    const ordered = (RPS_COURSE_ORDER as readonly string[])
       .map((id) => byId.get(id))
       .filter((c): c is Course => !!c)
-  }, [courses])
+    return isSiswa ? filterCoursesForProfile(ordered, profile) : ordered
+  }, [courses, isSiswa, profile])
 
   // Kursus Saya (siswa): course yang saya ambil, dalam urutan RPS
   // (courses sudah terurut RPS oleh fetchCourses). Selesai = semua
@@ -358,6 +380,9 @@ export default function AkademiPage() {
       if (isAdmin) {
         if (adminStatusTab === 'aktif' && !c.mentor_id) return false
         if (adminStatusTab === 'nonaktif' && c.mentor_id) return false
+        if (adminJenjangTab !== 'semua' && !courseJenjang(c).includes(adminJenjangTab)) {
+          return false
+        }
       }
       if (category !== 'Semua' && (c.category ?? 'Lainnya') !== category) return false
       if (!q) return true
@@ -369,7 +394,7 @@ export default function AkademiPage() {
         mentorName.toLowerCase().includes(q)
       )
     })
-  }, [visibleCourses, query, category, mentorNames, isAdmin, adminStatusTab])
+  }, [visibleCourses, query, category, mentorNames, isAdmin, adminStatusTab, adminJenjangTab])
 
   if (loading || authLoading) {
     return (
@@ -399,7 +424,9 @@ export default function AkademiPage() {
               : `Progres Akademi, ${courses.length} kursus · ${adminTotals.enrollments} pendaftaran · ${adminTotals.withoutMentor} tanpa mentor.`
             : isMentor
               ? `Kursus yang kamu ampu, ${myCourses.length} kursus.`
-              : `Kurikulum Semester 1, ${courses.length} kursus.`
+              : profile?.jenjang
+                ? `Kursus jenjang ${jenjangLabel(profile.jenjang)}, ${visibleCourses.length} kursus.`
+                : `Kurikulum Semester 1, ${visibleCourses.length} kursus.`
         }
       />
 
@@ -599,7 +626,13 @@ export default function AkademiPage() {
           {myEnrolledIds === null || myCourseProgress === null ? (
             <p className="muted">Memuat kursus kamu…</p>
           ) : myCoursesList.length === 0 ? (
-            <EmptyState message="Kamu belum mengambil kursus apa pun. Lihat rekomendasi di bawah ini." />
+            <EmptyState
+              message={
+                profile?.jenjang === 'smp'
+                  ? 'Kamu belum mengambil kursus apa pun. Kursus untuk jenjang SMP sedang disiapkan — kamu akan diberi tahu begitu dibuka.'
+                  : 'Kamu belum mengambil kursus apa pun. Lihat rekomendasi di bawah ini.'
+              }
+            />
           ) : (
             <>
               <div className="pill-tabs" role="group" aria-label="Filter kursus saya">
@@ -730,6 +763,27 @@ export default function AkademiPage() {
             <p className="muted">
               Aktif = sudah ada mentor (Siap Dimulai); Nonaktif = belum ada mentor.
             </p>
+            <div className="pill-tabs" role="group" aria-label="Filter jenjang kursus">
+              <button
+                type="button"
+                className={`pill-tab ${adminJenjangTab === 'semua' ? 'active' : ''}`}
+                onClick={() => setAdminJenjangTab('semua')}
+                aria-pressed={adminJenjangTab === 'semua'}
+              >
+                Semua Jenjang
+              </button>
+              {JENJANG_OPTIONS.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  className={`pill-tab ${adminJenjangTab === o.value ? 'active' : ''}`}
+                  onClick={() => setAdminJenjangTab(o.value)}
+                  aria-pressed={adminJenjangTab === o.value}
+                >
+                  {o.label} ({courses.filter((c) => courseJenjang(c).includes(o.value)).length})
+                </button>
+              ))}
+            </div>
           </>
         )}
         <div className="filters">
@@ -773,7 +827,11 @@ export default function AkademiPage() {
                     'Masuk untuk melihat katalog kursus.'
                   : isMentor
                     ? 'Kamu belum mengampu kursus apa pun.'
-                    : 'Belum ada kursus yang tersedia.'
+                    : profile?.jenjang === 'smp'
+                      ? 'Kursus untuk jenjang SMP sedang disiapkan. Nanti kursus SMP akan muncul di sini — pantau terus ya.'
+                      : profile?.jenjang
+                        ? `Belum ada kursus untuk jenjang ${jenjangLabel(profile.jenjang)}.`
+                        : 'Belum ada kursus yang tersedia.'
                 : 'Tidak ada kursus yang cocok dengan pencarian kamu.'
             }
             actionLabel={!user && visibleCourses.length === 0 ? 'Masuk' : undefined}

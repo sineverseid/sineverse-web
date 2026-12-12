@@ -17,7 +17,9 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { logAudit, supabase } from '../lib/supabase'
-import type { Profile, Role } from '../lib/types'
+import { isMissingColumnError } from '../lib/guarded'
+import { jenjangLabel, JENJANG_OPTIONS } from '../lib/jenjang'
+import type { Jenjang, Profile, Role } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 
@@ -30,6 +32,11 @@ export default function AdminUsersPage() {
   const { user, profile } = useAuth()
   const [profiles, setProfiles] = useState<Profile[] | null>(null)
   const [filter, setFilter] = useState<'semua' | Role>('semua')
+  // Fase 1 jenjang (migrasi 090): filter jenjang siswa + kolom jenjang.
+  // jenjangReady=false bila kolomnya belum ada di server (migrasi belum
+  // diterapkan) — halaman tetap jalan seperti sebelum Fase 1.
+  const [jenjangFilter, setJenjangFilter] = useState<'semua' | Jenjang | 'belum'>('semua')
+  const [jenjangReady, setJenjangReady] = useState(true)
   const [query, setQuery] = useState('')
   const [queryDebounced, setQueryDebounced] = useState('')
   const [page, setPage] = useState(0)
@@ -60,6 +67,69 @@ export default function AdminUsersPage() {
     await logAudit('user.role_changed', 'profiles', p.id, { user_id: p.id, from: prevRole, to: nextRole })
     setProfiles((prev) => (prev ?? []).map((row) => (row.id === p.id ? { ...row, role: nextRole } : row)))
     setNotice(`Peran ${p.name ?? p.email ?? ''} diubah menjadi ${ROLE_LABEL[nextRole]}.`)
+    setBusyId(null)
+  }
+
+  async function handleJenjangChange(p: Profile, next: Jenjang | null) {
+    if (!user || busyId || (p.jenjang ?? null) === next) return
+    setBusyId(p.id)
+    const { error: updErr } = await supabase
+      .from('profiles')
+      .update({ jenjang: next })
+      .eq('id', p.id)
+    if (updErr) {
+      setNotice(
+        isMissingColumnError(updErr)
+          ? 'Penanda jenjang belum aktif di server (migrasi 090 belum diterapkan).'
+          : `Gagal mengubah jenjang: ${updErr.message}`,
+      )
+      setBusyId(null)
+      return
+    }
+    await logAudit('user.jenjang_changed', 'profiles', p.id, {
+      user_id: p.id,
+      from: p.jenjang ?? null,
+      to: next,
+    })
+    setProfiles((prev) =>
+      (prev ?? []).map((row) => (row.id === p.id ? { ...row, jenjang: next } : row)),
+    )
+    setNotice(
+      `Jenjang ${p.name ?? p.email ?? ''} diubah menjadi ${next ? jenjangLabel(next) : 'belum ditandai'}.`,
+    )
+    setBusyId(null)
+  }
+
+  async function handleJenjangDiampuToggle(p: Profile, jenjang: Jenjang, checked: boolean) {
+    if (!user || busyId) return
+    const current = p.jenjang_diampu ?? []
+    const next = checked
+      ? [...current, jenjang]
+      : current.filter((v) => v !== jenjang)
+    setBusyId(p.id)
+    const { error: updErr } = await supabase
+      .from('profiles')
+      .update({ jenjang_diampu: next.length > 0 ? next : null })
+      .eq('id', p.id)
+    if (updErr) {
+      setNotice(
+        isMissingColumnError(updErr)
+          ? 'Penanda jenjang belum aktif di server (migrasi 090 belum diterapkan).'
+          : `Gagal mengubah jenjang yang diampu: ${updErr.message}`,
+      )
+      setBusyId(null)
+      return
+    }
+    await logAudit('user.jenjang_diampu_changed', 'profiles', p.id, {
+      user_id: p.id,
+      from: current,
+      to: next,
+    })
+    setProfiles((prev) =>
+      (prev ?? []).map((row) =>
+        row.id === p.id ? { ...row, jenjang_diampu: next.length > 0 ? next : null } : row,
+      ),
+    )
     setBusyId(null)
   }
 
@@ -105,21 +175,38 @@ export default function AdminUsersPage() {
       try {
         // Filter + pencarian dikerjakan server, lalu dipaginasi (.range)
         // seperti direktori sekolah — bukan lagi memuat semua profil.
-        let listQuery = supabase
-          .from('profiles')
-          .select('id,email,name,username,role,photo_url,phone,city,school,kelas,created_at', { count: 'exact' })
-        if (filter !== 'semua') listQuery = listQuery.eq('role', filter)
-        const q = queryDebounced.trim()
-        if (q.length > 0) {
-          const safe = q.replace(/[%(),]/g, '')
-          listQuery = listQuery.or(
-            `name.ilike.%${safe}%,username.ilike.%${safe}%,email.ilike.%${safe}%,city.ilike.%${safe}%`,
-          )
-        }
-        const [pageRes, countRes] = await Promise.all([
-          listQuery
+        // Kolom jenjang (migrasi 090) ikut diminta; sebelum migrasinya
+        // diterapkan query diulang tanpa kolom itu (halaman tetap jalan,
+        // filter/kolom jenjang disembunyikan dengan pemberitahuan).
+        const buildListQuery = (withJenjang: boolean) => {
+          let listQuery = supabase
+            .from('profiles')
+            .select(
+              withJenjang
+                ? 'id,email,name,username,role,photo_url,phone,city,school,kelas,jenjang,jenjang_diampu,created_at'
+                : 'id,email,name,username,role,photo_url,phone,city,school,kelas,created_at',
+              { count: 'exact' },
+            )
+          if (filter !== 'semua') listQuery = listQuery.eq('role', filter)
+          if (withJenjang && jenjangFilter !== 'semua') {
+            listQuery =
+              jenjangFilter === 'belum'
+                ? listQuery.is('jenjang', null)
+                : listQuery.eq('jenjang', jenjangFilter)
+          }
+          const q = queryDebounced.trim()
+          if (q.length > 0) {
+            const safe = q.replace(/[%(),]/g, '')
+            listQuery = listQuery.or(
+              `name.ilike.%${safe}%,username.ilike.%${safe}%,email.ilike.%${safe}%,city.ilike.%${safe}%`,
+            )
+          }
+          return listQuery
             .order('created_at', { ascending: false })
-            .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1),
+            .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1)
+        }
+        const [firstPageRes, countRes] = await Promise.all([
+          buildListQuery(true),
           // Jumlah per peran untuk pill (tidak terpengaruh filter/pencarian).
           Promise.all(
             (['siswa', 'mentor', 'admin'] as Role[]).map(async (r) => {
@@ -131,9 +218,16 @@ export default function AdminUsersPage() {
             }),
           ),
         ])
+        let pageRes = firstPageRes
+        if (pageRes.error && isMissingColumnError(pageRes.error)) {
+          if (!cancelled) setJenjangReady(false)
+          pageRes = await buildListQuery(false)
+        } else if (!pageRes.error && !cancelled) {
+          setJenjangReady(true)
+        }
         if (pageRes.error) throw pageRes.error
         if (!cancelled) {
-          setProfiles((pageRes.data ?? []) as Profile[])
+          setProfiles((pageRes.data ?? []) as unknown as Profile[])
           setTotal(pageRes.count ?? 0)
           setRoleCounts({
             siswa: countRes.find(([r]) => r === 'siswa')?.[1] ?? 0,
@@ -151,7 +245,7 @@ export default function AdminUsersPage() {
     return () => {
       cancelled = true
     }
-  }, [user, filter, queryDebounced, page])
+  }, [user, filter, jenjangFilter, queryDebounced, page])
 
   // Halaman ini sudah difilter di server (peran + pencarian).
   const filtered = profiles ?? []
@@ -194,6 +288,17 @@ export default function AdminUsersPage() {
             <button type="button" className={filter === 'mentor' ? 'pill-tab active' : 'pill-tab'} onClick={() => { setFilter('mentor'); setPage(0) }}>Mentor ({counts.mentor})</button>
             <button type="button" className={filter === 'admin' ? 'pill-tab active' : 'pill-tab'} onClick={() => { setFilter('admin'); setPage(0) }}>Admin ({counts.admin})</button>
           </div>
+          {jenjangReady ? (
+            <div className="pill-tabs" role="group" aria-label="Filter pengguna per jenjang siswa">
+              <button type="button" className={jenjangFilter === 'semua' ? 'pill-tab active' : 'pill-tab'} onClick={() => { setJenjangFilter('semua'); setPage(0) }}>Semua Jenjang</button>
+              {JENJANG_OPTIONS.map((o) => (
+                <button key={o.value} type="button" className={jenjangFilter === o.value ? 'pill-tab active' : 'pill-tab'} onClick={() => { setJenjangFilter(o.value); setPage(0) }}>{o.label}</button>
+              ))}
+              <button type="button" className={jenjangFilter === 'belum' ? 'pill-tab active' : 'pill-tab'} onClick={() => { setJenjangFilter('belum'); setPage(0) }}>Belum Ditandai</button>
+            </div>
+          ) : (
+            <p className="notice-box">Penanda jenjang belum aktif di server (migrasi 090 belum diterapkan) — filter dan kolom jenjang akan muncul setelah migrasi dijalankan.</p>
+          )}
           <p className="muted">Pilih peran baru di kolom Peran untuk mengubahnya (konfirmasi dulu). Baris akunmu sendiri terkunci. Tombol Hapus di kolom Aksi hanya aktif untuk siswa/mentor — penghapusan bersifat permanen dan data terkait ikut terhapus.</p>
           <div className="form" style={{ marginBottom: '1rem' }}>
             <label>
@@ -220,14 +325,15 @@ export default function AdminUsersPage() {
                     scroll horizontal hanya di dalam kontainer di layar
                     sempit, kolom Aksi sticky di kanan. */}
                 <colgroup>
-                  <col style={{ width: '15%' }} />
-                  <col style={{ width: '11%' }} />
-                  <col style={{ width: '18%' }} />
-                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '13%' }} />
                   <col style={{ width: '9%' }} />
-                  <col style={{ width: '15%' }} />
+                  <col style={{ width: '16%' }} />
                   <col style={{ width: '11%' }} />
-                  <col style={{ width: '10%' }} />
+                  <col style={{ width: '13%' }} />
+                  <col style={{ width: '8%' }} />
+                  <col style={{ width: '13%' }} />
+                  <col style={{ width: '9%' }} />
+                  <col style={{ width: '8%' }} />
                 </colgroup>
                 <thead>
                   <tr>
@@ -235,6 +341,7 @@ export default function AdminUsersPage() {
                     <th>Username</th>
                     <th>Email</th>
                     <th>Peran</th>
+                    <th>Jenjang</th>
                     <th>Kota</th>
                     <th>Sekolah / Kelas</th>
                     <th>Terdaftar</th>
@@ -262,6 +369,52 @@ export default function AdminUsersPage() {
                             <option value="mentor">Mentor</option>
                             <option value="admin">Admin</option>
                           </select>
+                        )}
+                      </td>
+                      <td>
+                        {!jenjangReady || p.role === 'admin' ? (
+                          <span className="muted">—</span>
+                        ) : p.role === 'siswa' ? (
+                          <select
+                            value={p.jenjang ?? ''}
+                            disabled={busyId === p.id}
+                            onChange={(e) =>
+                              void handleJenjangChange(
+                                p,
+                                e.target.value === '' ? null : (e.target.value as Jenjang),
+                              )
+                            }
+                            aria-label={`Ubah jenjang ${p.name ?? p.email ?? ''}`}
+                            style={{ fontFamily: 'inherit', padding: '0.5rem 0.7rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}
+                          >
+                            <option value="">Belum ditandai</option>
+                            {JENJANG_OPTIONS.map((o) => (
+                              <option key={o.value} value={o.value}>{o.label}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span
+                            title="Jenjang yang diampu mentor (penanda; alur klaim mengampu tidak berubah)"
+                            style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}
+                          >
+                            {JENJANG_OPTIONS.map((o) => (
+                              <label
+                                key={o.value}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={(p.jenjang_diampu ?? []).includes(o.value)}
+                                  disabled={busyId === p.id}
+                                  onChange={(e) =>
+                                    void handleJenjangDiampuToggle(p, o.value, e.target.checked)
+                                  }
+                                  aria-label={`Jenjang ${o.label} yang diampu ${p.name ?? p.email ?? ''}`}
+                                />
+                                {o.label}
+                              </label>
+                            ))}
+                          </span>
                         )}
                       </td>
                       <td>{p.city ?? '—'}</td>

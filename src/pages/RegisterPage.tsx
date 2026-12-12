@@ -41,7 +41,9 @@ import {
   fetchRegencies,
   searchSchools,
 } from '../lib/supabase'
+import { JENJANG_OPTIONS, KELAS_BY_JENJANG } from '../lib/jenjang'
 import type {
+  Jenjang,
   MentorApplicationInput,
   RefProvince,
   RefRegency,
@@ -104,6 +106,11 @@ export default function RegisterPage() {
   const [manualSchoolName, setManualSchoolName] = useState('')
   const [manualSchoolNpsn, setManualSchoolNpsn] = useState('')
   const [kelas, setKelas] = useState('')
+  // Fase 1 jenjang (migrasi 090): jenjang siswa menentukan pilihan
+  // sekolah, pilihan kelas, dan katalog kursus yang terlihat.
+  const [jenjang, setJenjang] = useState<Jenjang | ''>('')
+  // Jalur mentor: jenjang yang ingin diampu (opsional, penanda saja).
+  const [jenjangDiampu, setJenjangDiampu] = useState<Jenjang[]>([])
   const [interests, setInterests] = useState('')
   const [termsAgreed, setTermsAgreed] = useState(false)
   // Jalur mentor: nilai dari formulir bersama (mode tertanam).
@@ -209,12 +216,18 @@ export default function RegisterPage() {
       setSchoolResults([])
       return
     }
+    // Jalur siswa: daftar sekolah menunggu jenjang dipilih, supaya
+    // siswa SMP tidak disodori sekolah SMA/SMK (dan sebaliknya).
+    if (!isMentorPath && !jenjang) {
+      setSchoolResults([])
+      return
+    }
     const q = schoolQuery.trim()
     if (q.length < 2) {
       // Query pendek: tampilkan 20 sekolah pertama di daerah ini.
       let cancelled = false
       setSchoolSearching(true)
-      searchSchools('', regencyName)
+      searchSchools('', regencyName, jenjang || null)
         .then((rows) => {
           if (!cancelled) setSchoolResults(rows)
         })
@@ -231,14 +244,14 @@ export default function RegisterPage() {
     setSchoolSearching(true)
     const t = window.setTimeout(async () => {
       try {
-        setSchoolResults(await searchSchools(q, regencyName))
+        setSchoolResults(await searchSchools(q, regencyName, jenjang || null))
       } catch {
         setSchoolResults([])
       }
       setSchoolSearching(false)
     }, 400)
     return () => window.clearTimeout(t)
-  }, [schoolQuery, manualSchool, selectedSchool, regencyName])
+  }, [schoolQuery, manualSchool, selectedSchool, regencyName, jenjang, isMentorPath])
 
   // Selesaikan pendaftaran tertunda bila pengguna masuk lewat jalur yang
   // tidak melewati handleVerifyCode (mis. konfirmasi email ternyata
@@ -378,6 +391,7 @@ export default function RegisterPage() {
         return 'Lengkapi lamaran mentor: profesi, minimal satu bidang keahlian, pengalaman, alasan, dan centang pernyataan sukarela.'
       }
     } else {
+      if (!jenjang) return 'Pilih jenjang sekolah kamu (SMP, SMA, atau SMK).'
       if (manualSchool) {
         if (manualSchoolName.trim().length < 2) return 'Nama sekolah minimal 2 karakter.'
         if (manualSchoolNpsn.trim() && !/^\d{8}$/.test(manualSchoolNpsn.trim())) {
@@ -423,6 +437,7 @@ export default function RegisterPage() {
       school: displaySchool,
       kelas: isMentorPath ? '' : kelas,
       interests: interestList,
+      jenjang: isMentorPath ? null : jenjang || null,
     }
     const payload: RegistrationPayload = {
       name: name.trim(),
@@ -448,6 +463,8 @@ export default function RegisterPage() {
           ? { name: manualSchoolName.trim(), npsn: manualSchoolNpsn.trim() || null }
           : null,
       termsAgreed,
+      jenjang: isMentorPath ? null : jenjang || null,
+      jenjangDiampu: isMentorPath ? jenjangDiampu : [],
     }
     setBusy(true)
     const { error: err, needsConfirmation } = await signUp({
@@ -893,15 +910,68 @@ export default function RegisterPage() {
           </label>
 
           {isMentorPath ? (
-            <MentorApplicationForm
-              embedded
-              onValuesChange={(values, valid) => {
-                setMentorValues(values)
-                setMentorValid(valid)
-              }}
-            />
+            <>
+              <MentorApplicationForm
+                embedded
+                onValuesChange={(values, valid) => {
+                  setMentorValues(values)
+                  setMentorValid(valid)
+                }}
+              />
+              <fieldset>
+                <legend>Jenjang yang ingin kamu ampu (opsional)</legend>
+                <p className="muted">
+                  Penanda untuk admin saat membagi kursus — pengajuan mengampu tetap
+                  lewat halaman kursus seperti biasa.
+                </p>
+                {JENJANG_OPTIONS.map((o) => (
+                  <label key={o.value} className="checkbox-item">
+                    <input
+                      type="checkbox"
+                      checked={jenjangDiampu.includes(o.value)}
+                      onChange={(e) =>
+                        setJenjangDiampu((prev) =>
+                          e.target.checked
+                            ? [...prev, o.value]
+                            : prev.filter((v) => v !== o.value),
+                        )
+                      }
+                    />
+                    <span>{o.label}</span>
+                  </label>
+                ))}
+              </fieldset>
+            </>
           ) : (
             <>
+              <label>
+                Jenjang Sekolah
+                <select
+                  value={jenjang}
+                  onChange={(e) => {
+                    setJenjang(e.target.value as Jenjang | '')
+                    // Jenjang berubah: kelas dan sekolah terpilih tidak
+                    // lagi tentu cocok — kosongkan supaya dipilih ulang.
+                    setKelas('')
+                    setSelectedSchool(null)
+                    setSchoolQuery('')
+                    setSchoolResults([])
+                  }}
+                  required
+                >
+                  <option value="" disabled>
+                    Pilih jenjang
+                  </option>
+                  {JENJANG_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="muted" style={{ fontWeight: 400 }}>
+                  Kursus yang kamu lihat mengikuti jenjang ini.
+                </span>
+              </label>
               {manualSchool ? (
                 <>
                   <label>
@@ -949,21 +1019,25 @@ export default function RegisterPage() {
                       onChange={(e) => handleSchoolQueryChange(e.target.value)}
                       maxLength={120}
                       placeholder={
-                        regencyName
-                          ? 'Ketik nama sekolah atau NPSN…'
-                          : 'Pilih provinsi dan kabupaten/kota dulu'
+                        !jenjang
+                          ? 'Pilih jenjang dulu'
+                          : regencyName
+                            ? 'Ketik nama sekolah atau NPSN…'
+                            : 'Pilih provinsi dan kabupaten/kota dulu'
                       }
                       autoComplete="off"
-                      disabled={!regencyName}
+                      disabled={!regencyName || !jenjang}
                     />
                     <span className="muted" style={{ fontWeight: 400 }}>
                       {schoolSearching
                         ? 'Mencari…'
                         : selectedSchool
                           ? `Terpilih: ${selectedSchool.name}`
-                          : regencyName
-                            ? `Sekolah di ${regencyName} — ketik untuk mencari.`
-                            : 'Pilih provinsi dan kabupaten/kota dulu — sekolah di daerahmu akan muncul di sini.'}
+                          : !jenjang
+                            ? 'Pilih jenjang dulu — daftar sekolah mengikuti jenjangmu.'
+                            : regencyName
+                              ? `Sekolah di ${regencyName} — ketik untuk mencari.`
+                              : 'Pilih provinsi dan kabupaten/kota dulu — sekolah di daerahmu akan muncul di sini.'}
                     </span>
                   </label>
                   {schoolResults.length > 0 && (
@@ -996,13 +1070,20 @@ export default function RegisterPage() {
               )}
               <label>
                 Kelas
-                <select value={kelas} onChange={(e) => setKelas(e.target.value)} required>
+                <select
+                  value={kelas}
+                  onChange={(e) => setKelas(e.target.value)}
+                  required
+                  disabled={!jenjang}
+                >
                   <option value="" disabled>
-                    Pilih kelas
+                    {jenjang ? 'Pilih kelas' : 'Pilih jenjang dulu'}
                   </option>
-                  <option value="X">X</option>
-                  <option value="XI">XI</option>
-                  <option value="XII">XII</option>
+                  {(jenjang ? KELAS_BY_JENJANG[jenjang] : []).map((k) => (
+                    <option key={k} value={k}>
+                      {k}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label>

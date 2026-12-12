@@ -12,7 +12,8 @@ import MigrationNotice from '../components/MigrationNotice'
 import { useAuth } from '../context/AuthContext'
 import { fmtDate, isMissingTableError } from '../lib/guarded'
 import { fetchProfileNames, fetchProvinces, fetchRegencies, searchSchools, supabase, updateProfile } from '../lib/supabase'
-import type { ClubActivity, FilmClub, RefProvince, RefRegency, School } from '../lib/types'
+import { jenjangLabel, JENJANG_OPTIONS } from '../lib/jenjang'
+import type { ClubActivity, FilmClub, Jenjang, RefProvince, RefRegency, School } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 
@@ -47,6 +48,10 @@ export default function SchoolsPage() {
   const [regencies, setRegencies] = useState<RefRegency[]>([])
   const [searchProvince, setSearchProvince] = useState('')
   const [searchRegency, setSearchRegency] = useState('')
+  // Fase 1 jenjang (migrasi 090): filter jenjang pencarian mentor +
+  // daftar sekolah admin.
+  const [searchJenjang, setSearchJenjang] = useState<'all' | Jenjang>('all')
+  const [adminJenjang, setAdminJenjang] = useState<'all' | Jenjang | 'belum'>('all')
   // Tombol "Jadikan sekolah saya" yang sedang menyimpan (id sekolah).
   const [settingSchool, setSettingSchool] = useState<string | null>(null)
 
@@ -183,14 +188,14 @@ export default function SchoolsPage() {
     }
     setSchoolSearching(true)
     const t = window.setTimeout(() => {
-      void searchSchools(q, regencyName || undefined)
+      void searchSchools(q, regencyName || undefined, searchJenjang === 'all' ? null : searchJenjang)
         .then((rows) => setSearchResults(rows.filter((r) => r.id !== ownSchool?.id)))
         .catch(() => setSearchResults([]))
         .finally(() => setSchoolSearching(false))
     }, 300)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schoolQuery, isMentor, ownSchool?.id, regencyName])
+  }, [schoolQuery, isMentor, ownSchool?.id, regencyName, searchJenjang])
 
   async function toggleSchool(id: string, joined: boolean) {
     if (!user) return
@@ -343,6 +348,15 @@ export default function SchoolsPage() {
 
       <section className="section">
         <h2>{scopedToOwnSchool ? 'Sekolahmu' : 'Sekolah'}</h2>
+        {!scopedToOwnSchool && (
+          <div className="pill-tabs" role="group" aria-label="Filter jenjang sekolah">
+            <button type="button" className={adminJenjang === 'all' ? 'pill-tab active' : 'pill-tab'} onClick={() => setAdminJenjang('all')}>Semua Jenjang</button>
+            {JENJANG_OPTIONS.map((o) => (
+              <button key={o.value} type="button" className={adminJenjang === o.value ? 'pill-tab active' : 'pill-tab'} onClick={() => setAdminJenjang(o.value)}>{o.label}</button>
+            ))}
+            <button type="button" className={adminJenjang === 'belum' ? 'pill-tab active' : 'pill-tab'} onClick={() => setAdminJenjang('belum')}>Belum Ditandai</button>
+          </div>
+        )}
         {scopedToOwnSchool && schools.length === 0 ? (
           // Kartu manual HANYA bila memang tidak ada school_id (afiliasi
           // teks bebas saja). Bila school_id terisi tapi schools masih
@@ -369,13 +383,21 @@ export default function SchoolsPage() {
           <EmptyState message="Belum ada sekolah terdaftar." />
         ) : (
           <ul className="course-list">
-            {schools.map((s) => {
+            {schools
+              .filter(
+                (s) =>
+                  scopedToOwnSchool ||
+                  adminJenjang === 'all' ||
+                  (adminJenjang === 'belum' ? !s.jenjang : s.jenjang === adminJenjang),
+              )
+              .map((s) => {
               const joined = mySchools.has(s.id)
               const wilayah = [s.city && s.city !== s.regency ? s.city : null, s.regency, s.province].filter(Boolean).join(', ')
               return (
                 <li key={s.id} className="course-card">
                   <div style={{ padding: '1.1rem 1.25rem' }}>
                     <h3>{s.name}</h3>
+                    {s.jenjang && <p className="muted">Jenjang {jenjangLabel(s.jenjang)}</p>}
                     {scopedToOwnSchool ? (
                       <>
                         <p className="muted">NPSN {s.npsn ?? '—'} · {s.is_verified ? 'Terverifikasi oleh admin' : 'Belum terverifikasi'}</p>
@@ -467,6 +489,16 @@ export default function SchoolsPage() {
               placeholder="Cari nama atau NPSN sekolah…"
               aria-label="Cari sekolah berdasarkan nama atau NPSN"
             />
+            <select
+              value={searchJenjang}
+              onChange={(e) => setSearchJenjang(e.target.value as 'all' | Jenjang)}
+              aria-label="Filter jenjang sekolah"
+            >
+              <option value="all">Semua Jenjang</option>
+              {JENJANG_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
           </div>
           {schoolSearching && <p className="muted">Mencari sekolah…</p>}
           {!schoolSearching && searchProvince && !regencyName && schoolQuery.trim().length < 2 && (
@@ -487,7 +519,7 @@ export default function SchoolsPage() {
                   <li key={s.id} className="course-card">
                     <div style={{ padding: '1.1rem 1.25rem' }}>
                       <h3>{s.name}</h3>
-                      <p className="muted">NPSN {s.npsn ?? '—'} · {s.is_verified ? 'Terverifikasi oleh admin' : 'Belum terverifikasi'}</p>
+                      <p className="muted">NPSN {s.npsn ?? '—'}{s.jenjang ? ` · Jenjang ${jenjangLabel(s.jenjang)}` : ''} · {s.is_verified ? 'Terverifikasi oleh admin' : 'Belum terverifikasi'}</p>
                       {wilayah && <p className="muted">{wilayah}</p>}
                       {user && (
                         <>

@@ -33,6 +33,7 @@ import { fetchStudentCommunitySummary } from '../lib/studentCommunity'
 import type { StudentCommunitySummary } from '../lib/studentCommunity'
 import type { MentorGroupSummary } from '../lib/mentorGroup'
 import { topRecommendations } from '../lib/recommendations'
+import { filterCoursesForProfile } from '../lib/jenjang'
 import { courseIllustration, rpsWeekLabel } from '../lib/brand'
 import { countUsersByRole, formatCountId } from '../lib/counts'
 import {
@@ -505,7 +506,9 @@ export default function HomePage() {
             profileName={profile?.name ?? ''}
             school={profile?.school ?? null}
             kelas={profile?.kelas ?? null}
-            courses={courses}
+            // Fase 1 jenjang: katalog/rekomendasi Beranda siswa hanya
+            // kursus jenjangnya; Kursus Aktifku (enrollment) apa adanya.
+            courses={filterCoursesForProfile(courses, profile)}
             myCourses={myCourses}
             enrolledIds={enrolledIds}
             progress={progress}

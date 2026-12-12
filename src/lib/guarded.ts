@@ -30,6 +30,23 @@ export function isMissingTableError(err: unknown): boolean {
 }
 
 /** Honest message used by every 003–008 feature while its table is absent. */
+
+/** Kolom belum ada (migrasi penambah kolom belum diterapkan): Postgres
+ *  42703 (undefined_column), PostgREST PGRST204 (kolom tidak ada di
+ *  schema cache). Dipakai Fase 1 jenjang (migrasi 090): kode terdeploy
+ *  lebih dulu dari migrasinya, jadi query yang menyebut kolom jenjang
+ *  harus menurun dengan aman — bukan error — sampai 090 diterapkan. */
+export function isMissingColumnError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false
+  const e = err as { code?: string; message?: string; details?: string }
+  const code = String(e.code ?? '')
+  if (code === '42703' || code === 'PGRST204') return true
+  const text = `${e.message ?? ''} ${e.details ?? ''}`.toLowerCase()
+  return (
+    /column\s+.*does not exist/.test(text) ||
+    /could not find the '[^']+' column/.test(text)
+  )
+}
 export function missingMigrationMessage(migration: string): string {
   return `Fitur ini aktif setelah migrasi ${migration} dijalankan — lihat supabase/README.md.`
 }

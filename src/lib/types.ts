@@ -6,6 +6,12 @@
 
 export type Role = 'siswa' | 'mentor' | 'admin'
 
+/** Jenjang pendidikan (Fase 1 jalur SMP, migrasi 090). Satu platform dua
+ *  jalur: SMP terpisah dari SMA/SMK. profiles.jenjang null = siswa lama
+ *  yang belum ditandai — diperlakukan sebagai jalur SMA/SMK seperti
+ *  sebelum ada penanda jenjang. */
+export type Jenjang = 'smp' | 'sma' | 'smk'
+
 export interface Profile {
   id: string
   email: string | null
@@ -27,6 +33,12 @@ export interface Profile {
   regency?: string | null
   school_id?: string | null
   terms_agreed_at?: string | null
+  /** Migrasi 090 (Fase 1 jalur SMP): jenjang siswa. null = belum ditandai
+   *  (siswa lama, jalur SMA/SMK). Mentor/admin tidak memakai kolom ini. */
+  jenjang?: Jenjang | null
+  /** Migrasi 090: jenjang yang diampu mentor. null = belum ditandai;
+   *  penanda saja, tidak mengubah alur klaim mengampu. */
+  jenjang_diampu?: Jenjang[] | null
   // Migration 005 (Crew Finder), public-safe fields only; never email.
   skills?: string[] | null
   interests?: string[] | null
@@ -51,6 +63,11 @@ export interface Course {
    *  Opsional karena baris yang diambil sebelum migrasi 013 diterapkan
    *  belum punya kolom ini. */
   access_mode?: 'direct' | 'sequential' | null
+  /** Migrasi 090 (Fase 1 jalur SMP): jenjang yang boleh melihat/mengambil
+   *  kursus ini. Kursus lama terisi {sma,smk} oleh default kolom. Kolom
+   *  belum ada (migrasi belum diterapkan) = undefined, diperlakukan
+   *  sebagai {sma,smk} — perilaku lama persis. */
+  jenjang?: Jenjang[] | null
 }
 
 export interface Module {
@@ -576,6 +593,9 @@ export interface School {
   regency?: string | null
   /** Migrasi 032: alamat jalan dari sumber referensi (alamat_jalan). */
   address?: string | null
+  /** Migrasi 090 (Fase 1 jalur SMP): jenjang sekolah. null = belum
+   *  ditandai (direktori lama diisi dari awalan nama oleh migrasi). */
+  jenjang?: Jenjang | null
 }
 
 /** Migrasi 027: pengajuan sekolah manual (nama tidak ada di referensi). */
@@ -591,6 +611,8 @@ export interface SchoolSubmission {
   decided_by: string | null
   decided_at: string | null
   school_id: string | null
+  /** Migrasi 090: jenjang sekolah yang diajukan (dari pendaftaran siswa). */
+  jenjang?: Jenjang | null
   created_at: string
 }
 

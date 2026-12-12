@@ -30,8 +30,9 @@
 // kegagalan hanya berupa pesan yang bisa ditampilkan.
 
 import { dataUrlToBlob } from './photo'
+import { isMissingColumnError } from './guarded'
 import { submitMentorApplication, submitSchoolSubmission, supabase, updatePhotoUrl, uploadToBucket } from './supabase'
-import type { MentorApplicationInput } from './types'
+import type { Jenjang, MentorApplicationInput } from './types'
 
 export interface RegistrationPayload {
   name: string
@@ -59,6 +60,11 @@ export interface RegistrationPayload {
   /** Sekolah manual yang diajukan (null bila memilih dari daftar). */
   schoolManual: { name: string; npsn: string | null } | null
   termsAgreed: boolean
+  /** Fase 1 jenjang (migrasi 090): jenjang siswa (null untuk mentor /
+   *  payload lama sebelum fitur ini). */
+  jenjang?: Jenjang | null
+  /** Fase 1 jenjang: jenjang yang ingin diampu mentor (opsional). */
+  jenjangDiampu?: Jenjang[]
 }
 
 const KEY_PREFIX = 'sineverse-pending-registration:'
@@ -197,9 +203,32 @@ async function runCompletion(userId: string, email: string): Promise<CompletionR
   if (payload.regency) patch['regency'] = payload.regency
   if (payload.schoolId) patch['school_id'] = payload.schoolId
   if (payload.termsAgreed) patch['terms_agreed_at'] = new Date().toISOString()
+  // Fase 1 jenjang (migrasi 090): siswa menyimpan jenjangnya, mentor
+  // menyimpan jenjang yang ingin diampu. Bila kolomnya belum ada
+  // (migrasi belum diterapkan), patch diulang tanpa kolom jenjang —
+  // penyelesaian pendaftaran tidak boleh gagal karenanya; jenjang bisa
+  // diisi menyusul dari halaman Edit Profil.
+  if (payload.role === 'siswa' && payload.jenjang) patch['jenjang'] = payload.jenjang
+  if (payload.role === 'mentor' && payload.jenjangDiampu && payload.jenjangDiampu.length > 0) {
+    patch['jenjang_diampu'] = payload.jenjangDiampu
+  }
   const profileJob = (async () => {
     if (Object.keys(patch).length > 0) {
-      const { error } = await supabase.from('profiles').update(patch).eq('id', userId)
+      let { error } = await supabase.from('profiles').update(patch).eq('id', userId)
+      if (
+        error &&
+        isMissingColumnError(error) &&
+        ('jenjang' in patch || 'jenjang_diampu' in patch)
+      ) {
+        const retryPatch = { ...patch }
+        delete retryPatch['jenjang']
+        delete retryPatch['jenjang_diampu']
+        if (Object.keys(retryPatch).length > 0) {
+          ;({ error } = await supabase.from('profiles').update(retryPatch).eq('id', userId))
+        } else {
+          error = null
+        }
+      }
       if (error) {
         const msg = String(error.message ?? '').toLowerCase()
         if (msg.includes('duplicate') && msg.includes('username')) {
@@ -240,6 +269,7 @@ async function runCompletion(userId: string, email: string): Promise<CompletionR
             npsn: payload.schoolManual.npsn,
             province: payload.province || null,
             regency: payload.regency || null,
+            jenjang: payload.jenjang ?? null,
           })
         }
         result.schoolSubmitted = true

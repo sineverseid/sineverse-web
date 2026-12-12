@@ -8,7 +8,13 @@ import type { FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { countUsersByRole } from '../lib/counts'
-import { fmtDate } from '../lib/guarded'
+import { fmtDate, isMissingColumnError } from '../lib/guarded'
+import {
+  courseJenjang,
+  jenjangLabel,
+  jenjangListLabel,
+  JENJANG_OPTIONS,
+} from '../lib/jenjang'
 import { fetchMentorGroupSummary } from '../lib/mentorGroup'
 import type { MentorGroupSummary } from '../lib/mentorGroup'
 import {
@@ -39,7 +45,7 @@ import {
 } from '../lib/emailManagement'
 import type { EmailAttachment, EmailLog, EmailTemplate, EmailTemplateKey } from '../lib/emailManagement'
 import { decideMentorApplication, decideSchoolSubmission, fetchCourses, fetchMentorApplications, fetchProfileNames, fetchProvinces, fetchRefNameMap, fetchRegencies, fetchSchoolSubmissions, invalidateCatalogCache, logAudit, sendNotification, supabase } from '../lib/supabase'
-import type { Announcement, CommunityProposal, Course, CourseClaim, MentorApplication, RefProvince, RefRegency, School, SchoolSubmission } from '../lib/types'
+import type { Announcement, CommunityProposal, Course, CourseClaim, Jenjang, MentorApplication, RefProvince, RefRegency, School, SchoolSubmission } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 
 // Direktori sekolah (Verifikasi Sekolah): 20 baris per halaman.
@@ -222,6 +228,10 @@ export default function AdminPage() {
   // filter boleh menyesuaikan otomatis mengikuti hitungan (lihat efek
   // di bawah); begitu admin memilih sendiri, pilihan itu tidak diganggu.
   const [schoolStatusTouched, setSchoolStatusTouched] = useState(false)
+  // Fase 1 jenjang (migrasi 090): filter jenjang direktori sekolah.
+  // schoolJenjangReady=false bila kolomnya belum ada di server.
+  const [schoolJenjang, setSchoolJenjang] = useState<'all' | Jenjang | 'belum'>('all')
+  const [schoolJenjangReady, setSchoolJenjangReady] = useState(true)
   const [schoolPage, setSchoolPage] = useState(0)
   const [schoolRows, setSchoolRows] = useState<School[]>([])
   const [schoolTotal, setSchoolTotal] = useState(0)
@@ -297,6 +307,9 @@ export default function AdminPage() {
   // yang berhenti di "tanpa mentor").
   const [newCourseMentor, setNewCourseMentor] = useState('')
   const [newCourseLevel, setNewCourseLevel] = useState('')
+  // Fase 1 jenjang (migrasi 090): jenjang kursus baru, bawaan SMA+SMK
+  // (jalur yang sudah berjalan). Kursus SMP nanti dibuat dengan SMP saja.
+  const [newCourseJenjang, setNewCourseJenjang] = useState<Jenjang[]>(['sma', 'smk'])
   const [createdCourseId, setCreatedCourseId] = useState<string | null>(null)
   // B65: satu kunci busy per aksi keputusan — tombol dinonaktifkan selama
   // proses supaya klik ganda tidak menjalankan aksi dua kali.
@@ -570,32 +583,49 @@ export default function AdminPage() {
     setConfirmUnverifyId(null)
     const provinceName = provinces.find((p) => p.code === schoolProvince)?.name
     const regencyName = regencies.find((r) => r.code === schoolRegency)?.name
-    let query = supabase.from('schools').select('*', { count: 'exact' })
-    if (provinceName) query = query.eq('province', provinceName)
-    if (regencyName) query = query.eq('regency', regencyName)
-    if (schoolStatus !== 'all') query = query.eq('is_verified', schoolStatus === 'verified')
-    const q = schoolSearchDebounced.trim()
-    if (q.length > 0) {
-      const safe = q.replace(/[%(),]/g, '')
-      const npsnQ = q.replace(/\D/g, '')
-      const orParts = [`name.ilike.%${safe}%`]
-      if (npsnQ) orParts.push(`npsn.eq.${npsnQ}`)
-      query = query.or(orParts.join(','))
+    const buildSchoolQuery = (withJenjang: boolean) => {
+      let query = supabase.from('schools').select('*', { count: 'exact' })
+      if (provinceName) query = query.eq('province', provinceName)
+      if (regencyName) query = query.eq('regency', regencyName)
+      if (schoolStatus !== 'all') query = query.eq('is_verified', schoolStatus === 'verified')
+      if (withJenjang && schoolJenjang !== 'all') {
+        query =
+          schoolJenjang === 'belum'
+            ? query.is('jenjang', null)
+            : query.eq('jenjang', schoolJenjang)
+      }
+      const q = schoolSearchDebounced.trim()
+      if (q.length > 0) {
+        const safe = q.replace(/[%(),]/g, '')
+        const npsnQ = q.replace(/\D/g, '')
+        const orParts = [`name.ilike.%${safe}%`]
+        if (npsnQ) orParts.push(`npsn.eq.${npsnQ}`)
+        query = query.or(orParts.join(','))
+      }
+      return query
+        .order('name')
+        .range(schoolPage * SCHOOL_PAGE_SIZE, schoolPage * SCHOOL_PAGE_SIZE + SCHOOL_PAGE_SIZE - 1)
     }
-    void query
-      .order('name')
-      .range(schoolPage * SCHOOL_PAGE_SIZE, schoolPage * SCHOOL_PAGE_SIZE + SCHOOL_PAGE_SIZE - 1)
-      .then(({ data, count, error: qErr }) => {
-        if (cancelled) return
-        if (qErr) setSchoolError(qErr.message)
-        else {
-          setSchoolRows((data ?? []) as School[])
-          setSchoolTotal(count ?? 0)
-        }
-        setSchoolLoading(false)
-      })
+    void (async () => {
+      let { data, count, error: qErr } = await buildSchoolQuery(true)
+      // Migrasi 090 belum diterapkan: kolom jenjang belum ada — ulangi
+      // tanpa filter jenjang, direktori tetap jalan seperti sebelumnya.
+      if (qErr && schoolJenjang !== 'all' && isMissingColumnError(qErr)) {
+        if (!cancelled) setSchoolJenjangReady(false)
+        ;({ data, count, error: qErr } = await buildSchoolQuery(false))
+      } else if (!qErr && !cancelled) {
+        setSchoolJenjangReady(true)
+      }
+      if (cancelled) return
+      if (qErr) setSchoolError(qErr.message)
+      else {
+        setSchoolRows((data ?? []) as School[])
+        setSchoolTotal(count ?? 0)
+      }
+      setSchoolLoading(false)
+    })()
     return () => { cancelled = true }
-  }, [provinces, regencies, schoolProvince, schoolRegency, schoolStatus, schoolSearchDebounced, schoolPage])
+  }, [provinces, regencies, schoolProvince, schoolRegency, schoolStatus, schoolJenjang, schoolSearchDebounced, schoolPage])
 
   // Ringkasan jumlah sekolah per status — mengikuti filter provinsi /
   // kab-kota / pencarian yang aktif, tanpa filter status. Dua query
@@ -604,10 +634,13 @@ export default function AdminPage() {
     let cancelled = false
     const provinceName = provinces.find((p) => p.code === schoolProvince)?.name
     const regencyName = regencies.find((r) => r.code === schoolRegency)?.name
-    const buildCountQuery = (verified: boolean) => {
+    const buildCountQuery = (verified: boolean, withJenjang: boolean) => {
       let q = supabase.from('schools').select('*', { count: 'exact', head: true }).eq('is_verified', verified)
       if (provinceName) q = q.eq('province', provinceName)
       if (regencyName) q = q.eq('regency', regencyName)
+      if (withJenjang && schoolJenjang !== 'all') {
+        q = schoolJenjang === 'belum' ? q.is('jenjang', null) : q.eq('jenjang', schoolJenjang)
+      }
       const s = schoolSearchDebounced.trim()
       if (s.length > 0) {
         const safe = s.replace(/[%(),]/g, '')
@@ -618,7 +651,15 @@ export default function AdminPage() {
       }
       return q
     }
-    void Promise.all([buildCountQuery(true), buildCountQuery(false)]).then(([vRes, uRes]) => {
+    void (async () => {
+      let [vRes, uRes] = await Promise.all([buildCountQuery(true, true), buildCountQuery(false, true)])
+      if (
+        schoolJenjang !== 'all' &&
+        ((vRes.error && isMissingColumnError(vRes.error)) ||
+          (uRes.error && isMissingColumnError(uRes.error)))
+      ) {
+        ;[vRes, uRes] = await Promise.all([buildCountQuery(true, false), buildCountQuery(false, false)])
+      }
       if (cancelled) return
       if (vRes.error || uRes.error) return
       const verified = vRes.count ?? 0
@@ -627,11 +668,11 @@ export default function AdminPage() {
         total: verified + unverified,
         verified,
         unverified,
-        filterKey: `${provinceName ?? ''}|${regencyName ?? ''}|${schoolSearchDebounced.trim()}`,
+        filterKey: `${provinceName ?? ''}|${regencyName ?? ''}|${schoolSearchDebounced.trim()}|${schoolJenjang}`,
       })
-    })
+    })()
     return () => { cancelled = true }
-  }, [provinces, regencies, schoolProvince, schoolRegency, schoolSearchDebounced])
+  }, [provinces, regencies, schoolProvince, schoolRegency, schoolJenjang, schoolSearchDebounced])
 
   // Penyesuaian otomatis filter status sekolah — HANYA selama admin
   // belum memilih filter status sendiri dan hitungan yang dipakai
@@ -643,7 +684,7 @@ export default function AdminPage() {
   // kemudian ada lagi yang belum terverifikasi (mis. verifikasi
   // dibatalkan), kembali ke "Belum terverifikasi" supaya tidak terkubur.
   useEffect(() => {
-    if (schoolStatusTouched || !schoolCounts || schoolCounts.filterKey !== '||') return
+    if (schoolStatusTouched || !schoolCounts || schoolCounts.filterKey !== '|||all') return
     if (schoolCounts.unverified === 0 && schoolCounts.total > 0 && schoolStatus === 'unverified') {
       setSchoolStatus('all')
       setSchoolPage(0)
@@ -1021,16 +1062,28 @@ export default function AdminPage() {
   async function handleCreateCourse(e: FormEvent) {
     e.preventDefault()
     if (!newCourseTitle.trim()) return
+    if (newCourseJenjang.length === 0) {
+      setNotice('Pilih minimal satu jenjang untuk kursus baru.')
+      return
+    }
     // LB10: mentor + level ikut tersimpan saat buat (bukan lagi "tanpa
     // mentor" saja); durasi tidak ada kolomnya di tabel courses — isi
     // konten/durasi diatur dari Course Builder setelah course dibuat.
-    const { data, error: insErr } = await supabase.from('courses').insert({
+    const row: Record<string, unknown> = {
       title: newCourseTitle.trim(),
       description: newCourseDesc.trim() || null,
       category: newCourseCategory.trim() || null,
       mentor_id: newCourseMentor || null,
       level: newCourseLevel || null,
-    }).select('id').single()
+      jenjang: newCourseJenjang,
+    }
+    let { data, error: insErr } = await supabase.from('courses').insert(row).select('id').single()
+    // Migrasi 090 belum diterapkan: kolom jenjang belum ada — ulangi
+    // tanpa jenjang (kursus baru tetap jalur SMA/SMK seperti sekarang).
+    if (insErr && isMissingColumnError(insErr)) {
+      delete row['jenjang']
+      ;({ data, error: insErr } = await supabase.from('courses').insert(row).select('id').single())
+    }
     if (insErr) setNotice(insErr.message)
     else {
       invalidateCatalogCache()
@@ -1046,6 +1099,7 @@ export default function AdminPage() {
       setNewCourseCategory('')
       setNewCourseMentor('')
       setNewCourseLevel('')
+      setNewCourseJenjang(['sma', 'smk'])
       await load()
     }
   }
@@ -1529,6 +1583,7 @@ export default function AdminPage() {
             {schoolSubs.map((s) => (
               <li key={s.id} className="discussion-item">
                 <p><strong>{s.name}</strong>{s.npsn ? ` — NPSN ${s.npsn}` : ''}</p>
+                <p>Jenjang: {s.jenjang ? jenjangLabel(s.jenjang) : 'Belum ditandai'}</p>
                 <p>
                   Wilayah: {s.province ? provinceNames.get(s.province) ?? s.province : '—'}
                   {' / '}
@@ -1669,7 +1724,7 @@ export default function AdminPage() {
             Kursus
             <select value={assignCourse} onChange={(e) => setAssignCourse(e.target.value)} required style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}>
               <option value="">— Pilih kursus —</option>
-              {courses.map((c) => <option key={c.id} value={c.id}>{c.title} {c.mentor_id ? `(mentor: ${names.get(c.mentor_id) ?? ''})` : '(tanpa mentor)'}</option>)}
+              {courses.map((c) => <option key={c.id} value={c.id}>{c.title} ({jenjangListLabel(courseJenjang(c))}) {c.mentor_id ? `(mentor: ${names.get(c.mentor_id) ?? ''})` : '(tanpa mentor)'}</option>)}
             </select>
           </label>
           <label>
@@ -1706,6 +1761,24 @@ export default function AdminPage() {
               <option value="Lanjutan">Lanjutan</option>
             </select>
           </label>
+          <fieldset>
+            <legend>Jenjang kursus</legend>
+            <p className="muted">Siswa hanya melihat kursus jenjangnya. Bawaan SMA + SMK seperti kurikulum sekarang.</p>
+            {JENJANG_OPTIONS.map((o) => (
+              <label key={o.value} className="checkbox-item">
+                <input
+                  type="checkbox"
+                  checked={newCourseJenjang.includes(o.value)}
+                  onChange={(e) =>
+                    setNewCourseJenjang((prev) =>
+                      e.target.checked ? [...prev, o.value] : prev.filter((v) => v !== o.value),
+                    )
+                  }
+                />
+                <span>{o.label}</span>
+              </label>
+            ))}
+          </fieldset>
           <button type="submit" className="btn btn-primary">Buat Kursus</button>
           {createdCourseId && (
             <p className="notice-box">
@@ -1752,7 +1825,21 @@ export default function AdminPage() {
             <option value="verified">Terverifikasi</option>
             <option value="unverified">Belum terverifikasi</option>
           </select>
+          <select
+            value={schoolJenjang}
+            onChange={(e) => { setSchoolJenjang(e.target.value as 'all' | Jenjang | 'belum'); setSchoolPage(0) }}
+            aria-label="Filter jenjang sekolah"
+          >
+            <option value="all">Semua Jenjang</option>
+            {JENJANG_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+            <option value="belum">Belum Ditandai</option>
+          </select>
         </div>
+        {!schoolJenjangReady && (
+          <p className="notice-box">Penanda jenjang belum aktif di server (migrasi 090 belum diterapkan) — filter jenjang akan bekerja setelah migrasi dijalankan.</p>
+        )}
         {schoolCounts && (
           <p className="muted">
             Total {schoolCounts.total.toLocaleString('id-ID')} sekolah · Terverifikasi {schoolCounts.verified.toLocaleString('id-ID')} · Belum terverifikasi {schoolCounts.unverified.toLocaleString('id-ID')}
@@ -1777,6 +1864,7 @@ export default function AdminPage() {
               <thead>
                 <tr>
                   <th>Nama Sekolah</th>
+                  <th>Jenjang</th>
                   <th>NPSN</th>
                   <th>Alamat</th>
                   <th>Kab/Kota</th>
@@ -1791,6 +1879,7 @@ export default function AdminPage() {
                   return (
                     <tr key={s.id}>
                       <td>{toTitleCaseName(s.name)}</td>
+                      <td>{s.jenjang ? jenjangLabel(s.jenjang) : 'Belum ditandai'}</td>
                       <td>{s.npsn ?? '—'}</td>
                       <td>{s.address?.trim() ? s.address : 'Alamat belum tersedia'}</td>
                       <td>{regencyParts.length > 0 ? regencyParts.join(', ') : '—'}</td>

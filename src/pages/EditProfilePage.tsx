@@ -6,7 +6,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import ProfilePhotoUpload from '../components/ProfilePhotoUpload'
 import { fetchProvinces, fetchRegencies, searchSchools, updateProfile } from '../lib/supabase'
-import type { RefProvince, RefRegency, School } from '../lib/types'
+import { JENJANG_OPTIONS } from '../lib/jenjang'
+import type { Jenjang, RefProvince, RefRegency, School } from '../lib/types'
 
 export default function EditProfilePage() {
   const { user, profile, refreshProfile } = useAuth()
@@ -32,6 +33,11 @@ export default function EditProfilePage() {
   // lama (jangan menghapus sekolah hanya karena pengguna mengedit nama).
   const [schoolTouched, setSchoolTouched] = useState(false)
   const [kelas, setKelas] = useState('')
+  // Fase 1 jenjang (migrasi 090): jenjang siswa / jenjang yang diampu
+  // mentor. Hanya dikirim saat menyimpan bila berubah dari profil,
+  // supaya simpan profil tetap jalan sebelum migrasi 090 diterapkan.
+  const [jenjang, setJenjang] = useState<Jenjang | ''>('')
+  const [jenjangDiampu, setJenjangDiampu] = useState<Jenjang[]>([])
   const [interestsText, setInterestsText] = useState('')
   const [birthDate, setBirthDate] = useState('')
   const [gender, setGender] = useState('')
@@ -70,6 +76,8 @@ export default function EditProfilePage() {
       setProvince(profile.province ?? '')
       setRegency(profile.regency ?? '')
       setKelas(profile.kelas ?? '')
+      setJenjang(profile.jenjang ?? '')
+      setJenjangDiampu(profile.jenjang_diampu ?? [])
       setInterestsText((profile.interests ?? []).join(', '))
       setBirthDate(profile.birth_date ? profile.birth_date.slice(0, 10) : '')
       setGender(profile.gender ?? '')
@@ -142,7 +150,7 @@ export default function EditProfilePage() {
     if (q.length < 2) {
       let cancelled = false
       setSchoolSearching(true)
-      searchSchools('', regencyName)
+      searchSchools('', regencyName, profile?.role === 'siswa' ? jenjang || null : null)
         .then((rows) => {
           if (!cancelled) setSchoolResults(rows)
         })
@@ -159,14 +167,16 @@ export default function EditProfilePage() {
     setSchoolSearching(true)
     const t = window.setTimeout(async () => {
       try {
-        setSchoolResults(await searchSchools(q, regencyName))
+        setSchoolResults(
+          await searchSchools(q, regencyName, profile?.role === 'siswa' ? jenjang || null : null),
+        )
       } catch {
         setSchoolResults([])
       }
       setSchoolSearching(false)
     }, 400)
     return () => window.clearTimeout(t)
-  }, [schoolQuery, manualSchool, selectedSchool, regencyName])
+  }, [schoolQuery, manualSchool, selectedSchool, regencyName, jenjang, profile?.role])
 
   function handleSchoolQueryChange(value: string) {
     setSchoolQuery(value)
@@ -216,6 +226,16 @@ export default function EditProfilePage() {
         province: province || null,
         regency: regency || null,
         kelas: kelas.trim() || null,
+        // Jenjang hanya dikirim bila berubah (lihat catatan state di
+        // atas) — simpan profil lain tidak ikut gagal sebelum 090.
+        ...(profile?.role === 'siswa' && (jenjang || null) !== (profile.jenjang ?? null)
+          ? { jenjang: jenjang || null }
+          : {}),
+        ...(profile?.role === 'mentor' &&
+        JSON.stringify([...jenjangDiampu].sort()) !==
+          JSON.stringify([...(profile.jenjang_diampu ?? [])].sort())
+          ? { jenjang_diampu: jenjangDiampu.length > 0 ? jenjangDiampu : null }
+          : {}),
         interests,
         birth_date: birthDate || null,
         gender: gender || null,
@@ -225,8 +245,8 @@ export default function EditProfilePage() {
       })
       await refreshProfile()
       navigate('/profil')
-    } catch {
-      setError('Gagal menyimpan profil. Coba lagi.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal menyimpan profil. Coba lagi.')
     } finally {
       setBusy(false)
     }
@@ -402,6 +422,59 @@ export default function EditProfilePage() {
               Sekolah saya belum terdaftar
             </button>
           </>
+        )}
+        {profile?.role === 'siswa' && (
+          <label>
+            Jenjang Sekolah
+            <select
+              value={jenjang}
+              onChange={(e) => {
+                setJenjang(e.target.value as Jenjang | '')
+                // Jenjang berubah: sekolah terpilih belum tentu cocok —
+                // kosongkan pilihan dari daftar supaya dipilih ulang.
+                if (selectedSchool) {
+                  setSelectedSchool(null)
+                  setSchoolQuery('')
+                  setSchoolTouched(true)
+                }
+              }}
+            >
+              <option value="">Belum ditandai</option>
+              {JENJANG_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <span className="muted" style={{ fontWeight: 400 }}>
+              Kursus yang kamu lihat mengikuti jenjang ini.
+            </span>
+          </label>
+        )}
+        {profile?.role === 'mentor' && (
+          <fieldset>
+            <legend>Jenjang yang kamu ampu</legend>
+            <p className="muted">
+              Penanda untuk admin saat membagi kursus — pengajuan mengampu tetap lewat
+              halaman kursus seperti biasa.
+            </p>
+            {JENJANG_OPTIONS.map((o) => (
+              <label key={o.value} className="checkbox-item">
+                <input
+                  type="checkbox"
+                  checked={jenjangDiampu.includes(o.value)}
+                  onChange={(e) =>
+                    setJenjangDiampu((prev) =>
+                      e.target.checked
+                        ? [...prev, o.value]
+                        : prev.filter((v) => v !== o.value),
+                    )
+                  }
+                />
+                <span>{o.label}</span>
+              </label>
+            ))}
+          </fieldset>
         )}
         <label>
           Kelas

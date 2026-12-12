@@ -7,12 +7,15 @@
 // dengan jelas — bukan dari data karangan.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { BRAND, GRADEBOOK_WEIGHTS, PASSING_GRADE } from '../lib/brand'
 import { fetchCourses, supabase } from '../lib/supabase'
 import type { Rps, RpsWeek } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import EmptyState from '../components/EmptyState'
 
 export default function RpsPage() {
+  const { profile } = useAuth()
   const [rps, setRps] = useState<Rps | null>(null)
   const [fallbackWeeks, setFallbackWeeks] = useState<RpsWeek[] | null>(null)
   const [loading, setLoading] = useState(true)
@@ -72,6 +75,18 @@ export default function RpsPage() {
       cancelled = true
     }
   }, [])
+
+  // Fase 1 jenjang: RPS Semester 1 adalah kurikulum jalur SMA/SMK.
+  // Siswa SMP belum punya RPS (kurikulum SMP fase berikutnya) — tampilkan
+  // keadaan kosong, bukan kurikulum jenjang lain.
+  if (profile?.role === 'siswa' && profile.jenjang === 'smp') {
+    return (
+      <div className="page">
+        <PageHeader icon="rps" title="Rencana Pembelajaran" />
+        <EmptyState message="Rencana pembelajaran untuk jenjang SMP sedang disiapkan. Nanti jadwal belajarmu akan muncul di sini." />
+      </div>
+    )
+  }
 
   if (loading) {
     return (

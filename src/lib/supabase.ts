@@ -6,7 +6,8 @@
 // secret / service_role key in this app.
 import { createClient } from '@supabase/supabase-js'
 import { RPS_COURSE_ORDER } from './brand'
-import { isMissingTableError } from './guarded'
+import { isMissingColumnError, isMissingTableError } from './guarded'
+import { isJenjang } from './jenjang'
 import type {
   Assignment,
   Community,
@@ -33,6 +34,7 @@ import type {
   RefProvince,
   RefRegency,
   Role,
+  Jenjang,
   School,
   SchoolSubmission,
   Submission,
@@ -134,6 +136,8 @@ export async function updateProfile(
       | 'kelas'
       | 'interests'
       | 'photo_url'
+      | 'jenjang'
+      | 'jenjang_diampu'
     >
   >,
 ): Promise<Profile> {
@@ -168,6 +172,16 @@ export async function updateProfile(
       throw new Error('Jenis kelamin tidak valid. Pilih "Laki-laki" atau "Perempuan".')
     }
   }
+  if (patch.jenjang !== undefined && patch.jenjang !== null && !isJenjang(patch.jenjang)) {
+    throw new Error('Jenjang tidak valid. Pilih SMP, SMA, atau SMK.')
+  }
+  if (
+    patch.jenjang_diampu !== undefined &&
+    patch.jenjang_diampu !== null &&
+    (!Array.isArray(patch.jenjang_diampu) || !patch.jenjang_diampu.every(isJenjang))
+  ) {
+    throw new Error('Jenjang yang diampu tidak valid. Pilih dari SMP, SMA, atau SMK.')
+  }
   if (patch.school_id !== undefined && patch.school_id !== null && patch.school_id !== '') {
     const { data: schoolRow, error: schoolErr } = await supabase
       .from('schools')
@@ -187,7 +201,19 @@ export async function updateProfile(
     .eq('id', userId)
     .select()
     .single()
-  if (error) throw error
+  if (error) {
+    // Migrasi 090 belum diterapkan: kolom jenjang belum ada. Jangan
+    // diam-diam membuang pilihan pengguna — beri pesan jujur.
+    if (
+      isMissingColumnError(error) &&
+      (patch.jenjang !== undefined || patch.jenjang_diampu !== undefined)
+    ) {
+      throw new Error(
+        'Penanda jenjang belum aktif di server. Coba lagi setelah pembaruan platform selesai.',
+      )
+    }
+    throw error
+  }
   return data as Profile
 }
 
@@ -1682,18 +1708,32 @@ export async function fetchRefNameMap(
  * (schools.regency menyimpan nama referensi, bukan kode). Dengan wilayah
  * dan query kosong, mengembalikan 20 sekolah pertama di wilayah itu —
  * daftar "sekolah di daerahmu" di formulir pendaftaran. Tanpa wilayah,
- * perilaku lama: butuh minimal 2 huruf. */
-export async function searchSchools(query: string, regencyName?: string): Promise<School[]> {
+ * perilaku lama: butuh minimal 2 huruf.
+ * Fase 1 jenjang (migrasi 090): bila jenjang diisi, hasil dibatasi ke
+ * sekolah berjenjang itu. Sebelum migrasi 090 diterapkan kolomnya belum
+ * ada — query diulang tanpa filter jenjang (perilaku lama), bukan error. */
+export async function searchSchools(
+  query: string,
+  regencyName?: string,
+  jenjang?: Jenjang | null,
+): Promise<School[]> {
   const q = query.trim()
   if (q.length < 2 && !regencyName) return []
   // P1 (audit 23 Nov 2026): `,` `(` `)` `"` di dalam query merusak sintaks
   // filter PostgREST `.or()` (error 400) — buang bersama `%` dan `_` yang
   // sudah dibuang sebelumnya, sebelum interpolasi.
   const like = `%${q.replace(/[%_,()"]/g, '')}%`
-  let qb = supabase.from('schools').select('*').eq('is_verified', true)
-  if (regencyName) qb = qb.eq('regency', regencyName)
-  if (q.length >= 2) qb = qb.or(`name.ilike.${like},npsn.ilike.${like}`)
-  const { data, error } = await qb.order('name').limit(20)
+  const run = async (withJenjang: boolean) => {
+    let qb = supabase.from('schools').select('*').eq('is_verified', true)
+    if (regencyName) qb = qb.eq('regency', regencyName)
+    if (withJenjang && jenjang) qb = qb.eq('jenjang', jenjang)
+    if (q.length >= 2) qb = qb.or(`name.ilike.${like},npsn.ilike.${like}`)
+    return qb.order('name').limit(20)
+  }
+  let { data, error } = await run(true)
+  if (error && jenjang && isMissingColumnError(error)) {
+    ;({ data, error } = await run(false))
+  }
   if (error) {
     if (isMissingTableError(error)) return []
     throw error
@@ -1760,6 +1800,8 @@ export async function submitSchoolSubmission(input: {
   npsn: string | null
   province: string | null
   regency: string | null
+  /** Fase 1 jenjang (migrasi 090): jenjang sekolah yang diajukan. */
+  jenjang?: Jenjang | null
 }): Promise<SchoolSubmission> {
   const cleanName = input.name.trim()
   if (!cleanName) throw new Error('Nama sekolah tidak boleh kosong.')
@@ -1769,18 +1811,30 @@ export async function submitSchoolSubmission(input: {
   const job = (async (): Promise<SchoolSubmission> => {
     const existing = await fetchPendingSchoolSubmission(input.userId, cleanName)
     if (existing) return existing
-    const { data, error } = await supabase
+    const row: Record<string, unknown> = {
+      user_id: input.userId,
+      name: cleanName,
+      npsn: input.npsn?.trim() || null,
+      province: input.province || null,
+      regency: input.regency || null,
+      status: 'pending',
+    }
+    if (input.jenjang) row['jenjang'] = input.jenjang
+    let { data, error } = await supabase
       .from('school_submissions')
-      .insert({
-        user_id: input.userId,
-        name: cleanName,
-        npsn: input.npsn?.trim() || null,
-        province: input.province || null,
-        regency: input.regency || null,
-        status: 'pending',
-      })
+      .insert(row)
       .select('*')
       .single()
+    // Migrasi 090 belum diterapkan: kolom jenjang belum ada — ulangi
+    // tanpa jenjang supaya pengajuan sekolah tidak ikut gagal.
+    if (error && input.jenjang && isMissingColumnError(error)) {
+      delete row['jenjang']
+      ;({ data, error } = await supabase
+        .from('school_submissions')
+        .insert(row)
+        .select('*')
+        .single())
+    }
     if (error) {
       // Balapan antar-tab: baris pending yang sama sudah masuk duluan.
       if (String(error.message ?? '').toLowerCase().includes('duplicate')) {
