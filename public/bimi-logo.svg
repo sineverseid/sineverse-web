@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny-ps" viewBox="0 0 512 512" width="512" height="512">
+  <title>SINEVERSE</title>
+  <desc>SINEVERSE film ribbon S with play button</desc>
+  <rect x="0" y="0" width="512" height="512" fill="#172438"/>
+  <path d="M 368 148 C 312 96, 196 100, 178 172 C 160 244, 352 258, 348 334 C 344 410, 214 428, 148 372" fill="none" stroke="#2FD08C" stroke-width="82" stroke-linecap="round"/>
+  <g fill="#172438">
+    <rect x="196" y="112" width="30" height="44" rx="8" transform="rotate(-18 211 134)"/>
+    <rect x="252" y="100" width="30" height="44" rx="8" transform="rotate(-6 267 122)"/>
+    <rect x="308" y="104" width="30" height="44" rx="8" transform="rotate(10 323 126)"/>
+    <rect x="176" y="356" width="30" height="44" rx="8" transform="rotate(14 191 378)"/>
+    <rect x="232" y="372" width="30" height="44" rx="8" transform="rotate(4 247 394)"/>
+    <rect x="288" y="366" width="30" height="44" rx="8" transform="rotate(-12 303 388)"/>
+  </g>
+  <path d="M 238 198 L 368 272 L 238 348 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M 424 96 L 436 128 L 468 140 L 436 152 L 424 184 L 412 152 L 380 140 L 412 128 Z" fill="#A3E6C4"/>
+</svg>
