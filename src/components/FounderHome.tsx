@@ -25,7 +25,10 @@ interface CourseRow {
   peserta: number; tugas_terkumpul: number
 }
 interface Delta { baru?: number; selisih?: number; periode_lalu?: number; persen?: number | null }
-interface TrendRow { tanggal: string; jumlah: number; siswa: number; mentor?: number }
+interface TrendRow {
+  tanggal: string; jumlah: number; siswa: number; mentor?: number
+  smp?: number; sma?: number; smk?: number; siswa_lain?: number
+}
 interface QueueItem {
   id?: string
   nama?: string; judul?: string; kursus?: string; komunitas?: string
@@ -108,55 +111,95 @@ function Kpi({ icon, num, label, sub, tone, delta, deltaMode, onClick }: {
   )
 }
 
-/** Grafik tren: semua titik hari bisa diklik (termasuk 0). */
+/** Warna jenjang sama persis dengan donut Siswa per Jenjang. */
+const JENJANG_COLORS = { smp: '#16865e', sma: '#172438', smk: '#57b98a', lain: '#c3cedb' }
+const MENTOR_COLOR = '#d97706'
+const SEMUA_COLOR = '#94a3b8'
+
+type TrendKey = 'semua' | 'smp' | 'sma' | 'smk' | 'mentor'
+const TREND_SERIES: { key: TrendKey; label: string; color: string; dash?: string; width: number }[] = [
+  { key: 'semua', label: 'Semua', color: SEMUA_COLOR, width: 2 },
+  { key: 'smp', label: 'SMP', color: JENJANG_COLORS.smp, width: 2.8 },
+  { key: 'sma', label: 'SMA', color: JENJANG_COLORS.sma, width: 2.8 },
+  { key: 'smk', label: 'SMK', color: JENJANG_COLORS.smk, width: 2.8 },
+  { key: 'mentor', label: 'Mentor', color: MENTOR_COLOR, dash: '6 4', width: 2.4 },
+]
+const trendVal = (r: TrendRow, k: TrendKey) =>
+  k === 'semua' ? r.jumlah : (r[k] ?? 0)
+
+/** Grafik tren per jenjang: legenda bisa diketuk untuk tampil/sembunyi,
+    semua titik hari bisa diklik (termasuk 0). */
 function TrendChart({ rows }: { rows: TrendRow[] }) {
   const [sel, setSel] = useState(rows.length - 1)
+  const [hidden, setHidden] = useState<Set<TrendKey>>(new Set())
+  const toggle = (k: TrendKey) => setHidden((prev) => {
+    const next = new Set(prev)
+    if (next.has(k)) next.delete(k)
+    else if (next.size < TREND_SERIES.length - 1) next.add(k)
+    return next
+  })
+  const visible = TREND_SERIES.filter((s) => !hidden.has(s.key))
   const W = 640, H = 210, PAD = { l: 34, r: 10, t: 14, b: 26 }
-  const max = Math.max(1, ...rows.map((r) => r.jumlah))
+  const max = Math.max(1, ...rows.flatMap((r) => visible.map((s) => trendVal(r, s.key))))
   const x = (i: number) => PAD.l + (i / Math.max(1, rows.length - 1)) * (W - PAD.l - PAD.r)
   const y = (v: number) => PAD.t + (1 - v / max) * (H - PAD.t - PAD.b)
-  const line = rows.map((r, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(r.jumlah).toFixed(1)}`).join(' ')
-  const area = `${line} L${x(rows.length - 1).toFixed(1)},${(H - PAD.b).toFixed(1)} L${x(0).toFixed(1)},${(H - PAD.b).toFixed(1)} Z`
-  const siswaLine = rows.map((r, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(r.siswa).toFixed(1)}`).join(' ')
-  const total = rows.reduce((a, r) => a + r.jumlah, 0)
-  const totalSiswa = rows.reduce((a, r) => a + r.siswa, 0)
+  const path = (k: TrendKey) => rows.map((r, i) =>
+    `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(trendVal(r, k)).toFixed(1)}`).join(' ')
+  const area = `${path('semua')} L${x(rows.length - 1).toFixed(1)},${(H - PAD.b).toFixed(1)} L${x(0).toFixed(1)},${(H - PAD.b).toFixed(1)} Z`
+  const total = (k: TrendKey) => rows.reduce((a, r) => a + trendVal(r, k), 0)
   const label = (t: string) => new Date(`${t}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
   const labelPanjang = (t: string) => new Date(`${t}T00:00:00`).toLocaleDateString('id-ID', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   })
   const ticks = [0, Math.floor((rows.length - 1) / 2), rows.length - 1]
   const r = rows[Math.min(sel, rows.length - 1)]
-  const lain = Math.max(0, r.jumlah - r.siswa - (r.mentor ?? 0))
+  const lain = Math.max(0, r.jumlah - (r.smp ?? 0) - (r.sma ?? 0) - (r.smk ?? 0)
+    - (r.siswa_lain ?? 0) - (r.mentor ?? 0))
+  const rincian = (row: TrendRow) =>
+    `${fmt(row.jumlah)} pengguna baru: SMP ${fmt(row.smp)}, SMA ${fmt(row.sma)}, ` +
+    `SMK ${fmt(row.smk)}, mentor ${fmt(row.mentor)}`
   return (
     <div>
       <div className="fd-trend-head">
-        <span><strong>{fmt(total)}</strong> pengguna baru · <strong>{fmt(totalSiswa)}</strong> siswa</span>
-        <span className="fd-trend-legend">
-          <span className="fd-dot" style={{ background: '#16865e' }} /> Semua
-          <span className="fd-dot" style={{ background: '#57b98a' }} /> Siswa
-          <span className="fd-trend-hint">Ketuk titik hari untuk detail</span>
-        </span>
+        <span><strong>{fmt(total('semua'))}</strong> pengguna baru · <strong>{fmt(total('smp') + total('sma') + total('smk'))}</strong> siswa SMP/SMA/SMK</span>
+        <span className="fd-trend-hint">Ketuk legenda untuk tampil/sembunyi · ketuk titik hari untuk detail</span>
+      </div>
+      <div className="fd-trend-chips" role="group" aria-label="Pilih garis grafik">
+        {TREND_SERIES.map((s) => (
+          <button key={s.key} type="button" onClick={() => toggle(s.key)}
+            className={`fd-trend-chip${hidden.has(s.key) ? ' is-off' : ''}`}
+            aria-pressed={!hidden.has(s.key)}
+            aria-label={`${hidden.has(s.key) ? 'Tampilkan' : 'Sembunyikan'} garis ${s.label}`}>
+            <span className="fd-trend-swatch" style={{ background: s.color }} />
+            {s.label} <strong>{fmt(total(s.key))}</strong>
+          </button>
+        ))}
       </div>
       <svg className="fd-trend" viewBox={`0 0 ${W} ${H}`} role="group"
-        aria-label={`Tren pendaftaran 30 hari: ${fmt(total)} pengguna baru. Setiap titik hari bisa dipilih.`}>
+        aria-label={`Tren pendaftaran 30 hari per jenjang: SMP ${fmt(total('smp'))}, SMA ${fmt(total('sma'))}, SMK ${fmt(total('smk'))}, mentor ${fmt(total('mentor'))}. Setiap titik hari bisa dipilih.`}>
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(max * f)} y2={y(max * f)} className="fd-trend-grid" />
             <text x={PAD.l - 6} y={y(max * f) + 4} textAnchor="end" className="fd-trend-axis">{fmt(Math.round(max * f))}</text>
           </g>
         ))}
-        <path d={area} className="fd-trend-area" />
-        <path d={line} className="fd-trend-line" />
-        <path d={siswaLine} className="fd-trend-line-siswa" />
+        {!hidden.has('semua') ? <path d={area} className="fd-trend-area" /> : null}
+        {visible.map((s) => (
+          <path key={s.key} d={path(s.key)} fill="none" stroke={s.color}
+            strokeWidth={s.width} strokeDasharray={s.dash}
+            strokeLinejoin="round" strokeLinecap="round" />
+        ))}
         <line x1={x(sel)} x2={x(sel)} y1={PAD.t} y2={H - PAD.b} className="fd-trend-sel-line" />
         {rows.map((row, i) => (
           <g key={row.tanggal}>
-            <circle cx={x(i)} cy={y(row.jumlah)}
-              r={i === sel ? 5.5 : row.jumlah > 0 ? 3.2 : 2.2}
-              className={`fd-trend-dot${row.jumlah === 0 ? ' is-zero' : ''}${i === sel ? ' is-selected' : ''}`} />
+            {visible.filter((s) => s.key !== 'semua').map((s) => (
+              <circle key={s.key} cx={x(i)} cy={y(trendVal(row, s.key))}
+                r={i === sel ? 4.6 : trendVal(row, s.key) > 0 ? 3 : 0}
+                fill="#fff" stroke={s.color} strokeWidth="2" />
+            ))}
             <circle cx={x(i)} cy={y(row.jumlah)} r="15" className="fd-trend-hit"
               role="button" tabIndex={0}
-              aria-label={`${labelPanjang(row.tanggal)}: ${fmt(row.jumlah)} pengguna baru, ${fmt(row.siswa)} siswa`}
+              aria-label={`${labelPanjang(row.tanggal)}: ${rincian(row)}`}
               aria-pressed={i === sel}
               onClick={() => setSel(i)}
               onFocus={() => setSel(i)}
@@ -165,7 +208,7 @@ function TrendChart({ rows }: { rows: TrendRow[] }) {
                 if (e.key === 'ArrowRight') setSel(Math.min(rows.length - 1, i + 1))
                 if (e.key === 'ArrowLeft') setSel(Math.max(0, i - 1))
               }}>
-              <title>{label(row.tanggal)}: {fmt(row.jumlah)} pengguna baru ({fmt(row.siswa)} siswa)</title>
+              <title>{label(row.tanggal)}: {rincian(row)}</title>
             </circle>
           </g>
         ))}
@@ -178,8 +221,11 @@ function TrendChart({ rows }: { rows: TrendRow[] }) {
       <div className="fd-trend-detail" aria-live="polite">
         <strong>{labelPanjang(r.tanggal)}</strong>
         <span>{fmt(r.jumlah)} pengguna baru</span>
-        <span>{fmt(r.siswa)} siswa</span>
-        <span>{fmt(r.mentor)} mentor</span>
+        <span><span className="fd-dot" style={{ background: JENJANG_COLORS.smp }} /> SMP {fmt(r.smp)}</span>
+        <span><span className="fd-dot" style={{ background: JENJANG_COLORS.sma }} /> SMA {fmt(r.sma)}</span>
+        <span><span className="fd-dot" style={{ background: JENJANG_COLORS.smk }} /> SMK {fmt(r.smk)}</span>
+        <span><span className="fd-dot" style={{ background: MENTOR_COLOR }} /> Mentor {fmt(r.mentor)}</span>
+        {(r.siswa_lain ?? 0) > 0 ? <span>Siswa jenjang lain {fmt(r.siswa_lain)}</span> : null}
         {lain > 0 ? <span>{fmt(lain)} lainnya</span> : null}
         {r.jumlah === 0 ? <span className="fd-trend-zero">Tidak ada pendaftaran hari ini.</span> : null}
       </div>
@@ -225,7 +271,7 @@ function RankRow({ rank, name, meta, value, max, unit, onClick, highlight }: {
   )
 }
 
-const SEG_COLORS = ['#16865e', '#172438', '#57b98a', '#c3cedb']
+const SEG_COLORS = [JENJANG_COLORS.smp, JENJANG_COLORS.sma, JENJANG_COLORS.smk, JENJANG_COLORS.lain]
 
 function DonutJenjang({ parts, active, onPick }: {
   parts: { label: string; value: number; key: string }[]
