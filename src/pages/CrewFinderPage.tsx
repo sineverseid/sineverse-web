@@ -15,8 +15,8 @@ import PageHeader from '../components/PageHeader'
 type CrewRow = Awaited<ReturnType<typeof fetchCrewProfiles>>[number]
 
 const ROLE_LABEL: Record<string, string> = {
-  siswa: 'Siswa',
-  mentor: 'Mentor',
+  siswa: 'Sineas',
+  mentor: 'Mentor Sineas',
   admin: 'Admin',
 }
 

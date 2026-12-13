@@ -134,9 +134,9 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
   ) {
     return (
       <div className="page">
-        <h1>Ruang ini tertutup untuk siswa SMP</h1>
+        <h1>Ruang ini tertutup untuk Sineas Cilik</h1>
         <p className="notice-box">
-          Untuk keamananmu, siswa SMP memakai menu Beranda, Belajar, Komunitas, Proyek,
+          Untuk keamananmu, Sineas Cilik (siswa SMP) memakai menu Beranda, Belajar, Komunitas, Proyek,
           Karya, Pencari Kru, dan Profil. Berdiskusilah di komunitas pelajar SMP Indonesia
           bersama mentor moderator.
         </p>
@@ -151,11 +151,11 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
             Karya
           </Link>{' '}
           <Link to="/komunitas" className="btn btn-secondary">
-            Komunitas Pelajar SMP
+            Komunitas Sineas Cilik
           </Link>
         </p>
         <p>
-          <Link to="/aturan-komunitas-smp">Baca Aturan Komunitas Siswa SMP</Link>
+          <Link to="/aturan-komunitas-smp">Baca Aturan Komunitas Sineas Cilik</Link>
         </p>
       </div>
     )

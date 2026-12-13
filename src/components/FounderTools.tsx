@@ -205,7 +205,7 @@ export default function FounderTools({
       {tab === 'badge' && (
         <form className="form" onSubmit={submitNotes}>
           <p className="muted" style={{ margin: 0 }}>
-            Surat singkat untuk siswa SMP yang meraih tiap badge. Catatan yang dikosongkan
+            Surat singkat untuk Sineas Cilik yang meraih tiap badge. Catatan yang dikosongkan
             kembali ke teks bawaan, bukan hilang.
           </p>
           {SMP_BADGE_CATALOG.map((b) => (

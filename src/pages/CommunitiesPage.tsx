@@ -1178,14 +1178,14 @@ export default function CommunitiesPage() {
       <div className="page">
         <PageHeader
           icon="community"
-          title="Komunitas Pelajar SMP"
+          title="Komunitas Sineas Cilik"
           subtitle="Ruang belajar dan berkenalan pelajar SMP dari seluruh Indonesia, diawasi mentor moderator. Tanpa pesan pribadi."
         />
         {notice && <p className="notice-box">{notice}</p>}
         {mineSchool.length === 0 ? (
           <p className="empty">
             Komunitas nasional pelajar SMP sedang disiapkan. Baca{' '}
-            <Link to="/aturan-komunitas-smp">Aturan Komunitas Siswa SMP</Link>.
+            <Link to="/aturan-komunitas-smp">Aturan Komunitas Sineas Cilik</Link>.
           </p>
         ) : (
           <ul className="course-list">
@@ -1198,7 +1198,7 @@ export default function CommunitiesPage() {
                       <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}</h3>
                       <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas pelajar SMP Indonesia.'}</p>
                       <p className="muted" style={{ margin: 0 }}>
-                        {memberCountLabel(c.id)} · Pelajar SMP seluruh Indonesia
+                        {memberCountLabel(c.id)} · Sineas Cilik seluruh Indonesia
                       </p>
                     </div>
                   </div>
@@ -1222,7 +1222,7 @@ export default function CommunitiesPage() {
           </ul>
         )}
         <p>
-          <Link to="/aturan-komunitas-smp">Aturan Komunitas Siswa SMP</Link>
+          <Link to="/aturan-komunitas-smp">Aturan Komunitas Sineas Cilik</Link>
         </p>
       </div>
     )

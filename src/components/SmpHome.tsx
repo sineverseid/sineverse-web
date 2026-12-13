@@ -206,13 +206,13 @@ export default function SmpHome({
       <section className="dash-hero">
         <img
           src={heroCourse?.cover_url ?? './home-hero-cinematic.webp'}
-          alt="Pelajar SMP membuat film dengan HP"
+          alt="Sineas Cilik membuat film dengan HP"
           className="dash-hero-photo"
         />
         <div className="dash-hero-shade" aria-hidden="true" />
         <div className="dash-hero-accent" aria-hidden="true" />
         <div className="dash-hero-content">
-          <h1>Halo, {firstName(profile?.name)}!</h1>
+          <h1>Halo, Sineas Cilik {firstName(profile?.name)}!</h1>
           <p>{heroSub}</p>
           <div className="dash-hero-actions">
             <Link
@@ -366,7 +366,7 @@ export default function SmpHome({
               <h2>Komunitas Siswa</h2>
             </div>
             <p>
-              Ruang Pelajar SMP Indonesia: berkenalan dan belajar bersama pelajar SMP
+              Ruang Sineas Cilik Indonesia: berkenalan dan belajar bersama Sineas Cilik dari SMP
               dari seluruh Indonesia. Semua postingan diperiksa moderator dulu, dan
               tidak ada pesan pribadi — aman untuk semua.
             </p>
@@ -579,7 +579,7 @@ export default function SmpHome({
           <p className="muted smp-home-safety">
             Ingat selalu: minta izin sebelum memfilmkan orang lain, dan jangan
             membagikan data pribadi di komentar. Baca{' '}
-            <Link to="/aturan-komunitas-smp">Aturan Komunitas Siswa SMP</Link>.
+            <Link to="/aturan-komunitas-smp">Aturan Komunitas Sineas Cilik</Link>.
           </p>
         </>
       )}

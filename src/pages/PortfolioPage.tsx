@@ -34,7 +34,7 @@ const CERT_TYPE_LABELS: Record<string, string> = {
   course: 'Kursus',
   exam: 'Ujian Kompetensi',
   work: 'Karya',
-  mentor: 'Mentor',
+  mentor: 'Mentor Sineas',
   academy: 'Akademi',
   event: 'Acara',
 }

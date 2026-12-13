@@ -30,6 +30,14 @@ export function isJenjang(value: unknown): value is Jenjang {
   return value === 'smp' || value === 'sma' || value === 'smk'
 }
 
+/** Sebutan tampil orangnya (keputusan Founder 13 Des 2026): siswa SMP
+ *  = Sineas Cilik, siswa SMA/SMK = Sineas Muda, mentor = Mentor Sineas.
+ *  Hanya sebutan tampil; role/data jenjang tidak berubah. */
+export function sebutanSiswa(jenjang: Jenjang | null | undefined): string {
+  return jenjang === 'smp' ? 'Sineas Cilik' : 'Sineas Muda'
+}
+export const SEBUTAN_MENTOR = 'Mentor Sineas'
+
 export function jenjangLabel(value: Jenjang | null | undefined): string {
   if (value === 'smp') return 'SMP'
   if (value === 'sma') return 'SMA'

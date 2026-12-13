@@ -211,7 +211,7 @@ const HOW_STEPS = [
 const FAQ_ITEMS = [
   {
     q: 'Apakah belajar di SINEVERSE gratis?',
-    a: 'Ya, gratis. Materi, video, modul, dan bimbingan mentor — dari dasar sampai lanjutan.',
+    a: 'Ya, gratis. Materi, video, modul, dan bimbingan Mentor Sineas — dari dasar sampai lanjutan.',
   },
   {
     q: 'Siapa yang bisa bergabung?',
@@ -238,7 +238,7 @@ const FAQ_ITEMS = [
 // Manfaat keanggotaan komunitas (sumber: AboutPage "Manfaat") —
 // ditampilkan sebagai chip di banner ajakan bergabung.
 const COMMUNITY_BENEFITS = [
-  'Materi & bimbingan mentor',
+  'Materi & bimbingan Mentor Sineas',
   'Proyek kolaborasi lintas sekolah',
   'Portofolio & sertifikat',
   'Jaringan pembuat film muda',
@@ -678,7 +678,7 @@ export default function HomePage() {
                 </ul>
                 <p>
                   Pelajar se-Indonesia bisa bergabung. Sineas Cilik perlu persetujuan orang
-                  tua/wali; mentor diverifikasi admin.
+                  tua/wali; Mentor Sineas diverifikasi admin.
                 </p>
                 <p>
                   <Link to="/tentang">Baca halaman Tentang SINEVERSE</Link>
@@ -1063,7 +1063,7 @@ function SiswaHome(props: SiswaHomeProps) {
         <div className="dash-hero-shade" aria-hidden="true" />
         <div className="dash-hero-accent" aria-hidden="true" />
         <div className="dash-hero-content">
-          <h1>{firstName ? `Halo, ${firstName}!` : 'Halo!'}</h1>
+          <h1>{firstName ? `Halo, Sineas Muda ${firstName}!` : 'Halo, Sineas Muda!'}</h1>
           <p>{heroSub}</p>
           <div className="dash-hero-actions">
             <Link to="/akademi" className="btn-mint">
@@ -1868,10 +1868,10 @@ function MentorHome(props: {
         <div className="dash-hero-shade" aria-hidden="true" />
         <div className="dash-hero-accent" aria-hidden="true" />
         <div className="dash-hero-content" style={{ maxWidth: '34rem' }}>
-          <p className="admin-home-hero-eyebrow">RUANG KERJA MENTOR</p>
+          <p className="admin-home-hero-eyebrow">RUANG KERJA MENTOR SINEAS</p>
           <h1 className="admin-home-hero-title">Halo, {firstName}!</h1>
           <div style={{ marginBottom: '0.75rem' }}>
-            <span className="pill-active">Mentor</span>
+            <span className="pill-active">Mentor Sineas</span>
           </div>
           <div className="admin-home-hero-actions">
             <Link to="/mentor/penilaian" className="btn btn-primary">

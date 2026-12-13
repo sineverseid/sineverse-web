@@ -61,7 +61,7 @@ const NAV_ITEMS: NavEntry[] = [
   { to: '/acara', label: 'Acara', icon: 'event' },
   { to: '/growth', label: 'Pertumbuhan', icon: 'growth', roles: ['siswa'] },
   { to: '/pustaka', label: 'Pustaka', icon: 'library' },
-  { to: '/mentors', label: 'Mentor', icon: 'mentor', roles: ['siswa'] },
+  { to: '/mentors', label: 'Mentor Sineas', icon: 'mentor', roles: ['siswa'] },
   { to: '/portofolio', label: 'Portofolio', icon: 'portfolio', roles: ['siswa'] },
   // Menu khusus peran (artefak): Penilaian + Workspace hanya mentor.
   { to: '/mentor/penilaian', label: 'Penilaian', icon: 'grade', roles: ['mentor'] },

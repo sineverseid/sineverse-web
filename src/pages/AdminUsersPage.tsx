@@ -24,7 +24,7 @@ import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import { friendlyError } from '../lib/friendlyError'
 
-const ROLE_LABEL: Record<Role, string> = { siswa: 'Siswa', mentor: 'Mentor', admin: 'Admin', founder: 'Founder' }
+const ROLE_LABEL: Record<Role, string> = { siswa: 'Sineas', mentor: 'Mentor Sineas', admin: 'Admin', founder: 'Founder' }
 
 // P65: paginasi server seperti direktori sekolah admin (20 per halaman).
 const PAGE_SIZE = 20

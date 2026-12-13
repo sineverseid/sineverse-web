@@ -59,7 +59,7 @@ export default function SmpBadgeMentorNotes({
         const names = ids.length > 0 ? await fetchProfileNames(ids) : new Map()
         if (cancelled) return
         const options = ids
-          .map((id) => ({ id, name: names.get(id) ?? 'Siswa SMP' }))
+          .map((id) => ({ id, name: names.get(id) ?? 'Sineas Cilik' }))
           .sort((a, b) => a.name.localeCompare(b.name))
         setStudents(options)
         setNotes(noteRows)
@@ -152,7 +152,7 @@ export default function SmpBadgeMentorNotes({
   return (
     <section className="section" aria-label="Catatan Badge SMP">
       <div className="dash-section-head">
-        <h2>Catatan Badge untuk Siswa SMP</h2>
+        <h2>Catatan Badge untuk Sineas Cilik</h2>
       </div>
       <p className="muted">
         Tulis pesan penyemangat untuk siswa di kursus {courseTitle}. Catatan hanya

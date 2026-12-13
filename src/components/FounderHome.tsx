@@ -699,8 +699,8 @@ export default function FounderHome({ profileName }: { profileName: string }) {
       <>
         <Dl rows={[
           ['Siswa', fmt(s.siswa)],
-          ['Siswa SMP', fmt(s.siswa_smp)],
-          ['Siswa SMA', fmt(s.siswa_sma)],
+          ['Sineas Cilik (SMP)', fmt(s.siswa_smp)],
+          ['Sineas Muda (SMA)', fmt(s.siswa_sma)],
           ['Siswa SMK', fmt(s.siswa_smk)],
           ...((s.siswa_lain ?? 0) > 0 ? [['Jenjang belum diisi', fmt(s.siswa_lain)] as [string, string]] : []),
           ['Pendaftaran kursus', fmt(s.pendaftaran_kursus)],
@@ -905,7 +905,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
       key: 'badge', label: 'Badge SMP diraih', value: data.belajar.badge_smp ?? 0,
       detail: () => setDrawer({
         title: 'Badge SMP Diraih',
-        sub: `${fmt(data.belajar.badge_smp)} badge sudah diraih siswa SMP`,
+        sub: `${fmt(data.belajar.badge_smp)} badge sudah diraih Sineas Cilik`,
         content: (
           <>
             <p className="fd-drawer-desc">Setiap badge disertai Catatan Founder gaya D untuk siswa.</p>
@@ -1056,7 +1056,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
         <Kpi icon="mentor" num={p.mentor} label="Mentor" delta={data.delta?.mentor}
           sub={`${fmt(data.mentor.mengampu_kursus)} mengampu kursus`}
           onClick={() => setDrawer({
-            title: 'Mentor', sub: `${fmt(p.mentor)} mentor terdaftar`,
+            title: 'Mentor Sineas', sub: `${fmt(p.mentor)} Mentor Sineas terdaftar`,
             content: (<>
               <Dl rows={[
                 ['Mentor', fmt(p.mentor)],

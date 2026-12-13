@@ -143,16 +143,16 @@ export default function ProfilePage() {
   // (yang terlihat live pada Mentor Uji) — pakai `||` supaya string
   // kosong/null sama-sama jatuh ke 'siswa'. Label tampil Indonesia.
   const role = profile?.role || 'siswa'
-  const ROLE_LABEL: Record<string, string> = { siswa: 'Siswa', mentor: 'Mentor', admin: 'Admin', founder: 'Founder' }
+  const ROLE_LABEL: Record<string, string> = { siswa: profile?.jenjang === 'smp' ? 'Sineas Cilik' : 'Sineas Muda', mentor: 'Mentor Sineas', admin: 'Admin', founder: 'Founder' }
   const roleLabelShort = ROLE_LABEL[role] ?? role
   const roleLabel =
     role === 'admin'
       ? 'Admin SINEVERSE'
       : role === 'mentor'
-        ? 'Mentor SINEVERSE'
+        ? 'Mentor Sineas'
         : role === 'founder'
           ? 'Founder SINEVERSE'
-          : `Siswa${profile?.school ? ` • ${profile.school}` : ''}`
+          : `${profile?.jenjang === 'smp' ? 'Sineas Cilik' : 'Sineas Muda'}${profile?.school ? ` • ${profile.school}` : ''}`
 
   function menuItem(to: string, icon: IconName, label: string) {
     return (
