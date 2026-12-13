@@ -182,7 +182,7 @@ export default function LoginPage() {
         <p className="login-eyebrow">YOUR WORLD OF FILMMAKING</p>
         <h1 className="login-title">SINEVERSE</h1>
         <p className="login-desc">
-          Belajar film, berproyek lintas sekolah, pamer karya. Gratis untuk pelajar Indonesia.
+          Cerita besarmu dimulai dari satu adegan kecil. Masuk dan lanjutkan perjalananmu membuat film — belajar, berkarya, dan berkolaborasi bersama pelajar dari seluruh Indonesia.
         </p>
         <p className="login-slogan-pill">{BRAND.slogan}</p>
         <img
