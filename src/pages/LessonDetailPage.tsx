@@ -2418,7 +2418,7 @@ async function fetchModulesByLessonModule(
 ): Promise<{ courseId: string; courseTitle: string } | null> {
   const { data: mod, error } = await supabase
     .from('modules')
-    .select('course_id, kursus(title)')
+    .select('course_id, courses(title)')
     .eq('id', moduleId)
     .maybeSingle()
   if (error || !mod) return null
