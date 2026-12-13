@@ -111,11 +111,6 @@ export default function FilmDetailPage() {
         }
         if (cancelled) return
         setFilm(data as Film | null)
-        if (data && user && (data as Film).owner_id === user.id) {
-          fetchFilmConsent((data as Film).id)
-            .then(setFilmConsent)
-            .catch(() => setFilmConsent(null))
-        }
         if (data) {
           const f = data as Film
           const rows = (revData ?? []) as FilmReview[]
@@ -169,6 +164,24 @@ export default function FilmDetailPage() {
       cancelled = true
     }
   }, [id])
+
+  // Status izin tampil pemilik dimuat terpisah: auth bisa selesai
+  // setelah film termuat, jadi effect ini menunggu user + film siap
+  // (sebelumnya ikut effect [id] dan bisa tidak pernah termuat).
+  useEffect(() => {
+    if (!film || !user || film.owner_id !== user.id) return
+    let cancelled = false
+    fetchFilmConsent(film.id)
+      .then((result) => {
+        if (!cancelled) setFilmConsent(result)
+      })
+      .catch(() => {
+        if (!cancelled) setFilmConsent(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [film, user])
 
   if (loading) return <div className="page"><p className="muted">Memuat film…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>

@@ -192,7 +192,7 @@ const HOW_STEPS = [
   {
     n: '2',
     title: 'Belajar 20 minggu',
-    desc: '10 kursus, materi + video + Quiz + tugas praktik, dibimbing mentor.',
+    desc: 'Jalur SMA/SMK: 10 kursus, materi + video + Quiz + tugas praktik. Jalur SMP: 12 pertemuan film pertamamu.',
   },
   {
     n: '3',
@@ -217,7 +217,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Bagaimana sistem belajarnya?',
-    a: '10 kursus dalam 20 minggu (2 minggu per kursus): materi, video, diskusi, Quiz, dan tugas praktik dibimbing mentor.',
+    a: 'Jalur SMA/SMK: 10 kursus dalam 20 minggu (2 minggu per kursus) — materi, video, diskusi, Quiz, tugas praktik. Jalur SMP: 12 pertemuan membuat film pendek kelompok.',
   },
   {
     q: 'Bagaimana penilaian dan kelulusan?',

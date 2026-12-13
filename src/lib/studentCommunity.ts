@@ -91,7 +91,7 @@ function friendlyError(error: { message: string; code?: string }, action: string
   if (isMissingTableError(error)) {
     return new StudentCommunityError(
       'not_ready',
-      'Komunitas siswa belum aktif di server (migrasi 063 belum diterapkan). Beri tahu admin.',
+      'Komunitas siswa belum aktif. Beri tahu admin.',
     )
   }
   const msg = error.message.toLowerCase()

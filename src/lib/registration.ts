@@ -177,7 +177,7 @@ async function runCompletion(userId: string, email: string): Promise<CompletionR
     const url = await uploadToBucket('profile-photos', `${userId}/photo.${ext}`, file)
     if (!url) {
       throw new Error(
-        'Foto profil belum terunggah: bucket profile-photos belum tersedia. Unggah fotonya lewat menu Profil setelah masuk.',
+        'Foto profil belum terunggah: penyimpanan foto belum tersedia. Unggah fotonya lewat menu Profil setelah masuk.',
       )
     }
     photoUrl = url

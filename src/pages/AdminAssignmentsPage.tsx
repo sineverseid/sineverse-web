@@ -148,7 +148,7 @@ export default function AdminAssignmentsPage() {
                 <th>Pelajaran</th>
                 <th>Tugas</th>
                 <th>Jenis</th>
-                <th>Deadline</th>
+                <th>Tenggat</th>
                 <th>Pengumpulan</th>
                 <th>Belum Dinilai</th>
                 <th>Terlambat</th>

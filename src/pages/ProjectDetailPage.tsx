@@ -587,7 +587,7 @@ export default function ProjectDetailPage() {
     if (!user || !file || !fileTitle.trim()) return
     const url = await uploadToBucket('project-files', `${currentProject.id}/${Date.now()}-${file.name}`, file)
     if (!url) {
-      setNotice('Bucket project-files belum tersedia, file tidak bisa diunggah (lihat supabase/README.md).')
+      setNotice('Penyimpanan file proyek belum tersedia, file tidak bisa diunggah. Coba lagi nanti atau hubungi admin.')
       return
     }
     const { error: insErr } = await supabase.from('project_files').insert({

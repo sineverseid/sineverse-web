@@ -285,7 +285,7 @@ async function checkLiveClassReminders(
     await sendNotification(
       userId,
       'reminder_live_class',
-      `Kelas live "${lc.title}" besok`,
+      `Kelas daring "${lc.title}" besok`,
       `Mulai ${fmtWib(lc.scheduled_at)} WIB${courseName ? ` — ${courseName}` : ''}. Siapkan pertanyaanmu sebelum kelas dimulai.`,
       data,
     )

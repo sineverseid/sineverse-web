@@ -307,7 +307,7 @@ export default function AdminUsersPage() {
               <input
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setPage(0) }}
-                placeholder="Mis. Nadia, nadia-01, sineverse.id@gmail.com, Tangerang"
+                placeholder="Mis. Nadia, nadia-01, contoh@email.com, Tangerang"
               />
             </label>
           </div>

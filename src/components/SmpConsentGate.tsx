@@ -126,7 +126,7 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
   const path = location.pathname
   // Rute tertutup Fase 4 berlaku untuk siswa SMP yang persetujuannya
   // aktif, dan juga selama migrasi 091 belum diterapkan (belum_aktif):
-  // menu SMP tetap ramping 6, jadi rute di luar menu tidak dibuka
+  // menu SMP tetap ramping 7, jadi rute di luar menu tidak dibuka
   // hanya karena server belum menegakkannya.
   if (
     (state.state === 'disetujui' || state.state === 'belum_aktif') &&

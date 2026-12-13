@@ -332,7 +332,7 @@ export default function FinalProjectDetailPage() {
     if (!user || !uploadFile) return
     const saved = await uploadProjectFile(current.id, uploadFile, uploadKind, user.id)
     if (!saved) {
-      setNotice('Bucket project-files belum tersedia, file tidak bisa diunggah.')
+      setNotice('Penyimpanan file proyek belum tersedia, file tidak bisa diunggah. Coba lagi nanti atau hubungi admin.')
       return
     }
     setUploadFile(null)
@@ -482,7 +482,7 @@ export default function FinalProjectDetailPage() {
       posterFile,
     )
     if (!posterUrl) {
-      setNotice('Poster belum terunggah: bucket film-posters belum tersedia. Film tidak dipublikasikan.')
+      setNotice('Poster belum terunggah: penyimpanan poster belum tersedia. Film tidak dipublikasikan.')
       return
     }
     try {

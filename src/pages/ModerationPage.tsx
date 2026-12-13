@@ -994,7 +994,7 @@ export default function ModerationPage() {
       </section>
 
       <section className="section">
-        <h2>Log Audit (read-only)</h2>
+        <h2>Log Audit (hanya baca)</h2>
         {audit === null ? <MigrationNotice migration="008" /> : audit.length === 0 ? (
           <p className="empty">Belum ada entri log audit.</p>
         ) : (

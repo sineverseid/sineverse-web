@@ -118,22 +118,22 @@ export default function ProfilePage() {
     e.preventDefault()
     setPwMessage(null)
     setPwError(null)
-    if (newPassword.length < 6) {
-      setPwError('Kata sandi baru minimal 6 karakter.')
+    if (newPassword.length < 8) {
+      setPwError('Password baru minimal 8 karakter.')
       return
     }
     if (newPassword !== confirmPassword) {
-      setPwError('Konfirmasi kata sandi tidak cocok.')
+      setPwError('Konfirmasi password tidak cocok.')
       return
     }
     setPwBusy(true)
     const { error } = await changePassword(newPassword)
     setPwBusy(false)
     if (error) {
-      setPwError('Gagal mengubah kata sandi. Coba lagi.')
+      setPwError('Gagal mengubah password. Coba lagi.')
       return
     }
-    setPwMessage('Kata sandi berhasil diubah.')
+    setPwMessage('Password berhasil diubah.')
     setNewPassword('')
     setConfirmPassword('')
   }
@@ -439,10 +439,10 @@ export default function ProfilePage() {
       </section>
 
       <section className="section">
-        <h2>Ganti Kata Sandi</h2>
+        <h2>Ganti Password</h2>
         <form className="form" onSubmit={handleChangePassword}>
           <label>
-            Kata Sandi Baru
+            Password Baru
             <input
               type="password"
               value={newPassword}
@@ -450,11 +450,11 @@ export default function ProfilePage() {
               autoComplete="new-password"
               minLength={6}
               required
-              placeholder="Minimal 6 karakter"
+              placeholder="Minimal 8 karakter"
             />
           </label>
           <label>
-            Konfirmasi Kata Sandi Baru
+            Konfirmasi Password Baru
             <input
               type="password"
               value={confirmPassword}
@@ -462,13 +462,13 @@ export default function ProfilePage() {
               autoComplete="new-password"
               minLength={6}
               required
-              placeholder="Ulangi kata sandi baru"
+              placeholder="Ulangi password baru"
             />
           </label>
           {pwError && <p className="error-box">{pwError}</p>}
           {pwMessage && <p className="notice-box">{pwMessage}</p>}
           <button type="submit" className="btn btn-primary" disabled={pwBusy}>
-            {pwBusy ? 'Menyimpan…' : 'Ubah Kata Sandi'}
+            {pwBusy ? 'Menyimpan…' : 'Ubah Password'}
           </button>
         </form>
       </section>

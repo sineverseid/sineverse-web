@@ -633,7 +633,7 @@ export default function CommunitiesPage() {
     setAvatarUploading(false)
     if (!url) {
       setAvatarError(
-        'Foto belum terunggah: bucket community-avatars belum tersedia. Coba lagi nanti atau hubungi admin.',
+        'Foto belum terunggah: penyimpanan foto komunitas belum tersedia. Coba lagi nanti atau hubungi admin.',
       )
       return
     }

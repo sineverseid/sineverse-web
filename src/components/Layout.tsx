@@ -325,7 +325,7 @@ export default function Layout() {
         ),
     )
   }
-  // Siswa SMP memakai menu ramping 6 (Fase 4); jenjang lain tidak berubah.
+  // Siswa SMP memakai menu ramping 7 (Fase 7); jenjang lain tidak berubah.
   const isSmp = role === 'siswa' && isSmpStudent(profile)
   const allEntries = isSmp ? SMP_NAV_ITEMS : NAV_ITEMS.filter(visible)
   // Hanya siswa SMA/SMK yang dirapikan; mentor/admin tampil semua.

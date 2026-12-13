@@ -142,7 +142,11 @@ export function LibraryPage() {
         ))}
       </div>
       {filtered.length === 0 ? (
-        <EmptyState message="Belum ada item Pustaka." />
+        (user ? (
+          <EmptyState message="Belum ada item Pustaka." />
+        ) : (
+          <EmptyState message="Masuk untuk membaca Pustaka SINEVERSE." actionLabel="Masuk" actionTo="/login" />
+        ))
       ) : (
         <ul className="course-list">
           {filtered.map((it) => {

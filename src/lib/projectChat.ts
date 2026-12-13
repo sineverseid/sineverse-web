@@ -62,7 +62,7 @@ function friendlyError(error: { message: string; code?: string }, action: string
   if (isMissingTableError(error)) {
     return new ProjectChatError(
       'not_ready',
-      'Chat tim proyek ini belum aktif di server (migrasi 068 belum diterapkan). Beri tahu admin.',
+      'Chat tim proyek ini belum aktif. Beri tahu admin.',
     )
   }
   const msg = error.message.toLowerCase()

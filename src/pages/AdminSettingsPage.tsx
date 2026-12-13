@@ -59,7 +59,7 @@ export default function AdminSettingsPage() {
             <span className="chev"><Icon name="chevronRight" /></span>
           </li>
           <SettingsLink to="/notifikasi/pengaturan" icon="bell" label="Notifikasi" sub="Atur notifikasi aplikasi" />
-          <SettingsLink to="/profil" icon="shield" label="Keamanan" sub="Ubah kata sandi di Profil" />
+          <SettingsLink to="/profil" icon="shield" label="Keamanan" sub="Ubah password di Profil" />
           <SettingsLink to="/tentang" icon="info" label="Tentang SINEVERSE" sub="Tentang platform SINEVERSE" />
           <li>
             <button type="button" className="profile-menu-item danger" onClick={() => void signOut()}>

@@ -430,6 +430,7 @@ export default function EditProfilePage() {
             Jenjang Sekolah
             <select
               value={jenjang}
+              disabled={profile.jenjang === 'smp'}
               onChange={(e) => {
                 setJenjang(e.target.value as Jenjang | '')
                 // Jenjang berubah: sekolah terpilih belum tentu cocok —
@@ -449,7 +450,9 @@ export default function EditProfilePage() {
               ))}
             </select>
             <span className="muted" style={{ fontWeight: 400 }}>
-              Kursus yang kamu lihat mengikuti jenjang ini.
+              {profile.jenjang === 'smp'
+                ? 'Jenjang SMP hanya bisa diubah oleh admin. Hubungi admin@sineverse.online bila jenjangmu berubah.'
+                : 'Kursus yang kamu lihat mengikuti jenjang ini.'}
             </span>
           </label>
         )}

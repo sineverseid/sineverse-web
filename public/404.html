@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#172438" />
+    <title>SINEVERSE — Your World of Filmmaking</title>
+    <script>
+      // SINEVERSE memakai HashRouter (GitHub Pages tanpa fallback server),
+      // jadi tautan tanpa hash seperti /smp atau /akademi/perkenalan
+      // mendarat di halaman 404 ini. Alihkan ke rute hash yang sama:
+      // /smp -> /#/smp, /kursus/xyz?ref=1 -> /#/kursus/xyz?ref=1.
+      // Di github.io aplikasi hidup di subpath /sineverse-web/, jadi
+      // segmen itu dipertahankan sebagai basis, bukan bagian rute.
+      ;(function () {
+        var path = window.location.pathname || '/'
+        var base = '/'
+        var sub = '/sineverse-web'
+        if (path === sub || path.indexOf(sub + '/') === 0) {
+          base = sub + '/'
+          path = path.slice(sub.length) || '/'
+        }
+        // Sudah rute hash (mis. tautan lama tersimpan): langsung ke basis.
+        if (window.location.hash.indexOf('#/') === 0) {
+          window.location.replace(base + window.location.hash)
+          return
+        }
+        var route = path.replace(/^\/+/, '').replace(/\/+$/, '')
+        var target = base + '#/' + route + window.location.search
+        // Jangkar halaman (mis. /admin#lamaran-mentor) diteruskan apa adanya.
+        if (window.location.hash) target += window.location.hash
+        window.location.replace(target)
+      })()
+    </script>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #172438;
+        color: #f5f7fa;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        text-align: center;
+        padding: 1.5rem;
+        box-sizing: border-box;
+      }
+      a { color: #a3e6c4; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>SINEVERSE</h1>
+      <p>Mengalihkan ke halaman yang kamu tuju…</p>
+      <p>Bila tidak berpindah, <a href="/">buka beranda SINEVERSE</a>.</p>
+    </main>
+  </body>
+</html>

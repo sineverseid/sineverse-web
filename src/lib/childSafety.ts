@@ -103,7 +103,7 @@ export function consentStatusLabel(status: string | null | undefined): string {
     case 'belum_diminta':
       return 'Belum diminta'
     case 'belum_aktif':
-      return 'Belum aktif di server (migrasi 091 belum diterapkan)'
+      return 'Sistem persetujuan sedang disiapkan'
     default:
       return status || '—'
   }
@@ -203,7 +203,7 @@ export async function sendConsentEmail(
       return {
         ok: false,
         error:
-          'Email persetujuan belum terkirim (SMTP belum dikonfigurasi). Admin bisa mengirim tautan manual dari panel Keamanan SMP.',
+          'Email persetujuan belum terkirim (layanan email belum aktif). Admin bisa mengirim tautan manual dari panel Keamanan SMP.',
       }
     }
     return { ok: false, error: 'Email persetujuan belum terkirim. Coba kirim ulang nanti.' }

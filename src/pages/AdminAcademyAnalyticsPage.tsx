@@ -514,7 +514,7 @@ export default function AdminAcademyAnalyticsPage() {
                   <th>Pengumpulan Masuk</th>
                   <th>Terlambat</th>
                   <th>Persentase Terlambat</th>
-                  <th>Tugas Ber-deadline</th>
+                  <th>Tugas Bertenggat</th>
                 </tr>
               </thead>
               <tbody>

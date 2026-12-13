@@ -36,7 +36,7 @@ export default function WorkspaceNav({ entries }: { entries: WorkspaceNavEntry[]
     <nav
       ref={navRef}
       className={`workspace-nav${navScrolled ? ' is-scrolled' : ''}${navAtEnd ? ' is-end' : ''}`}
-      aria-label="Menu workspace"
+      aria-label="Menu ruang kerja"
     >
       {entries.map((e) => (
         <NavLink key={e.to} to={e.to} end={e.end} className="workspace-nav-item">

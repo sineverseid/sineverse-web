@@ -11,11 +11,11 @@ export const BRAND = {
   name: 'SINEVERSE',
   tagline: 'Your World of Filmmaking',
   slogan: 'Learn. Create. Collaborate.',
-  // Versi web publik — v1.5 (12 Des 2026): sapuan bahasa Indonesia pada
-  // teks antarmuka (Akademi, Etalase, kursus, pelajaran) dan penghapusan
-  // kode internal dari teks siswa.
-  version: 'v1.5',
-  versionUpdated: '12 Des 2026',
+  // Versi web publik — v1.6 (13 Des 2026): penyelesaian audit 13 Des —
+  // RLS lintas jenjang materi/diskusi, jenjang SMP terkunci admin,
+  // deep-link tanpa hash dialihkan (404.html), FAQ lupa password mutakhir.
+  version: 'v1.6',
+  versionUpdated: '13 Des 2026',
   description:
     'Platform pendidikan pembuatan film nasional untuk pelajar di seluruh Indonesia.',
   gradebook: {

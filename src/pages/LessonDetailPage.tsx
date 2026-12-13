@@ -492,7 +492,7 @@ export default function LessonDetailPage() {
               if (!cancelled) {
                 setQuestionnaireError(
                   isMissingTableError(err)
-                    ? 'Kuesioner belum tersedia (migrasi 084 belum dijalankan).'
+                    ? 'Kuesioner belum tersedia. Coba lagi nanti — bila terus muncul, hubungi admin lewat Pusat Bantuan.'
                     : 'Kuesioner gagal dimuat. Coba muat ulang halaman.',
                 )
               }
@@ -581,7 +581,7 @@ export default function LessonDetailPage() {
               if (!cancelled) {
                 setQuestionnaireError(
                   isMissingTableError(err)
-                    ? 'Kuesioner belum tersedia (migrasi 084 belum dijalankan).'
+                    ? 'Kuesioner belum tersedia. Coba lagi nanti — bila terus muncul, hubungi admin lewat Pusat Bantuan.'
                     : 'Kuesioner gagal dimuat. Coba muat ulang halaman.',
                 )
               }
@@ -1365,7 +1365,7 @@ export default function LessonDetailPage() {
       }
     } catch (err) {
       setNotice(isMissingTableError(err)
-        ? 'Reaksi bermanfaat aktif setelah migrasi 003 dijalankan, lihat supabase/README.md.'
+        ? 'Reaksi bermanfaat belum aktif. Coba lagi nanti — bila terus muncul, hubungi admin lewat Pusat Bantuan.'
         : 'Gagal menyimpan reaksi. Periksa koneksi lalu coba lagi.')
     }
   }
@@ -1378,7 +1378,7 @@ export default function LessonDetailPage() {
       setNotice(okMsg)
     } catch (err) {
       setNotice(isMissingTableError(err)
-        ? 'Fitur ini aktif setelah migrasi 003 dijalankan, lihat supabase/README.md.'
+        ? 'Fitur ini belum aktif. Coba lagi nanti — bila terus muncul, hubungi admin lewat Pusat Bantuan.'
         : 'Gagal memperbarui diskusi. Periksa koneksi lalu coba lagi.')
     }
   }
@@ -1399,7 +1399,7 @@ export default function LessonDetailPage() {
       setReportReason('')
     } catch (err) {
       setNotice(isMissingTableError(err)
-        ? 'Pelaporan aktif setelah migrasi 003 dijalankan, lihat supabase/README.md.'
+        ? 'Pelaporan belum aktif. Coba lagi nanti — bila terus muncul, hubungi admin lewat Pusat Bantuan.'
         : 'Gagal mengirim laporan. Periksa koneksi lalu coba lagi.')
     }
   }

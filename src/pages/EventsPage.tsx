@@ -227,7 +227,7 @@ export function EventsPage() {
         return
       }
       if (!posterUrl) {
-        setFormError('Poster belum terunggah: bucket event-posters belum tersedia. Coba lagi nanti atau hubungi admin.')
+        setFormError('Poster belum terunggah: penyimpanan poster belum tersedia. Coba lagi nanti atau hubungi admin.')
         return
       }
     }
@@ -364,7 +364,11 @@ export function EventsPage() {
         </details>
       )}
       {events.length === 0 ? (
-        <EmptyState message="Belum ada acara." />
+        (user ? (
+          <EmptyState message="Belum ada acara." />
+        ) : (
+          <EmptyState message="Masuk untuk melihat acara SINEVERSE." actionLabel="Masuk" actionTo="/login" />
+        ))
       ) : (
         <ul className="course-list">
           {events.map((e) => {

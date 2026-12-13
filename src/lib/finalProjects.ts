@@ -625,6 +625,6 @@ export async function publishProjectToShowcase(input: {
   })
   if (error) throw error
   const filmId = data as string | null
-  if (!filmId) throw new Error('RPC publish_final_project tidak mengembalikan id film.')
+  if (!filmId) throw new Error('Film belum terbit: server tidak mengembalikan data. Coba lagi.')
   return { filmId }
 }

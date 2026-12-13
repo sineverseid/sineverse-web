@@ -66,7 +66,7 @@ function friendlyError(error: { message: string; code?: string }, action: string
   if (isMissingTableError(error)) {
     return new MentorGroupError(
       'not_ready',
-      'Ruang Komunikasi Mentor belum aktif di server (migrasi 060/061 belum diterapkan). Beri tahu admin.',
+      'Ruang Komunikasi Mentor belum aktif. Beri tahu admin.',
     )
   }
   const msg = error.message.toLowerCase()

@@ -158,11 +158,13 @@ export default function CrewFinderPage() {
   const needle = q.trim().toLowerCase()
   const selectedRegencyName = regencies.find((g) => g.code === regency)?.name ?? ''
   // Fase 7: pencari kru terpisah per kelompok jenjang siswa —
-  // SMP hanya melihat SMP, SMA/SMK tidak melihat SMP.
+  // SMP hanya melihat siswa SMP (bukan mentor/admin, kontak bebas
+  // tertutup untuk SMP), SMA/SMK tidak melihat SMP.
   const viewerIsSmp = profile?.role === 'siswa' && profile?.jenjang === 'smp'
   const viewerIsStudent = profile?.role === 'siswa'
   const filtered = (rows ?? []).filter((r) => {
     if (r.id === user?.id) return false
+    if (viewerIsSmp && roles.get(r.id) !== 'siswa') return false
     if (viewerIsStudent && roles.get(r.id) === 'siswa') {
       const rowIsSmp = r.jenjang === 'smp'
       if (viewerIsSmp !== rowIsSmp) return false
@@ -296,7 +298,11 @@ export default function CrewFinderPage() {
                     </label>
                   )}
                   <div className="form-actions" style={{ marginTop: '0.75rem' }}>
-                    <Link className="btn btn-ghost btn-small" to={`/portofolio/${r.id}`}>Lihat Profil</Link>
+                    {/* /portofolio tertutup untuk siswa SMP (SmpConsentGate);
+                        kartu kru sudah menampilkan bio/keahlian. */}
+                    {!viewerIsSmp && (
+                      <Link className="btn btn-ghost btn-small" to={`/portofolio/${r.id}`}>Lihat Profil</Link>
+                    )}
                     {user && myProjects.length > 0 && inviteProjectId && (
                       <Link
                         className="btn btn-primary btn-small"

@@ -149,7 +149,7 @@ export default function AdminQuizzesPage() {
                 <th>Pelajaran</th>
                 <th>Quiz</th>
                 <th>Jenis</th>
-                <th>Passing Score</th>
+                <th>Nilai Lulus</th>
                 <th>Percobaan</th>
                 <th>Rata-rata Skor Terbaik</th>
                 <th>Tautan</th>

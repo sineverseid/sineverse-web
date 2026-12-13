@@ -634,7 +634,7 @@ export default function SchoolsPage() {
                 </label>
                 <button type="submit" className="btn btn-primary">Tambah Aktivitas</button>
               </form>
-              <p className="muted">Hanya pembuat klub / admin yang bisa menambah aktivitas (ditegakkan RLS).</p>
+              <p className="muted">Hanya pembuat klub / admin yang bisa menambah aktivitas.</p>
             </section>
           ) : (
             <p className="muted">Hanya pembuat klub / admin yang bisa menambah aktivitas.</p>

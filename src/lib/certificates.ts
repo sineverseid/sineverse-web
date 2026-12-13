@@ -235,7 +235,7 @@ export async function issueCourseCertificate(
     score: number
     already_issued: boolean
   } | null
-  if (!row) throw new Error('RPC issue_course_certificate tidak mengembalikan data.')
+  if (!row) throw new Error('Sertifikat kursus belum terbit: server tidak mengembalikan data. Coba lagi.')
   return { serial: row.serial, score: row.score, alreadyIssued: row.already_issued }
 }
 
@@ -351,7 +351,7 @@ export async function issueSmpCompletionCertificate(
     serial: string
     already_issued: boolean
   } | null
-  if (!row) throw new Error('RPC issue_smp_completion_certificate tidak mengembalikan data.')
+  if (!row) throw new Error('Sertifikat penyelesaian SMP belum terbit: server tidak mengembalikan data. Coba lagi.')
   return { serial: row.serial, alreadyIssued: row.already_issued }
 }
 
@@ -374,7 +374,7 @@ export async function issueMentorCertificate(
     serial: string
     already_issued: boolean
   } | null
-  if (!row) throw new Error('RPC issue_mentor_certificate tidak mengembalikan data.')
+  if (!row) throw new Error('Sertifikat mentor belum terbit: server tidak mengembalikan data. Coba lagi.')
   return { serial: row.serial, alreadyIssued: row.already_issued }
 }
 
@@ -428,7 +428,7 @@ export async function issueWorkCertificate(
     serial: string
     already_issued: boolean
   } | null
-  if (!row) throw new Error('RPC issue_work_certificate tidak mengembalikan data.')
+  if (!row) throw new Error('Sertifikat karya belum terbit: server tidak mengembalikan data. Coba lagi.')
   return { serial: row.serial, alreadyIssued: row.already_issued }
 }
 
@@ -540,7 +540,7 @@ export async function issueAcademyCertificate(
     serial: string
     already_issued: boolean
   } | null
-  if (!row) throw new Error('RPC issue_academy_certificate tidak mengembalikan data.')
+  if (!row) throw new Error('Sertifikat kelulusan Akademi belum terbit: server tidak mengembalikan data. Coba lagi.')
   return { serial: row.serial, alreadyIssued: row.already_issued }
 }
 
@@ -560,6 +560,6 @@ export async function issueEventCertificate(
     serial: string
     already_issued: boolean
   } | null
-  if (!row) throw new Error('RPC issue_event_certificate tidak mengembalikan data.')
+  if (!row) throw new Error('Sertifikat acara belum terbit: server tidak mengembalikan data. Coba lagi.')
   return { serial: row.serial, alreadyIssued: row.already_issued }
 }

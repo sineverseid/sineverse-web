@@ -91,7 +91,7 @@ export default function RpsEditorPage() {
     return (
       <div className="page">
         <h1>Editor RPS</h1>
-        <p className="empty">Halaman ini hanya untuk admin. Mentor bisa melihat RPS di <Link to="/rps">halaman RPS</Link> (read-only).</p>
+        <p className="empty">Halaman ini hanya untuk admin. Mentor bisa melihat RPS di <Link to="/rps">halaman RPS</Link> (hanya baca).</p>
       </div>
     )
   }
@@ -150,7 +150,7 @@ export default function RpsEditorPage() {
     // di .form-grid supaya tetap enak dibaca di lebar penuh.
     <div className="page page-wide">
       <h1>Editor RPS — {BRAND.rpsCode}</h1>
-      <p className="muted">Hanya admin yang bisa mengubah RPS. Mentor melihat versi read-only.</p>
+      <p className="muted">Hanya admin yang bisa mengubah RPS. Mentor melihat versi hanya baca.</p>
       {notice && <p className="notice-box">{notice}</p>}
       <form className="form" onSubmit={handleSave}>
         <label>Judul<input value={title} onChange={(e) => setTitle(e.target.value)} required /></label>
@@ -167,7 +167,7 @@ export default function RpsEditorPage() {
         <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Menyimpan…' : 'Simpan RPS'}</button>
       </form>
       <section className="section">
-        <h2>Minggu (read-only di editor ini)</h2>
+        <h2>Minggu (hanya baca di editor ini)</h2>
         {rps.weeks.length === 0 ? (
           <p className="empty">Belum ada daftar minggu di baris RPS ini.</p>
         ) : (
@@ -177,7 +177,7 @@ export default function RpsEditorPage() {
             ))}
           </ol>
         )}
-        <p><Link to="/rps">Lihat RPS (read-only) →</Link></p>
+        <p><Link to="/rps">Lihat RPS (hanya baca) →</Link></p>
       </section>
     </div>
   )

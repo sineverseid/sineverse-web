@@ -230,7 +230,7 @@ export default function ProjectsPage() {
             {templatesFailed ? (
               <p className="muted">Template gagal dimuat.</p>
             ) : (
-              templates.length === 0 && <p className="muted">Belum ada template sistem di database (seed 4 template ada di migrasi 005).</p>
+              templates.length === 0 && <p className="muted">Belum ada template proyek yang tersedia. Buat proyek dari awal, atau hubungi admin bila template seharusnya ada.</p>
             )}
             <label>
               Mode akses

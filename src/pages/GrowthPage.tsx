@@ -22,7 +22,7 @@ const TABS: { id: GrowthTab; label: string }[] = [
   { id: 'rekomendasi', label: 'Rekomendasi' },
   { id: 'kolaborasi', label: 'Kolaborasi Lanjutan' },
   { id: 'integrasi', label: 'Integrasi' },
-  { id: 'pwa', label: 'PWA & Kesiapan' },
+  { id: 'pwa', label: 'Aplikasi & Kesiapan' },
 ]
 
 function isStandalone(): boolean {
@@ -479,9 +479,9 @@ export default function GrowthPage() {
       {tab === 'pwa' && (
         <div>
           <section className="section">
-            <h2>PWA &amp; Kesiapan Aplikasi</h2>
+            <h2>Aplikasi &amp; Kesiapan</h2>
             <p className="muted">
-              Status aplikasi sebagai Progressive Web App di perangkat ini, dicek langsung dari
+              Status SINEVERSE sebagai aplikasi di perangkat ini, dicek langsung dari
               browser kamu. Versi aplikasi: {BRAND.version} · diperbarui {BRAND.versionUpdated}.
             </p>
             <ul className="discussion-list">
@@ -489,38 +489,38 @@ export default function GrowthPage() {
                 <h3>Terpasang di Perangkat</h3>
                 <p className="muted">
                   {standalone
-                    ? 'Ya, aplikasi sedang berjalan sebagai aplikasi terpasang (mode standalone).'
+                    ? 'Ya, aplikasi sedang berjalan sebagai aplikasi terpasang.'
                     : 'Belum, aplikasi sedang dibuka lewat browser.'}
                 </p>
               </li>
               <li className="discussion-item">
-                <h3>Service Worker</h3>
+                <h3>Dukungan Tanpa Koneksi</h3>
                 <p className="muted">
                   {swActive === null
                     ? 'Memeriksa…'
                     : swActive
-                      ? 'Aktif, service worker mengendalikan halaman ini (dukungan offline).'
-                      : 'Tidak aktif, service worker belum mengendalikan halaman ini.'}
+                      ? 'Aktif, halaman ini bisa dibuka lagi saat koneksi terputus.'
+                      : 'Tidak aktif, halaman ini belum bisa dibuka saat koneksi terputus.'}
                 </p>
               </li>
               <li className="discussion-item">
-                <h3>Manifest Aplikasi</h3>
+                <h3>Data Pemasangan Aplikasi</h3>
                 <p className="muted">
                   {manifestOk === null
                     ? 'Memeriksa…'
                     : manifestOk
-                      ? 'Ditemukan, manifest PWA tersedia.'
-                      : 'Tidak ditemukan, manifest PWA tidak termuat.'}
+                      ? 'Ditemukan, aplikasi siap dipasang dari browser ini.'
+                      : 'Tidak ditemukan, aplikasi belum bisa dipasang dari browser ini.'}
                 </p>
               </li>
               <li className="discussion-item">
-                <h3>Halaman Offline</h3>
+                <h3>Halaman Saat Tidak Terhubung</h3>
                 <p className="muted">
                   {offlineOk === null
                     ? 'Memeriksa…'
                     : offlineOk
-                      ? 'Tersedia, halaman offline siap ditampilkan saat tidak ada koneksi.'
-                      : 'Tidak tersedia, halaman offline tidak termuat.'}
+                      ? 'Tersedia, halaman penjelas siap ditampilkan saat tidak ada koneksi.'
+                      : 'Tidak tersedia, halaman penjelas tidak termuat.'}
                 </p>
               </li>
               <li className="discussion-item">

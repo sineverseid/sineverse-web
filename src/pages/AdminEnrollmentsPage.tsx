@@ -112,12 +112,12 @@ export default function AdminEnrollmentsPage() {
       })
       if (insErr) {
         // Baris waitlist sengaja TIDAK dihapus bila insert gagal.
-        setNotice(friendlyError(insErr, `Gagal menerima ${name}.`, { context: true }) + ' Pendaftar tetap ada di waitlist.')
+        setNotice(friendlyError(insErr, `Gagal menerima ${name}.`, { context: true }) + ' Pendaftar tetap ada di daftar tunggu.')
         return
       }
       const { error: delErr } = await supabase.from('waitlist').delete().eq('id', row.id)
       if (delErr) {
-        setNotice(friendlyError(delErr, `${name} sudah terdaftar, tetapi baris waitlist gagal dihapus.`, { context: true }) + ' Hapus manual bila perlu.')
+        setNotice(friendlyError(delErr, `${name} sudah terdaftar, tetapi data daftar tunggunya gagal dihapus.`, { context: true }) + ' Hapus manual bila perlu.')
         await load()
         return
       }
@@ -133,7 +133,7 @@ export default function AdminEnrollmentsPage() {
       <PageHeader
         icon="user"
         title="Pendaftaran"
-        subtitle="Terima pendaftar waitlist atau hapus pendaftaran siswa per kursus."
+        subtitle="Terima pendaftar daftar tunggu atau hapus pendaftaran siswa per kursus."
       />
       {notice && <p className="notice-box">{notice}</p>}
 
@@ -144,7 +144,7 @@ export default function AdminEnrollmentsPage() {
         ) : (
           <div className="grade-table-wrap">
             <table className="grade-table">
-              <thead><tr><th>Kursus</th><th>Terdaftar</th><th>Waitlist</th></tr></thead>
+              <thead><tr><th>Kursus</th><th>Terdaftar</th><th>Daftar Tunggu</th></tr></thead>
               <tbody>
                 {courses.map((c) => (
                   <tr key={c.id}>
@@ -169,7 +169,7 @@ export default function AdminEnrollmentsPage() {
           >
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.title} ({countEnrolled(c.id)} terdaftar · {countWaitlisted(c.id)} waitlist)
+                {c.title} ({countEnrolled(c.id)} terdaftar · {countWaitlisted(c.id)} daftar tunggu)
               </option>
             ))}
           </select>
@@ -196,9 +196,9 @@ export default function AdminEnrollmentsPage() {
       </section>
 
       <section className="section">
-        <h2>Waitlist ({selectedWaitlist.length})</h2>
+        <h2>Daftar Tunggu ({selectedWaitlist.length})</h2>
         {selectedWaitlist.length === 0 ? (
-          <p className="empty">Tidak ada pendaftar di waitlist kursus ini.</p>
+          <p className="empty">Tidak ada pendaftar di daftar tunggu kursus ini.</p>
         ) : (
           <ul className="discussion-list">
             {selectedWaitlist.map((w) => (

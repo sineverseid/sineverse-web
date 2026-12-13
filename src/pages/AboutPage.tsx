@@ -98,7 +98,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             <li>Data akun: nama, username, email, password (hash, bukan teks biasa), nomor telepon/WA, tanggal lahir, jenis kelamin, kota, provinsi, kabupaten/kota.</li>
             <li>Data pelajar: sekolah, kelas, dan minat.</li>
             <li>Data mentor: profesi, keahlian, pengalaman, link portofolio (opsional), alasan menjadi mentor.</li>
-            <li>Foto profil yang di-upload anggota.</li>
+            <li>Foto profil yang diunggah anggota.</li>
             <li>Aktivitas belajar: kursus, progres, nilai Quiz/tugas/ujian, karya, dan proyek.</li>
           </ul>
           <h2>Pengguna di Bawah 18 Tahun</h2>
@@ -148,9 +148,9 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           </ul>
           <h2>Karya dan Konten</h2>
           <ul>
-            <li>Karya yang di-upload harus karya sendiri atau yang berhak digunakan.</li>
-            <li>Dilarang upload konten SARA, kekerasan, pornografi, ujaran kebencian, atau plagiarisme.</li>
-            <li>Hak karya tetap milik anggota; upload ke Etalase/proyek = izin SINEVERSE menampilkannya di platform.</li>
+            <li>Karya yang diunggah harus karya sendiri atau yang berhak digunakan.</li>
+            <li>Dilarang mengunggah konten SARA, kekerasan, pornografi, ujaran kebencian, atau plagiarisme.</li>
+            <li>Hak karya tetap milik anggota; mengunggah ke Etalase/proyek = izin SINEVERSE menampilkannya di platform.</li>
           </ul>
           <h2>Pembelajaran dan Sertifikat</h2>
           <ul>

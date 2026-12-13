@@ -659,7 +659,7 @@ export default function RegisterPage() {
                     </>
                   )}
                   {completion?.photoUploaded && (
-                    <> Foto profil kamu sudah ter-upload.</>
+                    <> Foto profil kamu sudah terunggah.</>
                   )}
                   {completion?.schoolSubmitted && (
                     <> Pengajuan sekolahmu sedang ditinjau admin.</>

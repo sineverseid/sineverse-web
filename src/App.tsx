@@ -143,7 +143,7 @@ export default function App() {
             <Route path="aturan-komunitas-smp" element={<ChildSafetyPolicyPage section="aturan-komunitas-smp" />} />
             <Route path="panduan-orang-tua" element={<ChildSafetyPolicyPage section="panduan-orang-tua" />} />
             <Route path="panduan-guru-pendamping" element={<ChildSafetyPolicyPage section="panduan-guru-pendamping" />} />
-            "{/* Halaman publik jalur SMP terbuka nasional (Fase 7),
+            {/* Halaman publik jalur SMP terbuka nasional (Fase 7),
                 dibaca tamu tanpa login. */}
             <Route path="smp" element={<SmpPublicPage />} />
             <Route path="privasi" element={<AboutPage section="privasi" />} />

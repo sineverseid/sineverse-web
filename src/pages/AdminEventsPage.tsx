@@ -111,7 +111,7 @@ export default function AdminEventsPage() {
         return
       }
       if (!posterUrl) {
-        setNotice('Poster belum terunggah: bucket event-posters belum tersedia. Coba lagi nanti atau hubungi admin.')
+        setNotice('Poster belum terunggah: penyimpanan poster belum tersedia. Coba lagi nanti atau hubungi admin.')
         return
       }
     }

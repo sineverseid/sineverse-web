@@ -1579,16 +1579,16 @@ export async function createLiveClass(input: {
   createdBy: string
 }): Promise<LiveClass> {
   const title = input.title.trim()
-  if (!title) throw new Error('Judul kelas live tidak boleh kosong.')
+  if (!title) throw new Error('Judul kelas daring tidak boleh kosong.')
   if (!input.scheduledAt) {
-    throw new Error('Jadwal kelas live harus diisi.')
+    throw new Error('Jadwal kelas daring harus diisi.')
   }
   const scheduled = new Date(input.scheduledAt)
   if (Number.isNaN(scheduled.getTime())) {
-    throw new Error('Jadwal kelas live tidak valid.')
+    throw new Error('Jadwal kelas daring tidak valid.')
   }
   if (scheduled.getTime() <= Date.now()) {
-    throw new Error('Jadwal kelas live harus di masa depan.')
+    throw new Error('Jadwal kelas daring harus di masa depan.')
   }
   const meetUrl = input.meetUrl?.trim() || null
   if (meetUrl) {

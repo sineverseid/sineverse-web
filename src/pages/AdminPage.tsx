@@ -348,7 +348,7 @@ export default function AdminPage() {
         .filter(([, e]) => e)
         .map(([name, e]) => `${name} (${friendlyError(e, 'gagal')})`)
       if (failed.length > 0) {
-        throw new Error(`Gagal memuat progress/beban mentor: ${failed.join('; ')}.`)
+        throw new Error(`Gagal memuat progres/beban mentor: ${failed.join('; ')}.`)
       }
       if (seq !== secondarySeq.current) return
       const liveCourseIds = new Set(courseList.map((c) => c.id))
@@ -385,7 +385,7 @@ export default function AdminPage() {
       setSecondaryError(null)
     } catch (err) {
       if (seq !== secondarySeq.current) return
-      setSecondaryError(friendlyError(err, 'Gagal memuat progress/beban mentor.'))
+      setSecondaryError(friendlyError(err, 'Gagal memuat progres/beban mentor.'))
     } finally {
       if (seq === secondarySeq.current) setSecondaryLoading(false)
     }
@@ -780,7 +780,7 @@ export default function AdminPage() {
       }
       setNotice(
         decision === 'approved'
-          ? `Lamaran mentor disetujui. Peran diubah menjadi mentor oleh trigger database.${emailNote}`
+          ? `Lamaran mentor disetujui. Peran pengguna kini mentor.${emailNote}`
           : decision === 'rejected'
             ? `Lamaran mentor ditolak. Alasan tersimpan dan terlihat oleh pelamar.${emailNote}`
             : 'Lamaran diminta revisi. Catatan tersimpan dan terlihat oleh pelamar.',
@@ -2185,10 +2185,10 @@ export default function AdminPage() {
       </details>
 
       <details className="bagian builder-details">
-        <summary>Progress Lengkap Siswa</summary>
+        <summary>Progres Lengkap Siswa</summary>
         {secondaryError && <p className="error-box">{secondaryError}</p>}
         {progress.length === 0 ? (
-          <p className="empty">{secondaryLoading ? 'Memuat progress siswa…' : 'Belum ada siswa.'}</p>
+          <p className="empty">{secondaryLoading ? 'Memuat progres siswa…' : 'Belum ada siswa.'}</p>
         ) : (
           <div className="grade-table-wrap">
             <table className="grade-table">

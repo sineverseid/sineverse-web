@@ -124,7 +124,7 @@ export function CompetitionsPage() {
       // SMP baru benar-benar terpisah setelah 094 aktif — beri tahu.
       ;({ error: insErr } = await supabase.from('competitions').insert(baseRow))
       if (!insErr && jenjangChoice === 'smp') {
-        setNotice('Kompetisi dibuat sebagai draf, tetapi kategori SMP belum aktif di server (migrasi 094 belum diterapkan). Jangan dibuka untuk siswa SMP sebelum kategori jenjang aktif.')
+        setNotice('Kompetisi dibuat sebagai draf, tetapi kategori SMP belum aktif. Jangan dibuka untuk siswa SMP sebelum kategori jenjang aktif — hubungi admin.')
         setTitle('')
         setDescription('')
         setDeadline('')
@@ -190,7 +190,11 @@ export function CompetitionsPage() {
         </section>
       )}
       {items.length === 0 ? (
-        <EmptyState message="Belum ada kompetisi." />
+        (user ? (
+          <EmptyState message="Belum ada kompetisi." />
+        ) : (
+          <EmptyState message="Masuk untuk melihat kompetisi SINEVERSE." actionLabel="Masuk" actionTo="/login" />
+        ))
       ) : (
         <ul className="course-list">
           {items.map((c) => (

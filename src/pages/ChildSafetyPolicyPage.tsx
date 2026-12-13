@@ -201,7 +201,7 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
                 Jangan ajak/terima ajakan pindah ke aplikasi chat lain. Ada yang mengajak?
                 Cerita ke orang tua/wali + tekan tombol lapor.
               </li>
-              <li>Upload hanya karya sendiri/tim yang memang boleh kamu upload.</li>
+              <li>Unggah hanya karya sendiri/tim yang memang boleh kamu unggah.</li>
               <li>
                 Bila karyamu menampilkan teman-temanmu, pastikan mereka — dan orang tua/wali
                 mereka — mengizinkan karya itu ditampilkan.

@@ -204,7 +204,7 @@ export default function ShowcasePage() {
       posterFile,
     )
     if (!posterUrl) {
-      setPosterError('Poster belum terunggah: bucket film-posters belum tersedia. Coba lagi nanti atau hubungi admin.')
+      setPosterError('Poster belum terunggah: penyimpanan poster belum tersedia. Coba lagi nanti atau hubungi admin.')
       return
     }
     // Visibilitas yang dipilih anggota dihormati: film privat tetap privat
