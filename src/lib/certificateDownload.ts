@@ -1043,14 +1043,14 @@ function drawSmpFrame(ctx: CanvasRenderingContext2D): void {
   ctx.stroke()
   // Bintang + titik confetti (deterministik, tidak menutupi teks tengah).
   const stars: [number, number, number, string][] = [
-    [150, 210, 20, GOLD], [235, 300, 13, TEAL_LIGHT], [120, 420, 12, MINT_FRAME],
-    [1605, 430, 15, GOLD], [1660, 540, 11, TEAL_LIGHT], [110, 760, 13, GOLD],
+    [140, 265, 18, GOLD], [235, 300, 13, TEAL_LIGHT], [120, 420, 12, MINT_FRAME],
+    [1635, 300, 13, GOLD], [1660, 540, 11, TEAL_LIGHT], [110, 760, 13, GOLD],
     [1650, 760, 14, MINT_FRAME], [150, 900, 11, TEAL_LIGHT], [1620, 880, 12, GOLD],
-    [330, 150, 11, TEAL_LIGHT], [1330, 185, 12, GOLD],
+    [330, 235, 11, TEAL_LIGHT], [1330, 185, 12, GOLD],
   ]
   for (const [x, y, r, c] of stars) drawStar(ctx, x, y, r, c)
   const dots: [number, number, string][] = [
-    [190, 360, TEAL_LIGHT], [1560, 330, GOLD], [140, 620, GOLD],
+    [190, 360, TEAL_LIGHT], [1645, 215, GOLD], [140, 620, GOLD],
     [1620, 650, TEAL_LIGHT], [260, 860, MINT_FRAME], [1500, 860, TEAL_LIGHT],
   ]
   for (const [x, y, c] of dots) {
@@ -1069,25 +1069,25 @@ function drawSmpBrand(ctx: CanvasRenderingContext2D): void {
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 9
   ctx.beginPath()
-  ctx.moveTo(105, 92)
-  ctx.lineTo(185, 132)
-  ctx.lineTo(105, 172)
+  ctx.moveTo(155, 108)
+  ctx.lineTo(235, 148)
+  ctx.lineTo(155, 188)
   ctx.closePath()
   ctx.stroke()
   ctx.fillStyle = TEAL_LIGHT
   ctx.beginPath()
-  ctx.moveTo(129, 114)
-  ctx.lineTo(129, 150)
-  ctx.lineTo(157, 132)
+  ctx.moveTo(179, 130)
+  ctx.lineTo(179, 166)
+  ctx.lineTo(207, 148)
   ctx.closePath()
   ctx.fill()
   ctx.fillStyle = NAVY
   ctx.textAlign = 'left'
   ctx.font = `700 38px ${FONT}`
-  ctx.fillText('S I N E V E R S E', 205, 140)
+  ctx.fillText('S I N E V E R S E', 255, 156)
   ctx.font = `400 15px ${FONT}`
   ctx.fillStyle = MUTED
-  drawTracked(ctx, 'BELAJAR. BERKARYA. BERSAMA.', 207, 168, 1, 'left')
+  drawTracked(ctx, 'BELAJAR. BERKARYA. BERSAMA.', 257, 184, 1, 'left')
   ctx.restore()
 }
 
@@ -1100,34 +1100,34 @@ function drawSmpCertNo(ctx: CanvasRenderingContext2D, serial: string): void {
   const serialW = ctx.measureText(serial).width
   ctx.font = `400 22px ${FONT}`
   const labelW = ctx.measureText('No. Sertifikat ').width
-  ctx.fillText('No. Sertifikat ', 1640 - serialW, 128)
+  ctx.fillText('No. Sertifikat ', 1620 - serialW, 128)
   ctx.font = `700 22px ${FONT}`
-  ctx.fillText(serial, 1640, 128)
+  ctx.fillText(serial, 1620, 128)
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.moveTo(1640 - labelW - serialW, 144)
-  ctx.lineTo(1640, 144)
+  ctx.moveTo(1620 - labelW - serialW, 144)
+  ctx.lineTo(1620, 144)
   ctx.stroke()
   ctx.restore()
 }
 
 /** Segel SMP: perisai navy-mint dengan bintang emas + SINEVERSE. */
 function drawSmpSeal(ctx: CanvasRenderingContext2D): void {
-  const cx = 1495
-  const cy = 300
+  const cx = 1525
+  const cy = 372
   ctx.save()
   // Pita di bawah perisai.
-  drawRibbons(ctx, cx, cy + 92)
+  drawRibbons(ctx, cx, cy + 80)
   // Perisai.
   ctx.beginPath()
-  ctx.moveTo(cx - 88, cy - 96)
-  ctx.lineTo(cx + 88, cy - 96)
-  ctx.lineTo(cx + 88, cy + 6)
-  ctx.quadraticCurveTo(cx + 88, cy + 82, cx, cy + 112)
-  ctx.quadraticCurveTo(cx - 88, cy + 82, cx - 88, cy + 6)
+  ctx.moveTo(cx - 76, cy - 84)
+  ctx.lineTo(cx + 76, cy - 84)
+  ctx.lineTo(cx + 76, cy + 4)
+  ctx.quadraticCurveTo(cx + 76, cy + 72, cx, cy + 98)
+  ctx.quadraticCurveTo(cx - 76, cy + 72, cx - 76, cy + 4)
   ctx.closePath()
-  const grad = ctx.createLinearGradient(cx, cy - 96, cx, cy + 112)
+  const grad = ctx.createLinearGradient(cx, cy - 84, cx, cy + 98)
   grad.addColorStop(0, '#22344F')
   grad.addColorStop(1, NAVY)
   ctx.fillStyle = grad
@@ -1136,23 +1136,23 @@ function drawSmpSeal(ctx: CanvasRenderingContext2D): void {
   ctx.lineWidth = 5
   ctx.stroke()
   ctx.beginPath()
-  ctx.moveTo(cx - 70, cy - 80)
-  ctx.lineTo(cx + 70, cy - 80)
-  ctx.lineTo(cx + 70, cy + 2)
-  ctx.quadraticCurveTo(cx + 70, cy + 66, cx, cy + 92)
-  ctx.quadraticCurveTo(cx - 70, cy + 66, cx - 70, cy + 2)
+  ctx.moveTo(cx - 60, cy - 70)
+  ctx.lineTo(cx + 60, cy - 70)
+  ctx.lineTo(cx + 60, cy + 2)
+  ctx.quadraticCurveTo(cx + 60, cy + 58, cx, cy + 82)
+  ctx.quadraticCurveTo(cx - 60, cy + 58, cx - 60, cy + 2)
   ctx.closePath()
   ctx.strokeStyle = 'rgba(163, 230, 196, 0.55)'
   ctx.lineWidth = 2
   ctx.stroke()
-  drawStar(ctx, cx, cy - 34, 40, '#F6D365')
+  drawStar(ctx, cx, cy - 30, 34, '#F6D365')
   ctx.fillStyle = '#FFFFFF'
   ctx.textAlign = 'center'
-  ctx.font = `700 19px ${FONT}`
-  ctx.fillText('SINEVERSE', cx, cy + 38)
+  ctx.font = `700 18px ${FONT}`
+  ctx.fillText('SINEVERSE', cx, cy + 30)
   ctx.fillStyle = MINT
-  ctx.font = `700 16px ${FONT}`
-  drawTracked(ctx, 'SINEAS CILIK', cx, cy + 64, 3, 'center')
+  ctx.font = `700 14px ${FONT}`
+  drawTracked(ctx, 'SINEAS CILIK', cx, cy + 52, 2, 'center')
   ctx.restore()
 }
 
@@ -1305,13 +1305,13 @@ function drawSmpCertificate(
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 2.5
   ctx.beginPath()
-  ctx.moveTo(cx - subW / 2 - 140, 288)
+  ctx.moveTo(cx - subW / 2 - 105, 288)
   ctx.lineTo(cx - subW / 2 - 28, 288)
   ctx.moveTo(cx + subW / 2 + 28, 288)
-  ctx.lineTo(cx + subW / 2 + 140, 288)
+  ctx.lineTo(cx + subW / 2 + 105, 288)
   ctx.stroke()
-  drawStar(ctx, cx - subW / 2 - 165, 288, 11, GOLD)
-  drawStar(ctx, cx + subW / 2 + 165, 288, 11, GOLD)
+  drawStar(ctx, cx - subW / 2 - 128, 288, 11, GOLD)
+  drawStar(ctx, cx + subW / 2 + 128, 288, 11, GOLD)
 
   ctx.fillStyle = NAVY
   ctx.font = `400 34px ${FONT}`
