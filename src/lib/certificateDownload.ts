@@ -9,7 +9,13 @@
 //    Mentor", tanpa kotak syarat, tanpa QR di dalam dokumen, segel
 //    berpusat navy, tanggal "Tangerang, ..." kiri bawah, barcode
 //    verifikasi Code 39 di tengah bawah.
-// Teks dokumen berbahasa Inggris persis seperti referensi; yang berubah
+//  - SMP (13 Des 2026, perintah Founder): desain KHUSUS jalur SMP —
+//    bahasa Indonesia, ramah anak, bingkai membulat navy/mint,
+//    bintang-bintang, 4 kotak pencapaian (12 Pertemuan Selesai,
+//    6 Badge Diraih, Jurnal Proses Lengkap, Film Pertama Terkumpul).
+//    Tanpa Exam Passed, tanpa nilai, tanpa persen. Dipilih lewat
+//    args.jenjang === 'smp' (fallback: judul kursus SMP).
+// Teks dokumen SMA/SMK berbahasa Inggris persis seperti referensi; yang berubah
 // hanya datanya (nama, course, serial SVS-CRS-... / SVS-MNT-...,
 // tanggal terbit, tempat Tangerang pada sertifikat mentor).
 //
@@ -45,6 +51,9 @@ export interface RenderCertificateArgs {
   ownerName: string
   courseTitle: string | null
   mentorName: string | null
+  /** Jenjang kursus sertifikat ini. 'smp' memakai desain khusus SMP
+   *  (bahasa Indonesia, ramah anak); selain itu desain lama. */
+  jenjang?: 'smp' | 'sma' | 'smk' | null
 }
 
 function verificationLink(cert: Certificate): string {
@@ -671,6 +680,7 @@ function drawBarcode(
   cx: number,
   topY: number,
   barHeight: number,
+  label = 'Verification Code',
 ): number {
   const narrow = 1.1
   const wide = narrow * 3
@@ -701,7 +711,7 @@ function drawBarcode(
   ctx.textAlign = 'center'
   ctx.fillStyle = MUTED
   ctx.font = `400 16px ${FONT}`
-  ctx.fillText('Verification Code', cx, topY + 16)
+  ctx.fillText(label, cx, topY + 16)
 
   ctx.fillStyle = NAVY
   let x = cx - total / 2
@@ -982,6 +992,399 @@ function drawRecipientName(ctx: CanvasRenderingContext2D, ownerName: string, sta
   return lastBaseline
 }
 
+
+// ---------------------------------------------------------------------------
+// Desain khusus SMP (13 Des 2026): bahasa Indonesia, ramah anak.
+// Beda total dari SMA/SMK: bingkai membulat navy/mint, bintang-bintang,
+// segel perisai bintang, 4 kotak pencapaian. Tanpa nilai/persen/ujian.
+// ---------------------------------------------------------------------------
+
+function formatDateId(value: string): string {
+  return new Date(value).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  })
+}
+
+/** Bingkai SMP: latar krem-mint lembut, bingkai membulat ganda
+ *  navy + mint, bintang dan titik confetti di sudut-sudut. */
+function drawSmpFrame(ctx: CanvasRenderingContext2D): void {
+  ctx.save()
+  ctx.fillStyle = '#F4FBF7'
+  ctx.fillRect(0, 0, CERT_WIDTH, CERT_HEIGHT)
+  // Pita gelombang mint di atas dan bawah.
+  ctx.fillStyle = MINT_BG
+  ctx.beginPath()
+  ctx.moveTo(0, 0)
+  ctx.lineTo(CERT_WIDTH, 0)
+  ctx.lineTo(CERT_WIDTH, 90)
+  ctx.quadraticCurveTo(CERT_WIDTH * 0.75, 170, CERT_WIDTH * 0.5, 105)
+  ctx.quadraticCurveTo(CERT_WIDTH * 0.25, 40, 0, 120)
+  ctx.closePath()
+  ctx.fill()
+  ctx.beginPath()
+  ctx.moveTo(0, CERT_HEIGHT)
+  ctx.lineTo(CERT_WIDTH, CERT_HEIGHT)
+  ctx.lineTo(CERT_WIDTH, CERT_HEIGHT - 110)
+  ctx.quadraticCurveTo(CERT_WIDTH * 0.7, CERT_HEIGHT - 40, CERT_WIDTH * 0.45, CERT_HEIGHT - 105)
+  ctx.quadraticCurveTo(CERT_WIDTH * 0.2, CERT_HEIGHT - 170, 0, CERT_HEIGHT - 90)
+  ctx.closePath()
+  ctx.fill()
+  // Bingkai membulat ganda.
+  ctx.strokeStyle = NAVY
+  ctx.lineWidth = 10
+  roundRectPath(ctx, 34, 34, CERT_WIDTH - 68, CERT_HEIGHT - 68, 56)
+  ctx.stroke()
+  ctx.strokeStyle = MINT_FRAME
+  ctx.lineWidth = 3
+  roundRectPath(ctx, 58, 58, CERT_WIDTH - 116, CERT_HEIGHT - 116, 44)
+  ctx.stroke()
+  // Bintang + titik confetti (deterministik, tidak menutupi teks tengah).
+  const stars: [number, number, number, string][] = [
+    [150, 210, 20, GOLD], [235, 300, 13, TEAL_LIGHT], [120, 420, 12, MINT_FRAME],
+    [1605, 430, 15, GOLD], [1660, 540, 11, TEAL_LIGHT], [110, 760, 13, GOLD],
+    [1650, 760, 14, MINT_FRAME], [150, 900, 11, TEAL_LIGHT], [1620, 880, 12, GOLD],
+    [330, 150, 11, TEAL_LIGHT], [1330, 185, 12, GOLD],
+  ]
+  for (const [x, y, r, c] of stars) drawStar(ctx, x, y, r, c)
+  const dots: [number, number, string][] = [
+    [190, 360, TEAL_LIGHT], [1560, 330, GOLD], [140, 620, GOLD],
+    [1620, 650, TEAL_LIGHT], [260, 860, MINT_FRAME], [1500, 860, TEAL_LIGHT],
+  ]
+  for (const [x, y, c] of dots) {
+    ctx.fillStyle = c
+    ctx.beginPath()
+    ctx.arc(x, y, 7, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+/** Merek SMP: logo play + SINEVERSE navy, tagline bahasa Indonesia. */
+function drawSmpBrand(ctx: CanvasRenderingContext2D): void {
+  ctx.save()
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 9
+  ctx.beginPath()
+  ctx.moveTo(105, 92)
+  ctx.lineTo(185, 132)
+  ctx.lineTo(105, 172)
+  ctx.closePath()
+  ctx.stroke()
+  ctx.fillStyle = TEAL_LIGHT
+  ctx.beginPath()
+  ctx.moveTo(129, 114)
+  ctx.lineTo(129, 150)
+  ctx.lineTo(157, 132)
+  ctx.closePath()
+  ctx.fill()
+  ctx.fillStyle = NAVY
+  ctx.textAlign = 'left'
+  ctx.font = `700 38px ${FONT}`
+  ctx.fillText('S I N E V E R S E', 205, 140)
+  ctx.font = `400 15px ${FONT}`
+  ctx.fillStyle = MUTED
+  drawTracked(ctx, 'BELAJAR. BERKARYA. BERSAMA.', 207, 168, 1, 'left')
+  ctx.restore()
+}
+
+/** "No. Sertifikat <serial>" kanan atas (navy, di atas latar terang). */
+function drawSmpCertNo(ctx: CanvasRenderingContext2D, serial: string): void {
+  ctx.save()
+  ctx.textAlign = 'right'
+  ctx.fillStyle = NAVY
+  ctx.font = `700 22px ${FONT}`
+  const serialW = ctx.measureText(serial).width
+  ctx.font = `400 22px ${FONT}`
+  const labelW = ctx.measureText('No. Sertifikat ').width
+  ctx.fillText('No. Sertifikat ', 1640 - serialW, 128)
+  ctx.font = `700 22px ${FONT}`
+  ctx.fillText(serial, 1640, 128)
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(1640 - labelW - serialW, 144)
+  ctx.lineTo(1640, 144)
+  ctx.stroke()
+  ctx.restore()
+}
+
+/** Segel SMP: perisai navy-mint dengan bintang emas + SINEVERSE. */
+function drawSmpSeal(ctx: CanvasRenderingContext2D): void {
+  const cx = 1495
+  const cy = 300
+  ctx.save()
+  // Pita di bawah perisai.
+  drawRibbons(ctx, cx, cy + 92)
+  // Perisai.
+  ctx.beginPath()
+  ctx.moveTo(cx - 88, cy - 96)
+  ctx.lineTo(cx + 88, cy - 96)
+  ctx.lineTo(cx + 88, cy + 6)
+  ctx.quadraticCurveTo(cx + 88, cy + 82, cx, cy + 112)
+  ctx.quadraticCurveTo(cx - 88, cy + 82, cx - 88, cy + 6)
+  ctx.closePath()
+  const grad = ctx.createLinearGradient(cx, cy - 96, cx, cy + 112)
+  grad.addColorStop(0, '#22344F')
+  grad.addColorStop(1, NAVY)
+  ctx.fillStyle = grad
+  ctx.fill()
+  ctx.strokeStyle = MINT
+  ctx.lineWidth = 5
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.moveTo(cx - 70, cy - 80)
+  ctx.lineTo(cx + 70, cy - 80)
+  ctx.lineTo(cx + 70, cy + 2)
+  ctx.quadraticCurveTo(cx + 70, cy + 66, cx, cy + 92)
+  ctx.quadraticCurveTo(cx - 70, cy + 66, cx - 70, cy + 2)
+  ctx.closePath()
+  ctx.strokeStyle = 'rgba(163, 230, 196, 0.55)'
+  ctx.lineWidth = 2
+  ctx.stroke()
+  drawStar(ctx, cx, cy - 34, 40, '#F6D365')
+  ctx.fillStyle = '#FFFFFF'
+  ctx.textAlign = 'center'
+  ctx.font = `700 19px ${FONT}`
+  ctx.fillText('SINEVERSE', cx, cy + 38)
+  ctx.fillStyle = MINT
+  ctx.font = `700 16px ${FONT}`
+  drawTracked(ctx, 'JALUR SMP', cx, cy + 64, 3, 'center')
+  ctx.restore()
+}
+
+/** Ikon kotak pencapaian SMP. */
+function drawIconSmpCalendar(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
+  ctx.save()
+  ctx.fillStyle = TEAL
+  roundRectPath(ctx, cx - 30, cy - 26, 60, 56, 10)
+  ctx.fill()
+  ctx.fillStyle = '#FFFFFF'
+  roundRectPath(ctx, cx - 30, cy - 26, 60, 16, 8)
+  ctx.fillRect(cx - 30, cy - 18, 60, 8)
+  ctx.fillStyle = TEAL
+  ctx.fillRect(cx - 18, cy - 34, 7, 14)
+  ctx.fillRect(cx + 11, cy - 34, 7, 14)
+  ctx.strokeStyle = '#FFFFFF'
+  ctx.lineWidth = 5
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(cx - 13, cy + 8)
+  ctx.lineTo(cx - 3, cy + 18)
+  ctx.lineTo(cx + 15, cy - 2)
+  ctx.stroke()
+  ctx.restore()
+}
+
+function drawIconSmpBadge(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
+  ctx.save()
+  ctx.beginPath()
+  ctx.moveTo(cx - 26, cy - 32)
+  ctx.lineTo(cx + 26, cy - 32)
+  ctx.lineTo(cx + 26, cy + 2)
+  ctx.quadraticCurveTo(cx + 26, cy + 26, cx, cy + 36)
+  ctx.quadraticCurveTo(cx - 26, cy + 26, cx - 26, cy + 2)
+  ctx.closePath()
+  ctx.fillStyle = NAVY
+  ctx.fill()
+  ctx.strokeStyle = MINT
+  ctx.lineWidth = 3
+  ctx.stroke()
+  drawStar(ctx, cx, cy - 4, 17, '#F6D365')
+  ctx.restore()
+}
+
+function drawIconSmpJournal(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
+  ctx.save()
+  ctx.fillStyle = TEAL
+  roundRectPath(ctx, cx - 24, cy - 32, 48, 64, 7)
+  ctx.fill()
+  ctx.fillStyle = '#FFFFFF'
+  roundRectPath(ctx, cx - 15, cy - 23, 30, 46, 4)
+  ctx.fill()
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 3.5
+  ctx.lineCap = 'round'
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath()
+    ctx.moveTo(cx - 8, cy - 12 + i * 13)
+    ctx.lineTo(cx + 8, cy - 12 + i * 13)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+function drawIconSmpFilm(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
+  ctx.save()
+  ctx.fillStyle = NAVY
+  roundRectPath(ctx, cx - 32, cy - 8, 64, 40, 7)
+  ctx.fill()
+  ctx.save()
+  ctx.translate(cx, cy - 18)
+  ctx.rotate(-0.14)
+  ctx.fillStyle = TEAL
+  roundRectPath(ctx, -32, -10, 64, 18, 5)
+  ctx.fill()
+  ctx.fillStyle = '#FFFFFF'
+  for (let i = 0; i < 3; i++) {
+    ctx.save()
+    ctx.translate(-21 + i * 19, -1)
+    ctx.rotate(0.5)
+    ctx.fillRect(-4, -9, 8, 18)
+    ctx.restore()
+  }
+  ctx.restore()
+  ctx.fillStyle = '#FFFFFF'
+  ctx.beginPath()
+  ctx.moveTo(cx - 8, cy + 2)
+  ctx.lineTo(cx - 8, cy + 22)
+  ctx.lineTo(cx + 12, cy + 12)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Empat kotak pencapaian SMP (tanpa nilai/persen). */
+function drawSmpBoxes(ctx: CanvasRenderingContext2D, y: number, boxH: number): void {
+  const boxes = [
+    { label: '12 Pertemuan', sub: 'Selesai', icon: drawIconSmpCalendar },
+    { label: '6 Badge', sub: 'Diraih', icon: drawIconSmpBadge },
+    { label: 'Jurnal Proses', sub: 'Lengkap', icon: drawIconSmpJournal },
+    { label: 'Film Pertama', sub: 'Terkumpul', icon: drawIconSmpFilm },
+  ]
+  const boxW = 268
+  const gap = 28
+  const x0 = (CERT_WIDTH - (boxes.length * boxW + (boxes.length - 1) * gap)) / 2
+  boxes.forEach((b, i) => {
+    const x = x0 + i * (boxW + gap)
+    const cx = x + boxW / 2
+    ctx.save()
+    ctx.fillStyle = '#FFFFFF'
+    ctx.strokeStyle = MINT_FRAME
+    ctx.lineWidth = 2.5
+    roundRectPath(ctx, x, y, boxW, boxH, 30)
+    ctx.fill()
+    ctx.stroke()
+    b.icon(ctx, cx, y + boxH * 0.34)
+    ctx.fillStyle = NAVY
+    ctx.textAlign = 'center'
+    ctx.font = `700 28px ${FONT}`
+    ctx.fillText(b.label, cx, y + boxH * 0.74)
+    ctx.fillStyle = TEAL
+    ctx.font = `700 23px ${FONT}`
+    ctx.fillText(b.sub, cx, y + boxH * 0.91)
+    ctx.restore()
+  })
+}
+
+/** Isi sertifikat SMP lengkap (dipanggil dari renderCertificate). */
+function drawSmpCertificate(
+  ctx: CanvasRenderingContext2D,
+  cert: Certificate,
+  ownerName: string,
+  courseTitle: string | null,
+  qrImg: HTMLImageElement | null,
+): void {
+  const cx = CERT_WIDTH / 2
+  drawSmpFrame(ctx)
+  drawSmpBrand(ctx)
+  drawSmpCertNo(ctx, cert.serial)
+  drawSmpSeal(ctx)
+
+  ctx.textAlign = 'center'
+  ctx.fillStyle = NAVY
+  ctx.font = `700 92px ${FONT}`
+  ctx.fillText('SERTIFIKAT', cx, 238)
+  ctx.font = `700 40px ${FONT}`
+  ctx.fillStyle = TEAL
+  drawTracked(ctx, 'PENYELESAIAN • JALUR SMP', cx, 300, 8, 'center')
+  const subW = trackedWidth(ctx, 'PENYELESAIAN • JALUR SMP', 8)
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 2.5
+  ctx.beginPath()
+  ctx.moveTo(cx - subW / 2 - 140, 288)
+  ctx.lineTo(cx - subW / 2 - 28, 288)
+  ctx.moveTo(cx + subW / 2 + 28, 288)
+  ctx.lineTo(cx + subW / 2 + 140, 288)
+  ctx.stroke()
+  drawStar(ctx, cx - subW / 2 - 165, 288, 11, GOLD)
+  drawStar(ctx, cx + subW / 2 + 165, 288, 11, GOLD)
+
+  ctx.fillStyle = NAVY
+  ctx.font = `400 34px ${FONT}`
+  ctx.fillText('Diberikan dengan bangga kepada', cx, 378)
+
+  const nameBase = drawRecipientName(ctx, ownerName, 474)
+  const ruleY = nameBase + 50
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(cx - 460, ruleY)
+  ctx.lineTo(cx + 460, ruleY)
+  ctx.stroke()
+  drawStar(ctx, cx, ruleY, 13, GOLD)
+
+  const bodyY = ruleY + 58
+  ctx.fillStyle = NAVY
+  drawRichLine(
+    ctx,
+    [
+      { text: 'yang telah menyelesaikan kursus ', bold: false },
+      { text: 'SINEVERSE', bold: true },
+      { text: ' jalur SMP dengan pencapaian:', bold: false },
+    ],
+    cx,
+    bodyY,
+    29,
+  )
+
+  const boxesY = bodyY + 36
+  const boxH = 168
+  drawSmpBoxes(ctx, boxesY, boxH)
+
+  const pillText = courseTitle ?? 'Membuat Film Pertamaku'
+  ctx.font = `700 38px ${FONT}`
+  const pillW = ctx.measureText(pillText).width + 110
+  const pillY = boxesY + boxH + 30
+  ctx.fillStyle = MINT_PILL
+  roundRectPath(ctx, cx - pillW / 2, pillY, pillW, 72, 36)
+  ctx.fill()
+  ctx.strokeStyle = MINT_FRAME
+  ctx.lineWidth = 2
+  roundRectPath(ctx, cx - pillW / 2, pillY, pillW, 72, 36)
+  ctx.stroke()
+  ctx.fillStyle = NAVY
+  ctx.fillText(pillText, cx, pillY + 48)
+
+  const givenY = pillY + 72 + 46
+  ctx.font = `400 30px ${FONT}`
+  ctx.fillText(`Diterbitkan pada ${formatDateId(cert.issued_at)}`, cx, givenY)
+
+  // Bawah: barcode kiri, slogan tengah, QR kanan (bahasa Indonesia).
+  drawBarcode(ctx, cert.serial, 285, givenY + 14, 58, 'Kode Verifikasi')
+
+  ctx.fillStyle = NAVY
+  ctx.font = `700 25px ${FONT}`
+  drawTracked(ctx, 'TERUS BELAJAR, TERUS BERKARYA!', cx, givenY + 72, 4, 'center')
+
+  if (qrImg) ctx.drawImage(qrImg, 1395, 915, 145, 145)
+  ctx.fillStyle = NAVY
+  ctx.font = `700 20px ${FONT}`
+  ctx.fillText('Pindai untuk Verifikasi', 1467, 1096)
+  ctx.font = `700 18px ${FONT}`
+  ctx.fillText(cert.serial, 1467, 1122)
+
+  drawVerifyInstruction(
+    ctx,
+    'Untuk memastikan sertifikat ini asli, pindai kode QR atau masukkan Kode Verifikasi di halaman Verifikasi Sertifikat SINEVERSE.',
+    800,
+    1172,
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Render utama
 // ---------------------------------------------------------------------------
@@ -1045,6 +1448,13 @@ export async function renderCertificate(
 ): Promise<void> {
   const { cert, ownerName, courseTitle } = args
   const isMentor = cert.type === 'mentor'
+  // Desain khusus SMP: jenjang dari kursus; fallback judul kursus SMP
+  // bila pemanggil lama belum mengirim jenjang.
+  const isSmp =
+    !isMentor &&
+    cert.type === 'course' &&
+    (args.jenjang === 'smp' ||
+      (args.jenjang == null && courseTitle === 'Membuat Film Pertamaku'))
 
   await ensureFonts()
 
@@ -1069,7 +1479,11 @@ export async function renderCertificate(
   ctx.save()
   ctx.scale(s, s)
 
-  // Latar + bingkai + merek + nomor + segel (sama untuk kedua desain).
+  const cx = CERT_WIDTH / 2
+  if (isSmp) {
+    drawSmpCertificate(ctx, cert, ownerName, courseTitle, qrImg)
+  } else {
+  // Latar + bingkai + merek + nomor + segel (desain SMA/SMK + mentor).
   ctx.fillStyle = '#FDFEFF'
   ctx.fillRect(0, 0, CERT_WIDTH, CERT_HEIGHT)
   drawBackgroundMotifs(ctx)
@@ -1078,7 +1492,6 @@ export async function renderCertificate(
   drawCertNo(ctx, cert.serial)
   drawSeal(ctx, isMentor ? 'mentor' : 'completion')
 
-  const cx = CERT_WIDTH / 2
   ctx.textAlign = 'center'
   ctx.fillStyle = NAVY
 
@@ -1343,6 +1756,8 @@ export async function renderCertificate(
       1240,
       1178,
     )
+  }
+
   }
 
   // B6: sertifikat yang dicabut/tidak aktif ditandai jelas di dalam

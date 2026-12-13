@@ -91,20 +91,22 @@ function CertificatePreview({
   ownerName,
   courseTitle,
   mentorName,
+  jenjang,
 }: {
   cert: Certificate
   ownerName: string
   courseTitle: string | null
   mentorName: string | null
+  jenjang?: 'smp' | 'sma' | 'smk' | null
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
-    void renderCertificate(canvas, { cert, ownerName, courseTitle, mentorName }).catch(() => {
+    void renderCertificate(canvas, { cert, ownerName, courseTitle, mentorName, jenjang }).catch(() => {
       // Pratinjau gagal digambar: kartu tetap menampilkan info teks.
     })
-  }, [cert, ownerName, courseTitle, mentorName])
+  }, [cert, ownerName, courseTitle, mentorName, jenjang])
   return (
     <canvas
       ref={ref}
@@ -141,6 +143,15 @@ function certificateFromVerification(result: VerificationResult): Certificate {
     project_id: null,
     pdf_storage_path: null,
   }
+}
+
+/** Jenjang desain sertifikat dari kursusnya: kursus khusus SMP memakai
+ *  desain SMP; selain itu desain lama. */
+function certJenjang(course: Course | undefined): 'smp' | 'sma' | 'smk' | null {
+  const j = course?.jenjang ?? null
+  if (!j || j.length === 0) return null
+  if (j.includes('smp') && !j.includes('sma') && !j.includes('smk')) return 'smp'
+  return j.includes('sma') ? 'sma' : 'smk'
 }
 
 export function CertificatesPage() {
@@ -203,11 +214,11 @@ export function CertificatesPage() {
   const ownerName =
     profile?.name?.trim() || user?.email?.split('@')[0] || 'Siswa'
 
-  async function handleDownload(cert: Certificate, courseTitle: string | null, mentorName: string | null) {
+  async function handleDownload(cert: Certificate, courseTitle: string | null, mentorName: string | null, jenjang?: 'smp' | 'sma' | 'smk' | null) {
     setDownloadError(null)
     setDownloadingSerial(cert.serial)
     try {
-      await downloadCertificatePng({ cert, ownerName, courseTitle, mentorName })
+      await downloadCertificatePng({ cert, ownerName, courseTitle, mentorName, jenjang })
     } catch (err) {
       setDownloadError(friendlyError(err, 'Gagal mengunduh sertifikat.'))
     } finally {
@@ -267,14 +278,14 @@ export function CertificatesPage() {
             const programTitle = course?.title ?? c.program_name ?? null
             return (
               <li key={c.id} className="discussion-item" style={TYPE_STYLE[c.type]}>
-                <CertificatePreview cert={c} ownerName={ownerName} courseTitle={programTitle} mentorName={mentorName ?? null} />
+                <CertificatePreview cert={c} ownerName={ownerName} courseTitle={programTitle} mentorName={mentorName ?? null} jenjang={certJenjang(course)} />
                 <p className="discussion-meta">{TYPE_LABEL[c.type]} · Diterbitkan {fmtDate(c.issued_at)}</p>
                 <h3>{c.serial}</h3>
                 {programTitle && <p><strong>{programTitle}</strong></p>}
                 {mentorName && <p className="muted">Mentor: {mentorName}</p>}
                 {c.type === 'mentor' ? (
                   c.note ? <p><em>{c.note}</em></p> : null
-                ) : c.type === 'course' ? (
+                ) : c.type === 'course' && certJenjang(course) !== 'smp' ? (
                   <p className="muted">Nilai: {c.score ?? '—'}</p>
                 ) : null}
                 {c.status !== 'valid' && (
@@ -298,7 +309,7 @@ export function CertificatesPage() {
                     <button
                       type="button"
                       className="btn btn-secondary btn-small"
-                      onClick={() => void handleDownload(c, programTitle, mentorName ?? null)}
+                      onClick={() => void handleDownload(c, programTitle, mentorName ?? null, certJenjang(course))}
                       disabled={downloadingSerial === c.serial}
                     >
                       {downloadingSerial === c.serial ? 'Mengunduh…' : 'Unduh Sertifikat (PNG)'}
@@ -323,6 +334,7 @@ export function VerifyCertificatePage() {
   const [notFound, setNotFound] = useState(false)
   const [courseTitle, setCourseTitle] = useState<string | null>(null)
   const [mentorName, setMentorName] = useState<string | null>(null)
+  const [certCourseJenjang, setCertCourseJenjang] = useState<'smp' | 'sma' | 'smk' | null>(null)
   const [copiedLink, setCopiedLink] = useState(false)
   const [copyError, setCopyError] = useState<string | null>(null)
   const [downloading, setDownloading] = useState(false)
@@ -336,11 +348,13 @@ export function VerifyCertificatePage() {
     setNotFound(!found)
     setCourseTitle(found?.course_title ?? found?.program_name ?? null)
     setMentorName(null)
+    setCertCourseJenjang(null)
     if (found?.type === 'course' && found.course_id) {
       try {
         const courseList = await fetchCourses()
         const course = courseList.find((c) => c.id === found.course_id)
         setCourseTitle(course?.title ?? found.course_title ?? found.program_name ?? null)
+        setCertCourseJenjang(certJenjang(course))
         if (course?.mentor_id) {
           const namesMap = await fetchProfileNames([course.mentor_id])
           setMentorName(namesMap.get(course.mentor_id) ?? null)
@@ -445,6 +459,7 @@ export function VerifyCertificatePage() {
         ownerName: result.recipient_name ?? 'Penerima',
         courseTitle,
         mentorName,
+        jenjang: certCourseJenjang,
       })
     } catch (err) {
       setDownloadError(friendlyError(err, 'Gagal mengunduh sertifikat.'))
@@ -497,13 +512,14 @@ export function VerifyCertificatePage() {
             ownerName={result.recipient_name ?? 'Penerima'}
             courseTitle={courseTitle}
             mentorName={mentorName}
+            jenjang={certCourseJenjang}
           />
           <p><strong>{TYPE_LABEL[result.type]}</strong></p>
           <p>Penerima: {result.recipient_name ?? '—'}</p>
           {courseTitle && <p>Kursus/Program: {courseTitle}</p>}
           {result.event_name && <p>Acara: {result.event_name}</p>}
           {mentorName && <p>Mentor: {mentorName}</p>}
-          {result.type === 'course' && <p>Nilai: {result.score ?? '—'}</p>}
+          {result.type === 'course' && certCourseJenjang !== 'smp' && <p>Nilai: {result.score ?? '—'}</p>}
           {result.type === 'mentor' && result.note && <p><em>{result.note}</em></p>}
           {result.achievement_description && <p>{result.achievement_description}</p>}
           <p>Penerbit: SINEVERSE — Tim SINEVERSE</p>
