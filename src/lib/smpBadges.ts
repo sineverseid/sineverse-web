@@ -1,4 +1,4 @@
-// SINEVERSE — badge jalur SMP (Fase 3 kurikulum SMP, migrasi 092).
+// SINEVERSE — badge Sineas Cilik (Fase 3 kurikulum SMP, migrasi 092).
 //
 // Penilaian SMP bersifat kualitatif: rubrik 4 tingkat + badge, BUKAN
 // gradebook persentase. Badge dihitung dari data yang sudah ada

@@ -1,4 +1,4 @@
-// SINEVERSE — grid badge jalur SMP (Fase 3 kurikulum SMP, migrasi
+// SINEVERSE — grid badge Sineas Cilik (Fase 3 kurikulum SMP, migrasi
 // 111 fitur klik badge). Dipakai detail kursus SMP dan profil siswa
 // SMP. Badge yang belum diraih tetap tampil redup supaya anak
 // melihat tujuan berikutnya. Klik badge (diraih/belum) membuka

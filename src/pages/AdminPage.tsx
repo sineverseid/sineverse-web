@@ -1080,7 +1080,7 @@ export default function AdminPage() {
     }
     let { data, error: insErr } = await supabase.from('courses').insert(row).select('id').single()
     // Migrasi 090 belum diterapkan: kolom jenjang belum ada — ulangi
-    // tanpa jenjang (kursus baru tetap jalur SMA/SMK seperti sekarang).
+    // tanpa jenjang (kursus baru tetap Sineas Muda seperti sekarang).
     if (insErr && isMissingColumnError(insErr)) {
       delete row['jenjang']
       ;({ data, error: insErr } = await supabase.from('courses').insert(row).select('id').single())

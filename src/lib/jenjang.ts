@@ -1,4 +1,4 @@
-// SINEVERSE — penanda jenjang (Fase 1 jalur SMP, migrasi 090).
+// SINEVERSE — penanda jenjang (Fase 1 Sineas Cilik, migrasi 090).
 //
 // Satu platform dua jalur: SMP terpisah dari SMA/SMK. Aturan tampil
 // kursus untuk siswa:
@@ -7,7 +7,7 @@
 //     (10 kursus lama berjenjang {sma,smk}, jadi keduanya tetap melihat
 //     katalog yang sama seperti sekarang)
 //   * profiles.jenjang = null         -> siswa lama belum ditandai,
-//     diperlakukan jalur SMA/SMK (perilaku sebelum ada penanda)
+//     diperlakukan Sineas Muda (perilaku sebelum ada penanda)
 //   * mentor/admin                    -> semua kursus (alur kerja mereka
 //     tidak berubah; jenjang_diampu mentor hanya penanda)
 //
@@ -53,7 +53,7 @@ export function courseJenjang(course: Course): Jenjang[] {
   return clean.length > 0 ? clean : ['sma', 'smk']
 }
 
-/** Kursus jalur SMP murni (Fase 3 kurikulum SMP): jenjangnya memuat
+/** Kursus Sineas Cilik murni (Fase 3 kurikulum SMP): jenjangnya memuat
  *  'smp' dan tidak memuat 'sma'/'smk'. Kursus bersama SMP+SMA kelak
  *  tidak ikut aturan SMP (rubrik kualitatif, kunci berurutan per
  *  pertemuan) karena siswa SMA/SMK di dalamnya tetap jalur lama.
@@ -64,7 +64,7 @@ export function isSmpCourse(course: Pick<Course, 'jenjang'>): boolean {
 }
 
 /** Bolehkan profil ini melihat kursus ini di katalog? Mentor/admin
- *  selalu boleh; siswa mengikuti jenjangnya (null = jalur SMA/SMK). */
+ *  selalu boleh; siswa mengikuti jenjangnya (null = Sineas Muda). */
 export function courseVisibleForProfile(
   course: Course,
   profile: Profile | null | undefined,

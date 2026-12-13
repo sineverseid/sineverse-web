@@ -77,7 +77,7 @@ const QUICK_PROMPTS_BY_ROLE: Record<SinebotRole, readonly string[]> = {
 const WELCOME_TEXT =
   'Halo! Aku SINEBOT, asisten pembuatan film SINEVERSE. Tanya apa saja seputar kelas, tugas, sertifikat, atau kendala saat memakai platform ini.'
 
-/** Jalur SMP (keputusan Founder 12 Des 2026): SINEBOT tetap tampil untuk
+/** Sineas Cilik (keputusan Founder 12 Des 2026): SINEBOT tetap tampil untuk
  *  siswa SMP dengan penyesuaian anak — pertanyaan cepat sederhana dan
  *  sapaan yang mengingatkan peran mentor moderator/orang tua. */
 const QUICK_PROMPTS_SMP: readonly string[] = [

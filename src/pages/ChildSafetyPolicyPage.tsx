@@ -1,7 +1,7 @@
-// SINEVERSE — halaman kebijakan perlindungan anak jalur SMP: Perlindungan
+// SINEVERSE — halaman kebijakan perlindungan anak Sineas Cilik: Perlindungan
 // Anak, Aturan Komunitas SMP, Panduan Orang Tua/Wali, dan Panduan
 // Moderator/Mentor. Satu komponen dengan prop section, mengikuti pola
-// AboutPage. Jalur SMP adalah ruang belajar film online nasional yang
+// AboutPage. Sineas Cilik adalah ruang belajar film online nasional yang
 // terbuka untuk pelajar SMP Indonesia; pengawasnya admin/mentor moderator,
 // guru pendamping bukan syarat. Route /panduan-guru-pendamping dipertahankan
 // apa adanya agar tautan lama tetap hidup, walau judul halamannya kini
@@ -30,7 +30,7 @@ const TITLES: Record<ChildSafetySection, string> = {
 
 function PolicyNav({ section }: { section: ChildSafetySection }) {
   return (
-    <nav aria-label="Halaman perlindungan anak jalur SMP">
+    <nav aria-label="Halaman perlindungan anak Sineas Cilik">
       <ul>
         {LINKS.map((l) => (
           <li key={l.id}>
@@ -63,7 +63,7 @@ function ContactBox() {
 export default function ChildSafetyPolicyPage({ section }: { section: ChildSafetySection }) {
   return (
     <div className="page">
-      <p className="muted">SINEVERSE — Jalur SMP</p>
+      <p className="muted">SINEVERSE — Sineas Cilik</p>
       <h1>{TITLES[section]}</h1>
 
       <PolicyNav section={section} />
@@ -73,7 +73,7 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
           <div className="section">
             <p>
               Jalur belajar film online khusus pelajar SMP se-Indonesia usia 12 tahun ke atas,
-              terpisah dari jalur SMA/SMK.
+              terpisah dari Sineas Muda.
             </p>
             <div className="notice-box">
               <p>
@@ -327,8 +327,8 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
           <div className="section">
             <p>
               Moderator/mentor adalah admin dan mentor moderator yang ditunjuk pengelola untuk
-              mengawasi jalur SMP SINEVERSE: ruang belajar film online nasional yang terbuka untuk
-              pelajar SMP di seluruh Indonesia. Jalur SMP terpisah dari jalur SMA/SMK, dan
+              mengawasi Sineas Cilik SINEVERSE: ruang belajar film online nasional yang terbuka untuk
+              pelajar SMP di seluruh Indonesia. Sineas Cilik terpisah dari Sineas Muda, dan
               komunitasnya berisi pelajar SMP dari berbagai daerah dalam satu ruang termoderasi.
             </p>
             <div className="notice-box">
@@ -385,7 +385,7 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
               </li>
               <li>
                 Jangan menjadikan guru pendamping, dukungan sekolah, atau asal sekolah tertentu
-                sebagai syarat bagi pelajar untuk belajar atau berpartisipasi di jalur SMP.
+                sebagai syarat bagi pelajar untuk belajar atau berpartisipasi di Sineas Cilik.
               </li>
               <li>
                 Karya pelajar secara bawaan tidak tampil publik. Penayangan publik hanya bila

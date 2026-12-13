@@ -77,7 +77,7 @@ export default function RpsPage() {
     }
   }, [])
 
-  // Fase 1 jenjang: RPS Semester 1 adalah kurikulum jalur SMA/SMK.
+  // Fase 1 jenjang: RPS Semester 1 adalah kurikulum Sineas Muda.
   // Siswa SMP belum punya RPS (kurikulum SMP fase berikutnya) — tampilkan
   // keadaan kosong, bukan kurikulum jenjang lain.
   if (profile?.role === 'siswa' && profile.jenjang === 'smp') {

@@ -86,7 +86,7 @@ export default function AdminSmpSafetyPage() {
           <PageHeader
             icon="school"
             title="Keamanan SMP"
-            subtitle="Persetujuan orang tua/wali, pra-moderasi komentar, dan laporan jalur SMP."
+            subtitle="Persetujuan orang tua/wali, pra-moderasi komentar, dan laporan Sineas Cilik."
           />
           {notice && <p className="notice-box">{notice}</p>}
           {error && <p className="error-box">{error}</p>}

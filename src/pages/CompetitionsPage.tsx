@@ -41,7 +41,7 @@ function submissionStatusLabel(status: string): string {
   )[status] ?? status
 }
 
-// Kategori jenjang kompetisi (Fase 6 jalur SMP, migrasi 094):
+// Kategori jenjang kompetisi (Fase 6 Sineas Cilik, migrasi 094):
 // ['smp'] = kategori Film Pendek SMP, ['sma','smk'] = SMA/SMK,
 // null/absen = kompetisi lama era SMA/SMK.
 function competitionJenjangLabel(c: Competition): string {

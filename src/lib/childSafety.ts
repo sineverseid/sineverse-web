@@ -1,4 +1,4 @@
-// SINEVERSE — Fase 2 jalur SMP: keamanan anak + persetujuan orang tua
+// SINEVERSE — Fase 2 Sineas Cilik: keamanan anak + persetujuan orang tua
 // (migrasi 091). Klien untuk parent_consents, guardian_teachers,
 // komunitas pelajar SMP tertutup, antrean pra-moderasi, dan izin tampil
 // karya. Penegakan ada di server (RLS + RPC security definer); file

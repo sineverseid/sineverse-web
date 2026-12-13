@@ -61,7 +61,7 @@ const CATEGORY_ORDER = [
   'Penilaian',
   'Sertifikat',
   'Etalase',
-  'Jalur SMP',
+  'Sineas Cilik',
   'Proyek',
   'Komunitas',
   'Acara',

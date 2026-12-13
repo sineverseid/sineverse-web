@@ -614,7 +614,7 @@ export default function Layout() {
                   <li><Link to="/komunitas/perkenalan">Komunitas</Link></li>
                   <li><Link to="/proyek/perkenalan">Proyek</Link></li>
                   <li><Link to="/showcase/perkenalan">Etalase</Link></li>
-                  <li><Link to="/smp">Jalur SMP</Link></li>
+                  <li><Link to="/smp">Sineas Cilik</Link></li>
                   <li><Link to="/jurnal">Jurnal</Link></li>
                 </ul>
               </nav>

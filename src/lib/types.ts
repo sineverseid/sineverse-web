@@ -6,9 +6,9 @@
 
 export type Role = 'siswa' | 'mentor' | 'admin' | 'founder'
 
-/** Jenjang pendidikan (Fase 1 jalur SMP, migrasi 090). Satu platform dua
+/** Jenjang pendidikan (Fase 1 Sineas Cilik, migrasi 090). Satu platform dua
  *  jalur: SMP terpisah dari SMA/SMK. profiles.jenjang null = siswa lama
- *  yang belum ditandai — diperlakukan sebagai jalur SMA/SMK seperti
+ *  yang belum ditandai — diperlakukan sebagai Sineas Muda seperti
  *  sebelum ada penanda jenjang. */
 export type Jenjang = 'smp' | 'sma' | 'smk'
 
@@ -33,8 +33,8 @@ export interface Profile {
   regency?: string | null
   school_id?: string | null
   terms_agreed_at?: string | null
-  /** Migrasi 090 (Fase 1 jalur SMP): jenjang siswa. null = belum ditandai
-   *  (siswa lama, jalur SMA/SMK). Mentor/admin tidak memakai kolom ini. */
+  /** Migrasi 090 (Fase 1 Sineas Cilik): jenjang siswa. null = belum ditandai
+   *  (siswa lama, Sineas Muda). Mentor/admin tidak memakai kolom ini. */
   jenjang?: Jenjang | null
   /** Migrasi 090: jenjang yang diampu mentor. null = belum ditandai;
    *  penanda saja, tidak mengubah alur klaim mengampu. */
@@ -67,7 +67,7 @@ export interface Course {
    *  Opsional karena baris yang diambil sebelum migrasi 013 diterapkan
    *  belum punya kolom ini. */
   access_mode?: 'direct' | 'sequential' | null
-  /** Migrasi 090 (Fase 1 jalur SMP): jenjang yang boleh melihat/mengambil
+  /** Migrasi 090 (Fase 1 Sineas Cilik): jenjang yang boleh melihat/mengambil
    *  kursus ini. Kursus lama terisi {sma,smk} oleh default kolom. Kolom
    *  belum ada (migrasi belum diterapkan) = undefined, diperlakukan
    *  sebagai {sma,smk} — perilaku lama persis. */
@@ -608,7 +608,7 @@ export interface School {
   regency?: string | null
   /** Migrasi 032: alamat jalan dari sumber referensi (alamat_jalan). */
   address?: string | null
-  /** Migrasi 090 (Fase 1 jalur SMP): jenjang sekolah. null = belum
+  /** Migrasi 090 (Fase 1 Sineas Cilik): jenjang sekolah. null = belum
    *  ditandai (direktori lama diisi dari awalan nama oleh migrasi). */
   jenjang?: Jenjang | null
 }
@@ -797,7 +797,7 @@ export interface Film {
   // 091 (Fase 2 SMP): disembunyikan mentor moderator/admin.
   is_hidden?: boolean
   /** 093 (Fase 4 SMP): jenjang pemilik karya. null/undefined = karya
-   *  lama belum ditandai (jalur SMA/SMK). Etalase SMP hanya 'smp';
+   *  lama belum ditandai (Sineas Muda). Etalase SMP hanya 'smp';
    *  etalase umum menyaring 'smp' keluar. */
   jenjang?: Jenjang | null
   created_at: string
@@ -900,13 +900,13 @@ export interface Competition {
   criteria: { name: string; weight: number }[] | null
   created_by: string | null
   created_at: string
-  /** Migrasi 094 (Fase 6 jalur SMP): kategori jenjang kompetisi.
+  /** Migrasi 094 (Fase 6 Sineas Cilik): kategori jenjang kompetisi.
    *  ['smp'] = kategori Film Pendek SMP, ['sma','smk'] = SMA/SMK,
    *  null/absen = kompetisi lama era SMA/SMK. */
   jenjang?: Jenjang[] | null
 }
 
-/** Migrasi 094 (Fase 6 jalur SMP): arsip minat sekolah dari formulir
+/** Migrasi 094 (Fase 6 Sineas Cilik): arsip minat sekolah dari formulir
  *  publik lama /smp. Model itu sudah dicabut (Fase 7) — dukungan
  *  sekolah bukan syarat. Hanya admin yang bisa membaca barisnya. */
 export type SchoolPartnerInterestStatus =

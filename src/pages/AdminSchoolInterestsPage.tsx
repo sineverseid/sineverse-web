@@ -81,7 +81,7 @@ export default function AdminSchoolInterestsPage() {
       <PageHeader
         icon="school"
         title="Minat Sekolah SMP"
-        subtitle="Arsip pernyataan minat sekolah jalur SMP yang pernah masuk. Formulir publiknya sudah ditutup — daftar ini untuk ditindaklanjuti bila perlu."
+        subtitle="Arsip pernyataan minat sekolah Sineas Cilik yang pernah masuk. Formulir publiknya sudah ditutup — daftar ini untuk ditindaklanjuti bila perlu."
       />
       {notice && <p className="notice-box">{notice}</p>}
       {error && <p className="error-box">{error}</p>}

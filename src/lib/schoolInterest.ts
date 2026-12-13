@@ -1,6 +1,6 @@
-// SINEVERSE — arsip minat sekolah jalur SMP (Fase 6, migrasi 094).
+// SINEVERSE — arsip minat sekolah Sineas Cilik (Fase 6, migrasi 094).
 //
-// Model lama sudah dicabut (Fase 7): jalur SMP terbuka nasional dan
+// Model lama sudah dicabut (Fase 7): Sineas Cilik terbuka nasional dan
 // dukungan sekolah bukan syarat. Formulir publiknya ditutup; tabel ini
 // tinggal arsip yang hanya dibaca admin (RLS 094).
 //

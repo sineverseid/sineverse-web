@@ -9,7 +9,7 @@
 //    Mentor", tanpa kotak syarat, tanpa QR di dalam dokumen, segel
 //    berpusat navy, tanggal "Tangerang, ..." kiri bawah, barcode
 //    verifikasi Code 39 di tengah bawah.
-//  - SMP (13 Des 2026, perintah Founder): desain KHUSUS jalur SMP —
+//  - SMP (13 Des 2026, perintah Founder): desain KHUSUS Sineas Cilik —
 //    bahasa Indonesia, ramah anak, bingkai membulat navy/mint,
 //    bintang-bintang, 4 kotak pencapaian (12 Pertemuan Selesai,
 //    6 Badge Diraih, Jurnal Proses Lengkap, Film Pertama Terkumpul).
@@ -1152,7 +1152,7 @@ function drawSmpSeal(ctx: CanvasRenderingContext2D): void {
   ctx.fillText('SINEVERSE', cx, cy + 38)
   ctx.fillStyle = MINT
   ctx.font = `700 16px ${FONT}`
-  drawTracked(ctx, 'JALUR SMP', cx, cy + 64, 3, 'center')
+  drawTracked(ctx, 'SINEAS CILIK', cx, cy + 64, 3, 'center')
   ctx.restore()
 }
 
@@ -1300,8 +1300,8 @@ function drawSmpCertificate(
   ctx.fillText('SERTIFIKAT', cx, 238)
   ctx.font = `700 40px ${FONT}`
   ctx.fillStyle = TEAL
-  drawTracked(ctx, 'PENYELESAIAN • JALUR SMP', cx, 300, 8, 'center')
-  const subW = trackedWidth(ctx, 'PENYELESAIAN • JALUR SMP', 8)
+  drawTracked(ctx, 'PENYELESAIAN • SINEAS CILIK', cx, 300, 8, 'center')
+  const subW = trackedWidth(ctx, 'PENYELESAIAN • SINEAS CILIK', 8)
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 2.5
   ctx.beginPath()
@@ -1334,7 +1334,7 @@ function drawSmpCertificate(
     [
       { text: 'yang telah menyelesaikan kursus ', bold: false },
       { text: 'SINEVERSE', bold: true },
-      { text: ' jalur SMP dengan pencapaian:', bold: false },
+      { text: ' Sineas Cilik dengan pencapaian:', bold: false },
     ],
     cx,
     bodyY,

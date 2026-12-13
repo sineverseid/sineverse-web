@@ -64,7 +64,7 @@ export default function AkademiPage() {
   const [myTab, setMyTab] = useState<'aktif' | 'selesai'>('aktif')
   // Tab status course (admin): Aktif = ada mentor, Nonaktif = tanpa mentor.
   const [adminStatusTab, setAdminStatusTab] = useState<'semua' | 'aktif' | 'nonaktif'>('semua')
-  // Filter jenjang kursus (admin, Fase 1 jalur SMP migrasi 090).
+  // Filter jenjang kursus (admin, Fase 1 Sineas Cilik migrasi 090).
   const [adminJenjangTab, setAdminJenjangTab] = useState<'semua' | Jenjang>('semua')
   // Klaim mengampu saya per course (mentor saja; null = belum dimuat).
   const [myClaims, setMyClaims] = useState<Map<
@@ -298,7 +298,7 @@ export default function AkademiPage() {
     [courses, user?.id],
   )
   // Mentor hanya melihat course yang diampunya. Siswa hanya melihat
-  // kursus jenjangnya (Fase 1 jalur SMP: siswa SMP belum punya kursus
+  // kursus jenjangnya (Fase 1 Sineas Cilik: siswa SMP belum punya kursus
   // sampai kurikulum SMP rilis — keadaan kosong, bukan katalog SMA/SMK).
   // Admin melihat semua course (katalog di bawah Progres Academy).
   // Kursus yang sudah diambil siswa tidak disaring di sini — Kursus

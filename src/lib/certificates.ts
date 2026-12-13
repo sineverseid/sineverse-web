@@ -241,7 +241,7 @@ export async function issueCourseCertificate(
 
 // ---------------------------------------------------------------------------
 // Sertifikat penyelesaian SMP (Fase 3 kurikulum SMP, migrasi 092).
-// Jalur SMP tidak memakai nilai persentase: kelayakan = semua tugas
+// Sineas Cilik tidak memakai nilai persentase: kelayakan = semua tugas
 // kursus terkumpul (termasuk film akhir + jurnal proses). Penerbitan
 // memakai tabel/serial/audit sertifikat kursus yang sama lewat RPC
 // issue_smp_completion_certificate(), yang memeriksa ulang syaratnya

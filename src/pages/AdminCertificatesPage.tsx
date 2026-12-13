@@ -460,7 +460,7 @@ function IssueCourseCertificateTab() {
     <>
       <p className="muted">
         {smpSelected
-          ? 'Terbitkan sertifikat penyelesaian kursus SMP untuk siswa yang semua tugasnya sudah terkumpul, termasuk film akhir dan jurnal proses. Jalur SMP dinilai dengan rubrik kualitatif dan badge — tidak ada nilai persentase.'
+          ? 'Terbitkan sertifikat penyelesaian kursus SMP untuk siswa yang semua tugasnya sudah terkumpul, termasuk film akhir dan jurnal proses. Sineas Cilik dinilai dengan rubrik kualitatif dan badge — tidak ada nilai persentase.'
           : 'Terbitkan sertifikat kursus untuk siswa yang sudah lulus. Nilai akhir dihitung dari lima komponen dan dicek ulang di server sebelum sertifikat terbit.'}
       </p>
       {courses.length === 0 ? (

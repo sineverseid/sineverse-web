@@ -204,7 +204,7 @@ export function CoursePublicPage() {
       <div className="course-cta">
         <h3>Siap membuat filmmu sendiri?</h3>
         <p>
-          Jalur SMA/SMK, gratis, tanpa pengalaman sebelumnya. Daftar dan mulai minggu ini.
+          Sineas Muda, gratis, tanpa pengalaman sebelumnya. Daftar dan mulai minggu ini.
         </p>
         <Link to="/register" className="btn btn-primary">
           Daftar Gratis

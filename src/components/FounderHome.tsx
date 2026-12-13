@@ -857,8 +857,8 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           <>
             <Dl rows={[
               ['Total pendaftaran', fmt(data.belajar.pendaftaran_kursus)],
-              ['Kursus jalur SMP', fmt(data.belajar.kursus_smp)],
-              ['Kursus jalur SMA', fmt(data.belajar.kursus_sma)],
+              ['Kursus Sineas Cilik', fmt(data.belajar.kursus_smp)],
+              ['Kursus Sineas Muda', fmt(data.belajar.kursus_sma)],
               ['Kursus jalur SMK', fmt(data.belajar.kursus_smk)],
             ]} />
             <Actions links={[{ to: '/founder/menu/kelas', label: 'Menu Kelas & Konten' }]}
@@ -1087,14 +1087,14 @@ export default function FounderHome({ profileName }: { profileName: string }) {
             </>),
           })} />
         <Kpi icon="academy" num={data.belajar.kursus} label="Kursus" delta={data.delta?.kursus}
-          sub={`${fmt(data.belajar.kursus_smp)} jalur SMP`}
+          sub={`${fmt(data.belajar.kursus_smp)} Sineas Cilik`}
           onClick={() => setDrawer({
             title: 'Kursus', sub: `${fmt(data.belajar.kursus)} kursus di Akademi`,
             content: (<>
               <Dl rows={[
                 ['Total kursus', fmt(data.belajar.kursus)],
-                ['Jalur SMP', fmt(data.belajar.kursus_smp)],
-                ['Jalur SMA', fmt(data.belajar.kursus_sma)],
+                ['Sineas Cilik', fmt(data.belajar.kursus_smp)],
+                ['Sineas Muda', fmt(data.belajar.kursus_sma)],
                 ['Jalur SMK', fmt(data.belajar.kursus_smk)],
                 ['Pendaftaran kursus', fmt(data.belajar.pendaftaran_kursus)],
               ]} />

@@ -63,8 +63,8 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <h2>Siapa yang Dapat Bergabung</h2>
           <ul>
             <li>Pelajar se-Indonesia, pemula atau yang sudah berkarya.</li>
-            <li>Jalur SMA/SMK: daftar langsung.</li>
-            <li>Jalur SMP: daftar langsung, akun aktif setelah persetujuan orang tua/wali.</li>
+            <li>Sineas Muda: daftar langsung.</li>
+            <li>Sineas Cilik: daftar langsung, akun aktif setelah persetujuan orang tua/wali.</li>
             <li>Mentor/praktisi: bergabung setelah diverifikasi admin.</li>
           </ul>
           <h2>Manfaat</h2>

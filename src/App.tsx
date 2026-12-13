@@ -101,13 +101,13 @@ const JurnalArticlePage = lazy(() => import('./pages/JurnalPage').then((m) => ({
 // dibaca tamu tanpa login. Route /kursus/:slug (bukan /course/:slug supaya
 // tidak bentrok dengan /course/:id yang butuh login).
 const CoursePublicPage = lazy(() => import('./pages/CoursePublicPage').then((m) => ({ default: m.CoursePublicPage })))
-// Fase 2 jalur SMP (migrasi 091): persetujuan orang tua publik,
+// Fase 2 Sineas Cilik (migrasi 091): persetujuan orang tua publik,
 // halaman kebijakan anak, panel keamanan SMP, mentor moderator.
 const ParentConsentPage = lazy(() => import('./pages/ParentConsentPage'))
 const ChildSafetyPolicyPage = lazy(() => import('./pages/ChildSafetyPolicyPage'))
 const AdminSmpSafetyPage = lazy(() => import('./pages/AdminSmpSafetyPage'))
 const GuardianTeacherPage = lazy(() => import('./pages/GuardianTeacherPage'))
-// Fase 6/7 jalur SMP: halaman publik jalur SMP terbuka nasional +
+// Fase 6/7 Sineas Cilik: halaman publik Sineas Cilik terbuka nasional +
 // panel admin arsip minat sekolah (model lama, bukan syarat).
 const SmpPublicPage = lazy(() => import('./pages/SmpPublicPage'))
 const FounderToolPage = lazy(() => import('./pages/FounderToolPage'))
@@ -164,7 +164,7 @@ export default function App() {
             <Route path="aturan-komunitas-smp" element={<ChildSafetyPolicyPage section="aturan-komunitas-smp" />} />
             <Route path="panduan-orang-tua" element={<ChildSafetyPolicyPage section="panduan-orang-tua" />} />
             <Route path="panduan-guru-pendamping" element={<ChildSafetyPolicyPage section="panduan-guru-pendamping" />} />
-            {/* Halaman publik jalur SMP terbuka nasional (Fase 7),
+            {/* Halaman publik Sineas Cilik terbuka nasional (Fase 7),
                 dibaca tamu tanpa login. */}
             <Route path="smp" element={<SmpPublicPage />} />
             <Route path="privasi" element={<AboutPage section="privasi" />} />

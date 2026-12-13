@@ -1,4 +1,4 @@
-// SINEVERSE — halaman publik jalur SMP.
+// SINEVERSE — halaman publik Sineas Cilik.
 // Ruang belajar film online nasional terbuka untuk pelajar SMP Indonesia.
 // Teks sengaja ringkas (keputusan Founder 12 Des 2026: terlalu banyak
 // tulisan membuat malas dibaca). Penjagaan tetap: persetujuan orang
@@ -23,7 +23,7 @@ const SAFETY_POINTS: { title: string; desc: string }[] = [
 export default function SmpPublicPage() {
   return (
     <div className="page">
-      <p className="muted">SINEVERSE — Jalur SMP</p>
+      <p className="muted">SINEVERSE — Sineas Cilik</p>
       <h1>Membuat Film Pertamaku</h1>
       <p className="smp-public-lead">
         Belajar film online bareng pelajar SMP se-Indonesia. Cukup pakai HP.
@@ -72,7 +72,7 @@ export default function SmpPublicPage() {
         </p>
       </section>
 
-      <section className="section" aria-label="Daftar jalur SMP">
+      <section className="section" aria-label="Daftar Sineas Cilik">
         <h2>Siap Membuat Film Pertamamu?</h2>
         <p>
           <Link to="/register?jenjang=smp" className="btn btn-primary">

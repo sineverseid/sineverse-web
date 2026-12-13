@@ -1,4 +1,4 @@
-// SINEVERSE — data bersama tampilan siswa SMP (Fase 4 jalur SMP).
+// SINEVERSE — data bersama tampilan siswa SMP (Fase 4 Sineas Cilik).
 //
 // Beranda, Proyek, dan Profil siswa SMP memakai muatan yang sama:
 // kursus SMP yang diambil, modul/pertemuan berurutan, tugas +

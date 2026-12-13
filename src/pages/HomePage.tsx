@@ -194,7 +194,7 @@ const HOW_STEPS = [
   {
     n: '2',
     title: 'Belajar 20 minggu',
-    desc: 'Jalur SMA/SMK: 10 kursus, materi + video + Quiz + tugas praktik. Jalur SMP: 12 pertemuan film pertamamu.',
+    desc: 'Sineas Muda: 10 kursus, materi + video + Quiz + tugas praktik. Sineas Cilik: 12 pertemuan film pertamamu.',
   },
   {
     n: '3',
@@ -219,7 +219,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Bagaimana sistem belajarnya?',
-    a: 'Jalur SMA/SMK: 10 kursus dalam 20 minggu (2 minggu per kursus) — materi, video, diskusi, Quiz, tugas praktik. Jalur SMP: 12 pertemuan membuat film pendek kelompok.',
+    a: 'Sineas Muda: 10 kursus dalam 20 minggu (2 minggu per kursus) — materi, video, diskusi, Quiz, tugas praktik. Sineas Cilik: 12 pertemuan membuat film pendek kelompok.',
   },
   {
     q: 'Bagaimana penilaian dan kelulusan?',
@@ -677,7 +677,7 @@ export default function HomePage() {
                   <li>Ruang kolaborasi nyata menghasilkan karya.</li>
                 </ul>
                 <p>
-                  Pelajar se-Indonesia bisa bergabung. Jalur SMP perlu persetujuan orang
+                  Pelajar se-Indonesia bisa bergabung. Sineas Cilik perlu persetujuan orang
                   tua/wali; mentor diverifikasi admin.
                 </p>
                 <p>
@@ -696,7 +696,7 @@ export default function HomePage() {
             <h2>Dua Jalur Belajar</h2>
             <div className="jenjang-grid">
               <article className="jenjang-card">
-                <p className="jenjang-card-tag">SMP · Terbuka Nasional</p>
+                <p className="jenjang-card-tag">Sineas Cilik · SMP · Terbuka Nasional</p>
                 <h3>Membuat Film Pertamaku</h3>
                 <p>
                   12 pertemuan: cerita, kamera HP, editing, film pendek kelompok. Komunitas
@@ -704,17 +704,17 @@ export default function HomePage() {
                 </p>
                 <p>Gratis, daftar langsung. Akun aktif setelah orang tua/wali menyetujui.</p>
                 <Link to="/smp" className="btn btn-primary">
-                  Lihat Jalur SMP
+                  Lihat Sineas Cilik
                   <span aria-hidden="true"> →</span>
                 </Link>
               </article>
               <article className="jenjang-card">
-                <p className="jenjang-card-tag">SMA/SMK</p>
+                <p className="jenjang-card-tag">Sineas Muda · SMA/SMK</p>
                 <h3>Belajar Film dari Nol sampai Produksi</h3>
                 <p>10 kursus dalam 20 minggu: sinematografi sampai produksi dan akting.</p>
                 <p>Gratis. Daftar langsung, mulai belajar.</p>
                 <Link to="/register" className="btn btn-primary">
-                  Daftar Jalur SMA/SMK
+                  Daftar Sineas Muda
                   <span aria-hidden="true"> →</span>
                 </Link>
               </article>
