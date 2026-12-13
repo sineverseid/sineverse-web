@@ -45,9 +45,9 @@ const asText = (v: unknown) => (typeof v === 'string' ? v : '')
 const tabBtn = (active: boolean): React.CSSProperties => ({
   cursor: 'pointer',
   font: 'inherit',
-  fontSize: '.85rem',
   fontWeight: 800,
-  padding: '.45rem .85rem',
+  minHeight: 44,
+  whiteSpace: 'nowrap',
   borderRadius: 999,
   border: `1px solid ${active ? '#16865E' : 'var(--light-grey)'}`,
   background: active ? '#16865E' : '#F5F7FA',
@@ -171,7 +171,7 @@ export default function FounderTools({
   const reportData = async () => dashboard ?? (await getFounderReport())
 
   return (
-    <section className="fd-panel fd-panel-wide" aria-label="Peralatan Founder">
+    <section className="fd-panel fd-panel-wide fd-tools" aria-label="Peralatan Founder">
       {!onlyTab && (
         <>
           <header className="fd-panel-head">
@@ -179,8 +179,7 @@ export default function FounderTools({
             <h2>Peralatan Founder</h2>
           </header>
 
-          <div role="tablist" aria-label="Peralatan Founder"
-            style={{ display: 'flex', flexWrap: 'wrap', gap: '.45rem', marginBottom: '1rem' }}>
+          <div role="tablist" aria-label="Peralatan Founder" className="fd-tabs">
             {TABS.map((t) => (
               <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
                 style={tabBtn(tab === t.key)} onClick={() => { setTab(t.key); setFeedback(null) }}>
@@ -226,11 +225,14 @@ export default function FounderTools({
           </p>
           {SMP_BADGE_CATALOG.map((b) => (
             <label key={b.key}>
-              {b.label}
+              <span className="fd-badge-label">
+                <img src={b.image} alt="" width={34} height={34} loading="lazy" />
+                {b.label}
+              </span>
               <textarea
                 value={notes[b.key] ?? ''}
                 onChange={(e) => setNotes((cur) => ({ ...cur, [b.key]: e.target.value }))}
-                rows={4}
+                rows={7}
               />
             </label>
           ))}
@@ -270,7 +272,7 @@ export default function FounderTools({
           </label>
           <label>
             Isi pesan
-            <textarea value={ruangBody} onChange={(e) => setRuangBody(e.target.value)} required rows={6} />
+            <textarea value={ruangBody} onChange={(e) => setRuangBody(e.target.value)} required rows={7} />
           </label>
           <button type="submit" className="btn btn-primary" disabled={busy !== null}>
             {busy === 'ruang' ? 'Menyimpan…' : 'Simpan Ruang Founder'}
@@ -281,7 +283,7 @@ export default function FounderTools({
       {tab === 'laporan' && (
         <div>
           <p className="muted">Unduh ringkasan dashboard saat ini untuk arsip.</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.6rem' }}>
+          <div className="fd-report-btns">
             <button type="button" className="btn btn-primary" disabled={busy !== null}
               onClick={() => void run('csv', 'Laporan CSV diunduh.', async () => downloadFounderCsv(await reportData()))}>
               <Icon name="download" size={16} /> {busy === 'csv' ? 'Menyiapkan…' : 'Unduh CSV'}

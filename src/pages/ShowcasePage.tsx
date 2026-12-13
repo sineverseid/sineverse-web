@@ -515,8 +515,8 @@ export default function ShowcasePage() {
         const pickedFilms = films.filter((f) => picks.has(f.id))
         const shownFilms = galleryFilter === 'pilihan' ? pickedFilms : films
         const chip = (active: boolean): React.CSSProperties => ({
-          cursor: 'pointer', font: 'inherit', fontSize: '.85rem', fontWeight: 800,
-          padding: '.45rem .85rem', borderRadius: 999,
+          cursor: 'pointer', font: 'inherit', fontSize: '.82rem', fontWeight: 800,
+          padding: '.6rem .85rem', minHeight: 44, whiteSpace: 'nowrap', borderRadius: 999,
           border: `1px solid ${active ? '#16865E' : 'var(--light-grey)'}`,
           background: active ? '#16865E' : '#F5F7FA',
           color: active ? '#fff' : '#172438',
@@ -553,11 +553,11 @@ export default function ShowcasePage() {
                       </span>
                     </p>
                   )}
-                  <h3 style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{f.title}</h3>
+                  <h3 className="fd-film-title">{f.title}</h3>
                   {ownerSchools.get(f.id) && (
-                    <p className="muted" style={{ margin: '0 0 0.25rem' }}>{ownerSchools.get(f.id)}</p>
+                    <p className="muted fd-film-school">{ownerSchools.get(f.id)}</p>
                   )}
-                  <p style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{f.description ?? ''}</p>
+                  {f.description ? <p className="fd-film-desc">{f.description}</p> : null}
                   {pickNote && (
                     <p style={{ margin: '.45rem 0 0', fontSize: '.85rem', color: '#16865E', fontWeight: 700 }}>
                       “{pickNote}” — Founder
@@ -566,10 +566,10 @@ export default function ShowcasePage() {
                 </div>
               </Link>
               {isFounder && (
-                <div style={{ padding: '0 1rem 1rem' }}>
+                <div className="fd-film-pick">
                   <button
                     type="button"
-                    className={picks.has(f.id) ? 'btn btn-ghost btn-small' : 'btn btn-primary btn-small'}
+                    className={`btn fd-film-pick-btn ${picks.has(f.id) ? 'btn-ghost' : 'btn-primary'}`}
                     disabled={pickBusyId !== null}
                     aria-pressed={picks.has(f.id)}
                     onClick={() => void handleTogglePick(f)}
@@ -593,7 +593,7 @@ export default function ShowcasePage() {
               </section>
             )}
             {(pickedFilms.length > 0 || isFounder) && films.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.45rem', margin: '0 0 1rem' }}
+              <div className="fd-film-filter"
                 role="group" aria-label="Filter Etalase">
                 <button type="button" style={chip(galleryFilter === 'semua')}
                   aria-pressed={galleryFilter === 'semua'} onClick={() => setGalleryFilter('semua')}>

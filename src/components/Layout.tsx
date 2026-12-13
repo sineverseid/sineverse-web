@@ -39,6 +39,8 @@ type NavEntry = {
   // Awalan rute tambahan yang ikut menyalakan item ini (mis. Karya SMP
   // aktif juga di detail karya /showcase/:id).
   activePrefixes?: string[]
+  // Label pendek khusus bottom navigation HP (label penuh tetap di topnav).
+  shortLabel?: string
 }
 
 // Menu utama, sama persis dengan navItems artefak (urutan dan label).
@@ -68,7 +70,7 @@ const NAV_ITEMS: NavEntry[] = [
   { to: '/admin', label: 'Admin', icon: 'admin', roles: ['admin'] },
   // Founder hanya founder (13 Des 2026): Beranda ringkasan platform.
   { to: '/founder', label: 'Founder', icon: 'trophy', roles: ['founder'] },
-  { to: '/ruang-founder', label: 'Ruang Founder', icon: 'star', roles: ['founder'] },
+  { to: '/ruang-founder', label: 'Ruang Founder', shortLabel: 'Ruang', icon: 'star', roles: ['founder'] },
 ]
 
 // Bottom navigation handphone (artefak): 4 menu utama + Lainnya, per peran.
@@ -384,7 +386,7 @@ export default function Layout() {
                     }
                   >
                     <Icon name={e.icon} size={17} />
-                    <span>{e.label}</span>
+                    <span>{e.shortLabel ?? e.label}</span>
                   </NavLink>
                 ))}
                 {topSecondaryEntries.length > 0 && (

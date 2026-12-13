@@ -28,22 +28,25 @@ const META: Record<FounderToolKind, { title: string; desc: string; icon: IconNam
 export default function FounderToolPage({ tool }: { tool: FounderToolKind }) {
   const meta = META[tool]
   return (
-    <div className="page">
-      <p style={{ margin: '0 0 .75rem' }}>
-        <Link to="/founder">← Kembali ke Dashboard Founder</Link>
+    <div className="page fd-tool-page">
+      <p className="fd-back-row">
+        <Link to="/founder" className="fd-back-link">← Kembali ke Dashboard Founder</Link>
       </p>
-      <header style={{ marginBottom: '1rem' }}>
-        <h1 style={{ display: 'flex', alignItems: 'center', gap: '.55rem', margin: '0 0 .35rem' }}>
-          <Icon name={meta.icon} size={24} /> {meta.title}
-        </h1>
-        <p className="muted" style={{ margin: 0 }}>{meta.desc}</p>
+      <header className="page-header fd-tool-head">
+        <span className="page-header-icon"><Icon name={meta.icon} size={26} /></span>
+        <div className="page-header-text">
+          <h1>{meta.title}</h1>
+          <p className="muted">{meta.desc}</p>
+        </div>
       </header>
 
       {tool === 'pengumuman' ? (
         <>
           <FounderTools onlyTab="pengumuman" />
-          <p style={{ marginTop: '1rem' }}>
-            <Link to="/pengumuman">Lihat semua pengumuman yang sudah terbit →</Link>
+          <p className="fd-tool-foot">
+            <Link to="/pengumuman" className="btn btn-ghost fd-tool-foot-link">
+              Lihat semua pengumuman yang sudah terbit →
+            </Link>
           </p>
         </>
       ) : tool === 'catatan' ? (

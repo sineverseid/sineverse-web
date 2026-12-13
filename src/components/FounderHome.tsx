@@ -170,8 +170,10 @@ function TrendChart({ rows }: { rows: TrendRow[] }) {
             </circle>
           </g>
         ))}
-        {ticks.map((i) => (
-          <text key={i} x={x(i)} y={H - 6} textAnchor="middle" className="fd-trend-axis">{label(rows[i].tanggal)}</text>
+        {ticks.map((i, ti) => (
+          <text key={i} x={x(i)} y={H - 6}
+            textAnchor={ti === 0 ? 'start' : ti === ticks.length - 1 ? 'end' : 'middle'}
+            className="fd-trend-axis">{label(rows[i].tanggal)}</text>
         ))}
       </svg>
       <div className="fd-trend-detail" aria-live="polite">
@@ -470,7 +472,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
 
   const firstName = profileName.trim().split(/\s+/)[0] || 'Founder'
   if (error) return <p className="error-box">{error}</p>
-  if (!data) return <p className="muted">Memuat Dashboard Founder…</p>
+  if (!data) return <p className="fd-loading" role="status">Memuat Dashboard Founder…</p>
 
   const p = data.pengguna
   const totalSiswa = (p.siswa_smp ?? 0) + (p.siswa_sma ?? 0) + (p.siswa_smk ?? 0) + (p.siswa_lain ?? 0)
@@ -512,7 +514,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
     const total = queueCount(key)
     const btnStyle = (primary: boolean): React.CSSProperties => ({
       cursor: 'pointer', font: 'inherit', fontSize: '.82rem', fontWeight: 800,
-      padding: '.4rem .8rem', borderRadius: 999,
+      padding: '.65rem 1rem', minHeight: 44, borderRadius: 999,
       border: `1px solid ${primary ? '#16865E' : '#d7e0ea'}`,
       background: primary ? '#16865E' : '#fff',
       color: primary ? '#fff' : '#b3261e',
@@ -875,34 +877,36 @@ export default function FounderHome({ profileName }: { profileName: string }) {
   return (
     <div className="fd">
       <header className="fd-header">
-        <div className="fd-header-text">
-          <p className="fd-eyebrow">DASHBOARD FOUNDER</p>
-          <h1>Halo, {firstName}</h1>
-          <p className="fd-header-sub">{tanggal} · ringkasan platform SINEVERSE</p>
-          <div className="fd-quick">
-            <Link to="/founder/pengumuman" className="fd-quick-btn" aria-label="Buka halaman Pengumuman Founder">
-              <Icon name="announcement" size={16} /> Pengumuman
-            </Link>
-            <Link to="/founder/catatan" className="fd-quick-btn" aria-label="Buka halaman Catatan Founder">
-              <Icon name="fileText" size={16} /> Catatan Founder
-            </Link>
-            <Link to="/showcase" className="fd-quick-btn" aria-label="Buka Etalase">
-              <Icon name="showcase" size={16} /> Etalase
-            </Link>
-            <Link to="/founder/peralatan" className="fd-quick-btn" aria-label="Buka halaman Peralatan Founder">
-              <Icon name="settings" size={16} /> Peralatan Founder
-            </Link>
-            <Link to="/ruang-founder" className="fd-quick-btn" aria-label="Buka Ruang Founder">
-              <Icon name="star" size={16} /> Ruang Founder
-            </Link>
+        <div className="fd-header-top">
+          <div className="fd-header-text">
+            <p className="fd-eyebrow">DASHBOARD FOUNDER</p>
+            <h1>Halo, {firstName}</h1>
+            <p className="fd-header-sub">{tanggal} · ringkasan platform SINEVERSE</p>
           </div>
+          <button type="button" onClick={openKeputusan}
+            className={`fd-header-badge fd-click${keputusanTotal > 0 ? ' is-alert' : ''}`}
+            aria-label={`Lihat ${fmt(keputusanTotal)} keputusan menunggu`}>
+            <strong>{fmt(keputusanTotal)}</strong>
+            <span>keputusan menunggu ›</span>
+          </button>
         </div>
-        <button type="button" onClick={openKeputusan}
-          className={`fd-header-badge fd-click${keputusanTotal > 0 ? ' is-alert' : ''}`}
-          aria-label={`Lihat ${fmt(keputusanTotal)} keputusan menunggu`}>
-          <strong>{fmt(keputusanTotal)}</strong>
-          <span>keputusan menunggu ›</span>
-        </button>
+        <div className="fd-quick">
+          <Link to="/founder/pengumuman" className="fd-quick-btn" aria-label="Buka halaman Pengumuman Founder">
+            <Icon name="announcement" size={16} /> Pengumuman
+          </Link>
+          <Link to="/founder/catatan" className="fd-quick-btn" aria-label="Buka halaman Catatan Founder">
+            <Icon name="fileText" size={16} /> Catatan Founder
+          </Link>
+          <Link to="/showcase" className="fd-quick-btn" aria-label="Buka Etalase">
+            <Icon name="showcase" size={16} /> Etalase
+          </Link>
+          <Link to="/founder/peralatan" className="fd-quick-btn" aria-label="Buka halaman Peralatan Founder">
+            <Icon name="settings" size={16} /> Peralatan Founder
+          </Link>
+          <Link to="/ruang-founder" className="fd-quick-btn" aria-label="Buka Ruang Founder">
+            <Icon name="star" size={16} /> Ruang Founder
+          </Link>
+        </div>
       </header>
 
       <div className="fd-kpis">
