@@ -17,6 +17,14 @@ import { fmtDate, fmtDateOnly } from '../lib/guarded'
 import { fetchSmpAnnouncements, loadSmpHomeData } from '../lib/smpStudent'
 import type { SmpCourseProgress, SmpHomeData } from '../lib/smpStudent'
 import type { Announcement, Profile } from '../lib/types'
+import type { SmpBadge } from '../lib/smpBadges'
+import {
+  fetchMySmpBadgeMentorNotes,
+  syncSmpBadgeAwards,
+  type SmpBadgeAward,
+  type SmpBadgeMentorNote,
+} from '../lib/smpBadgeAwards'
+import SmpBadgeDetail from './SmpBadgeDetail'
 
 const QUICK_TILES: { to: string; label: string; icon: IconName }[] = [
   { to: '/akademi', label: 'Belajar', icon: 'academy' },
@@ -44,6 +52,9 @@ export default function SmpHome({
   const [data, setData] = useState<SmpHomeData | null>(null)
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [selectedBadge, setSelectedBadge] = useState<SmpBadge | null>(null)
+  const [badgeAwards, setBadgeAwards] = useState<SmpBadgeAward[]>([])
+  const [badgeNotes, setBadgeNotes] = useState<SmpBadgeMentorNote[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -68,6 +79,29 @@ export default function SmpHome({
       cancelled = true
     }
   }, [userId])
+
+  const primaryCourseId = data?.progress[0]?.course.id ?? null
+  useEffect(() => {
+    if (!primaryCourseId) return
+    let cancelled = false
+    Promise.all([
+      syncSmpBadgeAwards(primaryCourseId),
+      fetchMySmpBadgeMentorNotes(primaryCourseId).catch(
+        () => [] as SmpBadgeMentorNote[],
+      ),
+    ])
+      .then(([awardRows, noteRows]) => {
+        if (cancelled) return
+        setBadgeAwards(awardRows)
+        setBadgeNotes(noteRows)
+      })
+      .catch(() => {
+        // Detail badge tetap tampil tanpa tanggal/catatan mentor.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [primaryCourseId])
 
   const primary: SmpCourseProgress | null = data?.progress[0] ?? null
   const available = data?.availableCourses[0] ?? null
@@ -339,7 +373,12 @@ export default function SmpHome({
                 </Link>
               )}
               {nextBadge && (
-                <Link to="/profil" className="dash-course">
+                <button
+                  type="button"
+                  className="dash-course smp-next-badge-btn"
+                  onClick={() => setSelectedBadge(nextBadge)}
+                  aria-label={`Lihat detail badge ${nextBadge.label}`}
+                >
                   <div className="dash-course-cover">
                     <Icon name="chart" size={32} />
                   </div>
@@ -351,7 +390,7 @@ export default function SmpHome({
                   <span className="dash-course-play">
                     <Icon name="chevronRight" size={20} />
                   </span>
-                </Link>
+                </button>
               )}
               {earnedBadges.length > 0 && (
                 <div className="smp-earned-badges">
@@ -359,10 +398,17 @@ export default function SmpHome({
                   <ul className="smp-badge-chips">
                     {earnedBadges.map((b) => (
                       <li key={b.id}>
-                        {b.image && (
-                          <img className="smp-badge-chip-img" src={b.image} alt="" aria-hidden="true" />
-                        )}
-                        {b.label}
+                        <button
+                          type="button"
+                          className="smp-badge-chip-btn"
+                          onClick={() => setSelectedBadge(b)}
+                          aria-label={`Lihat detail badge ${b.label}`}
+                        >
+                          {b.image && (
+                            <img className="smp-badge-chip-img" src={b.image} alt="" aria-hidden="true" />
+                          )}
+                          {b.label}
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -484,6 +530,22 @@ export default function SmpHome({
             <Link to="/aturan-komunitas-smp">Aturan Komunitas Siswa SMP</Link>.
           </p>
         </>
+      )}
+      {selectedBadge && (
+        <SmpBadgeDetail
+          data={{
+            badge: selectedBadge,
+            earnedAt: selectedBadge.key
+              ? (badgeAwards.find((a) => a.badge_key === selectedBadge.key)
+                  ?.earned_at ?? null)
+              : null,
+            mentorNote: selectedBadge.key
+              ? (badgeNotes.find((n) => n.badge_key === selectedBadge.key)
+                  ?.note ?? null)
+              : null,
+          }}
+          onClose={() => setSelectedBadge(null)}
+        />
       )}
     </>
   )

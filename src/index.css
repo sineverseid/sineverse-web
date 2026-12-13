@@ -6922,3 +6922,243 @@ a.file-row:hover {
   width: 3rem;
   height: auto;
 }
+
+/* --- Fitur klik badge SMP (migrasi 111, 13 Des 2026) ---
+   Kartu badge bisa diklik membuka detail; badge baru diraih
+   dirayakan sekali. Brand navy/mint/hijau film, mobile-first. */
+.smp-badge-grid > li { display: flex; }
+button.smp-badge-card {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button.smp-badge-card:hover { border-color: var(--film-green); }
+button.smp-badge-card:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+.smp-badge-tap-hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-top: 0.35rem;
+}
+.smp-badge-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.smp-next-badge-btn {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.smp-badge-modal-backdrop,
+.smp-badge-celebrate-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(23, 36, 56, 0.62);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 1200;
+  padding: 0;
+}
+@media (min-width: 640px) {
+  .smp-badge-modal-backdrop,
+  .smp-badge-celebrate-backdrop {
+    align-items: center;
+    padding: 1.5rem;
+  }
+}
+.smp-badge-modal {
+  position: relative;
+  background: #f5f7fa;
+  color: #172438;
+  width: 100%;
+  max-width: 34rem;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 18px 18px 0 0;
+  padding: 1.5rem 1.25rem 1.75rem;
+  text-align: center;
+}
+@media (min-width: 640px) {
+  .smp-badge-modal { border-radius: 18px; }
+}
+.smp-badge-modal-close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.8rem;
+  background: none;
+  border: 0;
+  font-size: 1.8rem;
+  line-height: 1;
+  color: #5b6b7f;
+  cursor: pointer;
+}
+.smp-badge-modal-img {
+  width: 11rem;
+  max-width: 60vw;
+  height: auto;
+  margin: 0 auto 0.5rem;
+  display: block;
+}
+.smp-badge-modal-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 999px;
+  background: var(--light-grey);
+  color: var(--muted);
+  font-size: 2.6rem;
+  margin-bottom: 0.75rem;
+}
+.smp-badge-modal h3 { margin: 0.25rem 0; font-size: 1.4rem; }
+.smp-badge-modal-desc { color: #41546e; margin: 0 0 1rem; }
+.smp-badge-modal-facts {
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.7rem;
+}
+.smp-badge-modal-facts dt {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #16865e;
+}
+.smp-badge-modal-facts dd { margin: 0.15rem 0 0; }
+.smp-badge-founder-note,
+.smp-badge-mentor-note {
+  text-align: left;
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  margin: 0 0 1rem;
+}
+.smp-badge-founder-note {
+  background: #172438;
+  color: #f5f7fa;
+}
+.smp-badge-mentor-note {
+  background: #e7f6ee;
+  border: 1px solid #a3e6c4;
+  color: #172438;
+}
+.smp-badge-founder-note figcaption,
+.smp-badge-mentor-note figcaption {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.smp-badge-founder-note figcaption { color: #a3e6c4; }
+.smp-badge-mentor-note figcaption { color: #0c5c40; }
+.smp-badge-founder-note blockquote,
+.smp-badge-mentor-note blockquote {
+  margin: 0;
+  line-height: 1.65;
+}
+.smp-badge-note-sign {
+  margin: 0.75rem 0 0;
+  font-weight: 700;
+  color: #a3e6c4;
+}
+.smp-badge-download { display: inline-block; text-decoration: none; }
+.smp-badge-celebrate {
+  position: relative;
+  background: #172438;
+  color: #f5f7fa;
+  width: 100%;
+  max-width: 26rem;
+  border-radius: 18px 18px 0 0;
+  padding: 2rem 1.5rem 1.75rem;
+  text-align: center;
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .smp-badge-celebrate { border-radius: 18px; }
+}
+.smp-badge-celebrate-img {
+  width: 10rem;
+  max-width: 55vw;
+  height: auto;
+  margin: 0 auto 0.75rem;
+  display: block;
+  animation: smp-badge-pop 0.55s ease-out;
+}
+@keyframes smp-badge-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.smp-badge-celebrate h3 { margin: 0.25rem 0; font-size: 1.5rem; color: #a3e6c4; }
+.smp-badge-celebrate-actions {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: center;
+  margin-top: 1.1rem;
+  flex-wrap: wrap;
+}
+.smp-badge-confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  animation: smp-confetti-fall 1.8s ease-in forwards;
+}
+.confetti-piece.piece-0 { left: 6%; background: #a3e6c4; animation-delay: 0s; }
+.confetti-piece.piece-1 { left: 22%; background: #16865e; animation-delay: 0.25s; }
+.confetti-piece.piece-2 { left: 40%; background: #f5f7fa; animation-delay: 0.1s; }
+.confetti-piece.piece-3 { left: 58%; background: #ffd166; animation-delay: 0.35s; }
+.confetti-piece.piece-4 { left: 74%; background: #a3e6c4; animation-delay: 0.15s; }
+.confetti-piece.piece-5 { left: 90%; background: #16865e; animation-delay: 0.45s; }
+@keyframes smp-confetti-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(340px) rotate(540deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smp-badge-celebrate-img, .confetti-piece { animation: none; }
+}
+.smp-badge-note-form {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 36rem;
+}
+.smp-badge-note-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+.smp-badge-note-form select,
+.smp-badge-note-form textarea {
+  font: inherit;
+  font-weight: 400;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--light-grey);
+  border-radius: 10px;
+  background: #fff;
+  color: #172438;
+}
+.smp-badge-note-preview { width: 5.5rem; height: auto; }
+.smp-badge-note-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.smp-badge-note-ok { color: #0c5c40; font-weight: 700; }
+.smp-badge-note-error { color: #b3261e; font-weight: 700; }

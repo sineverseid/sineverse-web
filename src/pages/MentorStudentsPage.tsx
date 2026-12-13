@@ -17,6 +17,8 @@ import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
 import { friendlyError } from '../lib/friendlyError'
+import { isSmpCourse } from '../lib/jenjang'
+import SmpBadgeMentorNotes from '../components/SmpBadgeMentorNotes'
 
 interface StudentRow {
   userId: string
@@ -373,6 +375,17 @@ export default function MentorStudentsPage() {
         </section>
         </>
       )}
+      {user &&
+        courses
+          .filter((c) => isSmpCourse(c))
+          .map((c) => (
+            <SmpBadgeMentorNotes
+              key={c.id}
+              courseId={c.id}
+              courseTitle={c.title}
+              mentorId={user.id}
+            />
+          ))}
       <p className="muted">
         <Link to="/mentor/penilaian">Antrean Penilaian</Link>
         {' · '}

@@ -1482,7 +1482,7 @@ export default function CourseDetailPage() {
         memberimu badge, dan film akhir kelompokmu dinilai dengan rubrik empat tingkat:{' '}
         {Object.values(SMP_RUBRIC_LEVELS).join(' · ')}.
       </p>
-      <SmpBadgeGrid badges={smpBadges} />
+      <SmpBadgeGrid badges={smpBadges} courseId={course.id} />
       {smpFinalAssignment && (
         <p style={{ marginTop: '1rem' }}>
           Rubrik lengkap proyek akhir bisa kamu baca sejak awal di halaman{' '}

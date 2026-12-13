@@ -39,7 +39,7 @@ export default function ProfilePage() {
   const [refreshMessage, setRefreshMessage] = useState<string | null>(null)
   // Badge SMP (Fase 3): null = belum dimuat / bukan siswa SMP.
   const [smpBadgeGroups, setSmpBadgeGroups] = useState<
-    { courseTitle: string; badges: SmpBadge[] }[] | null
+    { courseId: string; courseTitle: string; badges: SmpBadge[] }[] | null
   >(null)
   const [smpBadgeError, setSmpBadgeError] = useState(false)
   // Fase 4 SMP: status persetujuan orang tua (hanya status — data
@@ -74,6 +74,7 @@ export default function ProfilePage() {
               lessons: lessons.filter((l) => l.module_id === m.id),
             }))
             return {
+              courseId: course.id,
               courseTitle: course.title,
               badges: computeSmpBadges(modulesWithLessons, assignments, submittedIds),
             }
@@ -272,7 +273,7 @@ export default function ProfilePage() {
             smpBadgeGroups.map((g) => (
               <div key={g.courseTitle}>
                 <h3>{g.courseTitle}</h3>
-                <SmpBadgeGrid badges={g.badges} />
+                <SmpBadgeGrid badges={g.badges} courseId={g.courseId} />
               </div>
             ))
           )}
