@@ -7321,3 +7321,34 @@ button.smp-badge-card:focus-visible {
   .fd-panel-wide { grid-column: 1 / -1; }
   .fd-new-schools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Dashboard Founder: delta KPI + tren pendaftaran (riset 13 Des 2026) */
+.fd-delta {
+  display: inline-flex; align-items: baseline; gap: .2rem; margin-top: .25rem;
+  font-size: .74rem; font-weight: 800; padding: .14rem .5rem; border-radius: 999px;
+  width: fit-content; font-variant-numeric: tabular-nums;
+}
+.fd-delta small { font-weight: 600; opacity: .75; }
+.fd-delta.is-up { background: var(--notice-bg); color: var(--film-green); }
+.fd-delta.is-down { background: #fdecea; color: #b3261e; }
+.fd-delta.is-flat { background: var(--light-grey); color: var(--muted); }
+.fd-kpi-num { font-variant-numeric: tabular-nums; }
+.fd-trend-head {
+  display: flex; align-items: center; justify-content: space-between; gap: .8rem;
+  flex-wrap: wrap; margin-bottom: .5rem; font-size: .9rem; color: var(--muted);
+}
+.fd-trend-head strong { color: var(--navy); font-size: 1.05rem; }
+.fd-trend-legend { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; }
+.fd-trend { width: 100%; height: auto; display: block; }
+.fd-trend-grid { stroke: var(--light-grey); stroke-width: 1; }
+.fd-trend-axis { font-size: 11px; fill: var(--muted); }
+.fd-trend-area { fill: rgba(22, 134, 94, .16); }
+.fd-trend-line { fill: none; stroke: var(--film-green); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.fd-trend-line-siswa { fill: none; stroke: #57b98a; stroke-width: 2; stroke-dasharray: 5 4; stroke-linejoin: round; }
+.fd-trend-dot { fill: #fff; stroke: var(--film-green); stroke-width: 2; }
+@media (min-width: 760px) {
+  .fd-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1180px) {
+  .fd-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
