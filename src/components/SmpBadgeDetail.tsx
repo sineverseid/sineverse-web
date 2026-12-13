@@ -3,9 +3,10 @@
 // syarat, progres, tanggal diraih, catatan Founder gaya D, catatan
 // mentor, dan unduh gambar badge. Dipakai grid badge (detail kursus
 // + profil) dan chip badge Beranda SMP.
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { SmpBadge } from '../lib/smpBadges'
 import { fmtDateOnly } from '../lib/guarded'
+import { getBadgeNotes } from '../lib/founder'
 
 export interface SmpBadgeDetailData {
   badge: SmpBadge
@@ -23,6 +24,22 @@ export default function SmpBadgeDetail({
   onClose: () => void
 }) {
   const { badge, earnedAt, mentorNote } = data
+  // Catatan Founder terbaru dari founder_content; teks bawaan jadi
+  // cadangan. Hanya dimuat/ditampilkan setelah badge diraih.
+  const [remoteNote, setRemoteNote] = useState<string | null>(null)
+  useEffect(() => {
+    if (!badge.earned || !badge.key) return
+    let alive = true
+    getBadgeNotes()
+      .then((v: unknown) => {
+        if (!alive || !v || typeof v !== 'object' || Array.isArray(v)) return
+        const t = (v as Record<string, unknown>)[badge.key as string]
+        if (typeof t === 'string' && t.trim()) setRemoteNote(t.trim())
+      })
+      .catch(() => undefined)
+    return () => { alive = false }
+  }, [badge.earned, badge.key])
+  const founderNote = badge.earned ? (remoteNote ?? badge.founderNote) : undefined
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -85,10 +102,10 @@ export default function SmpBadgeDetail({
           )}
         </dl>
 
-        {badge.earned && badge.founderNote ? (
+        {badge.earned && founderNote ? (
           <figure className="smp-badge-founder-note">
             <figcaption>Catatan dari Founder</figcaption>
-            <blockquote>{badge.founderNote}</blockquote>
+            <blockquote>{founderNote}</blockquote>
             <p className="smp-badge-note-sign">— Arif Hidayat, Founder SINEVERSE</p>
           </figure>
         ) : (

@@ -109,6 +109,8 @@ const GuardianTeacherPage = lazy(() => import('./pages/GuardianTeacherPage'))
 // Fase 6/7 jalur SMP: halaman publik jalur SMP terbuka nasional +
 // panel admin arsip minat sekolah (model lama, bukan syarat).
 const SmpPublicPage = lazy(() => import('./pages/SmpPublicPage'))
+// Ruang Founder (13 Des 2026): pesan publik Founder, tanpa login.
+const RuangFounderPage = lazy(() => import('./pages/RuangFounderPage'))
 const AdminSchoolInterestsPage = lazy(() => import('./pages/AdminSchoolInterestsPage'))
 
 function NotFoundPage() {
@@ -147,6 +149,7 @@ export default function App() {
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
             <Route path="tentang" element={<AboutPage section="tentang" />} />
+            <Route path="ruang-founder" element={<RuangFounderPage />} />
             <Route path="persetujuan-orang-tua/:token" element={<ParentConsentPage />} />
             <Route path="kebijakan-perlindungan-anak" element={<ChildSafetyPolicyPage section="perlindungan-anak" />} />
             <Route path="aturan-komunitas-smp" element={<ChildSafetyPolicyPage section="aturan-komunitas-smp" />} />

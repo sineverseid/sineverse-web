@@ -30,6 +30,7 @@ import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import { isSmpStudent } from '../lib/childSafety'
 import { friendlyError } from '../lib/friendlyError'
+import { listFounderPicks, toggleFounderPick } from '../lib/founder'
 
 function filmStatusLabel(status: string): string {
   if (status === 'draft') return 'Draf'
@@ -48,6 +49,23 @@ function visibilityLabel(visibility: string): string {
 // ditampilkan ke pengguna, selalu diganti pesan ramah berbahasa Indonesia.
 function friendlyDbError(err: unknown): string {
   return friendlyError(err, 'Terjadi kesalahan. Silakan coba lagi.')
+}
+
+/** Pilihan Founder: film_id -> catatan (boleh kosong). */
+function normalizePicks(v: unknown): Map<string, string | null> {
+  const m = new Map<string, string | null>()
+  if (!Array.isArray(v)) return m
+  for (const row of v) {
+    if (typeof row === 'string') m.set(row, null)
+    else if (row && typeof row === 'object') {
+      const r = row as Record<string, unknown>
+      const id = typeof r.film_id === 'string' ? r.film_id
+        : typeof r.filmId === 'string' ? r.filmId
+        : typeof r.id === 'string' ? r.id : null
+      if (id) m.set(id, typeof r.note === 'string' && r.note.trim() ? r.note.trim() : null)
+    }
+  }
+  return m
 }
 
 export default function ShowcasePage() {
@@ -82,7 +100,12 @@ export default function ShowcasePage() {
   const [posterPreview, setPosterPreview] = useState<string | null>(null)
   const [posterError, setPosterError] = useState<string | null>(null)
 
+  const [picks, setPicks] = useState<Map<string, string | null>>(new Map())
+  const [pickBusyId, setPickBusyId] = useState<string | null>(null)
+  const [galleryFilter, setGalleryFilter] = useState<'semua' | 'pilihan'>('semua')
+
   const isAdmin = profile?.role === 'admin'
+  const isFounder = profile?.role === 'founder'
   const smp = isSmpStudent(profile)
 
   async function load() {
@@ -103,6 +126,10 @@ export default function ShowcasePage() {
       // kurasi tetap ditegakkan RLS Fase 2). Kolom jenjang belum ada
       // (migrasi 093 belum diterapkan) = undefined, perilaku lama.
       setFilms(((data ?? []) as Film[]).filter((f) => f.jenjang !== 'smp'))
+      // Pilihan Founder tidak boleh merusak galeri bila gagal dimuat.
+      listFounderPicks()
+        .then((v: unknown) => setPicks(normalizePicks(v)))
+        .catch(() => setPicks(new Map()))
       // B42: nama sekolah pemilik untuk film yang show_school-nya
       // dicentang — profil dulu (school teks / school_id), lalu nama
       // sekolah referensi bila hanya school_id yang terisi.
@@ -185,6 +212,40 @@ export default function ShowcasePage() {
     void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, profile?.role])
+
+  async function handleTogglePick(film: Film) {
+    if (!isFounder || pickBusyId) return
+    setPickBusyId(film.id)
+    try {
+      const res: unknown = await toggleFounderPick(film.id)
+      if (res && typeof res === 'object' && 'error' in res && (res as { error: unknown }).error) {
+        throw (res as { error: unknown }).error
+      }
+      // Hasil toggle bisa boolean / {picked} / kosong: tentukan keadaan baru.
+      let nowPicked: boolean | null = null
+      if (typeof res === 'boolean') nowPicked = res
+      else if (res && typeof res === 'object') {
+        const r = res as Record<string, unknown>
+        if (typeof r.picked === 'boolean') nowPicked = r.picked
+        else if (typeof r.is_picked === 'boolean') nowPicked = r.is_picked
+      }
+      const wasPicked = picks.has(film.id)
+      const picked = nowPicked ?? !wasPicked
+      setPicks((cur) => {
+        const next = new Map(cur)
+        if (picked) next.set(film.id, next.get(film.id) ?? null)
+        else next.delete(film.id)
+        return next
+      })
+      setNotice(picked
+        ? `"${film.title}" kini Pilihan Founder.`
+        : `"${film.title}" dihapus dari Pilihan Founder.`)
+    } catch (err) {
+      setNotice(friendlyDbError(err))
+    } finally {
+      setPickBusyId(null)
+    }
+  }
 
   async function handlePublish(e: FormEvent) {
     e.preventDefault()
@@ -450,45 +511,110 @@ export default function ShowcasePage() {
         </section>
       )}
 
-      {films.length === 0 ? (
-        <EmptyState message="Belum ada film yang dipublikasikan. Film yang lolos kurasi akan tampil di sini — publikasikan film pertamamu lewat formulir Publikasikan Film di bawah." />
-      ) : (
-        <ul className="course-list">
-          {films.map((f) => {
-            const showPoster = f.poster_url && !brokenPosters.has(f.id)
-            return (
-              <li key={f.id} className="course-card">
-                <Link to={`/showcase/${f.id}`}>
-                  {showPoster ? (
-                    <img
-                      src={f.poster_url ?? ''}
-                      alt={`Poster ${f.title}`}
-                      onError={() => setBrokenPosters((prev) => new Set(prev).add(f.id))}
-                      style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover' }}
-                    />
-                  ) : (
-                    // LB3: film tanpa poster (mis. seed lama) memakai
-                    // placeholder poster yang layak — bukan blok warna
-                    // polos dengan judul di dalamnya + judul ganda di bawah.
-                    <img
-                      src="./empty-state-cinema.webp"
-                      alt={`Poster ${f.title} belum tersedia`}
-                      style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover' }}
-                    />
+      {(() => {
+        const pickedFilms = films.filter((f) => picks.has(f.id))
+        const shownFilms = galleryFilter === 'pilihan' ? pickedFilms : films
+        const chip = (active: boolean): React.CSSProperties => ({
+          cursor: 'pointer', font: 'inherit', fontSize: '.85rem', fontWeight: 800,
+          padding: '.45rem .85rem', borderRadius: 999,
+          border: `1px solid ${active ? '#16865E' : 'var(--light-grey)'}`,
+          background: active ? '#16865E' : '#F5F7FA',
+          color: active ? '#fff' : '#172438',
+        })
+        const renderCard = (f: Film) => {
+          const showPoster = f.poster_url && !brokenPosters.has(f.id)
+          const pickNote = picks.get(f.id)
+          return (
+            <li key={f.id} className="course-card">
+              <Link to={`/showcase/${f.id}`}>
+                {showPoster ? (
+                  <img
+                    src={f.poster_url ?? ''}
+                    alt={`Poster ${f.title}`}
+                    onError={() => setBrokenPosters((prev) => new Set(prev).add(f.id))}
+                    style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover' }}
+                  />
+                ) : (
+                  <img
+                    src="./empty-state-cinema.webp"
+                    alt={`Poster ${f.title} belum tersedia`}
+                    style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover' }}
+                  />
+                )}
+                <div className="course-card-body">
+                  {picks.has(f.id) && (
+                    <p style={{ margin: '0 0 .4rem' }}>
+                      <span style={{
+                        display: 'inline-block', background: '#172438', color: '#A3E6C4',
+                        padding: '.22rem .6rem', borderRadius: 999,
+                        fontSize: '.72rem', fontWeight: 800, letterSpacing: '.04em',
+                      }}>
+                        ★ Pilihan Founder
+                      </span>
+                    </p>
                   )}
-                  <div className="course-card-body">
-                    <h3 style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{f.title}</h3>
-                    {ownerSchools.get(f.id) && (
-                      <p className="muted" style={{ margin: '0 0 0.25rem' }}>{ownerSchools.get(f.id)}</p>
-                    )}
-                    <p style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{f.description ?? ''}</p>
-                  </div>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+                  <h3 style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{f.title}</h3>
+                  {ownerSchools.get(f.id) && (
+                    <p className="muted" style={{ margin: '0 0 0.25rem' }}>{ownerSchools.get(f.id)}</p>
+                  )}
+                  <p style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{f.description ?? ''}</p>
+                  {pickNote && (
+                    <p style={{ margin: '.45rem 0 0', fontSize: '.85rem', color: '#16865E', fontWeight: 700 }}>
+                      “{pickNote}” — Founder
+                    </p>
+                  )}
+                </div>
+              </Link>
+              {isFounder && (
+                <div style={{ padding: '0 1rem 1rem' }}>
+                  <button
+                    type="button"
+                    className={picks.has(f.id) ? 'btn btn-ghost btn-small' : 'btn btn-primary btn-small'}
+                    disabled={pickBusyId !== null}
+                    aria-pressed={picks.has(f.id)}
+                    onClick={() => void handleTogglePick(f)}
+                  >
+                    {pickBusyId === f.id
+                      ? 'Memproses…'
+                      : picks.has(f.id) ? 'Hapus dari Pilihan Founder' : '★ Jadikan Pilihan Founder'}
+                  </button>
+                </div>
+              )}
+            </li>
+          )
+        }
+        return (
+          <>
+            {pickedFilms.length > 0 && galleryFilter === 'semua' && (
+              <section className="section" aria-label="Pilihan Founder">
+                <h2>★ Pilihan Founder</h2>
+                <p className="muted">Film pilihan Arif Hidayat, Founder SINEVERSE.</p>
+                <ul className="course-list">{pickedFilms.map(renderCard)}</ul>
+              </section>
+            )}
+            {(pickedFilms.length > 0 || isFounder) && films.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.45rem', margin: '0 0 1rem' }}
+                role="group" aria-label="Filter Etalase">
+                <button type="button" style={chip(galleryFilter === 'semua')}
+                  aria-pressed={galleryFilter === 'semua'} onClick={() => setGalleryFilter('semua')}>
+                  Semua Film
+                </button>
+                <button type="button" style={chip(galleryFilter === 'pilihan')}
+                  aria-pressed={galleryFilter === 'pilihan'} onClick={() => setGalleryFilter('pilihan')}>
+                  ★ Pilihan Founder ({pickedFilms.length})
+                </button>
+              </div>
+            )}
+            {films.length === 0 ? (
+              <EmptyState message="Belum ada film yang dipublikasikan. Film yang lolos kurasi akan tampil di sini — publikasikan film pertamamu lewat formulir Publikasikan Film di bawah." />
+            ) : shownFilms.length === 0 ? (
+              <EmptyState message="Belum ada Pilihan Founder. Film pilihan Founder akan tampil di sini." />
+            ) : (
+              <ul className="course-list">{shownFilms.map(renderCard)}</ul>
+            )}
+          </>
+        )
+      })()}
 
       {user && (
         <section className="section">

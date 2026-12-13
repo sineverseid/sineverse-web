@@ -9,6 +9,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { friendlyError } from '../lib/friendlyError'
 import { SMP_BADGE_CATALOG, SMP_BADGE_FOUNDER_NOTES } from '../lib/smpBadges'
+import { founderDecide, getBadgeNotes } from '../lib/founder'
+import FounderTools from './FounderTools'
 import Icon, { type IconName } from './icons'
 
 type Num = Record<string, number>
@@ -26,6 +28,7 @@ interface CourseRow {
 interface Delta { baru?: number; selisih?: number; periode_lalu?: number; persen?: number | null }
 interface TrendRow { tanggal: string; jumlah: number; siswa: number; mentor?: number }
 interface QueueItem {
+  id?: string
   nama?: string; judul?: string; kursus?: string; komunitas?: string
   jenis?: string; keahlian?: string; jenjang?: string | null
   jumlah?: number; tanggal?: string; status?: string
@@ -285,7 +288,14 @@ function DonutJenjang({ parts, active, onPick }: {
 
 /* ---------- Drawer detail ---------- */
 
-interface DrawerState { title: string; sub?: string; content: ReactNode }
+interface DrawerState {
+  title: string; sub?: string; content?: ReactNode
+  /** Bila terisi, isi drawer dirender ulang dari data terbaru
+      (antrean keputusan: konfirmasi + tombol Setujui/Tolak). */
+  queueKey?: string
+  /** Daftar semua antrean, dirender ulang dari data terbaru. */
+  decisions?: boolean
+}
 
 function Drawer({ drawer, onClose }: { drawer: DrawerState; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -344,15 +354,19 @@ function Actions({ links, buttons }: {
 
 /* ---------- Antrean keputusan ---------- */
 
-const QUEUES: { key: string; label: string; desc: string }[] = [
-  { key: 'lamaran_mentor', label: 'Lamaran mentor', desc: 'Pelamar mentor yang menunggu keputusan admin.' },
-  { key: 'klaim_kursus', label: 'Klaim mengampu kursus', desc: 'Mentor yang mengajukan diri mengampu kursus.' },
-  { key: 'karya_menunggu', label: 'Karya menunggu tayang', desc: 'Film yang belum tayang di Etalase.' },
-  { key: 'usulan_komunitas', label: 'Usulan komunitas', desc: 'Komunitas baru yang diusulkan pengguna.' },
-  { key: 'permintaan_data_orang_tua', label: 'Permintaan data orang tua', desc: 'Hanya jenis dan tanggal yang ditampilkan, tanpa nama anak/orang tua.' },
-  { key: 'persetujuan_orang_tua', label: 'Persetujuan orang tua', desc: 'Persetujuan yang belum diputuskan orang tua/wali.' },
-  { key: 'postingan_moderasi', label: 'Postingan menunggu moderasi', desc: 'Dikelompokkan per komunitas, isi postingan tidak ditampilkan.' },
-  { key: 'laporan_keamanan', label: 'Laporan keamanan terbuka', desc: 'Hanya jenis laporan dan tanggal, tanpa isi laporan.' },
+type DecideKind =
+  | 'mentor_application' | 'course_claim' | 'film' | 'community_proposal'
+  | 'moderation_post' | 'safety_report' | 'parent_consent' | 'parent_data_request'
+
+const QUEUES: { key: string; kind: DecideKind; label: string; desc: string }[] = [
+  { key: 'lamaran_mentor', kind: 'mentor_application', label: 'Lamaran mentor', desc: 'Pelamar mentor yang menunggu keputusan.' },
+  { key: 'klaim_kursus', kind: 'course_claim', label: 'Klaim mengampu kursus', desc: 'Mentor yang mengajukan diri mengampu kursus.' },
+  { key: 'karya_menunggu', kind: 'film', label: 'Karya menunggu tayang', desc: 'Film yang belum tayang di Etalase.' },
+  { key: 'usulan_komunitas', kind: 'community_proposal', label: 'Usulan komunitas', desc: 'Komunitas baru yang diusulkan pengguna.' },
+  { key: 'permintaan_data_orang_tua', kind: 'parent_data_request', label: 'Permintaan data orang tua', desc: 'Hanya jenis dan tanggal yang ditampilkan, tanpa nama anak/orang tua.' },
+  { key: 'persetujuan_orang_tua', kind: 'parent_consent', label: 'Persetujuan orang tua', desc: 'Persetujuan yang belum diputuskan orang tua/wali. Hanya jenis dan tanggal yang ditampilkan.' },
+  { key: 'postingan_moderasi', kind: 'moderation_post', label: 'Postingan menunggu moderasi', desc: 'Isi postingan tidak ditampilkan di sini.' },
+  { key: 'laporan_keamanan', kind: 'safety_report', label: 'Laporan keamanan terbuka', desc: 'Hanya jenis laporan dan tanggal, tanpa isi laporan.' },
 ]
 
 function queueItemTitle(key: string, it: QueueItem): string {
@@ -382,6 +396,23 @@ export default function FounderHome({ profileName }: { profileName: string }) {
   const [drawer, setDrawer] = useState<DrawerState | null>(null)
   const [jenjangFilter, setJenjangFilter] = useState<string | null>(null)
   const [regionFilter, setRegionFilter] = useState<{ kind: 'provinsi' | 'kabupaten'; value: string } | null>(null)
+  // Keputusan antrean: konfirmasi inline per item + kunci saat proses.
+  const [confirmDecide, setConfirmDecide] = useState<{
+    queueKey: string; id: string; action: 'approve' | 'reject'
+  } | null>(null)
+  const [decidingId, setDecidingId] = useState<string | null>(null)
+  const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null)
+  const [badgeNotes, setBadgeNotes] = useState<Record<string, string>>({ ...SMP_BADGE_FOUNDER_NOTES })
+
+  const loadDashboard = async (): Promise<boolean> => {
+    const { data: d, error: e } = await supabase.rpc('get_founder_dashboard')
+    if (e) {
+      setError(friendlyError(e, 'Ringkasan Founder gagal dimuat.'))
+      return false
+    }
+    setData(d as FounderData)
+    return true
+  }
 
   useEffect(() => {
     let alive = true
@@ -390,8 +421,53 @@ export default function FounderHome({ profileName }: { profileName: string }) {
       if (e) setError(friendlyError(e, 'Ringkasan Founder gagal dimuat.'))
       else setData(d as FounderData)
     })
+    getBadgeNotes()
+      .then((v: unknown) => {
+        if (!alive || !v || typeof v !== 'object' || Array.isArray(v)) return
+        const rec = v as Record<string, unknown>
+        setBadgeNotes((cur) => {
+          const next = { ...cur }
+          for (const b of SMP_BADGE_CATALOG) {
+            const t = rec[b.key]
+            if (typeof t === 'string' && t.trim()) next[b.key] = t
+          }
+          return next
+        })
+      })
+      .catch(() => undefined)
     return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (!toast) return
+    const t = window.setTimeout(() => setToast(null), 4500)
+    return () => window.clearTimeout(t)
+  }, [toast])
+
+  const decideQueueItem = async (queueKey: string, item: QueueItem, action: 'approve' | 'reject') => {
+    const q = QUEUES.find((x) => x.key === queueKey)
+    if (!q || !item.id || decidingId) return
+    setDecidingId(item.id)
+    try {
+      const res: unknown = await founderDecide(q.kind, item.id, action)
+      if (res && typeof res === 'object' && 'error' in res && (res as { error: unknown }).error) {
+        throw (res as { error: unknown }).error
+      }
+      setConfirmDecide(null)
+      await loadDashboard()
+      setToast({
+        ok: true,
+        text: action === 'approve'
+          ? `${q.label} disetujui.`
+          : `${q.label} ditolak.`,
+      })
+    } catch (e) {
+      setToast({ ok: false, text: friendlyError(e, 'Keputusan gagal disimpan. Coba lagi.') })
+    } finally {
+      setDecidingId(null)
+    }
+  }
 
   const firstName = profileName.trim().split(/\s+/)[0] || 'Founder'
   if (error) return <p className="error-box">{error}</p>
@@ -418,68 +494,124 @@ export default function FounderHome({ profileName }: { profileName: string }) {
 
   const openQueue = (key: string) => {
     const q = QUEUES.find((x) => x.key === key)!
-    const items = data.antrean?.[key] ?? []
     const total = queueCount(key)
+    setConfirmDecide(null)
     setDrawer({
       title: q.label,
       sub: total > 0 ? `${fmt(total)} menunggu` : 'Tidak ada yang menunggu',
-      content: (
-        <>
-          <p className="fd-drawer-desc">{q.desc} Keputusan akhir ditindaklanjuti admin; Founder memantau dari sini.</p>
-          {items.length === 0 ? (
-            <p className="empty">Antrean kosong — beres, tidak ada yang menunggu.</p>
-          ) : (
-            <ul className="fd-queue">
-              {items.map((it, i) => (
-                <li key={i}>
+      queueKey: key,
+    })
+  }
+
+  // Isi drawer antrean dirender dari data + state terbaru setiap render,
+  // supaya konfirmasi inline dan hasil keputusan langsung terlihat.
+  // Item persetujuan/data orang tua hanya menampilkan field aman yang
+  // sudah ada (jenis + tanggal + status), tanpa nama anak/orang tua.
+  const renderQueueContent = (key: string) => {
+    const q = QUEUES.find((x) => x.key === key)!
+    const items = data.antrean?.[key] ?? []
+    const total = queueCount(key)
+    const btnStyle = (primary: boolean): React.CSSProperties => ({
+      cursor: 'pointer', font: 'inherit', fontSize: '.82rem', fontWeight: 800,
+      padding: '.4rem .8rem', borderRadius: 999,
+      border: `1px solid ${primary ? '#16865E' : '#d7e0ea'}`,
+      background: primary ? '#16865E' : '#fff',
+      color: primary ? '#fff' : '#b3261e',
+    })
+    return (
+      <>
+        <p className="fd-drawer-desc">{q.desc} Founder bisa memutuskan langsung dari sini.</p>
+        {items.length === 0 ? (
+          <p className="empty">Antrean kosong — beres, tidak ada yang menunggu.</p>
+        ) : (
+          <ul className="fd-queue">
+            {items.map((it, i) => {
+              const confirming = it.id != null && confirmDecide?.queueKey === key && confirmDecide.id === it.id
+              const busy = it.id != null && decidingId === it.id
+              return (
+                <li key={it.id ?? i} style={{ flexWrap: 'wrap' }}>
                   <span className="fd-queue-main">
                     <span className="fd-queue-title">{queueItemTitle(key, it)}</span>
                     <span className="fd-queue-meta">{queueItemMeta(key, it)}</span>
                   </span>
                   <span className="fd-status is-waiting">{statusLabel(it.status)}</span>
+                  {it.id ? (
+                    confirming ? (
+                      <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.45rem', width: '100%' }}>
+                        <span style={{ fontSize: '.85rem', fontWeight: 700 }}>
+                          {confirmDecide.action === 'approve' ? 'Setujui item ini?' : 'Tolak item ini?'}
+                        </span>
+                        <button type="button" style={btnStyle(confirmDecide.action === 'approve')}
+                          disabled={busy || decidingId !== null}
+                          onClick={() => void decideQueueItem(key, it, confirmDecide.action)}>
+                          {busy ? 'Memproses…' : confirmDecide.action === 'approve' ? 'Ya, Setujui' : 'Ya, Tolak'}
+                        </button>
+                        <button type="button" style={{ ...btnStyle(false), color: '#172438' }}
+                          disabled={busy} onClick={() => setConfirmDecide(null)}>
+                          Batal
+                        </button>
+                      </span>
+                    ) : (
+                      <span style={{ display: 'flex', gap: '.45rem', width: '100%' }}>
+                        <button type="button" style={btnStyle(true)}
+                          disabled={decidingId !== null}
+                          aria-label={`Setujui ${queueItemTitle(key, it)}`}
+                          onClick={() => setConfirmDecide({ queueKey: key, id: it.id!, action: 'approve' })}>
+                          Setujui
+                        </button>
+                        <button type="button" style={btnStyle(false)}
+                          disabled={decidingId !== null}
+                          aria-label={`Tolak ${queueItemTitle(key, it)}`}
+                          onClick={() => setConfirmDecide({ queueKey: key, id: it.id!, action: 'reject' })}>
+                          Tolak
+                        </button>
+                      </span>
+                    )
+                  ) : null}
                 </li>
-              ))}
-            </ul>
-          )}
-          {total > items.length ? (
-            <p className="fd-note">Menampilkan {fmt(items.length)} terlama dari {fmt(total)} antrean.</p>
-          ) : null}
-          {key === 'karya_menunggu' ? <Actions links={[{ to: '/showcase', label: 'Buka Etalase' }]} /> : null}
-          {key === 'usulan_komunitas' || key === 'postingan_moderasi'
-            ? <Actions links={[{ to: '/komunitas', label: 'Buka Komunitas' }]} /> : null}
-          {key === 'lamaran_mentor' || key === 'klaim_kursus'
-            ? <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]} /> : null}
-        </>
-      ),
-    })
+              )
+            })}
+          </ul>
+        )}
+        {total > items.length ? (
+          <p className="fd-note">Menampilkan {fmt(items.length)} terlama dari {fmt(total)} antrean.</p>
+        ) : null}
+        {key === 'karya_menunggu' ? <Actions links={[{ to: '/showcase', label: 'Buka Etalase' }]} /> : null}
+        {key === 'usulan_komunitas' || key === 'postingan_moderasi'
+          ? <Actions links={[{ to: '/komunitas', label: 'Buka Komunitas' }]} /> : null}
+        {key === 'lamaran_mentor' || key === 'klaim_kursus'
+          ? <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]} /> : null}
+      </>
+    )
   }
 
   const openKeputusan = () => setDrawer({
     title: 'Keputusan Menunggu',
-    sub: `${fmt(keputusanTotal)} antrean di semua jenis`,
-    content: (
-      <>
-        <p className="fd-drawer-desc">Ketuk satu jenis antrean untuk melihat rinciannya.</p>
-        <ul className="fd-decisions">
-          {QUEUES.map((q) => {
-            const v = queueCount(q.key)
-            return (
-              <li key={q.key}>
-                <button type="button" className="fd-decision-btn fd-click" onClick={() => openQueue(q.key)}
-                  aria-label={`Lihat antrean ${q.label}: ${v > 0 ? `${fmt(v)} menunggu` : 'beres'}`}>
-                  <span>{q.label}</span>
-                  <span className={`fd-status${v > 0 ? ' is-waiting' : ' is-clear'}`}>
-                    {v > 0 ? `${fmt(v)} menunggu` : 'Beres'}
-                  </span>
-                  <Chev />
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </>
-    ),
+    decisions: true,
   })
+
+  const renderDecisionsContent = () => (
+    <>
+      <p className="fd-drawer-desc">Ketuk satu jenis antrean untuk melihat rinciannya dan memutuskan.</p>
+      <ul className="fd-decisions">
+        {QUEUES.map((q) => {
+          const v = queueCount(q.key)
+          return (
+            <li key={q.key}>
+              <button type="button" className="fd-decision-btn fd-click" onClick={() => openQueue(q.key)}
+                aria-label={`Lihat antrean ${q.label}: ${v > 0 ? `${fmt(v)} menunggu` : 'beres'}`}>
+                <span>{q.label}</span>
+                <span className={`fd-status${v > 0 ? ' is-waiting' : ' is-clear'}`}>
+                  {v > 0 ? `${fmt(v)} menunggu` : 'Beres'}
+                </span>
+                <Chev />
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
 
   const openCatatan = () => setDrawer({
     title: 'Catatan Founder',
@@ -494,7 +626,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
                 <img src={b.image} alt="" width={44} height={44} loading="lazy" />
                 <h3>{b.label}</h3>
               </header>
-              <p>{SMP_BADGE_FOUNDER_NOTES[b.key]}</p>
+              <p>{badgeNotes[b.key] ?? SMP_BADGE_FOUNDER_NOTES[b.key]}</p>
               <p className="fd-note-sign">— Arif Hidayat, Founder SINEVERSE</p>
             </article>
           ))}
@@ -757,6 +889,13 @@ export default function FounderHome({ profileName }: { profileName: string }) {
             </button>
             <Link to="/showcase" className="fd-quick-btn" aria-label="Buka Etalase">
               <Icon name="showcase" size={16} /> Etalase
+            </Link>
+            <button type="button" className="fd-quick-btn" onClick={() => scrollKe('fd-tools')}
+              aria-label="Buka Peralatan Founder">
+              <Icon name="settings" size={16} /> Peralatan Founder
+            </button>
+            <Link to="/ruang-founder" className="fd-quick-btn" aria-label="Buka Ruang Founder">
+              <Icon name="star" size={16} /> Ruang Founder
             </Link>
           </div>
         </div>
@@ -1048,9 +1187,43 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           )}
           <p className="fd-note">30 hari terakhir, berdasarkan siswa pertama dari sekolah tersebut.</p>
         </Panel>
+
+        <FounderTools dashboard={data} onBadgeNotesSaved={setBadgeNotes} />
       </div>
 
-      {drawer ? <Drawer drawer={drawer} onClose={() => setDrawer(null)} /> : null}
+      {toast ? (
+        <div role="status" aria-live="polite" style={{
+          position: 'fixed', left: '50%', transform: 'translateX(-50%)',
+          bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))', zIndex: 1300,
+          maxWidth: 'min(92vw, 26rem)', padding: '.7rem 1rem', borderRadius: 999,
+          background: toast.ok ? '#16865E' : '#b3261e', color: '#fff',
+          fontWeight: 800, fontSize: '.9rem', textAlign: 'center',
+          boxShadow: '0 10px 28px rgba(23,36,56,.35)',
+        }}>
+          {toast.text}
+        </div>
+      ) : null}
+
+      {drawer ? (
+        <Drawer
+          drawer={drawer.queueKey
+            ? {
+                ...drawer,
+                sub: queueCount(drawer.queueKey) > 0
+                  ? `${fmt(queueCount(drawer.queueKey))} menunggu`
+                  : 'Tidak ada yang menunggu',
+                content: renderQueueContent(drawer.queueKey),
+              }
+            : drawer.decisions
+              ? {
+                  ...drawer,
+                  sub: `${fmt(keputusanTotal)} antrean di semua jenis`,
+                  content: renderDecisionsContent(),
+                }
+              : drawer}
+          onClose={() => { setDrawer(null); setConfirmDecide(null) }}
+        />
+      ) : null}
     </div>
   )
 }

@@ -20,6 +20,7 @@ import {
 import type { GuardianInput, ParentConsent } from '../lib/childSafety'
 import { reportContent } from '../lib/moderation'
 import { friendlyError } from '../lib/friendlyError'
+import { listFounderPicks, toggleFounderPick } from '../lib/founder'
 
 function filmStatusLabel(status: string): string {
   if (status === 'draft') return 'Draf'
@@ -72,6 +73,38 @@ export default function FilmDetailPage() {
   const [consentBusy, setConsentBusy] = useState(false)
   const [reportReason, setReportReason] = useState('')
   const [reportOpen, setReportOpen] = useState(false)
+  // Pilihan Founder untuk film ini (catatan boleh kosong).
+  const [founderPick, setFounderPick] = useState<{ picked: boolean; note: string | null }>({
+    picked: false, note: null,
+  })
+  const [pickBusy, setPickBusy] = useState(false)
+
+  useEffect(() => {
+    if (!id) return
+    let alive = true
+    listFounderPicks()
+      .then((v: unknown) => {
+        if (!alive || !Array.isArray(v)) return
+        for (const row of v) {
+          if (row === id) { setFounderPick({ picked: true, note: null }); return }
+          if (row && typeof row === 'object') {
+            const r = row as Record<string, unknown>
+            const fid = typeof r.film_id === 'string' ? r.film_id
+              : typeof r.filmId === 'string' ? r.filmId
+              : typeof r.id === 'string' ? r.id : null
+            if (fid === id) {
+              setFounderPick({
+                picked: true,
+                note: typeof r.note === 'string' && r.note.trim() ? r.note.trim() : null,
+              })
+              return
+            }
+          }
+        }
+      })
+      .catch(() => undefined)
+    return () => { alive = false }
+  }, [id])
 
   async function loadReviews(filmId: string) {
     const { data, error: revErr } = await supabase.from('film_reviews').select('*').eq('film_id', filmId).order('created_at', { ascending: false })
@@ -191,6 +224,34 @@ export default function FilmDetailPage() {
   const currentFilm = film
   const isOwner = user?.id === film.owner_id
   const isAdmin = profile?.role === 'admin'
+  const isFounder = profile?.role === 'founder'
+
+  async function handleTogglePick() {
+    if (!isFounder || pickBusy) return
+    setPickBusy(true)
+    try {
+      const res: unknown = await toggleFounderPick(currentFilm.id)
+      if (res && typeof res === 'object' && 'error' in res && (res as { error: unknown }).error) {
+        throw (res as { error: unknown }).error
+      }
+      let nowPicked: boolean | null = null
+      if (typeof res === 'boolean') nowPicked = res
+      else if (res && typeof res === 'object') {
+        const r = res as Record<string, unknown>
+        if (typeof r.picked === 'boolean') nowPicked = r.picked
+        else if (typeof r.is_picked === 'boolean') nowPicked = r.is_picked
+      }
+      const picked = nowPicked ?? !founderPick.picked
+      setFounderPick((cur) => ({ picked, note: picked ? cur.note : null }))
+      setNotice(picked
+        ? `"${currentFilm.title}" kini Pilihan Founder.`
+        : `"${currentFilm.title}" dihapus dari Pilihan Founder.`)
+    } catch (err) {
+      setNotice(friendlyDbError(err))
+    } finally {
+      setPickBusy(false)
+    }
+  }
   const myReview = reviews.find((r) => r.user_id === user?.id)
   const avg = reviews.length > 0 ? reviews.reduce((a, r) => a + r.rating, 0) / reviews.length : null
   const embed = film.film_url ? videoEmbed(film.film_url) : null
@@ -324,6 +385,36 @@ export default function FilmDetailPage() {
     <div className="page">
       <Link to="/showcase" className="back-link">← Etalase</Link>
       <h1>{currentFilm.title}</h1>
+      {founderPick.picked && (
+        <p style={{ margin: '0 0 .5rem' }}>
+          <span style={{
+            display: 'inline-block', background: '#172438', color: '#A3E6C4',
+            padding: '.28rem .7rem', borderRadius: 999, fontSize: '.8rem', fontWeight: 800,
+          }}>
+            ★ Pilihan Founder
+          </span>
+          {founderPick.note && (
+            <span style={{ display: 'block', marginTop: '.45rem', color: '#16865E', fontWeight: 700 }}>
+              “{founderPick.note}” — Arif Hidayat, Founder SINEVERSE
+            </span>
+          )}
+        </p>
+      )}
+      {isFounder && (
+        <p>
+          <button
+            type="button"
+            className={founderPick.picked ? 'btn btn-ghost btn-small' : 'btn btn-primary btn-small'}
+            disabled={pickBusy}
+            aria-pressed={founderPick.picked}
+            onClick={() => void handleTogglePick()}
+          >
+            {pickBusy
+              ? 'Memproses…'
+              : founderPick.picked ? 'Hapus dari Pilihan Founder' : '★ Jadikan Pilihan Founder'}
+          </button>
+        </p>
+      )}
       <p className="muted">
         {currentFilm.description ?? ''} · {filmStatusLabel(currentFilm.status)} · {visibilityLabel(currentFilm.visibility)}
         {ownerSchool ? ` · ${ownerSchool}` : ''}
