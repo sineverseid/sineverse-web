@@ -91,6 +91,8 @@ const UUID_RE =
 
 // CORS: hanya origin yang diizinkan (bukan '*' — fungsi ini membawa session).
 const ALLOWED_ORIGINS = new Set([
+  'https://sineverse.online',
+  'https://www.sineverse.online',
   'https://sineverseid.github.io',
   'http://localhost:5173',
 ]);
