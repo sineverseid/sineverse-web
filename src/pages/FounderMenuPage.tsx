@@ -584,8 +584,7 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
           ['Pengumuman terbit', fmt(k.pengumuman_terbit)],
         ]} />
         <p className="fd-note">
-          Buka <Link to="/komunitas">Komunitas</Link> · <Link to="/acara">Acara</Link> ·{' '}
-          <Link to="/pengumuman">Pengumuman terbit</Link>
+          Kirim pengumuman dari <Link to="/founder/pengumuman">Pengumuman Founder</Link>.
         </p>
       </Panel>
       <Panel title="Kirim pengumuman ke siswa & mentor">

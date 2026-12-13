@@ -73,13 +73,28 @@ const NAV_ITEMS: NavEntry[] = [
   { to: '/founder/menu', label: 'Menu Founder', icon: 'admin', activePrefix: '/founder/menu', roles: ['founder'] },
 ]
 
+
+// Navigasi Founder (13 Des 2026): HANYA menu Founder. Menu siswa/
+// mentor/umum (Akademi, Komunitas, Acara, Pustaka, Proyek, Kru, dll)
+// tidak dimasukkan — yang bukan menu Founder jangan tampil.
+const FOUNDER_NAV_ITEMS: NavEntry[] = [
+  { to: '/founder', label: 'Dashboard', icon: 'chart', end: true },
+  { to: '/founder/menu', label: 'Menu Founder', icon: 'admin', activePrefix: '/founder/menu' },
+  { to: '/founder/pengumuman', label: 'Pengumuman', icon: 'announcement' },
+  { to: '/founder/catatan', label: 'Catatan', icon: 'fileText' },
+  { to: '/showcase', label: 'Etalase', icon: 'showcase', activePrefix: '/showcase' },
+  { to: '/founder/peralatan', label: 'Peralatan', icon: 'settings' },
+  { to: '/profil', label: 'Profil', icon: 'user', activePrefix: '/profil' },
+  { to: '/notifikasi', label: 'Notifikasi', icon: 'bell' },
+]
+
 // Bottom navigation handphone (artefak): 4 menu utama + Lainnya, per peran.
 // Kunci 'to' harus sama persis dengan NAV_ITEMS (kini rute perkenalan).
 const BOTTOM_NAV: Record<Role, string[]> = {
   siswa: ['/', '/akademi/perkenalan', '/proyek/perkenalan', '/komunitas/perkenalan'],
   mentor: ['/', '/akademi/perkenalan', '/mentor/penilaian', '/mentor'],
   admin: ['/', '/akademi/perkenalan', '/admin', '/komunitas/perkenalan'],
-  founder: ['/', '/founder', '/founder/menu', '/showcase/perkenalan'],
+  founder: ['/founder', '/founder/menu', '/founder/pengumuman', '/showcase'],
 }
 
 // Topnav desktop siswa (13 item) dirapikan: item utama tetap tampil,
@@ -333,7 +348,7 @@ export default function Layout() {
   }
   // Siswa SMP memakai menu ramping 7 (Fase 7); jenjang lain tidak berubah.
   const isSmp = role === 'siswa' && isSmpStudent(profile)
-  const allEntries = isSmp ? SMP_NAV_ITEMS : NAV_ITEMS.filter(visible)
+  const allEntries = role === 'founder' ? FOUNDER_NAV_ITEMS : isSmp ? SMP_NAV_ITEMS : NAV_ITEMS.filter(visible)
   // Hanya siswa SMA/SMK yang dirapikan; mentor/admin tampil semua.
   const topPrimaryEntries =
     role === 'siswa' && !isSmp
@@ -348,16 +363,18 @@ export default function Layout() {
     location.pathname === e.to ||
     (!e.end && location.pathname.startsWith(`${e.to}/`))
   const secondaryActive = topSecondaryEntries.some(isEntryActive)
-  const bottomEntries = isSmp
-    ? SMP_NAV_ITEMS
-    : BOTTOM_NAV[role]
-        .map((to) => NAV_ITEMS.find((e) => e.to === to))
-        .filter((e): e is NavEntry => !!e && visible(e))
+  const bottomEntries = role === 'founder'
+    ? FOUNDER_NAV_ITEMS.slice(0, 4)
+    : isSmp
+      ? SMP_NAV_ITEMS
+      : BOTTOM_NAV[role]
+          .map((to) => NAV_ITEMS.find((e) => e.to === to))
+          .filter((e): e is NavEntry => !!e && visible(e))
 
   return (
     <div className={`app-shell${user ? ' has-bottomnav' : ''}`}>
       <header className="topbar">
-        <Link to="/" className="brand">
+        <Link to={role === 'founder' ? '/founder' : '/' } className="brand">
           <img src="./pwa-192x192.png" alt="Logo SINEVERSE" className="brand-logo" />
           <span className="brand-text">
             <span className="brand-name">SINEVERSE</span>
@@ -435,9 +452,11 @@ export default function Layout() {
               <nav className="topnav" aria-hidden="true" />
             )}
             <div className="header-actions">
-              <Link to="/akademi" className="header-bell" aria-label="Cari kursus">
-                <Icon name="search" size={20} />
-              </Link>
+              {role !== 'founder' && (
+                <Link to="/akademi" className="header-bell" aria-label="Cari kursus">
+                  <Icon name="search" size={20} />
+                </Link>
+              )}
               <Link to="/notifikasi" className="header-bell" aria-label="Notifikasi">
                 <Icon name="bell" size={20} />
                 {unread !== null && unread > 0 ? (
@@ -694,6 +713,7 @@ export default function Layout() {
               </NavLink>
             ))}
           </div>
+          {role !== 'founder' && (
           <div className="more-sheet-section">
             <strong className="more-sheet-section-title">Tentang &amp; Ketentuan</strong>
             <div className="more-sheet-grid">
@@ -715,6 +735,7 @@ export default function Layout() {
               </NavLink>
             </div>
           </div>
+          )}
           <button type="button" className="btn btn-ghost btn-block" onClick={handleSignOut}>
             Keluar
           </button>

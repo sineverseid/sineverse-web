@@ -232,6 +232,18 @@ export default function ProfilePage() {
             {menuItem('/bantuan', 'info', 'Bantuan & FAQ')}
           </>
         )}
+        {role === 'founder' && (
+          <>
+            {menuItem('/founder', 'chart', 'Dashboard Founder')}
+            {menuItem('/founder/menu', 'admin', 'Menu Founder')}
+            {menuItem('/founder/pengumuman', 'announcement', 'Pengumuman')}
+            {menuItem('/founder/catatan', 'fileText', 'Catatan Founder')}
+            {menuItem('/showcase', 'showcase', 'Etalase')}
+            {menuItem('/founder/peralatan', 'settings', 'Peralatan Founder')}
+            {menuItem('/notifikasi', 'bell', 'Notifikasi')}
+            {menuItem('/profil/edit', 'user', 'Data Akun')}
+          </>
+        )}
         {role === 'admin' && (
           <>
             {menuItem('/profil/edit', 'user', 'Data Akun')}
