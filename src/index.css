@@ -6903,12 +6903,14 @@ a.file-row:hover {
   }
 }
 
-/* Gambar perisai badge SMP (gaya C navy-mint, pilihan Founder 13 Des 2026).
-   Sudah diraih = perisai berwarna; belum = bintang polos redup. */
+/* Gambar badge SMP gaya referensi premium warna SINEVERSE
+   (pilihan Founder 13 Des 2026). Sudah diraih = gambar badge
+   berpita nama; belum = bintang polos redup. Ukuran cukup besar
+   agar tulisan pita terbaca dan tidak kepotong. */
 .smp-badge-card .smp-badge-img {
   display: block;
-  width: 4.5rem;
-  height: 4.5rem;
+  width: 7.5rem;
+  height: auto;
   margin-bottom: 0.5rem;
 }
 .smp-badge-chips li {
@@ -6917,6 +6919,6 @@ a.file-row:hover {
   gap: 0.45rem;
 }
 .smp-badge-chip-img {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 3rem;
+  height: auto;
 }
