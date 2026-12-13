@@ -8,8 +8,19 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import Icon from './icons'
 import type { WorkspaceNavEntry } from '../lib/workspaceNav'
+import { useAuth } from '../context/AuthContext'
 
-export default function WorkspaceNav({ entries }: { entries: WorkspaceNavEntry[] }) {
+export default function WorkspaceNav({ entries: allEntries }: { entries: WorkspaceNavEntry[] }) {
+  const { profile } = useAuth()
+  // Tab Moderator SMP hanya untuk admin dan mentor kursus SMP
+  // (jenjang_diampu memuat smp; penugasan kursus SMP oleh admin
+  // disertai penanda jenjang itu).
+  const canModerateSmp =
+    profile?.role === 'admin' ||
+    (profile?.role === 'mentor' && (profile.jenjang_diampu ?? []).includes('smp'))
+  const entries = allEntries.filter(
+    (e) => e.to !== '/mentor/pendamping-smp' || canModerateSmp,
+  )
   const navRef = useRef<HTMLElement | null>(null)
   const [navScrolled, setNavScrolled] = useState(false)
   const [navAtEnd, setNavAtEnd] = useState(false)

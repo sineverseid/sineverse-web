@@ -38,7 +38,7 @@ export default function MentorAnnouncementsPage() {
   async function load(currentUserId: string, isAdmin: boolean) {
     try {
       const all = await fetchCourses()
-      const mine = isAdmin ? all : all.filter((c) => c.mentor_id === currentUserId)
+      const mine = isAdmin ? all : all.filter((c) => c.mentor_id === currentUserId || c.is_co_teacher)
       setCourses(mine)
       // P31: filter created_by hanya untuk mentor — admin memantau semua
       // pengumuman, bukan hanya pengumumannya sendiri.

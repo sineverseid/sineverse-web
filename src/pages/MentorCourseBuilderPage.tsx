@@ -34,7 +34,7 @@ export default function MentorCourseBuilderPage() {
         const mine =
           profile?.role === 'admin'
             ? all
-            : all.filter((c) => c.mentor_id === currentUser.id)
+            : all.filter((c) => c.mentor_id === currentUser.id || c.is_co_teacher)
         setCourses(mine)
       })
       .catch((err: unknown) => {

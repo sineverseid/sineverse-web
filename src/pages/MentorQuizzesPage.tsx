@@ -45,7 +45,7 @@ export default function MentorQuizzesPage() {
     async function load() {
       try {
         const courses = await fetchCourses()
-        const mine = isAdmin ? courses : courses.filter((c) => c.mentor_id === currentUser.id)
+        const mine = isAdmin ? courses : courses.filter((c) => c.mentor_id === currentUser.id || c.is_co_teacher)
         if (mine.length === 0) {
           if (!cancelled) setRows([])
           return

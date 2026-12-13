@@ -232,11 +232,6 @@ export default function EditProfilePage() {
         ...(profile?.role === 'siswa' && (jenjang || null) !== (profile.jenjang ?? null)
           ? { jenjang: jenjang || null }
           : {}),
-        ...(profile?.role === 'mentor' &&
-        JSON.stringify([...jenjangDiampu].sort()) !==
-          JSON.stringify([...(profile.jenjang_diampu ?? [])].sort())
-          ? { jenjang_diampu: jenjangDiampu.length > 0 ? jenjangDiampu : null }
-          : {}),
         interests,
         birth_date: birthDate || null,
         // Minimisasi SMP (migrasi 104): field ini tidak disimpan untuk anak.
@@ -443,7 +438,9 @@ export default function EditProfilePage() {
               }}
             >
               <option value="">Belum ditandai</option>
-              {JENJANG_OPTIONS.map((o) => (
+              {JENJANG_OPTIONS.filter(
+                (o) => o.value !== 'smp' || profile.jenjang === 'smp',
+              ).map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>
@@ -452,7 +449,7 @@ export default function EditProfilePage() {
             <span className="muted" style={{ fontWeight: 400 }}>
               {profile.jenjang === 'smp'
                 ? 'Jenjang SMP hanya bisa diubah oleh admin. Hubungi admin@sineverse.online bila jenjangmu berubah.'
-                : 'Kursus yang kamu lihat mengikuti jenjang ini.'}
+                : 'Kursus yang kamu lihat mengikuti jenjang ini. Pindah ke jenjang SMP hanya bisa dilakukan oleh admin.'}
             </span>
           </label>
         )}
@@ -460,21 +457,16 @@ export default function EditProfilePage() {
           <fieldset>
             <legend>Jenjang yang kamu ampu</legend>
             <p className="muted">
-              Penanda untuk admin saat membagi kursus — pengajuan mengampu tetap lewat
-              halaman kursus seperti biasa.
+              Jenjang yang kamu ampu ditetapkan oleh admin dan menentukan kursus serta
+              pengajuan mengampu yang bisa kamu akses. Hubungi admin bila perlu diubah.
             </p>
             {JENJANG_OPTIONS.map((o) => (
               <label key={o.value} className="checkbox-item">
                 <input
                   type="checkbox"
                   checked={jenjangDiampu.includes(o.value)}
-                  onChange={(e) =>
-                    setJenjangDiampu((prev) =>
-                      e.target.checked
-                        ? [...prev, o.value]
-                        : prev.filter((v) => v !== o.value),
-                    )
-                  }
+                  disabled
+                  readOnly
                 />
                 <span>{o.label}</span>
               </label>

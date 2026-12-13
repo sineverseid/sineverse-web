@@ -55,6 +55,8 @@ import type {
   Submission,
 } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import WorkspaceNav from '../components/WorkspaceNav'
+import { MENTOR_NAV } from '../lib/workspaceNav'
 import { friendlyError } from '../lib/friendlyError'
 
 const FALLBACK_WEIGHTS = { pretest: 5, posttest: 15, tugasMingguan: 30, tugasAkhir: 40, diskusi: 10 }
@@ -459,12 +461,12 @@ function IssueCourseCertificateTab() {
       <p className="muted">
         {smpSelected
           ? 'Terbitkan sertifikat penyelesaian kursus SMP untuk siswa yang semua tugasnya sudah terkumpul, termasuk film akhir dan jurnal proses. Jalur SMP dinilai dengan rubrik kualitatif dan badge — tidak ada nilai persentase.'
-          : 'Terbitkan sertifikat kursus (SVS-CRS) untuk siswa yang sudah lulus. Nilai akhir dihitung dari lima komponen dan dicek ulang di server sebelum sertifikat terbit.'}
+          : 'Terbitkan sertifikat kursus untuk siswa yang sudah lulus. Nilai akhir dihitung dari lima komponen dan dicek ulang di server sebelum sertifikat terbit.'}
       </p>
       {courses.length === 0 ? (
         <p className="empty">
           {profile?.role === 'mentor'
-            ? 'Belum ada kursus yang kamu ampu sebagai mentor utama.'
+            ? 'Belum ada kursus yang kamu ampu. Bila pengajuanmu sudah disetujui, kamu masih menunggu penugasan admin.'
             : 'Belum ada kursus.'}
         </p>
       ) : (
@@ -483,8 +485,8 @@ function IssueCourseCertificateTab() {
             {!smpSelected && <p className="muted">Bobot dan ambang lulus: {weightsNote || 'memuat…'}</p>}
             {profile?.role === 'mentor' && (
               <p className="muted">
-                Daftar ini menampilkan kursus dengan kamu sebagai mentor utama atau sebagai
-                co-mentor (course_teachers). Bila kursus yang kamu ampu tidak muncul di sini,
+                Daftar ini menampilkan kursus yang kamu ampu, sebagai mentor utama maupun
+                mentor pendamping. Bila kursus yang kamu ampu tidak muncul di sini,
                 hubungi admin.
               </p>
             )}
@@ -1671,10 +1673,22 @@ export default function AdminCertificatesPage() {
 // tab yang sama persis — tidak ada duplikasi logika fetch/penerbitan.
 // ---------------------------------------------------------------------------
 export function IssueCourseCertificatePage() {
+  const { profile } = useAuth()
+  const isMentor = profile?.role === 'mentor'
   return (
     <div className="page">
-      <h1>Terbitkan Sertifikat</h1>
+      {isMentor && <WorkspaceNav entries={MENTOR_NAV} />}
+      <PageHeader
+        icon="certificate"
+        title="Terbitkan Sertifikat"
+        subtitle="Terbitkan sertifikat untuk siswa di kursus yang kamu ampu dan sudah lulus."
+      />
       <IssueCourseCertificateTab />
+      <p className="muted">
+        <Link to={isMentor ? '/mentor' : '/admin'}>
+          Kembali ke {isMentor ? 'Ruang Kerja Mentor' : 'Panel Admin'}
+        </Link>
+      </p>
     </div>
   )
 }

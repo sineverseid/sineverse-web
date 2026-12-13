@@ -58,7 +58,7 @@ export default function MentorMaterialsPage() {
   async function load(currentUserId: string, isAdmin: boolean) {
     try {
       const courses = await fetchCourses()
-      const mine = isAdmin ? courses : courses.filter((c) => c.mentor_id === currentUserId)
+      const mine = isAdmin ? courses : courses.filter((c) => c.mentor_id === currentUserId || c.is_co_teacher)
       if (mine.length === 0) {
         setGroups([])
         return

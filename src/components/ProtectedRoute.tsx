@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useAuth } from '../context/AuthContext'
 import type { Role } from '../lib/types'
@@ -50,6 +50,9 @@ export function RoleRoute({ roles, children }: { roles: Role[]; children: ReactN
         <h1>Akses terbatas</h1>
         <p className="empty">
           Halaman ini hanya untuk peran {roles.join(' / ')}. Peran kamu saat ini: {profile.role}.
+        </p>
+        <p>
+          <Link to="/" className="btn btn-primary">Kembali ke Beranda</Link>
         </p>
       </div>
     )

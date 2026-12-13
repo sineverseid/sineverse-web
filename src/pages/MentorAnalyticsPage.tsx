@@ -26,10 +26,14 @@ import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
 import { friendlyError } from '../lib/friendlyError'
+import { isSmpCourse } from '../lib/jenjang'
+import { SMP_RUBRIC_LEVELS } from '../lib/smpBadges'
 
 interface CourseStats {
   courseId: string
   title: string
+  isSmp: boolean
+  rubricCounts: Record<number, number>
   students: number
   lessons: number
   completedLessons: number
@@ -106,7 +110,7 @@ export default function MentorAnalyticsPage() {
         const mine =
           profile?.role === 'admin'
             ? courses
-            : courses.filter((c) => c.mentor_id === user!.id)
+            : courses.filter((c) => c.mentor_id === user!.id || c.is_co_teacher)
         if (mine.length === 0) {
           if (!cancelled) setRows([])
           return
@@ -168,6 +172,8 @@ export default function MentorAnalyticsPage() {
             {
               courseId: c.id,
               title: c.title,
+              isSmp: isSmpCourse(c),
+              rubricCounts: { 1: 0, 2: 0, 3: 0, 4: 0 },
               students: 0,
               lessons: 0,
               completedLessons: 0,
@@ -216,7 +222,12 @@ export default function MentorAnalyticsPage() {
           const s = stats.get(assignCourse.get(sub.assignment_id) ?? '')
           if (!s) continue
           s.submissions += 1
-          if (sub.score !== null) s.graded += 1
+          if (sub.score !== null) {
+            s.graded += 1
+            if (s.isSmp && sub.score >= 1 && sub.score <= 4) {
+              s.rubricCounts[sub.score] += 1
+            }
+          }
         }
         // Rata-rata komponen nilai + partisipasi diskusi per course (Tahap 6).
         // Dihitung per siswa terdaftar dulu via computeGradeComponents
@@ -335,6 +346,51 @@ export default function MentorAnalyticsPage() {
       )}
       {!loading && !error && rows !== null && rows.length > 0 && (
         <>
+          {rows.some((r) => r.isSmp) && (
+            <section className="section">
+              <h2>Kursus SMP</h2>
+              <div className="grade-table-wrap">
+                <table className="grade-table">
+                  <thead>
+                    <tr>
+                      <th>Kursus</th>
+                      <th>Siswa</th>
+                      <th>Pertemuan Selesai (rata-rata per siswa)</th>
+                      <th>Tugas Terkumpul</th>
+                      <th>Menunggu Umpan Balik</th>
+                      <th>Hasil Rubrik</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.filter((r) => r.isSmp).map((r) => (
+                      <tr key={r.courseId}>
+                        <td><Link to={`/course/${r.courseId}`}>{r.title}</Link></td>
+                        <td>{r.students}</td>
+                        <td>
+                          {r.students > 0
+                            ? `${(r.completedLessons / r.students).toFixed(1).replace('.', ',')} dari ${r.lessons} pertemuan`
+                            : `0 dari ${r.lessons} pertemuan`}
+                        </td>
+                        <td>{r.submissions}</td>
+                        <td>{r.pending}</td>
+                        <td>
+                          {Object.entries(SMP_RUBRIC_LEVELS)
+                            .map(([level, label]) => `${label}: ${r.rubricCounts[Number(level)] ?? 0}`)
+                            .join(' · ')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="muted">
+                Kursus SMP dinilai dengan rubrik kualitatif dan badge — tanpa persen,
+                bobot, atau ambang lulus.
+              </p>
+            </section>
+          )}
+          {rows.some((r) => !r.isSmp) && (
+            <>
           <div className="grade-table-wrap">
             <table className="grade-table">
               <thead>
@@ -349,7 +405,7 @@ export default function MentorAnalyticsPage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {rows.filter((r) => !r.isSmp).map((r) => (
                   <tr key={r.courseId}>
                     <td>
                       <Link to={`/course/${r.courseId}`}>{r.title}</Link>
@@ -388,7 +444,7 @@ export default function MentorAnalyticsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((r) => (
+                  {rows.filter((r) => !r.isSmp).map((r) => (
                     <tr key={r.courseId}>
                       <td>
                         <Link to={`/course/${r.courseId}`}>{r.title}</Link>
@@ -414,6 +470,8 @@ export default function MentorAnalyticsPage() {
               Tanda "—" berarti belum ada nilai untuk komponen itu.
             </p>
           </section>
+            </>
+          )}
         </>
       )}
       <p className="muted">

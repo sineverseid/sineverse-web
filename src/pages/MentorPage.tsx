@@ -28,7 +28,7 @@ type ClaimTab = 'diampu' | 'pengajuan'
 
 function claimLabel(status: string): string {
   if (status === 'pending') return 'Menunggu'
-  if (status === 'approved') return 'Disetujui'
+  if (status === 'approved') return 'Disetujui — menunggu penugasan admin'
   if (status === 'rejected') return 'Ditolak'
   if (status === 'revision_required') return 'Revisi'
   return status
@@ -75,7 +75,7 @@ export default function MentorPage() {
           supabase.from('course_claims').select('*').eq('mentor_id', currentUser.id).order('created_at', { ascending: false }),
         ])
         if (cancelled) return
-        const mine = profile?.role === 'admin' ? courses : courses.filter((c) => c.mentor_id === currentUser.id)
+        const mine = profile?.role === 'admin' ? courses : courses.filter((c) => c.mentor_id === currentUser.id || c.is_co_teacher)
         // Batch lintas SEMUA course yang diampu (bukan loop per course):
         // enrollments + modules paralel, lalu lessons → assignments →
         // submissions belum dinilai; jumlah siswa/pending dihitung di JS.
@@ -143,6 +143,11 @@ export default function MentorPage() {
           setUnassigned(courses.filter((c) => !c.mentor_id))
           setClaims((cl ?? []) as CourseClaim[])
           setAllCourses(courses)
+          // Belum mengampu tapi punya pengajuan: buka tab Pengajuan,
+          // bukan daftar kosong yang membingungkan.
+          if (out.length === 0 && ((cl ?? []) as CourseClaim[]).length > 0) {
+            setTab('pengajuan')
+          }
         }
       } catch (err) {
         if (!cancelled) setError(friendlyError(err, 'Gagal memuat Ruang Kerja Mentor.'))
@@ -208,7 +213,7 @@ export default function MentorPage() {
             : 'Gagal mengirim pengajuan. Coba lagi sebentar lagi.')
           return
         }
-        setNotice('Pengajuan mengampu terkirim. Setelah disetujui admin, kamu otomatis menjadi mentor kursus itu.')
+        setNotice('Pengajuan mengampu terkirim. Setelah disetujui admin, kamu menunggu penugasan admin sebelum bisa mengampu kursus itu.')
       }
       const { data } = await supabase.from('course_claims').select('*').eq('mentor_id', user.id).order('created_at', { ascending: false })
       setClaims((data ?? []) as CourseClaim[])
@@ -238,20 +243,19 @@ export default function MentorPage() {
       {isMentor && (
         <>
           <div className="stat-grid">
-            <div className="stat-card">
+            <Link to="/mentor/course-builder" className="stat-card">
               <span className="stat-num">{rows.length}</span>
               {/* K2: admin tidak mengampu apa pun — angkanya total kursus yang dipantau, bukan "Kursus Diampu". */}
               <span className="stat-label">{isAdmin ? 'Total Kursus' : 'Kursus Diampu'}</span>
-            </div>
-            <div className="stat-card">
+            </Link>
+            <Link to="/mentor/siswa" className="stat-card">
               <span className="stat-num">{totalStudents}</span>
               <span className="stat-label">Total Siswa</span>
-            </div>
-            <div className="stat-card">
+            </Link>
+            <Link to="/mentor/penilaian" className="stat-card">
               <span className="stat-num">{totalPending}</span>
               <span className="stat-label">Tugas Menunggu Penilaian</span>
-              <Link to="/mentor/penilaian">Lihat antrean →</Link>
-            </div>
+            </Link>
           </div>
           <section className="section">
             <div className="dash-section-head">
@@ -271,7 +275,11 @@ export default function MentorPage() {
             {tab === 'diampu' && (
               <>
                 {rows.length === 0 ? (
-                  <p className="empty">Kamu belum mengampu kursus apa pun. Ajukan kursus tanpa mentor di bawah.</p>
+                  <p className="empty">
+                    {claims.some((cl) => cl.status === 'approved')
+                      ? 'Pengajuanmu sudah disetujui dan menunggu penugasan admin. Kursus akan muncul di sini setelah admin menugaskanmu.'
+                      : 'Kamu belum mengampu kursus apa pun. Lihat status pengajuanmu di tab Pengajuan.'}
+                  </p>
                 ) : (
                   <ul className="course-list">
                     {rows.map((r) => (
@@ -356,6 +364,7 @@ export default function MentorPage() {
               {/* LC1: samakan gaya — sebelumnya btn-ghost (outline terang) di
                   antara tombol navy gelap. */}
               <Link to="/rps" className="btn btn-secondary">Lihat RPS (hanya baca)</Link>
+              <Link to="/admin/sertifikat/terbitkan" className="btn btn-secondary">Terbitkan Sertifikat</Link>
             </div>
           </section>
 
@@ -418,7 +427,7 @@ export default function MentorPage() {
                             </button>
                           </span>
                         ) : (
-                          <span className="chip">{claim.status === 'approved' ? 'Disetujui' : 'Menunggu persetujuan'}</span>
+                          <span className="chip">{claim.status === 'approved' ? 'Disetujui — menunggu penugasan admin' : 'Menunggu persetujuan'}</span>
                         )
                       ) : (
                         <button type="button" className="btn btn-ghost btn-small" disabled={claimBusy} onClick={() => void handleClaim(c.id)}>

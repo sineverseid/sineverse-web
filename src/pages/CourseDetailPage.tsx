@@ -59,6 +59,7 @@ import {
   fetchWaitlistEntry,
   joinWaitlist,
   logAudit,
+  verifyCourseEnrollmentKey,
   supabase,
 } from '../lib/supabase'
 import type {
@@ -568,7 +569,7 @@ export default function CourseDetailPage() {
   const doneCount = allLessons.filter((l) => doneIds.has(l.id)).length
   const percent = allLessons.length > 0 ? Math.round((doneCount / allLessons.length) * 100) : 0
   const nextLesson = allLessons.find((l) => !doneIds.has(l.id))
-  const hasKey = Boolean(course.enrollment_key)
+  const hasKey = Boolean(course.has_enrollment_key)
   const noMentor = course.mentor_id === null
   const week = rpsWeekLabel(course.id)
   // Fase 3 kurikulum SMP: kursus jenjang SMP murni memakai rubrik
@@ -1063,11 +1064,12 @@ export default function CourseDetailPage() {
     void doEnroll()
   }
 
-  function handleCodeSubmit(e: FormEvent) {
+  async function handleCodeSubmit(e: FormEvent) {
     e.preventDefault()
     if (!course) return
-    const expected = (course.enrollment_key ?? '').trim().toLowerCase()
-    if (code.trim().toLowerCase() !== expected) {
+    // Kode akses dicek di server; kodenya tidak pernah ada di client.
+    const ok = await verifyCourseEnrollmentKey(course.id, code).catch(() => false)
+    if (!ok) {
       setCodeError('Kode akses salah. Periksa kembali kode dari mentor kamu.')
       return
     }
@@ -1119,7 +1121,7 @@ export default function CourseDetailPage() {
         })
         setClaimed(true)
         setMyClaim({ id: (inserted as { id: string } | null)?.id ?? '', status: 'pending', decision_note: null })
-        setNotice('Pengajuan mengampu terkirim. Setelah disetujui admin, kamu otomatis menjadi mentor kursus ini.')
+        setNotice('Pengajuan mengampu terkirim. Setelah disetujui admin, kamu menunggu penugasan admin sebelum bisa mengampu kursus ini.')
       }
     } catch {
       setNotice('Gagal mengirim pengajuan mengampu. Periksa koneksi lalu coba lagi.')

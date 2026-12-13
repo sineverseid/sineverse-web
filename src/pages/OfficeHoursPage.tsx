@@ -30,6 +30,10 @@ export default function OfficeHoursPage() {
   const [formError, setFormError] = useState<string | null>(null)
 
   const isMentor = profile?.role === 'mentor' || profile?.role === 'admin'
+  const canCreate =
+    profile?.role === 'admin' ||
+    (profile?.role === 'mentor' &&
+      (profile.jenjang_diampu ?? []).some((j) => j === 'sma' || j === 'smk'))
 
   async function load() {
     try {
@@ -193,7 +197,7 @@ export default function OfficeHoursPage() {
           })}
         </ul>
       )}
-      {isMentor && (
+      {canCreate && (
         <section className="section">
           <h2>Buat Jam Konsultasi</h2>
           <form className="form" onSubmit={handleCreate}>

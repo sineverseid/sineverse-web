@@ -137,6 +137,18 @@ export async function getDailyQuote(): Promise<DailyQuote | null> {
  * Catatan Founder per badge SMP: nilai tersimpan menimpa teks bawaan
  * (SMP_BADGE_FOUNDER_NOTES) per badge, jadi hasilnya selalu lengkap.
  */
+/** Catatan Founder untuk satu badge yang sudah diraih siswa ini
+ *  (RPC migrasi 121 memeriksa award; null bila belum diraih). */
+export async function getFounderBadgeNote(
+  badgeKey: SmpBadgeKey,
+): Promise<string | null> {
+  const { data, error } = await supabase.rpc('get_founder_badge_note', {
+    p_badge_key: badgeKey,
+  })
+  if (error) return null
+  return typeof data === 'string' && data.trim() ? data.trim() : null
+}
+
 export async function getBadgeNotes(): Promise<Record<SmpBadgeKey, string>> {
   const rec = asRecord(await getFounderContent('badge_notes'))
   const notes = { ...SMP_BADGE_FOUNDER_NOTES }

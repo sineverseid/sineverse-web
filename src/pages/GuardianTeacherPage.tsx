@@ -31,7 +31,10 @@ import { targetTypeLabel } from '../lib/moderation'
 import { friendlyError } from '../lib/friendlyError'
 
 export default function GuardianTeacherPage() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
+  const canModerateSmp =
+    profile?.role === 'admin' ||
+    (profile?.role === 'mentor' && (profile.jenjang_diampu ?? []).includes('smp'))
   const [pending, setPending] = useState<PendingModerationItem[] | null>(null)
   const [reports, setReports] = useState<SmpReport[] | null>(null)
   const [loading, setLoading] = useState(true)
@@ -115,6 +118,21 @@ export default function GuardianTeacherPage() {
     }
   }
 
+
+  if (profile && !canModerateSmp) {
+    return (
+      <div className="page">
+        <WorkspaceNav entries={MENTOR_NAV} />
+        <h1>Akses terbatas</h1>
+        <p className="empty">
+          Moderasi SMP hanya untuk admin dan mentor yang mengampu kursus SMP.
+        </p>
+        <p>
+          <Link to="/mentor" className="btn btn-primary">Kembali ke Ruang Kerja Mentor</Link>
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="page">

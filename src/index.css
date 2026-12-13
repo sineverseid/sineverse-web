@@ -7812,3 +7812,16 @@ button.fd-table-row { min-height: 48px; }
 @media (max-width: 640px) {
   .bottomnav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Audit mentor+siswa 13 Des 2026: target sentuh minimal 44px di HP. */
+@media (max-width: 760px) {
+  .btn-small,
+  .pill-tab {
+    min-height: 44px;
+  }
+  .btn-small {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

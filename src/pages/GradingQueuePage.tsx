@@ -20,6 +20,8 @@ import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import Icon from '../components/icons'
 import { friendlyError } from '../lib/friendlyError'
+import { isSmpCourse } from '../lib/jenjang'
+import { SMP_RUBRIC_LEVELS, smpRubricLevelLabel } from '../lib/smpBadges'
 
 interface QueueRow {
   submission: Submission
@@ -118,7 +120,7 @@ export default function GradingQueuePage() {
       // per course). Sebelumnya halaman ini memuat ~60 query satu per satu,
       // sehingga di HP lama sekali dan tampak macet di "Memuat antrean…".
       const courses = await fetchCourses()
-      const mine = isAdmin ? courses : courses.filter((c) => c.mentor_id === currentUser.id)
+      const mine = isAdmin ? courses : courses.filter((c) => c.mentor_id === currentUser.id || c.is_co_teacher)
       const courseById = new Map(mine.map((c) => [c.id, c]))
       const courseIds = mine.map((c) => c.id)
       if (!isCancelled?.()) setFilterCourses(mine)
@@ -254,8 +256,11 @@ export default function GradingQueuePage() {
           assignment: a,
           course,
           studentName: names.get(s.user_id) ?? 'Siswa',
+          // SMP dinilai rubrik kualitatif — tidak masuk persen/predikat.
           percent:
-            s.score !== null && a.max_score > 0 ? (s.score / a.max_score) * 100 : null,
+            !isSmpCourse(course) && s.score !== null && a.max_score > 0
+              ? (s.score / a.max_score) * 100
+              : null,
         })
       }
       const percents = gradedItems
@@ -367,9 +372,16 @@ export default function GradingQueuePage() {
     // B28: kunci ganda — handleGrade tidak boleh jalan dua kali.
     if (saving) return
     const rubric = rubricByAssignment[row.assignment.id]
+    const smp = isSmpCourse(row.course)
     let value: number
     let parsed: { criterion_id: string; score: number }[] = []
-    if (rubric && rubric.criteria.length > 0) {
+    if (smp) {
+      value = Number(score)
+      if (!Number.isInteger(value) || value < 1 || value > 4) {
+        setNotice('Pilih tingkat rubrik SMP dulu.')
+        return
+      }
+    } else if (rubric && rubric.criteria.length > 0) {
       for (const c of rubric.criteria) {
         const raw = (criterionScores[c.id] ?? '').trim()
         if (raw === '') {
@@ -417,10 +429,16 @@ export default function GradingQueuePage() {
         row.submission.user_id,
         'grade',
         `Tugas "${row.assignment.title}" sudah dinilai`,
-        `Nilai kamu: ${value} / ${row.assignment.max_score}.`,
+        isSmpCourse(row.course)
+          ? `Hasil rubrik kamu: ${smpRubricLevelLabel(value) ?? 'sudah dinilai'}.`
+          : `Nilai kamu: ${value} / ${row.assignment.max_score}.`,
         { assignment_id: row.assignment.id },
       ).catch(() => undefined)
-      setNotice(`Pengumpulan ${row.studentName} dinilai: ${value}.${rubricScoresNote}`)
+      setNotice(
+        isSmpCourse(row.course)
+          ? `Pengumpulan ${row.studentName} dinilai: ${smpRubricLevelLabel(value) ?? value}.${rubricScoresNote}`
+          : `Pengumpulan ${row.studentName} dinilai: ${value}.${rubricScoresNote}`,
+      )
       setGradingId(null)
       setEditingRow(null)
       setScore('')
@@ -506,6 +524,19 @@ export default function GradingQueuePage() {
       <form className="form" onSubmit={(e) => handleGrade(e, row)}>
         {rubricNote && <p className="muted">{rubricNote}</p>}
         {(() => {
+          if (isSmpCourse(row.course)) {
+            return (
+              <label>
+                Tingkat rubrik SMP
+                <select value={score} onChange={(e) => setScore(e.target.value)} required>
+                  <option value="">Pilih tingkat rubrik…</option>
+                  {Object.entries(SMP_RUBRIC_LEVELS).map(([level, label]) => (
+                    <option key={level} value={level}>{label}</option>
+                  ))}
+                </select>
+              </label>
+            )
+          }
           const r = rubricByAssignment[row.assignment.id]
           if (rubricLoadingId === row.submission.id) {
             return <p className="muted">Memuat rubrik…</p>
@@ -700,7 +731,8 @@ export default function GradingQueuePage() {
                       .filter((g) => (filterCourse === '' || g.course.id === filterCourse))
                       .filter((g) =>
                         filterStatus === 'all' ||
-                        (filterStatus === 'pass' ? (g.percent ?? 0) >= 70 : (g.percent ?? 0) < 70),
+                        (g.percent !== null &&
+                          (filterStatus === 'pass' ? g.percent >= 70 : g.percent < 70)),
                       )
                       .filter((g) => {
                         const q = search.trim().toLowerCase()
@@ -713,9 +745,11 @@ export default function GradingQueuePage() {
                         <td>{g.assignment.title}</td>
                         <td>{g.course.title}</td>
                         <td>
-                          {g.percent === null
-                            ? `${g.submission.score ?? '—'} / ${g.assignment.max_score}`
-                            : `${fmtPct(g.percent)} / 100 (${g.submission.score} / ${g.assignment.max_score})`}
+                          {isSmpCourse(g.course)
+                            ? (smpRubricLevelLabel(g.submission.score) ?? 'Sudah dinilai')
+                            : g.percent === null
+                              ? `${g.submission.score ?? '—'} / ${g.assignment.max_score}`
+                              : `${fmtPct(g.percent)} / 100 (${g.submission.score} / ${g.assignment.max_score})`}
                         </td>
                         <td>{fmtDate(g.submission.graded_at ?? g.submission.submitted_at)}</td>
                         <td>

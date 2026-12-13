@@ -56,7 +56,11 @@ export interface Course {
   mentor_id: string | null
   cover_url: string | null
   created_at: string
-  enrollment_key?: string | null
+  /** Ada kode akses? Kode itu sendiri tidak pernah dikirim ke client
+   *  (migrasi 121: cek lewat RPC verify_course_enrollment_key). */
+  has_enrollment_key?: boolean
+  /** Pengguna saat ini mentor pendamping kursus ini (course_teachers). */
+  is_co_teacher?: boolean
   passing_grade?: number | null
   /** 013: mode akses section — 'direct' (bawaan, semua section terbuka)
    *  atau 'sequential' (Section 2 terkunci sampai Section 1 selesai).

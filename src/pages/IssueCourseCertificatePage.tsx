@@ -179,7 +179,7 @@ export default function IssueCourseCertificatePage() {
       <PageHeader
         icon="certificate"
         title="Terbitkan Sertifikat Kursus"
-        subtitle="Terbitkan sertifikat kursus (SVS-CRS) untuk siswa yang sudah lulus. Nilai akhir dihitung dari lima komponen dan dicek ulang di server sebelum sertifikat terbit."
+        subtitle="Terbitkan sertifikat kursus untuk siswa yang sudah lulus. Nilai akhir dihitung dari lima komponen dan dicek ulang di server sebelum sertifikat terbit."
       />
       {courses.length === 0 ? (
         <p className="empty">
@@ -204,7 +204,7 @@ export default function IssueCourseCertificatePage() {
             {profile?.role === 'mentor' && (
               <p className="muted">
                 Daftar ini menampilkan kursus dengan kamu sebagai mentor utama atau sebagai
-                co-mentor (course_teachers). Bila kursus yang kamu ampu tidak muncul di sini,
+                mentor pendamping. Bila kursus yang kamu ampu tidak muncul di sini,
                 hubungi admin.
               </p>
             )}

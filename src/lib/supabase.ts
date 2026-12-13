@@ -221,11 +221,29 @@ export async function updateProfile(
 // Courses / modules / lessons
 // ---------------------------------------------------------------------------
 
+// Kolom katalog kursus yang aman dikirim ke client — TANPA
+// enrollment_key (kode akses, migrasi 121 mencabut hak bacanya).
+export const COURSE_COLUMNS =
+  'id,title,description,category,level,mentor_id,cover_url,created_at,passing_grade,access_mode,jenjang'
+
 export async function fetchCourses(): Promise<Course[]> {
-  return cachedRead('catalog:courses', async () => {
-    const { data, error } = await supabase.from('courses').select('*')
+  // Katalog terlihat berbeda per pengguna (jenjang/kursus yang diampu),
+  // jadi cache dipisah per pengguna.
+  const { data: sessionData } = await supabase.auth.getSession()
+  const uid = sessionData.session?.user.id ?? null
+  return cachedRead(`catalog:courses:${uid ?? 'anon'}`, async () => {
+    const [{ data, error }, co] = await Promise.all([
+      supabase.from('courses').select(COURSE_COLUMNS),
+      uid
+        ? supabase.from('course_teachers').select('course_id').eq('user_id', uid)
+        : Promise.resolve({ data: [] as { course_id: string }[] }),
+    ])
     if (error) throw error
-    const rows = (data ?? []) as Course[]
+    const coIds = new Set(((co.data ?? []) as { course_id: string }[]).map((r) => r.course_id))
+    const rows = ((data ?? []) as Course[]).map((c) => ({
+      ...c,
+      is_co_teacher: coIds.has(c.id),
+    }))
     // Urutan tampil = urutan kurikulum RPS (Semester 1), BUKAN alfabetis.
     // Course seed mengikuti urutan RPS; course baru (di luar seed) tampil
     // setelahnya, diurutkan berdasarkan judul.
@@ -246,11 +264,32 @@ export async function fetchCourses(): Promise<Course[]> {
 export async function fetchCourse(id: string): Promise<Course | null> {
   const { data, error } = await supabase
     .from('courses')
-    .select('*')
+    .select(COURSE_COLUMNS)
     .eq('id', id)
     .maybeSingle()
   if (error) throw error
-  return data as Course | null
+  if (!data) return null
+  const course = data as Course
+  // Ada/tidaknya kode akses dicek di server; kodenya sendiri tidak
+  // pernah dikirim ke client (migrasi 121).
+  const { data: hasKey } = await supabase.rpc('course_has_enrollment_key', {
+    p_course_id: id,
+  })
+  course.has_enrollment_key = hasKey === true
+  return course
+}
+
+/** Cek kode akses kursus di server (migrasi 121). */
+export async function verifyCourseEnrollmentKey(
+  courseId: string,
+  key: string,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc('verify_course_enrollment_key', {
+    p_course_id: courseId,
+    p_key: key,
+  })
+  if (error) throw error
+  return data === true
 }
 
 /** Grade Book satu course (D25, migrasi 088, RPC SECURITY DEFINER).
@@ -374,7 +413,7 @@ export async function updateCourseAccessMode(
     .from('courses')
     .update({ access_mode: mode })
     .eq('id', courseId)
-    .select()
+    .select(COURSE_COLUMNS)
     .single()
   if (error) throw error
   return data as Course

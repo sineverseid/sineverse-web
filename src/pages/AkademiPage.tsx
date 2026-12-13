@@ -294,7 +294,7 @@ export default function AkademiPage() {
   // Mentor hanya melihat course yang diampunya; siswa dan admin melihat
   // semua course (admin memakai katalog di bawah Progres Academy).
   const myCourses = useMemo(
-    () => courses.filter((c) => c.mentor_id === user?.id),
+    () => courses.filter((c) => c.mentor_id === user?.id || c.is_co_teacher),
     [courses, user?.id],
   )
   // Mentor hanya melihat course yang diampunya. Siswa hanya melihat
@@ -589,7 +589,7 @@ export default function AkademiPage() {
                     : claim.status === 'pending'
                       ? 'Pengajuanmu: Menunggu — admin sedang meninjau.'
                       : claim.status === 'approved'
-                        ? 'Pengajuanmu: Disetujui.'
+                        ? 'Pengajuanmu: Disetujui — menunggu penugasan admin.'
                         : claim.status === 'rejected'
                           ? `Pengajuanmu: Ditolak${claim.decision_note ? ` — ${claim.decision_note}` : '.'}`
                           : `Pengajuanmu: ${claim.status}.`
@@ -630,7 +630,7 @@ export default function AkademiPage() {
             <EmptyState
               message={
                 profile?.jenjang === 'smp'
-                  ? 'Kamu belum mengambil kursus apa pun. Kursus untuk jenjang SMP sedang disiapkan — kamu akan diberi tahu begitu dibuka.'
+                  ? 'Kamu belum mengambil kursus apa pun. Ambil kursus SMP yang tersedia di daftar Semua Kursus di bawah ini.'
                   : 'Kamu belum mengambil kursus apa pun. Lihat rekomendasi di bawah ini.'
               }
             />
@@ -716,7 +716,7 @@ export default function AkademiPage() {
         </section>
       )}
 
-      {user && !isMentor && !isAdmin && (
+      {user && isSiswa && profile?.jenjang !== 'smp' && (
         <p className="muted">
           Perkembangan saya:{' '}
           <Link to="/nilai">Nilai Saya</Link>
@@ -829,7 +829,7 @@ export default function AkademiPage() {
                   : isMentor
                     ? 'Kamu belum mengampu kursus apa pun.'
                     : profile?.jenjang === 'smp'
-                      ? 'Kursus untuk jenjang SMP sedang disiapkan. Nanti kursus SMP akan muncul di sini — pantau terus ya.'
+                      ? 'Belum ada kursus SMP yang cocok dengan pencarianmu. Coba kosongkan pencarian untuk melihat kursus SMP yang tersedia.'
                       : profile?.jenjang
                         ? `Belum ada kursus untuk jenjang ${jenjangLabel(profile.jenjang)}.`
                         : 'Belum ada kursus yang tersedia.'

@@ -21,6 +21,7 @@ import { isSmpCourse } from '../lib/jenjang'
 import SmpBadgeMentorNotes from '../components/SmpBadgeMentorNotes'
 
 interface StudentRow {
+  isSmpOnly: boolean
   userId: string
   name: string
   courses: string[]
@@ -37,6 +38,9 @@ interface StudentRow {
 interface CourseProgress {
   courseId: string
   title: string
+  isSmp: boolean
+  totalLessons: number
+  avgCompleted: number | null
   students: number
   /** Rata-rata progres % peserta; null bila course belum punya lesson. */
   avgProgressPct: number | null
@@ -69,7 +73,7 @@ export default function MentorStudentsPage() {
         const mine =
           profile?.role === 'admin'
             ? courses
-            : courses.filter((c) => c.mentor_id === user!.id)
+            : courses.filter((c) => c.mentor_id === user!.id || c.is_co_teacher)
         if (mine.length === 0) {
           if (!cancelled) {
             setRows([])
@@ -133,6 +137,7 @@ export default function MentorStudentsPage() {
         const byUser = new Map<string, StudentRow>()
         for (const e of enrRows) {
           const row = byUser.get(e.user_id) ?? {
+            isSmpOnly: false,
             userId: e.user_id,
             name: names.get(e.user_id) ?? 'Siswa',
             courses: [],
@@ -161,7 +166,14 @@ export default function MentorStudentsPage() {
             }
           } else if (p.status === 'in_progress') row.inProgress += 1
         }
+        const courseByIdFull = new Map(mine.map((c) => [c.id, c]))
         for (const row of byUser.values()) {
+          row.isSmpOnly =
+            row.courseIds.length > 0 &&
+            row.courseIds.every((cid) => {
+              const c = courseByIdFull.get(cid)
+              return c ? isSmpCourse(c) : false
+            })
           row.totalLessons = row.courseIds.reduce(
             (sum, cid) => sum + (totalLessonsByCourse.get(cid) ?? 0),
             0,
@@ -187,6 +199,19 @@ export default function MentorStudentsPage() {
             return {
               courseId: c.id,
               title: c.title,
+              isSmp: isSmpCourse(c),
+              totalLessons: total,
+              avgCompleted:
+                students.length > 0
+                  ? Math.round(
+                      (students.reduce(
+                        (sum, s) => sum + (completedByUserCourse.get(`${s.userId}:${c.id}`) ?? 0),
+                        0,
+                      ) /
+                        students.length) *
+                        10,
+                    ) / 10
+                  : null,
               students: students.length,
               avgProgressPct:
                 pcts.length > 0
@@ -214,7 +239,7 @@ export default function MentorStudentsPage() {
 
   const allRows = rows ?? []
   const activeStudents = allRows.filter((r) => r.completed + r.inProgress > 0).length
-  const withProgress = allRows.filter((r) => r.progressPct !== null)
+  const withProgress = allRows.filter((r) => !r.isSmpOnly && r.progressPct !== null)
   const avgProgress =
     withProgress.length > 0
       ? Math.round(
@@ -283,10 +308,14 @@ export default function MentorStudentsPage() {
                       <span className="muted">{cp.students} siswa</span>
                     </span>
                     <span style={{ minWidth: 140, textAlign: 'right' }}>
-                      {cp.avgProgressPct === null
-                        ? '—'
-                        : `${String(cp.avgProgressPct).replace('.', ',')}%`}
-                      {cp.avgProgressPct !== null && (
+                      {cp.isSmp
+                        ? cp.avgCompleted === null
+                          ? '—'
+                          : `rata-rata ${String(cp.avgCompleted).replace('.', ',')} dari ${cp.totalLessons} pertemuan`
+                        : cp.avgProgressPct === null
+                          ? '—'
+                          : `${String(cp.avgProgressPct).replace('.', ',')}%`}
+                      {!cp.isSmp && cp.avgProgressPct !== null && (
                         <span className="progress-track" style={{ display: 'block' }}>
                           <span
                             className="progress-fill"
@@ -299,8 +328,9 @@ export default function MentorStudentsPage() {
                 ))}
               </ul>
               <p className="muted">
-                Rata-rata progres = pelajaran selesai / total pelajaran kursus itu, dirata-rata
-                per peserta. Kursus tanpa peserta tidak ditampilkan.
+                Kursus SMP ditampilkan sebagai pertemuan selesai dari total pertemuan, tanpa
+                persen. Kursus lain: rata-rata progres = pelajaran selesai / total pelajaran,
+                dirata-rata per peserta. Kursus tanpa peserta tidak ditampilkan.
               </p>
             </section>
           )}
@@ -362,9 +392,11 @@ export default function MentorStudentsPage() {
                       <td>{r.completed}</td>
                       <td>{r.inProgress}</td>
                       <td>
-                        {r.progressPct === null
-                          ? '—'
-                          : `${r.completed}/${r.totalLessons} (${String(r.progressPct).replace('.', ',')}%)`}
+                        {r.isSmpOnly
+                          ? `${r.completed} dari ${r.totalLessons} pertemuan`
+                          : r.progressPct === null
+                            ? '—'
+                            : `${r.completed}/${r.totalLessons} (${String(r.progressPct).replace('.', ',')}%)`}
                       </td>
                     </tr>
                   ))}

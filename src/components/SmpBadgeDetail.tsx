@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react'
 import type { SmpBadge } from '../lib/smpBadges'
 import { fmtDateOnly } from '../lib/guarded'
-import { getBadgeNotes } from '../lib/founder'
+import { getFounderBadgeNote } from '../lib/founder'
 
 export interface SmpBadgeDetailData {
   badge: SmpBadge
@@ -30,11 +30,9 @@ export default function SmpBadgeDetail({
   useEffect(() => {
     if (!badge.earned || !badge.key) return
     let alive = true
-    getBadgeNotes()
-      .then((v: unknown) => {
-        if (!alive || !v || typeof v !== 'object' || Array.isArray(v)) return
-        const t = (v as Record<string, unknown>)[badge.key as string]
-        if (typeof t === 'string' && t.trim()) setRemoteNote(t.trim())
+    getFounderBadgeNote(badge.key)
+      .then((t) => {
+        if (alive && t) setRemoteNote(t)
       })
       .catch(() => undefined)
     return () => { alive = false }

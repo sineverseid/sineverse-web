@@ -103,3 +103,16 @@ export async function deleteSmpBadgeMentorNote(input: {
     .eq('badge_key', input.badgeKey)
   if (error) throw error
 }
+
+/** Award badge semua siswa satu kursus (untuk UI mentor: catatan hanya
+ *  untuk badge yang sudah diraih, migrasi 121). */
+export async function fetchCourseSmpBadgeAwards(
+  courseId: string,
+): Promise<{ student_id: string; badge_key: SmpBadgeKey; earned_at: string }[]> {
+  const { data, error } = await supabase
+    .from('smp_badge_awards')
+    .select('student_id, badge_key, earned_at')
+    .eq('course_id', courseId)
+  if (error) throw error
+  return (data ?? []) as { student_id: string; badge_key: SmpBadgeKey; earned_at: string }[]
+}

@@ -123,7 +123,7 @@ const SMP_NAV_ITEMS: NavEntry[] = [
   { to: '/komunitas', label: 'Komunitas', icon: 'community', activePrefix: '/komunitas' },
   { to: '/proyek-smp', label: 'Proyek', icon: 'project', activePrefixes: ['/proyek-smp', '/proyek'] },
   { to: '/karya-smp', label: 'Karya', icon: 'showcase', activePrefixes: ['/karya-smp', '/showcase/'] },
-  { to: '/kru', label: 'Pencari Kru', icon: 'crew' },
+  { to: '/kru', label: 'Pencari Kru', shortLabel: 'Kru', icon: 'crew' },
   { to: '/profil', label: 'Profil', icon: 'user', activePrefix: '/profil' },
 ]
 

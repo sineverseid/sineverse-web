@@ -347,10 +347,15 @@ export default function SmpHome({
               </div>
             ) : (
               <div className="empty-card">
-                <h3>Kursus SMP sedang disiapkan</h3>
+                <h3>Kursus SMP belum tampil di sini</h3>
                 <p>
-                  Kamu akan diberi tahu begitu kursusnya siap. Sambil menunggu, kenalan
-                  dulu dengan komunitas pelajar SMP Indonesia.
+                  Buka menu Belajar untuk melihat kursus SMP yang tersedia. Bila kursus
+                  tetap tidak tampil, pastikan persetujuan orang tua/wali sudah selesai.
+                </p>
+                <p>
+                  <Link to="/akademi" className="btn btn-primary">
+                    Buka Menu Belajar
+                  </Link>
                 </p>
               </div>
             )}

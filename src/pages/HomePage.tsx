@@ -1497,7 +1497,7 @@ async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
 // Status pengajuan mengampu dalam Bahasa Indonesia (bukan mentah "pending").
 function claimStatusLabel(status: string): string {
   if (status === 'pending') return 'Menunggu persetujuan'
-  if (status === 'approved') return 'Disetujui'
+  if (status === 'approved') return 'Disetujui — menunggu penugasan admin'
   if (status === 'rejected') return 'Ditolak'
   return status
 }
@@ -1526,10 +1526,11 @@ interface MentorBookingRow {
 // Ubin perkakas di Beranda mentor (10 Des 2026): tiap ubin punya judul,
 // ikon, dan deskripsi — sebelumnya tiga tombol tanpa judul seksi ("Siswa",
 // "Diskusi", "Analitik") + tombol "Lihat RPS (read-only)" muncul begitu saja.
-const MENTOR_TOOLS: { to: string; icon: 'user' | 'message' | 'chart' | 'rps'; title: string; desc: string }[] = [
+const MENTOR_TOOLS: { to: string; icon: 'user' | 'message' | 'chart' | 'rps' | 'certificate'; title: string; desc: string }[] = [
   { to: '/mentor/siswa', icon: 'user', title: 'Siswa', desc: 'Siswa di kursus yang kamu ampu.' },
   { to: '/mentor/diskusi', icon: 'message', title: 'Diskusi', desc: 'Diskusi dan forum kursusmu.' },
   { to: '/mentor/analitik', icon: 'chart', title: 'Analitik', desc: 'Performa dan progres kursus.' },
+  { to: '/admin/sertifikat/terbitkan', icon: 'certificate', title: 'Terbitkan Sertifikat', desc: 'Sertifikat untuk siswa yang sudah lulus.' },
   { to: '/rps', icon: 'rps', title: 'Lihat RPS', desc: 'Rencana pembelajaran semester (hanya baca).' },
 ]
 
@@ -1543,6 +1544,7 @@ function MentorHome(props: {
   const [rows, setRows] = useState<MentorCourseRow[]>([])
   const [queue, setQueue] = useState<MentorQueueRow[]>([])
   const [pendingTotal, setPendingTotal] = useState(0)
+  const [uniqueStudents, setUniqueStudents] = useState(0)
   const [graded, setGraded] = useState<MentorQueueRow[]>([])
   const [unassigned, setUnassigned] = useState<Course[]>([])
   const [claims, setClaims] = useState<CourseClaim[]>([])
@@ -1560,7 +1562,7 @@ function MentorHome(props: {
 
   async function load() {
     try {
-      const mine = courses.filter((c) => c.mentor_id === userId)
+      const mine = courses.filter((c) => c.mentor_id === userId || c.is_co_teacher)
       // LB1: klaim mengampu + office hours TIDAK bergantung pada rantai
       // statistik course (enrollment → lesson → tugas → antrean) — keduanya
       // diluncurkan BERSAMAAN dengan rantai itu, bukan sesudahnya.
@@ -1633,7 +1635,7 @@ function MentorHome(props: {
       const courseIds = mine.map((c) => c.id)
       const [enrAll, lessonsPerCourse] = await Promise.all([
         courseIds.length
-          ? supabase.from('enrollments').select('course_id').in('course_id', courseIds)
+          ? supabase.from('enrollments').select('course_id,user_id').in('course_id', courseIds)
           : Promise.resolve({ data: [] as { course_id: string }[] }),
         Promise.all(
           mine.map(async (course) => ({
@@ -1643,9 +1645,12 @@ function MentorHome(props: {
         ),
       ])
       const studentsByCourse = new Map<string, number>()
-      for (const e of (enrAll.data ?? []) as { course_id: string }[]) {
+      const uniqueStudentIds = new Set<string>()
+      for (const e of (enrAll.data ?? []) as { course_id: string; user_id: string }[]) {
         studentsByCourse.set(e.course_id, (studentsByCourse.get(e.course_id) ?? 0) + 1)
+        uniqueStudentIds.add(e.user_id)
       }
+      setUniqueStudents(uniqueStudentIds.size)
       const lessonIds = lessonsPerCourse.flatMap((x) => x.lessons.map((l) => l.id))
       const courseByLesson = new Map<string, string>()
       for (const x of lessonsPerCourse) {
@@ -1822,7 +1827,7 @@ function MentorHome(props: {
         return
       }
       setNotice(
-        'Pengajuan mengampu terkirim. Setelah disetujui admin, kamu otomatis menjadi mentor kursus itu.',
+        'Pengajuan mengampu terkirim. Setelah disetujui admin, kamu menunggu penugasan admin sebelum bisa mengampu kursus itu.',
       )
     }
     const { data } = await supabase
@@ -1837,7 +1842,7 @@ function MentorHome(props: {
   if (error) return <p className="error-box">{error}</p>
 
   const firstName = profileName.trim().split(/\s+/)[0] || 'Mentor'
-  const totalStudents = rows.reduce((n, r) => n + r.students, 0)
+  const totalStudents = uniqueStudents
   // Bila ketiga blok bawah kosong sekaligus, tampilkan satu baris ringkas
   // saja — tiga h3 + tiga baris kosong berurutan membuat bawah halaman
   // terasa mati (round 2). Pengumuman null = gagal dimuat, bukan kosong,
@@ -1885,21 +1890,21 @@ function MentorHome(props: {
           aksi untuk ketiga angka ini sudah ada di hero dan di seksi
           Layanan Mentor, jadi tautan di dalam kartu hanya duplikasi. */}
       <section className="admin-home-stats stats-3" aria-label="Ringkasan aktivitas">
-        <div className="admin-home-stat">
+        <Link to="/mentor/course-builder" className="admin-home-stat">
           <span className="admin-home-stat-num">{rows.length}</span>
           <span className="admin-home-stat-label">Kursus diampu</span>
           <span className="admin-home-stat-sub">diampu saat ini</span>
-        </div>
-        <div className="admin-home-stat">
+        </Link>
+        <Link to="/mentor/siswa" className="admin-home-stat">
           <span className="admin-home-stat-num">{totalStudents}</span>
           <span className="admin-home-stat-label">Total siswa</span>
-          <span className="admin-home-stat-sub">di semua kursus yang kamu ampu</span>
-        </div>
-        <div className="admin-home-stat">
+          <span className="admin-home-stat-sub">siswa unik di kursus yang kamu ampu</span>
+        </Link>
+        <Link to="/mentor/penilaian" className="admin-home-stat">
           <span className="admin-home-stat-num">{pendingTotal}</span>
           <span className="admin-home-stat-label">Tugas menunggu dinilai</span>
           <span className="admin-home-stat-sub">di semua kursus yang kamu ampu</span>
-        </div>
+        </Link>
       </section>
 
       {/* Ruang Komunikasi Mentor (Fase 1, migrasi 060/061) — grup resmi
@@ -2008,7 +2013,9 @@ function MentorHome(props: {
         </div>
         {rows.length === 0 ? (
           <p className="empty">
-            Kamu belum mengampu kursus apa pun. Ajukan kursus tanpa mentor di bawah.
+            {claims.some((cl) => cl.status === 'approved')
+              ? 'Pengajuanmu sudah disetujui dan menunggu penugasan admin. Kursus akan muncul di sini setelah admin menugaskanmu.'
+              : 'Kamu belum mengampu kursus apa pun. Lihat status pengajuanmu di Ruang Kerja Mentor.'}
           </p>
         ) : (
           <ul className="list course-grid">

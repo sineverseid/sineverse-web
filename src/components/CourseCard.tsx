@@ -7,6 +7,7 @@
 import { Link } from 'react-router-dom'
 import Icon from './icons'
 import type { Course } from '../lib/types'
+import { isSmpCourse } from '../lib/jenjang'
 
 export type CourseStatus = 'Aktif' | 'Selesai'
 
@@ -43,7 +44,11 @@ export default function CourseCard({ course, status, progress, mentorName }: Cou
             aria-valuenow={pct}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={`Progres ${course.title}: ${pct} persen`}
+            aria-label={
+              isSmpCourse(course)
+                ? `Progres ${course.title}: ${progress.done} dari ${progress.total} pertemuan selesai`
+                : `Progres ${course.title}: ${pct} persen`
+            }
           >
             <div className="progress-fill" style={{ width: `${pct}%` }} />
           </div>

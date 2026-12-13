@@ -39,7 +39,7 @@ export default function MentorDiscussionsPage() {
         const mine =
           profile?.role === 'admin'
             ? courses
-            : courses.filter((c) => c.mentor_id === user!.id)
+            : courses.filter((c) => c.mentor_id === user!.id || c.is_co_teacher)
         if (mine.length === 0) {
           if (!cancelled) setRows([])
           if (!cancelled) setTotal(0)
