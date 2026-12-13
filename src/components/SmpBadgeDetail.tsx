@@ -85,15 +85,24 @@ export default function SmpBadgeDetail({
           )}
         </dl>
 
-        {badge.founderNote && (
+        {badge.earned && badge.founderNote ? (
           <figure className="smp-badge-founder-note">
             <figcaption>Catatan dari Founder</figcaption>
             <blockquote>{badge.founderNote}</blockquote>
             <p className="smp-badge-note-sign">— Arif Hidayat, Founder SINEVERSE</p>
           </figure>
+        ) : (
+          !badge.earned && (
+            <figure className="smp-badge-note-locked">
+              <figcaption>Catatan dari Founder</figcaption>
+              <blockquote>
+                🔒 Catatan dari Founder terbuka setelah kamu meraih badge ini.
+              </blockquote>
+            </figure>
+          )
         )}
 
-        {mentorNote && (
+        {badge.earned && mentorNote && (
           <figure className="smp-badge-mentor-note">
             <figcaption>Catatan dari Mentormu</figcaption>
             <blockquote>{mentorNote}</blockquote>

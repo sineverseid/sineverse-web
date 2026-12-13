@@ -7080,6 +7080,24 @@ button.smp-badge-card:focus-visible {
   font-weight: 700;
   color: #a3e6c4;
 }
+.smp-badge-note-locked {
+  text-align: left;
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  margin: 0 0 1rem;
+  background: #eef1f6;
+  border: 1px dashed #b9c4d4;
+  color: #41546e;
+}
+.smp-badge-note-locked figcaption {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+  color: #6b7c94;
+}
+.smp-badge-note-locked blockquote { margin: 0; line-height: 1.65; }
 .smp-badge-download { display: inline-block; text-decoration: none; }
 .smp-badge-celebrate {
   position: relative;
