@@ -83,7 +83,7 @@ const FOUNDER_NAV_ITEMS: NavEntry[] = [
   { to: '/founder/pengumuman', label: 'Pengumuman', shortLabel: 'Umumkan', icon: 'announcement' },
   { to: '/founder/catatan', label: 'Catatan', icon: 'fileText' },
   { to: '/showcase', label: 'Etalase', icon: 'showcase', activePrefix: '/showcase' },
-  { to: '/founder/peralatan', label: 'Peralatan', icon: 'settings' },
+  { to: '/founder/peralatan', label: 'Kelola', icon: 'settings' },
   { to: '/profil', label: 'Profil', icon: 'user', activePrefix: '/profil' },
   { to: '/notifikasi', label: 'Notifikasi', icon: 'bell' },
 ]

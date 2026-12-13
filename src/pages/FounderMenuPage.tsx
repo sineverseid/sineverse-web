@@ -706,7 +706,7 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
           </ul>
         )}
       </Panel>
-      <Panel title="Peralatan Founder lain">
+      <Panel title="Kelola Founder lain">
         <p className="fd-note">
           <Link to="/founder/catatan">Catatan badge SMP</Link> ·{' '}
           <Link to="/founder/peralatan">Quote harian & peralatan</Link> ·{' '}

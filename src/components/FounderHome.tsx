@@ -1029,8 +1029,8 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           <Link to="/showcase" className="fd-quick-btn" aria-label="Buka Etalase">
             <Icon name="showcase" size={16} /> Etalase
           </Link>
-          <Link to="/founder/peralatan" className="fd-quick-btn" aria-label="Buka halaman Peralatan Founder">
-            <Icon name="settings" size={16} /> Peralatan Founder
+          <Link to="/founder/peralatan" className="fd-quick-btn" aria-label="Buka halaman Kelola Founder">
+            <Icon name="settings" size={16} /> Kelola Founder
           </Link>
         </div>
       </header>

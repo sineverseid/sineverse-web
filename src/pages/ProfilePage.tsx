@@ -241,7 +241,7 @@ export default function ProfilePage() {
             {menuItem('/founder/pengumuman', 'announcement', 'Pengumuman')}
             {menuItem('/founder/catatan', 'fileText', 'Catatan Founder')}
             {menuItem('/showcase', 'showcase', 'Etalase')}
-            {menuItem('/founder/peralatan', 'settings', 'Peralatan Founder')}
+            {menuItem('/founder/peralatan', 'settings', 'Kelola Founder')}
             {menuItem('/notifikasi', 'bell', 'Notifikasi')}
             {menuItem('/profil/edit', 'user', 'Data Akun')}
           </>

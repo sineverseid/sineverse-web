@@ -7529,7 +7529,7 @@ button.fd-table-row:last-child { border-bottom: 0; }
 
 /* ============================================================
    Kerapian akun Founder (audit 13 Des 2026 sore): perbaikan
-   tampilan dashboard + Pengumuman/Catatan/Peralatan + Ruang
+   tampilan dashboard + Pengumuman/Catatan/Kelola + Ruang
    Founder + Etalase. Hanya UI, tanpa ubah fungsi/logika.
    ============================================================ */
 
@@ -7670,7 +7670,7 @@ button.fd-table-row { min-height: 48px; }
   text-align: center; color: var(--muted); font-weight: 700; margin: 0;
 }
 
-/* --- Peralatan Founder: form tidak lagi kartu di dalam kartu --- */
+/* --- Kelola Founder: form tidak lagi kartu di dalam kartu --- */
 .fd-tools .form {
   background: transparent; border: 0; border-radius: 0;
   padding: 0; margin: 0; box-shadow: none;
@@ -7697,7 +7697,7 @@ button.fd-table-row { min-height: 48px; }
   .fd-tools .form .btn-primary { width: 100%; min-height: 50px; }
 }
 
-/* --- Halaman khusus Pengumuman/Catatan/Peralatan --- */
+/* --- Halaman khusus Pengumuman/Catatan/Kelola --- */
 .fd-tool-page { max-width: 46rem; margin: 0 auto; }
 .fd-back-row { margin: 0 0 .35rem; }
 .fd-back-link {

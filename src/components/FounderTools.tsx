@@ -1,4 +1,4 @@
-// Peralatan Founder (13 Des 2026): pengumuman, catatan badge SMP,
+// Kelola Founder (13 Des 2026): pengumuman, catatan badge SMP,
 // quote harian, dan unduh laporan dashboard.
 // Semua tulis lewat lib/founder (gerbang is_founder() di server).
 import { useEffect, useState, type FormEvent } from 'react'
@@ -155,15 +155,15 @@ export default function FounderTools({
   const reportData = async () => dashboard ?? (await getFounderReport())
 
   return (
-    <section className="fd-panel fd-panel-wide fd-tools" aria-label="Peralatan Founder">
+    <section className="fd-panel fd-panel-wide fd-tools" aria-label="Kelola Founder">
       {!onlyTab && (
         <>
           <header className="fd-panel-head">
             <span className="fd-panel-icon"><Icon name="settings" size={17} /></span>
-            <h2>Peralatan Founder</h2>
+            <h2>Kelola Founder</h2>
           </header>
 
-          <div role="tablist" aria-label="Peralatan Founder" className="fd-tabs">
+          <div role="tablist" aria-label="Kelola Founder" className="fd-tabs">
             {TABS.map((t) => (
               <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
                 style={tabBtn(tab === t.key)} onClick={() => { setTab(t.key); setFeedback(null) }}>
