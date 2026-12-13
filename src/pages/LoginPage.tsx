@@ -196,9 +196,6 @@ export default function LoginPage() {
         {mode === 'login' ? (
           <form className="form login-form" onSubmit={handleSubmit}>
             <h2>Masuk ke SINEVERSE</h2>
-            <p className="muted">
-              Cerita besarmu dimulai dari satu adegan kecil. Masuk dan lanjutkan perjalananmu membuat film — belajar, berkarya, dan berkolaborasi bersama pelajar dari seluruh Indonesia.
-            </p>
             <label>
               Email
               <input
