@@ -164,8 +164,9 @@ export default function CourseDetailPage() {
   const { user, profile } = useAuth()
   const navigate = useNavigate()
 
-  // Admin hanya memantau, admin tidak mengambil course.
-  const isAdmin = profile?.role === 'admin'
+  // Admin & Founder hanya memantau, tidak mengambil course (13 Des 2026).
+  const isFounder = profile?.role === 'founder'
+  const isAdmin = profile?.role === 'admin' || isFounder
 
   const [course, setCourse] = useState<Course | null>(null)
   const [mentorName, setMentorName] = useState<string | null>(null)
@@ -431,7 +432,7 @@ export default function CourseDetailPage() {
           // SEMUA lesson course). Tanpa enrollment, Tingkat Selesai "—".
           // Hanya mentor pengampu + admin yang melihat baris ini.
           const canViewStats =
-            (user !== null && c.mentor_id === user.id) || profile?.role === 'admin'
+            (user !== null && c.mentor_id === user.id) || profile?.role === 'admin' || profile?.role === 'founder'
           if (!canViewStats) return
           try {
             const lessons = await modulesTask
@@ -1024,8 +1025,8 @@ export default function CourseDetailPage() {
     // Defense in depth (migrasi 022): admin tidak mengambil course.
     // (Tombolnya sendiri sudah disembunyikan untuk admin; RLS yang
     // menegakkan bila ada yang memanggil langsung.)
-    if (profile?.role === 'admin') {
-      setNotice('Admin hanya memantau kursus dan tidak dapat mengambil kursus sebagai peserta.')
+    if (profile?.role === 'admin' || profile?.role === 'founder') {
+      setNotice('Founder/Admin hanya memantau kursus dan tidak dapat mengambil kursus sebagai peserta.')
       return
     }
     const c = course
@@ -1133,8 +1134,9 @@ export default function CourseDetailPage() {
     <div className="enroll-block">
       {isAdmin ? (
         <p className="muted">
-          Kamu masuk sebagai admin. Admin hanya memantau progres kursus, admin tidak
-          mengambil kursus.
+          Kamu masuk sebagai {isFounder ? 'Founder' : 'admin'} (mode lihat saja).
+          {isFounder ? ' Founder' : ' Admin'} hanya memantau dan pratinjau kursus,
+          tidak mengambil kursus sebagai peserta.
         </p>
       ) : isCourseMentor ? (
         <p className="muted">
@@ -1297,7 +1299,7 @@ export default function CourseDetailPage() {
           const mentorLocked =
             (!enrolled || noMentor) &&
             course.mentor_id !== user?.id &&
-            profile?.role !== 'admin'
+            profile?.role !== 'admin' && profile?.role !== 'founder'
           // Fase 3 SMP: kunci berurutan — pertemuan ini terbuka setelah
           // tugas pertemuan sebelumnya dikumpulkan.
           const seqLocked = enrolled && !mentorLocked && smpLessonLocked(i)
@@ -1557,7 +1559,7 @@ export default function CourseDetailPage() {
 
   // K6: Tugas/Diskusi hanya untuk peserta course + mentor pengampu —
   // tamu dan siswa yang belum terdaftar tidak melihat isinya.
-  const canSeeCourseContent = enrolled || isCourseMentor
+  const canSeeCourseContent = enrolled || isCourseMentor || isAdmin
   const tabList = isAdmin
     ? [
         { id: 'ringkasan', label: 'Ringkasan' },

@@ -770,7 +770,9 @@ export function CompetitionDetailPage() {
 
       <section className="section">
         <h2>Kirim Karya</h2>
-        {!user ? (
+        {profile?.role === 'founder' ? (
+          <p className="muted">Founder hanya memantau kompetisi (mode lihat saja).</p>
+        ) : !user ? (
           <p className="muted"><Link to="/login">Masuk</Link> untuk mengirim karya.</p>
         ) : mySub ? (
           <p className="notice-box">Kamu sudah mengirim karya untuk kompetisi ini (status: {submissionStatusLabel(mySub.status)}).</p>

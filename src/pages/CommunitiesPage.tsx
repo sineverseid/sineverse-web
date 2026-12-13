@@ -339,6 +339,7 @@ export default function CommunitiesPage() {
   }, [])
 
   const isAdmin = profile?.role === 'admin'
+  const isFounder = profile?.role === 'founder'
   const isMentor = profile?.role === 'mentor'
 
   async function load() {
@@ -1255,7 +1256,7 @@ export default function CommunitiesPage() {
                   </div>
                 </div>
               </Link>
-              {user && (
+              {user && !isFounder && (
                 <div style={{ padding: '0 1.25rem 1rem' }}>
                   <button type="button" className="btn btn-secondary btn-small" onClick={() => void toggleJoin(c.id, mine.has(c.id), c.name)}>
                     {mine.has(c.id) ? 'Keluar dari Komunitas' : 'Gabung'}
@@ -1266,7 +1267,7 @@ export default function CommunitiesPage() {
           ))}
         </ul>
       )}
-      {user && (
+      {user && !isFounder && (
         <section className="section">
           <h2>Usulkan Komunitas Baru</h2>
           <form className="form" onSubmit={handlePropose}>

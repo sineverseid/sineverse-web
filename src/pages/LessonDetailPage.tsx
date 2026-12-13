@@ -198,7 +198,8 @@ export default function LessonDetailPage() {
   // Mode pantau (migrasi 022): admin boleh MEMBUKA lesson untuk memantau,
   // tetapi tidak boleh menandai selesai, mengerjakan kuis/tugas, atau
   // ikut berdiskusi sebagai peserta.
-  const isAdmin = profile?.role === 'admin'
+  const isFounder = profile?.role === 'founder'
+  const isAdmin = profile?.role === 'admin' || isFounder
 
   // Reaksi "bermanfaat" (tabel discussion_reactions, migrasi 003).
   // Bila tabel belum ada, diskusi tetap jalan tanpa hitungan reaksi.
@@ -336,7 +337,7 @@ export default function LessonDetailPage() {
 
       let allowed = false
       if (user) {
-        if (profile?.role === 'admin') {
+        if (profile?.role === 'admin' || profile?.role === 'founder') {
           allowed = true
         } else {
           try {
@@ -443,7 +444,7 @@ export default function LessonDetailPage() {
             // pertemuan sebelumnya dikumpulkan (cerminan detail kursus,
             // supaya akses langsung via URL tidak melewati urutan).
             try {
-              if (!user || profile?.role === 'admin') return
+              if (!user || profile?.role === 'admin' || profile?.role === 'founder') return
               const course = await fetchCourse(courseInfo.courseId)
               if (!course || course.mentor_id === user.id) return
               if (isSmpCourse(course)) {
@@ -688,7 +689,7 @@ export default function LessonDetailPage() {
   const greeting = greetingForHour(new Date().getHours())
   // (D24.14) Yang boleh mengatur tanggal penutupan forum: admin, atau
   // mentor pengampu course ini (bukan siswa, bukan mentor lain).
-  const canEditClosesAt = isAdmin || (user !== null && mentorId !== null && mentorId === user.id)
+  const canEditClosesAt = profile?.role === 'admin' || (user !== null && mentorId !== null && mentorId === user.id)
   const embed = lesson.video_url ? videoEmbed(lesson.video_url) : null
   const topLevel = [...discussions.filter((d) => d.parent_id === null)].sort(
     (a, b) => Number(b.is_pinned ?? false) - Number(a.is_pinned ?? false),
@@ -1275,7 +1276,7 @@ export default function LessonDetailPage() {
     if (!user || !lesson) return
     // Admin hanya memantau (migrasi 022): RLS juga menolak, ini pesan jelasnya.
     if (isAdmin) {
-      setNotice('Kamu masuk sebagai admin (mode pantau). Admin tidak menandai pelajaran selesai.')
+      setNotice('Kamu masuk sebagai Founder/Admin (mode lihat saja). Pelajaran tidak ditandai selesai.')
       return
     }
     const l = lesson
@@ -1298,7 +1299,7 @@ export default function LessonDetailPage() {
     e.preventDefault()
     if (!user || !questionnaire || questionnaireQuestions.length === 0) return
     if (isAdmin) {
-      setNotice('Kamu masuk sebagai admin (mode pantau). Admin tidak mengisi kuesioner.')
+      setNotice('Kamu masuk sebagai Founder/Admin (mode lihat saja). Kuesioner tidak diisi.')
       return
     }
     const unanswered = questionnaireQuestions.filter((q) => questionnaireAnswers[q.id] === undefined)
@@ -2147,7 +2148,7 @@ export default function LessonDetailPage() {
                 {user ? (
                   isAdmin ? (
                     <p className="muted">
-                      Kamu masuk sebagai admin (mode pantau): diskusi hanya bisa dibaca dan dimoderasi, tidak bisa ikut menulis.
+                      Kamu masuk sebagai Founder/Admin (mode lihat saja): diskusi hanya bisa dibaca, tidak bisa ikut menulis.
                     </p>
                   ) : (
                     <form className="form" id="forum-new-post" onSubmit={handlePost}>
@@ -2332,7 +2333,7 @@ export default function LessonDetailPage() {
           {notice && <p className="notice-box">{notice}</p>}
           {isAdmin ? (
             <p className="muted">
-              Kamu masuk sebagai admin (mode pantau): progres pelajaran hanya bisa dibaca, tidak bisa ditandai selesai.
+              Kamu masuk sebagai Founder/Admin (mode lihat saja): progres pelajaran hanya bisa dibaca, tidak bisa ditandai selesai.
             </p>
           ) : (
             <>

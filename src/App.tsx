@@ -5,6 +5,7 @@ import { Suspense, lazy } from 'react'
 import ErrorBoundary from './components/ErrorBoundary'
 import Layout from './components/Layout'
 import ProtectedRoute, { RoleRoute } from './components/ProtectedRoute'
+import FounderViewOnly from './components/FounderViewOnly'
 import { AuthProvider } from './context/AuthContext'
 import HomePage from './pages/HomePage'
 import FounderHome from './components/FounderHome'
@@ -193,23 +194,23 @@ export default function App() {
             <Route path="showcase" element={<ShowcasePage />} />
             <Route path="showcase/:id" element={<FilmDetailPage />} />
             {/* Fase 4 SMP: halaman Karya + Etalase SMP dan Proyek kelompok SMP. */}
-            <Route path="karya-smp" element={<Protected><SmpKaryaPage /></Protected>} />
-            <Route path="proyek-smp" element={<Protected><SmpProyekPage /></Protected>} />
+            <Route path="karya-smp" element={<Protected><FounderViewOnly><SmpKaryaPage /></FounderViewOnly></Protected>} />
+            <Route path="proyek-smp" element={<Protected><FounderViewOnly><SmpProyekPage /></FounderViewOnly></Protected>} />
             <Route path="pustaka" element={<LibraryPage />} />
             <Route path="pustaka/:id" element={<LibraryDetailPage />} />
             <Route path="acara" element={<EventsPage />} />
             <Route path="acara/:id" element={<EventDetailPage />} />
-            <Route path="growth" element={<Protected><GrowthPage /></Protected>} />
+            <Route path="growth" element={<Protected><FounderViewOnly><GrowthPage /></FounderViewOnly></Protected>} />
             {/* Kompetisi & Sertifikat kini tab di dalam halaman Events (/acara);
                 rute lama tetap ada agar tautan/bookmark lama tidak putus. */}
             <Route path="kompetisi" element={<CompetitionsPage />} />
             <Route path="kompetisi/:id" element={<CompetitionDetailPage />} />
             <Route path="sertifikat/verifikasi" element={<VerifyCertificatePage />} />
             {/* Assessment (Fase B) */}
-            <Route path="kuis/:id" element={<Protected><QuizPage /></Protected>} />
-            <Route path="tugas/:id" element={<Protected><AssignmentPage /></Protected>} />
-            <Route path="ujian" element={<Protected><ExamsPage /></Protected>} />
-            <Route path="ujian/:id" element={<Protected><ExamPage /></Protected>} />
+            <Route path="kuis/:id" element={<Protected><FounderViewOnly><QuizPage /></FounderViewOnly></Protected>} />
+            <Route path="tugas/:id" element={<Protected><FounderViewOnly><AssignmentPage /></FounderViewOnly></Protected>} />
+            <Route path="ujian" element={<Protected><FounderViewOnly><ExamsPage /></FounderViewOnly></Protected>} />
+            <Route path="ujian/:id" element={<Protected><FounderViewOnly><ExamPage /></FounderViewOnly></Protected>} />
             {/* Notifications (Fase B) — kini lonceng di header, bukan menu utama. */}
             <Route path="notifikasi" element={<Protected><NotificationsPage /></Protected>} />
             <Route path="notifikasi/pengaturan" element={<Protected><NotificationPrefsPage /></Protected>} />
@@ -234,24 +235,24 @@ export default function App() {
             <Route path="proyek" element={<Protected><ProjectsPage /></Protected>} />
             <Route path="proyek/:id" element={<Protected><ProjectDetailPage /></Protected>} />
             {/* Project Team Chat (Fase 3, migrasi 068) — chat privat anggota proyek. */}
-            <Route path="proyek/:id/chat" element={<Protected><ProjectChatPage /></Protected>} />
+            <Route path="proyek/:id/chat" element={<Protected><FounderViewOnly><ProjectChatPage /></FounderViewOnly></Protected>} />
             <Route path="proyek-akhir" element={<FinalProjectsPage />} />
             <Route path="proyek-akhir/:id" element={<Protected><FinalProjectDetailPage /></Protected>} />
-            <Route path="kru" element={<Protected><CrewFinderPage /></Protected>} />
+            <Route path="kru" element={<Protected><FounderViewOnly><CrewFinderPage /></FounderViewOnly></Protected>} />
             {/* Portfolio (Fase C) */}
-            <Route path="portofolio" element={<Protected><PortfolioPage /></Protected>} />
+            <Route path="portofolio" element={<Protected><FounderViewOnly><PortfolioPage /></FounderViewOnly></Protected>} />
             <Route path="portofolio/:userId" element={<Protected><PortfolioPage /></Protected>} />
             {/* Direktori Mentor (SINEVERSE Mentors) */}
             <Route path="mentors" element={<Protected><MentorsPage /></Protected>} />
             {/* Certificates (Fase D) — kini tab "Sertifikat Saya" di /acara;
                 rute tetap ada agar tautan lama tidak putus. */}
-            <Route path="sertifikat" element={<Protected><CertificatesPage /></Protected>} />
+            <Route path="sertifikat" element={<Protected><FounderViewOnly><CertificatesPage /></FounderViewOnly></Protected>} />
             {/* Office hours (Fase D) */}
-            <Route path="jam-kantor" element={<Protected><OfficeHoursPage /></Protected>} />
+            <Route path="jam-kantor" element={<Protected><FounderViewOnly><OfficeHoursPage /></FounderViewOnly></Protected>} />
             {/* Nilai / Tenggat / Ujian — kini dijangkau dari Academy & Growth,
                 bukan menu utama; rute tetap ada. */}
-            <Route path="nilai" element={<Protected><GradebookPage /></Protected>} />
-            <Route path="tenggat" element={<Protected><DeadlinesPage /></Protected>} />
+            <Route path="nilai" element={<Protected><FounderViewOnly><GradebookPage /></FounderViewOnly></Protected>} />
+            <Route path="tenggat" element={<Protected><FounderViewOnly><DeadlinesPage /></FounderViewOnly></Protected>} />
             {/* Profil — kini dijangkau dari header & Portofolio, bukan menu utama;
                 rute tetap ada. */}
             <Route path="profil" element={<Protected><ProfilePage /></Protected>} />

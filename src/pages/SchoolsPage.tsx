@@ -59,6 +59,7 @@ export default function SchoolsPage() {
   // Siswa & mentor hanya melihat sekolahnya sendiri (+ klub film di
   // sekolah itu). Hanya admin yang melihat direktori lengkap.
   const isSiswa = profile?.role === 'siswa'
+  const isFounder = profile?.role === 'founder'
   const isMentor = profile?.role === 'mentor'
   const scopedToOwnSchool = isSiswa || isMentor
   const ownSchool: School | null = scopedToOwnSchool && schools ? schools[0] ?? null : null
@@ -419,7 +420,7 @@ export default function SchoolsPage() {
                         )}
                       </>
                     )}
-                    {user && (
+                    {user && !isFounder && (
                       <button type="button" className="btn btn-secondary btn-small" onClick={() => void toggleSchool(s.id, joined)}>
                         {joined ? 'Keluar' : 'Gabung'}
                       </button>
@@ -522,7 +523,7 @@ export default function SchoolsPage() {
                       <h3>{s.name}</h3>
                       <p className="muted">NPSN {s.npsn ?? '—'}{s.jenjang ? ` · Jenjang ${jenjangLabel(s.jenjang)}` : ''} · {s.is_verified ? 'Terverifikasi oleh admin' : 'Belum terverifikasi'}</p>
                       {wilayah && <p className="muted">{wilayah}</p>}
-                      {user && (
+                      {user && !isFounder && (
                         <>
                           <button type="button" className="btn btn-secondary btn-small" onClick={() => void toggleSchool(s.id, joined)}>
                             {joined ? 'Keluar' : 'Gabung'}
@@ -562,7 +563,7 @@ export default function SchoolsPage() {
                     ? 'belum ada'
                     : activities.filter((a) => a.club_id === c.id).map((a) => (a.starts_at ? `${a.title} (${fmtDate(a.starts_at)})` : a.title)).join(' · ')}
                 </p>
-                {user && (
+                {user && !isFounder && (
                   <button type="button" className="btn btn-secondary btn-small" onClick={() => void toggleClub(c.id, clubMembers.has(c.id))}>
                     {clubMembers.has(c.id) ? 'Keluar Klub' : 'Gabung Klub'}
                   </button>

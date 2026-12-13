@@ -926,7 +926,9 @@ export function EventDetailPage() {
             Terdaftar: {count}{currentEvent.capacity !== null ? ` / ${currentEvent.capacity}` : ' (tanpa batas kapasitas)'}
             {full ? ', Kapasitas penuh.' : ''}
           </p>
-          {user ? (
+          {profile?.role === 'founder' ? (
+            <p className="muted">Founder hanya memantau acara (mode lihat saja).</p>
+          ) : user ? (
             registered ? (
               <>
                 <p className="notice-box">Kamu sudah terdaftar di acara ini.</p>

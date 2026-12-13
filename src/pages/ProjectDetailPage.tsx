@@ -663,7 +663,7 @@ export default function ProjectDetailPage() {
         </section>
       )}
 
-      {myInvite && (
+      {myInvite && profile?.role !== 'founder' && (
         <p className="notice-box">
           Kamu diundang ke proyek ini.{' '}
           <button type="button" className="btn btn-primary btn-small" onClick={() => void handleInviteResponse(myInvite, true)}>Terima</button>{' '}
@@ -673,7 +673,10 @@ export default function ProjectDetailPage() {
       {!isMember && user && currentProject.access_mode === 'invite_only' && (
         <p className="notice-box">Proyek ini hanya bisa diikuti lewat undangan.</p>
       )}
-      {!isMember && user && currentProject.access_mode !== 'invite_only' && !myPendingRequest && (
+      {profile?.role === 'founder' && (
+        <p className="notice-box">Founder hanya memantau proyek (mode lihat saja).</p>
+      )}
+      {!isMember && user && profile?.role !== 'founder' && currentProject.access_mode !== 'invite_only' && !myPendingRequest && (
         <form className="form" onSubmit={handleJoin}>
           {currentProject.access_mode === 'approval' && (
             <label>

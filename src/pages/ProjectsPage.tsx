@@ -37,6 +37,7 @@ export default function ProjectsPage() {
   const [template, setTemplate] = useState('')
 
   const isAdmin = profile?.role === 'admin'
+  const isFounder = profile?.role === 'founder'
 
   useEffect(() => {
     let cancelled = false
@@ -206,7 +207,7 @@ export default function ProjectsPage() {
           })}
         </ul>
       )}
-      {user && (
+      {user && !isFounder && (
         <section className="section">
           <h2>Buat Proyek Baru</h2>
           <form className="form" onSubmit={handleCreate}>

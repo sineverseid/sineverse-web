@@ -60,7 +60,8 @@ function LibraryThumb({ item }: { item: LibraryItem }) {
 }
 
 export function LibraryPage() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
+  const isFounder = profile?.role === 'founder'
   const [items, setItems] = useState<LibraryItem[] | null>(null)
   const [bookmarks, setBookmarks] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
@@ -167,7 +168,7 @@ export function LibraryPage() {
                   {rejected && <p className="muted">Naskah ini belum bisa ditampilkan: dasar hukum belum tercatat.</p>}
                   </div>
                 </Link>
-                {user ? (
+                {user && !isFounder ? (
                   <div style={{ padding: '0 1.25rem 1rem' }}>
                     <button type="button" className="btn btn-ghost btn-small" onClick={() => void toggleBookmark(it.id, bookmarks.has(it.id))}>
                       {bookmarks.has(it.id) ? 'Hapus Bookmark' : 'Bookmark'}
@@ -414,7 +415,7 @@ export function LibraryDetailPage() {
         <div><dt>Batas pakai</dt><dd>{currentItem.usage_limits ?? '—'}</dd></div>
         {currentItem.source_url && <div><dt>Sumber</dt><dd><a href={currentItem.source_url} target="_blank" rel="noreferrer">{currentItem.source_url}</a></dd></div>}
       </dl>
-      {user ? (
+      {user && profile?.role !== 'founder' ? (
         <button type="button" className="btn btn-ghost btn-small" onClick={toggleBookmark}>
           {bookmarked ? 'Hapus Bookmark' : 'Bookmark'}
         </button>

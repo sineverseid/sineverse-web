@@ -1624,8 +1624,8 @@ export default function CommunityDetailPage() {
 
         {!canReadFeed && (
           <div style={{ padding: '1rem', background: '#fff' }}>
-            <p className="empty">Gabung untuk membaca dan menulis di feed.</p>
-            {user && profile?.role !== 'admin' && (
+            <p className="empty">{profile?.role === 'founder' ? 'Founder hanya memantau komunitas (mode lihat saja).' : 'Gabung untuk membaca dan menulis di feed.'}</p>
+            {user && profile?.role !== 'admin' && profile?.role !== 'founder' && (
               <button
                 type="button"
                 className="btn btn-primary"

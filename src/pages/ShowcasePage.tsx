@@ -616,7 +616,7 @@ export default function ShowcasePage() {
         )
       })()}
 
-      {user && (
+      {user && !isFounder && (
         <section className="section">
           <h2>Publikasikan Film</h2>
           <form className="form" onSubmit={handlePublish}>

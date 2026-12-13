@@ -189,6 +189,8 @@ export default function FinalProjectsPage() {
         <p className="notice-box">
           <Link to="/login">Masuk</Link> untuk mendaftarkan Proyek Akhir dan melihat proyekmu.
         </p>
+      ) : profile?.role === 'founder' ? (
+        <p className="notice-box">Founder hanya memantau Proyek Akhir (mode lihat saja).</p>
       ) : (
       <>
       <p className="notice-box">
