@@ -1,18 +1,35 @@
-// Beranda Founder (13 Des 2026, rombak dashboard profesional):
-// ringkasan platform + data sekolah. Data hanya AGREGAT dari RPC
-// get_founder_dashboard() (migrasi 112, gerbang is_founder()).
-// Tanpa data pribadi sensitif, tanpa isi chat anak.
-import { useEffect, useState } from 'react'
+// Beranda Founder (13 Des 2026, interaktif): semua kartu/baris bisa
+// diklik — detail dibuka di drawer, kursus menuju /course/:id, tautan
+// hanya ke halaman yang bisa diakses Founder (bukan /admin/*).
+// Data agregat + antrean aman dari RPC get_founder_dashboard()
+// (migrasi 112–114, gerbang is_founder()).
+// Tanpa data pribadi sensitif, tanpa isi chat/postingan anak.
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { friendlyError } from '../lib/friendlyError'
+import { SMP_BADGE_CATALOG, SMP_BADGE_FOUNDER_NOTES } from '../lib/smpBadges'
 import Icon, { type IconName } from './icons'
 
 type Num = Record<string, number>
-interface SchoolRow { nama: string; jenjang?: string | null; provinsi?: string | null; kabupaten?: string | null; siswa: number; siswa_terbaru?: string }
-interface RegionRow { provinsi?: string; kabupaten?: string; siswa: number }
-interface CourseRow { nama: string; jenjang?: string | null; peserta: number; tugas_terkumpul: number }
+interface SchoolRow {
+  nama: string; jenjang?: string | null; provinsi?: string | null
+  kabupaten?: string | null; siswa: number; siswa_terbaru?: string
+  siswa_smp?: number; siswa_sma?: number; siswa_smk?: number; siswa_lain?: number
+  pendaftaran_kursus?: number; badge_smp?: number; sertifikat?: number
+}
+interface RegionRow { provinsi?: string; kabupaten?: string; siswa: number; sekolah?: number }
+interface CourseRow {
+  id?: string; nama: string; jenjang?: string | null; jenjangs?: string[] | null
+  peserta: number; tugas_terkumpul: number
+}
 interface Delta { baru?: number; selisih?: number; periode_lalu?: number; persen?: number | null }
-interface TrendRow { tanggal: string; jumlah: number; siswa: number }
+interface TrendRow { tanggal: string; jumlah: number; siswa: number; mentor?: number }
+interface QueueItem {
+  nama?: string; judul?: string; kursus?: string; komunitas?: string
+  jenis?: string; keahlian?: string; jenjang?: string | null
+  jumlah?: number; tanggal?: string; status?: string
+}
 interface FounderData {
   generated_at: string
   pengguna: Num
@@ -22,6 +39,7 @@ interface FounderData {
   mentor: Num
   keamanan: Num
   keputusan: Num
+  antrean?: Record<string, QueueItem[]>
   sekolah_terbanyak: SchoolRow[]
   sebaran_provinsi: RegionRow[]
   sebaran_kabupaten: RegionRow[]
@@ -34,6 +52,26 @@ interface FounderData {
 const fmt = (n: number | undefined) => new Intl.NumberFormat('id-ID').format(n ?? 0)
 const jenjangLabel = (j?: string | null) => (j ? j.toUpperCase() : '—')
 const daerah = (s: SchoolRow) => [s.kabupaten, s.provinsi].filter(Boolean).join(', ') || 'daerah belum diisi'
+const tgl = (iso?: string) => (iso
+  ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+  : '—')
+const scrollKe = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: 'Menunggu', open: 'Terbuka', baru: 'Baru', diproses: 'Diproses',
+  menunggu: 'Menunggu', disetujui: 'Disetujui', approved: 'Disetujui',
+}
+const JENIS_LABEL: Record<string, string> = {
+  hapus_akun_data: 'Hapus akun/data', akses_data: 'Akses data',
+  koreksi_data: 'Koreksi data', akun: 'Persetujuan akun',
+  mentor_group_message: 'Pesan grup mentor',
+}
+const statusLabel = (s?: string) => (s ? STATUS_LABEL[s] ?? s : 'Menunggu')
+const jenisLabel = (s?: string) => (s ? JENIS_LABEL[s] ?? s.replace(/_/g, ' ') : '—')
+
+function Chev() {
+  return <span className="fd-chev" aria-hidden="true">›</span>
+}
 
 function DeltaChip({ delta, mode }: { delta?: Delta; mode?: 'baru' | 'selisih' }) {
   if (!delta) return null
@@ -49,12 +87,14 @@ function DeltaChip({ delta, mode }: { delta?: Delta; mode?: 'baru' | 'selisih' }
   )
 }
 
-function Kpi({ icon, num, label, sub, tone, delta, deltaMode }: {
+function Kpi({ icon, num, label, sub, tone, delta, deltaMode, onClick }: {
   icon: IconName; num: number | undefined; label: string; sub?: string
   tone?: 'alert' | 'ok'; delta?: Delta; deltaMode?: 'baru' | 'selisih'
+  onClick: () => void
 }) {
   return (
-    <div className={`fd-kpi${tone ? ` fd-kpi-${tone}` : ''}`}>
+    <button type="button" className={`fd-kpi fd-click${tone ? ` fd-kpi-${tone}` : ''}`}
+      onClick={onClick} aria-label={`Lihat detail ${label}: ${fmt(num)}`}>
       <span className="fd-kpi-icon"><Icon name={icon} size={20} /></span>
       <span className="fd-kpi-body">
         <span className="fd-kpi-num">{fmt(num)}</span>
@@ -62,12 +102,14 @@ function Kpi({ icon, num, label, sub, tone, delta, deltaMode }: {
         <DeltaChip delta={delta} mode={deltaMode} />
         {sub ? <span className="fd-kpi-sub">{sub}</span> : null}
       </span>
-    </div>
+      <Chev />
+    </button>
   )
 }
 
-/** Grafik area utama: tren pendaftaran 30 hari (total + siswa). */
+/** Grafik tren: semua titik hari bisa diklik (termasuk 0). */
 function TrendChart({ rows }: { rows: TrendRow[] }) {
+  const [sel, setSel] = useState(rows.length - 1)
   const W = 640, H = 210, PAD = { l: 34, r: 10, t: 14, b: 26 }
   const max = Math.max(1, ...rows.map((r) => r.jumlah))
   const x = (i: number) => PAD.l + (i / Math.max(1, rows.length - 1)) * (W - PAD.l - PAD.r)
@@ -78,7 +120,12 @@ function TrendChart({ rows }: { rows: TrendRow[] }) {
   const total = rows.reduce((a, r) => a + r.jumlah, 0)
   const totalSiswa = rows.reduce((a, r) => a + r.siswa, 0)
   const label = (t: string) => new Date(`${t}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+  const labelPanjang = (t: string) => new Date(`${t}T00:00:00`).toLocaleDateString('id-ID', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  })
   const ticks = [0, Math.floor((rows.length - 1) / 2), rows.length - 1]
+  const r = rows[Math.min(sel, rows.length - 1)]
+  const lain = Math.max(0, r.jumlah - r.siswa - (r.mentor ?? 0))
   return (
     <div>
       <div className="fd-trend-head">
@@ -86,10 +133,11 @@ function TrendChart({ rows }: { rows: TrendRow[] }) {
         <span className="fd-trend-legend">
           <span className="fd-dot" style={{ background: '#16865e' }} /> Semua
           <span className="fd-dot" style={{ background: '#57b98a' }} /> Siswa
+          <span className="fd-trend-hint">Ketuk titik hari untuk detail</span>
         </span>
       </div>
-      <svg className="fd-trend" viewBox={`0 0 ${W} ${H}`} role="img"
-        aria-label={`Tren pendaftaran 30 hari: ${fmt(total)} pengguna baru`}>
+      <svg className="fd-trend" viewBox={`0 0 ${W} ${H}`} role="group"
+        aria-label={`Tren pendaftaran 30 hari: ${fmt(total)} pengguna baru. Setiap titik hari bisa dipilih.`}>
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(max * f)} y2={y(max * f)} className="fd-trend-grid" />
@@ -99,24 +147,48 @@ function TrendChart({ rows }: { rows: TrendRow[] }) {
         <path d={area} className="fd-trend-area" />
         <path d={line} className="fd-trend-line" />
         <path d={siswaLine} className="fd-trend-line-siswa" />
-        {rows.map((r, i) => (r.jumlah > 0 ? (
-          <circle key={r.tanggal} cx={x(i)} cy={y(r.jumlah)} r="3.2" className="fd-trend-dot">
-            <title>{label(r.tanggal)}: {fmt(r.jumlah)} pengguna baru ({fmt(r.siswa)} siswa)</title>
-          </circle>
-        ) : null))}
+        <line x1={x(sel)} x2={x(sel)} y1={PAD.t} y2={H - PAD.b} className="fd-trend-sel-line" />
+        {rows.map((row, i) => (
+          <g key={row.tanggal}>
+            <circle cx={x(i)} cy={y(row.jumlah)}
+              r={i === sel ? 5.5 : row.jumlah > 0 ? 3.2 : 2.2}
+              className={`fd-trend-dot${row.jumlah === 0 ? ' is-zero' : ''}${i === sel ? ' is-selected' : ''}`} />
+            <circle cx={x(i)} cy={y(row.jumlah)} r="15" className="fd-trend-hit"
+              role="button" tabIndex={0}
+              aria-label={`${labelPanjang(row.tanggal)}: ${fmt(row.jumlah)} pengguna baru, ${fmt(row.siswa)} siswa`}
+              aria-pressed={i === sel}
+              onClick={() => setSel(i)}
+              onFocus={() => setSel(i)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(i) }
+                if (e.key === 'ArrowRight') setSel(Math.min(rows.length - 1, i + 1))
+                if (e.key === 'ArrowLeft') setSel(Math.max(0, i - 1))
+              }}>
+              <title>{label(row.tanggal)}: {fmt(row.jumlah)} pengguna baru ({fmt(row.siswa)} siswa)</title>
+            </circle>
+          </g>
+        ))}
         {ticks.map((i) => (
           <text key={i} x={x(i)} y={H - 6} textAnchor="middle" className="fd-trend-axis">{label(rows[i].tanggal)}</text>
         ))}
       </svg>
+      <div className="fd-trend-detail" aria-live="polite">
+        <strong>{labelPanjang(r.tanggal)}</strong>
+        <span>{fmt(r.jumlah)} pengguna baru</span>
+        <span>{fmt(r.siswa)} siswa</span>
+        <span>{fmt(r.mentor)} mentor</span>
+        {lain > 0 ? <span>{fmt(lain)} lainnya</span> : null}
+        {r.jumlah === 0 ? <span className="fd-trend-zero">Tidak ada pendaftaran hari ini.</span> : null}
+      </div>
     </div>
   )
 }
 
-function Panel({ title, icon, children, wide }: {
-  title: string; icon: IconName; children: React.ReactNode; wide?: boolean
+function Panel({ title, icon, children, wide, id }: {
+  title: string; icon: IconName; children: ReactNode; wide?: boolean; id?: string
 }) {
   return (
-    <section className={`fd-panel${wide ? ' fd-panel-wide' : ''}`} aria-label={title}>
+    <section id={id} className={`fd-panel${wide ? ' fd-panel-wide' : ''}`} aria-label={title}>
       <header className="fd-panel-head">
         <span className="fd-panel-icon"><Icon name={icon} size={17} /></span>
         <h2>{title}</h2>
@@ -126,43 +198,64 @@ function Panel({ title, icon, children, wide }: {
   )
 }
 
-/** Baris peringkat dengan bar proporsional. */
-function RankRow({ rank, name, meta, value, max, unit }: {
+/** Baris peringkat yang bisa diklik. */
+function RankRow({ rank, name, meta, value, max, unit, onClick, highlight }: {
   rank?: number; name: string; meta?: string; value: number; max: number; unit?: string
+  onClick: () => void; highlight?: boolean
 }) {
   const pct = value > 0 && max > 0 ? Math.max(4, Math.round((value / max) * 100)) : 0
   return (
-    <li className="fd-rank">
-      {rank ? <span className="fd-rank-no">{rank}</span> : null}
-      <span className="fd-rank-main">
-        <span className="fd-rank-name">{name}</span>
-        {meta ? <span className="fd-rank-meta">{meta}</span> : null}
-        <span className="fd-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
-      </span>
-      <strong className="fd-rank-val">{fmt(value)}{unit ? <small> {unit}</small> : null}</strong>
+    <li>
+      <button type="button" onClick={onClick}
+        className={`fd-rank fd-click${highlight ? ' is-highlight' : ''}`}
+        aria-label={`Lihat detail ${name}: ${fmt(value)}${unit ? ` ${unit}` : ''}`}>
+        {rank ? <span className="fd-rank-no">{rank}</span> : null}
+        <span className="fd-rank-main">
+          <span className="fd-rank-name">{name}</span>
+          {meta ? <span className="fd-rank-meta">{meta}</span> : null}
+          <span className="fd-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
+        </span>
+        <strong className="fd-rank-val">{fmt(value)}{unit ? <small> {unit}</small> : null}</strong>
+        <Chev />
+      </button>
     </li>
   )
 }
 
 const SEG_COLORS = ['#16865e', '#172438', '#57b98a', '#c3cedb']
 
-function DonutJenjang({ parts }: { parts: { label: string; value: number }[] }) {
+function DonutJenjang({ parts, active, onPick }: {
+  parts: { label: string; value: number; key: string }[]
+  active: string | null
+  onPick: (key: string) => void
+}) {
   const total = parts.reduce((a, b) => a + b.value, 0)
   const R = 52
   const C = 2 * Math.PI * R
   let offset = 0
   return (
     <div className="fd-donut-wrap">
-      <svg className="fd-donut" viewBox="0 0 140 140" role="img" aria-label={`Total ${fmt(total)} siswa`}>
+      <svg className="fd-donut" viewBox="0 0 140 140" role="group"
+        aria-label={`Total ${fmt(total)} siswa. Ketuk segmen jenjang untuk memfilter.`}>
         <circle cx="70" cy="70" r={R} fill="none" stroke="#e8edf3" strokeWidth="18" />
         {total > 0 && parts.map((p, i) => {
           const frac = p.value / total
           const dash = `${Math.max(0, frac * C - 2)} ${C}`
           const el = (
             <circle key={p.label} cx="70" cy="70" r={R} fill="none"
-              stroke={SEG_COLORS[i % SEG_COLORS.length]} strokeWidth="18"
+              stroke={SEG_COLORS[i % SEG_COLORS.length]}
+              strokeWidth={active === p.key ? 24 : 18}
               strokeDasharray={dash} strokeDashoffset={-offset * C}
-              transform="rotate(-90 70 70)" />
+              transform="rotate(-90 70 70)"
+              className={`fd-donut-seg${active === p.key ? ' is-active' : ''}`}
+              role="button" tabIndex={0} aria-pressed={active === p.key}
+              aria-label={`Filter jenjang ${p.label}: ${fmt(p.value)} siswa`}
+              onClick={() => onPick(p.key)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(p.key) }
+              }}>
+              <title>{p.label}: {fmt(p.value)} siswa — ketuk untuk filter</title>
+            </circle>
           )
           offset += frac
           return el
@@ -173,10 +266,16 @@ function DonutJenjang({ parts }: { parts: { label: string; value: number }[] }) 
       <ul className="fd-legend">
         {parts.map((p, i) => (
           <li key={p.label}>
-            <span className="fd-dot" style={{ background: SEG_COLORS[i % SEG_COLORS.length] }} />
-            <span className="fd-legend-label">{p.label}</span>
-            <strong>{fmt(p.value)}</strong>
-            <span className="fd-legend-pct">{total > 0 ? `${Math.round((p.value / total) * 100)}%` : '0%'}</span>
+            <button type="button" onClick={() => onPick(p.key)}
+              className={`fd-legend-btn fd-click${active === p.key ? ' is-active' : ''}`}
+              aria-pressed={active === p.key}
+              aria-label={`Filter jenjang ${p.label}: ${fmt(p.value)} siswa`}>
+              <span className="fd-dot" style={{ background: SEG_COLORS[i % SEG_COLORS.length] }} />
+              <span className="fd-legend-label">{p.label}</span>
+              <strong>{fmt(p.value)}</strong>
+              <span className="fd-legend-pct">{total > 0 ? `${Math.round((p.value / total) * 100)}%` : '0%'}</span>
+              <Chev />
+            </button>
           </li>
         ))}
       </ul>
@@ -184,9 +283,105 @@ function DonutJenjang({ parts }: { parts: { label: string; value: number }[] }) 
   )
 }
 
+/* ---------- Drawer detail ---------- */
+
+interface DrawerState { title: string; sub?: string; content: ReactNode }
+
+function Drawer({ drawer, onClose }: { drawer: DrawerState; onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    closeRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="fd-drawer-overlay" onClick={onClose}>
+      <div className="fd-drawer" role="dialog" aria-modal="true" aria-label={drawer.title}
+        onClick={(e) => e.stopPropagation()}>
+        <header className="fd-drawer-head">
+          <div>
+            <h2>{drawer.title}</h2>
+            {drawer.sub ? <p>{drawer.sub}</p> : null}
+          </div>
+          <button type="button" ref={closeRef} className="fd-drawer-close"
+            onClick={onClose} aria-label="Tutup detail">×</button>
+        </header>
+        <div className="fd-drawer-body">{drawer.content}</div>
+      </div>
+    </div>
+  )
+}
+
+function Dl({ rows }: { rows: [string, string][] }) {
+  return (
+    <dl className="fd-dl">
+      {rows.map(([k, v]) => (
+        <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+      ))}
+    </dl>
+  )
+}
+
+function Actions({ links, buttons }: {
+  links?: { to: string; label: string }[]
+  buttons?: { label: string; onClick: () => void }[]
+}) {
+  if (!links?.length && !buttons?.length) return null
+  return (
+    <div className="fd-actions">
+      {links?.map((l) => (
+        <Link key={l.to + l.label} to={l.to} className="fd-action-link">{l.label} <Chev /></Link>
+      ))}
+      {buttons?.map((b) => (
+        <button key={b.label} type="button" className="fd-action-link" onClick={b.onClick}>
+          {b.label} <Chev />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* ---------- Antrean keputusan ---------- */
+
+const QUEUES: { key: string; label: string; desc: string }[] = [
+  { key: 'lamaran_mentor', label: 'Lamaran mentor', desc: 'Pelamar mentor yang menunggu keputusan admin.' },
+  { key: 'klaim_kursus', label: 'Klaim mengampu kursus', desc: 'Mentor yang mengajukan diri mengampu kursus.' },
+  { key: 'karya_menunggu', label: 'Karya menunggu tayang', desc: 'Film yang belum tayang di Etalase.' },
+  { key: 'usulan_komunitas', label: 'Usulan komunitas', desc: 'Komunitas baru yang diusulkan pengguna.' },
+  { key: 'permintaan_data_orang_tua', label: 'Permintaan data orang tua', desc: 'Hanya jenis dan tanggal yang ditampilkan, tanpa nama anak/orang tua.' },
+  { key: 'persetujuan_orang_tua', label: 'Persetujuan orang tua', desc: 'Persetujuan yang belum diputuskan orang tua/wali.' },
+  { key: 'postingan_moderasi', label: 'Postingan menunggu moderasi', desc: 'Dikelompokkan per komunitas, isi postingan tidak ditampilkan.' },
+  { key: 'laporan_keamanan', label: 'Laporan keamanan terbuka', desc: 'Hanya jenis laporan dan tanggal, tanpa isi laporan.' },
+]
+
+function queueItemTitle(key: string, it: QueueItem): string {
+  switch (key) {
+    case 'lamaran_mentor': return it.nama ?? 'Pelamar mentor'
+    case 'klaim_kursus': return it.kursus ?? 'Kursus'
+    case 'karya_menunggu': return it.judul ?? 'Film'
+    case 'usulan_komunitas': return it.nama ?? 'Usulan komunitas'
+    case 'postingan_moderasi': return it.komunitas ?? 'Komunitas'
+    default: return jenisLabel(it.jenis)
+  }
+}
+function queueItemMeta(key: string, it: QueueItem): string {
+  const parts: string[] = []
+  if (key === 'lamaran_mentor' && it.keahlian) parts.push(it.keahlian)
+  if (key === 'klaim_kursus' && it.nama) parts.push(`oleh ${it.nama}`)
+  if (key === 'karya_menunggu' && it.jenjang) parts.push(jenjangLabel(it.jenjang))
+  if (key === 'postingan_moderasi' && it.jumlah != null) parts.push(`${fmt(it.jumlah)} postingan`)
+  parts.push(tgl(it.tanggal))
+  return parts.join(' · ')
+}
+
 export default function FounderHome({ profileName }: { profileName: string }) {
+  const navigate = useNavigate()
   const [data, setData] = useState<FounderData | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [drawer, setDrawer] = useState<DrawerState | null>(null)
+  const [jenjangFilter, setJenjangFilter] = useState<string | null>(null)
+  const [regionFilter, setRegionFilter] = useState<{ kind: 'provinsi' | 'kabupaten'; value: string } | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -205,16 +400,278 @@ export default function FounderHome({ profileName }: { profileName: string }) {
   const p = data.pengguna
   const totalSiswa = (p.siswa_smp ?? 0) + (p.siswa_sma ?? 0) + (p.siswa_smk ?? 0) + (p.siswa_lain ?? 0)
   const keputusanTotal = Object.values(data.keputusan).reduce((a, b) => a + b, 0)
+    + (data.karya.postingan_menunggu_moderasi ?? 0)
+    + (data.keamanan.laporan_terbuka ?? 0)
   const tanggal = new Date(data.generated_at).toLocaleDateString('id-ID', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   })
 
-  const aktivitas = [
-    { label: 'Pendaftaran kursus', value: data.belajar.pendaftaran_kursus ?? 0 },
-    { label: 'Pertemuan selesai', value: data.belajar.pertemuan_selesai ?? 0 },
-    { label: 'Tugas terkumpul', value: data.belajar.tugas_terkumpul ?? 0 },
-    { label: 'Badge SMP diraih', value: data.belajar.badge_smp ?? 0 },
-    { label: 'Sertifikat terbit', value: data.belajar.sertifikat ?? 0 },
+  const queueCount = (key: string): number => {
+    switch (key) {
+      case 'persetujuan_orang_tua': return data.persetujuan_orang_tua.menunggu ?? 0
+      case 'postingan_moderasi': return data.karya.postingan_menunggu_moderasi ?? 0
+      case 'laporan_keamanan': return data.keamanan.laporan_terbuka ?? 0
+      case 'karya_menunggu': return data.keputusan.karya_menunggu ?? data.karya.film_menunggu ?? 0
+      default: return data.keputusan[key] ?? 0
+    }
+  }
+
+  const openQueue = (key: string) => {
+    const q = QUEUES.find((x) => x.key === key)!
+    const items = data.antrean?.[key] ?? []
+    const total = queueCount(key)
+    setDrawer({
+      title: q.label,
+      sub: total > 0 ? `${fmt(total)} menunggu` : 'Tidak ada yang menunggu',
+      content: (
+        <>
+          <p className="fd-drawer-desc">{q.desc} Keputusan akhir ditindaklanjuti admin; Founder memantau dari sini.</p>
+          {items.length === 0 ? (
+            <p className="empty">Antrean kosong — beres, tidak ada yang menunggu.</p>
+          ) : (
+            <ul className="fd-queue">
+              {items.map((it, i) => (
+                <li key={i}>
+                  <span className="fd-queue-main">
+                    <span className="fd-queue-title">{queueItemTitle(key, it)}</span>
+                    <span className="fd-queue-meta">{queueItemMeta(key, it)}</span>
+                  </span>
+                  <span className="fd-status is-waiting">{statusLabel(it.status)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {total > items.length ? (
+            <p className="fd-note">Menampilkan {fmt(items.length)} terlama dari {fmt(total)} antrean.</p>
+          ) : null}
+          {key === 'karya_menunggu' ? <Actions links={[{ to: '/showcase', label: 'Buka Etalase' }]} /> : null}
+          {key === 'usulan_komunitas' || key === 'postingan_moderasi'
+            ? <Actions links={[{ to: '/komunitas', label: 'Buka Komunitas' }]} /> : null}
+          {key === 'lamaran_mentor' || key === 'klaim_kursus'
+            ? <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]} /> : null}
+        </>
+      ),
+    })
+  }
+
+  const openKeputusan = () => setDrawer({
+    title: 'Keputusan Menunggu',
+    sub: `${fmt(keputusanTotal)} antrean di semua jenis`,
+    content: (
+      <>
+        <p className="fd-drawer-desc">Ketuk satu jenis antrean untuk melihat rinciannya.</p>
+        <ul className="fd-decisions">
+          {QUEUES.map((q) => {
+            const v = queueCount(q.key)
+            return (
+              <li key={q.key}>
+                <button type="button" className="fd-decision-btn fd-click" onClick={() => openQueue(q.key)}
+                  aria-label={`Lihat antrean ${q.label}: ${v > 0 ? `${fmt(v)} menunggu` : 'beres'}`}>
+                  <span>{q.label}</span>
+                  <span className={`fd-status${v > 0 ? ' is-waiting' : ' is-clear'}`}>
+                    {v > 0 ? `${fmt(v)} menunggu` : 'Beres'}
+                  </span>
+                  <Chev />
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </>
+    ),
+  })
+
+  const openCatatan = () => setDrawer({
+    title: 'Catatan Founder',
+    sub: '6 catatan badge SMP gaya D',
+    content: (
+      <>
+        <p className="fd-drawer-desc">Surat singkat yang diterima siswa SMP saat meraih tiap badge.</p>
+        <div className="fd-notes">
+          {SMP_BADGE_CATALOG.map((b) => (
+            <article key={b.key} className="fd-note-card">
+              <header>
+                <img src={b.image} alt="" width={44} height={44} loading="lazy" />
+                <h3>{b.label}</h3>
+              </header>
+              <p>{SMP_BADGE_FOUNDER_NOTES[b.key]}</p>
+              <p className="fd-note-sign">— Arif Hidayat, Founder SINEVERSE</p>
+            </article>
+          ))}
+        </div>
+      </>
+    ),
+  })
+
+  const openSchool = (s: SchoolRow, baru = false) => setDrawer({
+    title: s.nama,
+    sub: `${jenjangLabel(s.jenjang)} · ${daerah(s)}${baru ? ' · siswa baru 30 hari' : ''}`,
+    content: (
+      <>
+        <Dl rows={[
+          ['Siswa', fmt(s.siswa)],
+          ['Siswa SMP', fmt(s.siswa_smp)],
+          ['Siswa SMA', fmt(s.siswa_sma)],
+          ['Siswa SMK', fmt(s.siswa_smk)],
+          ...((s.siswa_lain ?? 0) > 0 ? [['Jenjang belum diisi', fmt(s.siswa_lain)] as [string, string]] : []),
+          ['Pendaftaran kursus', fmt(s.pendaftaran_kursus)],
+          ['Badge SMP diraih', fmt(s.badge_smp)],
+          ['Sertifikat terbit', fmt(s.sertifikat)],
+          ...(s.siswa_terbaru ? [['Siswa terbaru', tgl(s.siswa_terbaru)] as [string, string]] : []),
+        ]} />
+        <p className="fd-note">Agregat saja — nama siswa tidak ditampilkan.</p>
+        <Actions links={[{ to: '/sekolah', label: 'Buka halaman Sekolah' }]} />
+      </>
+    ),
+  })
+
+  const schoolMatchesRegion = (s: SchoolRow, kind: 'provinsi' | 'kabupaten', value: string) => {
+    const v = kind === 'provinsi' ? s.provinsi : s.kabupaten
+    return value === 'Belum diisi' ? !v : v === value
+  }
+
+  const openRegion = (kind: 'provinsi' | 'kabupaten', row: RegionRow) => {
+    const value = (kind === 'provinsi' ? row.provinsi : row.kabupaten) ?? 'Belum diisi'
+    setRegionFilter({ kind, value })
+    const seen = new Set<string>()
+    const terkait = [...data.sekolah_terbanyak, ...data.sekolah_baru].filter((s) => {
+      const k = `${s.nama}|${daerah(s)}`
+      if (seen.has(k) || !schoolMatchesRegion(s, kind, value)) return false
+      seen.add(k)
+      return true
+    })
+    setDrawer({
+      title: value,
+      sub: kind === 'provinsi' ? 'Sebaran provinsi' : `Sebaran kabupaten/kota${row.provinsi ? ` · ${row.provinsi}` : ''}`,
+      content: (
+        <>
+          <Dl rows={[
+            ['Siswa', fmt(row.siswa)],
+            ['Sekolah', fmt(row.sekolah)],
+            ['Porsi dari total siswa', totalSiswa > 0 ? `${Math.round((row.siswa / totalSiswa) * 100)}%` : '0%'],
+          ]} />
+          <h3 className="fd-subhead">Sekolah terkait di dashboard</h3>
+          {terkait.length === 0 ? (
+            <p className="empty">Sekolah dari daerah ini belum masuk daftar terbanyak/baru di dashboard. Panel sekolah sudah disorot untuk daerah ini.</p>
+          ) : (
+            <ul className="fd-queue">
+              {terkait.map((s, i) => (
+                <li key={i}>
+                  <button type="button" className="fd-queue-btn fd-click" onClick={() => openSchool(s)}
+                    aria-label={`Lihat detail sekolah ${s.nama}`}>
+                    <span className="fd-queue-main">
+                      <span className="fd-queue-title">{s.nama}</span>
+                      <span className="fd-queue-meta">{jenjangLabel(s.jenjang)} · {daerah(s)}</span>
+                    </span>
+                    <strong className="fd-rank-val">{fmt(s.siswa)}<small> siswa</small></strong>
+                    <Chev />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Actions links={[{ to: '/sekolah', label: 'Buka halaman Sekolah' }]} />
+        </>
+      ),
+    })
+  }
+
+  const pickJenjang = (key: string) => {
+    setJenjangFilter((cur) => (cur === key ? null : key))
+    if (jenjangFilter !== key) scrollKe('fd-panel-kursus')
+  }
+
+  const kursusTampil = data.kursus_teraktif.filter((c) => {
+    if (!jenjangFilter) return true
+    const js = c.jenjangs?.length ? c.jenjangs : c.jenjang ? [c.jenjang] : []
+    return jenjangFilter === 'lain' ? js.length === 0 : js.includes(jenjangFilter)
+  })
+
+  const aktivitas: { key: string; label: string; value: number; detail: () => void }[] = [
+    {
+      key: 'pendaftaran', label: 'Pendaftaran kursus', value: data.belajar.pendaftaran_kursus ?? 0,
+      detail: () => setDrawer({
+        title: 'Pendaftaran Kursus',
+        sub: `${fmt(data.belajar.pendaftaran_kursus)} pendaftaran di ${fmt(data.belajar.kursus)} kursus`,
+        content: (
+          <>
+            <Dl rows={[
+              ['Total pendaftaran', fmt(data.belajar.pendaftaran_kursus)],
+              ['Kursus jalur SMP', fmt(data.belajar.kursus_smp)],
+              ['Kursus jalur SMA', fmt(data.belajar.kursus_sma)],
+              ['Kursus jalur SMK', fmt(data.belajar.kursus_smk)],
+            ]} />
+            <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]}
+              buttons={[{ label: 'Lihat Kursus Teraktif', onClick: () => { setDrawer(null); scrollKe('fd-panel-kursus') } }]} />
+          </>
+        ),
+      }),
+    },
+    {
+      key: 'pertemuan', label: 'Pertemuan selesai', value: data.belajar.pertemuan_selesai ?? 0,
+      detail: () => setDrawer({
+        title: 'Pertemuan Selesai',
+        sub: `${fmt(data.belajar.pertemuan_selesai)} pertemuan ditandai selesai`,
+        content: (
+          <>
+            <Dl rows={[
+              ['Pertemuan selesai', fmt(data.belajar.pertemuan_selesai)],
+              ['Pendaftaran kursus', fmt(data.belajar.pendaftaran_kursus)],
+              ['Tugas terkumpul', fmt(data.belajar.tugas_terkumpul)],
+            ]} />
+            <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]} />
+          </>
+        ),
+      }),
+    },
+    {
+      key: 'tugas', label: 'Tugas terkumpul', value: data.belajar.tugas_terkumpul ?? 0,
+      detail: () => setDrawer({
+        title: 'Tugas Terkumpul',
+        sub: `${fmt(data.belajar.tugas_terkumpul)} tugas masuk`,
+        content: (
+          <>
+            <Dl rows={[
+              ['Tugas terkumpul', fmt(data.belajar.tugas_terkumpul)],
+              ['Sudah dinilai', fmt(data.belajar.tugas_dinilai)],
+              ['Menunggu dinilai mentor', fmt(data.belajar.tugas_menunggu_nilai)],
+            ]} />
+            <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]} />
+          </>
+        ),
+      }),
+    },
+    {
+      key: 'badge', label: 'Badge SMP diraih', value: data.belajar.badge_smp ?? 0,
+      detail: () => setDrawer({
+        title: 'Badge SMP Diraih',
+        sub: `${fmt(data.belajar.badge_smp)} badge sudah diraih siswa SMP`,
+        content: (
+          <>
+            <p className="fd-drawer-desc">Setiap badge disertai Catatan Founder gaya D untuk siswa.</p>
+            <Actions buttons={[{ label: 'Baca 6 Catatan Founder', onClick: openCatatan }]}
+              links={[{ to: '/akademi', label: 'Buka Akademi' }]} />
+          </>
+        ),
+      }),
+    },
+    {
+      key: 'sertifikat', label: 'Sertifikat terbit', value: data.belajar.sertifikat ?? 0,
+      detail: () => setDrawer({
+        title: 'Sertifikat Terbit',
+        sub: `${fmt(data.belajar.sertifikat)} sertifikat aktif`,
+        content: (
+          <>
+            <Dl rows={[
+              ['Sertifikat terbit', fmt(data.belajar.sertifikat)],
+              ['Badge SMP diraih', fmt(data.belajar.badge_smp)],
+              ['Pertemuan selesai', fmt(data.belajar.pertemuan_selesai)],
+            ]} />
+            <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]} />
+          </>
+        ),
+      }),
+    },
   ]
   const maxAktivitas = Math.max(1, ...aktivitas.map((a) => a.value))
   const maxPeserta = Math.max(1, ...data.kursus_teraktif.map((c) => c.peserta))
@@ -222,16 +679,66 @@ export default function FounderHome({ profileName }: { profileName: string }) {
   const maxProv = Math.max(1, ...data.sebaran_provinsi.map((r) => r.siswa))
   const maxKab = Math.max(1, ...data.sebaran_kabupaten.map((r) => r.siswa))
 
-  const keputusanRows: { label: string; value: number }[] = [
-    { label: 'Lamaran mentor', value: data.keputusan.lamaran_mentor ?? 0 },
-    { label: 'Klaim mengampu kursus', value: data.keputusan.klaim_kursus ?? 0 },
-    { label: 'Karya menunggu tayang', value: data.keputusan.karya_menunggu ?? 0 },
-    { label: 'Usulan komunitas', value: data.keputusan.usulan_komunitas ?? 0 },
-    { label: 'Permintaan data orang tua', value: data.keputusan.permintaan_data_orang_tua ?? 0 },
-    { label: 'Persetujuan orang tua', value: data.persetujuan_orang_tua.menunggu ?? 0 },
-    { label: 'Postingan menunggu moderasi', value: data.karya.postingan_menunggu_moderasi ?? 0 },
-    { label: 'Laporan keamanan terbuka', value: data.keamanan.laporan_terbuka ?? 0 },
+  const mini: { label: string; value: number; detail: () => void }[] = [
+    {
+      label: 'Film masuk', value: data.karya.film ?? 0,
+      detail: () => setDrawer({
+        title: 'Film Masuk', sub: `${fmt(data.karya.film)} film terdaftar`,
+        content: (<>
+          <Dl rows={[['Film masuk', fmt(data.karya.film)], ['Tayang', fmt(data.karya.film_tayang)], ['Menunggu tayang', fmt(data.karya.film_menunggu)]]} />
+          <Actions links={[{ to: '/showcase', label: 'Buka Etalase' }]}
+            buttons={[{ label: 'Lihat antrean karya', onClick: () => openQueue('karya_menunggu') }]} />
+        </>),
+      }),
+    },
+    {
+      label: 'Tayang', value: data.karya.film_tayang ?? 0,
+      detail: () => setDrawer({
+        title: 'Film Tayang', sub: `${fmt(data.karya.film_tayang)} film tampil di Etalase`,
+        content: (<>
+          <Dl rows={[['Tayang', fmt(data.karya.film_tayang)], ['Menunggu tayang', fmt(data.karya.film_menunggu)]]} />
+          <Actions links={[{ to: '/showcase', label: 'Buka Etalase' }]} />
+        </>),
+      }),
+    },
+    {
+      label: 'Proyek', value: data.karya.proyek ?? 0,
+      detail: () => setDrawer({
+        title: 'Proyek', sub: `${fmt(data.karya.proyek)} proyek berjalan`,
+        content: (<>
+          <Dl rows={[['Proyek', fmt(data.karya.proyek)], ['Komunitas', fmt(data.karya.komunitas)]]} />
+          <Actions links={[{ to: '/proyek', label: 'Buka Proyek' }]} />
+        </>),
+      }),
+    },
+    {
+      label: 'Komunitas', value: data.karya.komunitas ?? 0,
+      detail: () => setDrawer({
+        title: 'Komunitas', sub: `${fmt(data.karya.komunitas)} komunitas aktif`,
+        content: (<>
+          <Dl rows={[['Komunitas', fmt(data.karya.komunitas)], ['Postingan', fmt(data.karya.postingan_komunitas)], ['Usulan menunggu', fmt(queueCount('usulan_komunitas'))]]} />
+          <Actions links={[{ to: '/komunitas', label: 'Buka Komunitas' }]}
+            buttons={[{ label: 'Lihat usulan komunitas', onClick: () => openQueue('usulan_komunitas') }]} />
+        </>),
+      }),
+    },
+    {
+      label: 'Postingan', value: data.karya.postingan_komunitas ?? 0,
+      detail: () => setDrawer({
+        title: 'Postingan Komunitas', sub: `${fmt(data.karya.postingan_komunitas)} postingan tampil`,
+        content: (<>
+          <Dl rows={[['Postingan tampil', fmt(data.karya.postingan_komunitas)], ['Menunggu moderasi', fmt(data.karya.postingan_menunggu_moderasi)]]} />
+          <p className="fd-note">Isi postingan anak tidak ditampilkan di dashboard.</p>
+          <Actions links={[{ to: '/komunitas', label: 'Buka Komunitas' }]}
+            buttons={[{ label: 'Lihat antrean moderasi', onClick: () => openQueue('postingan_moderasi') }]} />
+        </>),
+      }),
+    },
   ]
+
+  const schoolHighlight = (s: SchoolRow) =>
+    (jenjangFilter != null && (jenjangFilter === 'lain' ? !s.jenjang : s.jenjang === jenjangFilter))
+    || (regionFilter != null && schoolMatchesRegion(s, regionFilter.kind, regionFilter.value))
 
   return (
     <div className="fd">
@@ -240,90 +747,236 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           <p className="fd-eyebrow">DASHBOARD FOUNDER</p>
           <h1>Halo, {firstName}</h1>
           <p className="fd-header-sub">{tanggal} · ringkasan platform SINEVERSE</p>
+          <div className="fd-quick">
+            <Link to="/pengumuman" className="fd-quick-btn" aria-label="Buka Pengumuman">
+              <Icon name="announcement" size={16} /> Pengumuman
+            </Link>
+            <button type="button" className="fd-quick-btn" onClick={openCatatan}
+              aria-label="Lihat 6 Catatan Founder untuk badge SMP">
+              <Icon name="fileText" size={16} /> Catatan Founder
+            </button>
+            <Link to="/showcase" className="fd-quick-btn" aria-label="Buka Etalase">
+              <Icon name="showcase" size={16} /> Etalase
+            </Link>
+          </div>
         </div>
-        <div className={`fd-header-badge${keputusanTotal > 0 ? ' is-alert' : ''}`}>
+        <button type="button" onClick={openKeputusan}
+          className={`fd-header-badge fd-click${keputusanTotal > 0 ? ' is-alert' : ''}`}
+          aria-label={`Lihat ${fmt(keputusanTotal)} keputusan menunggu`}>
           <strong>{fmt(keputusanTotal)}</strong>
-          <span>keputusan menunggu</span>
-        </div>
+          <span>keputusan menunggu ›</span>
+        </button>
       </header>
 
       <div className="fd-kpis">
         <Kpi icon="crew" num={totalSiswa} label="Total Siswa" delta={data.delta?.siswa}
-          sub={`${fmt(p.siswa_smp)} SMP · ${fmt(p.siswa_sma)} SMA · ${fmt(p.siswa_smk)} SMK`} />
+          sub={`${fmt(p.siswa_smp)} SMP · ${fmt(p.siswa_sma)} SMA · ${fmt(p.siswa_smk)} SMK`}
+          onClick={() => setDrawer({
+            title: 'Total Siswa', sub: `${fmt(totalSiswa)} siswa terdaftar`,
+            content: (<>
+              <Dl rows={[
+                ['SMP', fmt(p.siswa_smp)], ['SMA', fmt(p.siswa_sma)], ['SMK', fmt(p.siswa_smk)],
+                ...((p.siswa_lain ?? 0) > 0 ? [['Jenjang belum diisi', fmt(p.siswa_lain)] as [string, string]] : []),
+                ['Siswa baru 7 hari', fmt(p.siswa_baru_7_hari)],
+                ['Pengguna baru 30 hari', fmt(p.baru_30_hari)],
+              ]} />
+              <Actions links={[
+                { to: '/sekolah', label: 'Buka Sekolah' },
+                { to: '/akademi', label: 'Buka Akademi' },
+              ]} buttons={[{ label: 'Lihat tren pendaftaran', onClick: () => { setDrawer(null); scrollKe('fd-panel-tren') } }]} />
+            </>),
+          })} />
         <Kpi icon="mentor" num={p.mentor} label="Mentor" delta={data.delta?.mentor}
-          sub={`${fmt(data.mentor.mengampu_kursus)} mengampu kursus`} />
+          sub={`${fmt(data.mentor.mengampu_kursus)} mengampu kursus`}
+          onClick={() => setDrawer({
+            title: 'Mentor', sub: `${fmt(p.mentor)} mentor terdaftar`,
+            content: (<>
+              <Dl rows={[
+                ['Mentor', fmt(p.mentor)],
+                ['Mengampu kursus', fmt(data.mentor.mengampu_kursus)],
+                ['Klaim kursus disetujui', fmt(data.mentor.klaim_disetujui)],
+                ['Lamaran menunggu', fmt(data.mentor.lamaran_menunggu)],
+              ]} />
+              <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]}
+                buttons={[
+                  { label: 'Lihat lamaran mentor', onClick: () => openQueue('lamaran_mentor') },
+                  { label: 'Lihat klaim kursus', onClick: () => openQueue('klaim_kursus') },
+                ]} />
+            </>),
+          })} />
         <Kpi icon="growth" num={p.baru_7_hari} label="Pengguna Baru" delta={data.delta?.pengguna_baru} deltaMode="selisih"
-          sub={`7 hari terakhir · sebelumnya ${fmt(data.delta?.pengguna_baru?.periode_lalu)}`} />
+          sub={`7 hari terakhir · sebelumnya ${fmt(data.delta?.pengguna_baru?.periode_lalu)}`}
+          onClick={() => setDrawer({
+            title: 'Pengguna Baru', sub: '7 hari terakhir',
+            content: (<>
+              <Dl rows={[
+                ['7 hari terakhir', fmt(p.baru_7_hari)],
+                ['7 hari sebelumnya', fmt(data.delta?.pengguna_baru?.periode_lalu)],
+                ['Selisih', fmt(data.delta?.pengguna_baru?.selisih)],
+                ['Siswa baru 7 hari', fmt(p.siswa_baru_7_hari)],
+                ['30 hari terakhir', fmt(p.baru_30_hari)],
+              ]} />
+              <Actions buttons={[{ label: 'Lihat tren 30 hari', onClick: () => { setDrawer(null); scrollKe('fd-panel-tren') } }]} />
+            </>),
+          })} />
         <Kpi icon="academy" num={data.belajar.kursus} label="Kursus" delta={data.delta?.kursus}
-          sub={`${fmt(data.belajar.kursus_smp)} jalur SMP`} />
+          sub={`${fmt(data.belajar.kursus_smp)} jalur SMP`}
+          onClick={() => setDrawer({
+            title: 'Kursus', sub: `${fmt(data.belajar.kursus)} kursus di Akademi`,
+            content: (<>
+              <Dl rows={[
+                ['Total kursus', fmt(data.belajar.kursus)],
+                ['Jalur SMP', fmt(data.belajar.kursus_smp)],
+                ['Jalur SMA', fmt(data.belajar.kursus_sma)],
+                ['Jalur SMK', fmt(data.belajar.kursus_smk)],
+                ['Pendaftaran kursus', fmt(data.belajar.pendaftaran_kursus)],
+              ]} />
+              <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]}
+                buttons={[{ label: 'Lihat Kursus Teraktif', onClick: () => { setDrawer(null); scrollKe('fd-panel-kursus') } }]} />
+            </>),
+          })} />
         <Kpi icon="film" num={data.karya.film_tayang} label="Film Tayang" delta={data.delta?.film_tayang}
-          sub={`${fmt(data.karya.film_menunggu)} menunggu tayang`} />
+          sub={`${fmt(data.karya.film_menunggu)} menunggu tayang`}
+          onClick={() => setDrawer({
+            title: 'Film Tayang', sub: `${fmt(data.karya.film_tayang)} film di Etalase`,
+            content: (<>
+              <Dl rows={[
+                ['Film masuk', fmt(data.karya.film)],
+                ['Tayang', fmt(data.karya.film_tayang)],
+                ['Menunggu tayang', fmt(data.karya.film_menunggu)],
+                ['Proyek', fmt(data.karya.proyek)],
+              ]} />
+              <Actions links={[
+                { to: '/showcase', label: 'Buka Etalase' },
+                { to: '/proyek', label: 'Buka Proyek' },
+              ]} buttons={[{ label: 'Lihat antrean karya', onClick: () => openQueue('karya_menunggu') }]} />
+            </>),
+          })} />
         <Kpi icon="shield" num={data.persetujuan_orang_tua.menunggu} label="Persetujuan Orang Tua"
           delta={data.delta?.persetujuan}
           sub={`${fmt(data.persetujuan_orang_tua.disetujui)} sudah disetujui`}
-          tone={(data.persetujuan_orang_tua.menunggu ?? 0) > 0 ? 'alert' : 'ok'} />
+          tone={(data.persetujuan_orang_tua.menunggu ?? 0) > 0 ? 'alert' : 'ok'}
+          onClick={() => setDrawer({
+            title: 'Persetujuan Orang Tua',
+            sub: `${fmt(data.persetujuan_orang_tua.menunggu)} menunggu keputusan orang tua/wali`,
+            content: (<>
+              <Dl rows={[
+                ['Menunggu', fmt(data.persetujuan_orang_tua.menunggu)],
+                ['Sudah disetujui', fmt(data.persetujuan_orang_tua.disetujui)],
+                ['Permintaan data menunggu', fmt(data.persetujuan_orang_tua.permintaan_data_menunggu)],
+              ]} />
+              <p className="fd-note">Nama anak dan orang tua tidak ditampilkan di dashboard.</p>
+              <Actions buttons={[
+                { label: 'Lihat antrean persetujuan', onClick: () => openQueue('persetujuan_orang_tua') },
+                { label: 'Lihat permintaan data', onClick: () => openQueue('permintaan_data_orang_tua') },
+              ]} />
+            </>),
+          })} />
       </div>
 
+      {(jenjangFilter || regionFilter) ? (
+        <div className="fd-filter-bar" aria-live="polite">
+          <span>Filter aktif:</span>
+          {jenjangFilter ? (
+            <button type="button" className="fd-filter-chip" onClick={() => setJenjangFilter(null)}
+              aria-label={`Hapus filter jenjang ${jenjangFilter.toUpperCase()}`}>
+              Jenjang {jenjangFilter === 'lain' ? 'Lainnya' : jenjangFilter.toUpperCase()} ×
+            </button>
+          ) : null}
+          {regionFilter ? (
+            <button type="button" className="fd-filter-chip" onClick={() => setRegionFilter(null)}
+              aria-label={`Hapus sorotan daerah ${regionFilter.value}`}>
+              {regionFilter.kind === 'provinsi' ? 'Provinsi' : 'Kabupaten/Kota'}: {regionFilter.value} ×
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="fd-grid">
-        <Panel title="Tren Pendaftaran 30 Hari" icon="growth" wide>
+        <Panel title="Tren Pendaftaran 30 Hari" icon="growth" wide id="fd-panel-tren">
           {(data.tren_pendaftaran?.length ?? 0) > 0
             ? <TrendChart rows={data.tren_pendaftaran!} />
             : <p className="empty">Belum ada data tren.</p>}
         </Panel>
 
         <Panel title="Siswa per Jenjang" icon="chart">
-          <DonutJenjang parts={[
-            { label: 'SMP', value: p.siswa_smp ?? 0 },
-            { label: 'SMA', value: p.siswa_sma ?? 0 },
-            { label: 'SMK', value: p.siswa_smk ?? 0 },
-            ...((p.siswa_lain ?? 0) > 0 ? [{ label: 'Lainnya', value: p.siswa_lain ?? 0 }] : []),
+          <DonutJenjang active={jenjangFilter} onPick={pickJenjang} parts={[
+            { label: 'SMP', value: p.siswa_smp ?? 0, key: 'smp' },
+            { label: 'SMA', value: p.siswa_sma ?? 0, key: 'sma' },
+            { label: 'SMK', value: p.siswa_smk ?? 0, key: 'smk' },
+            ...((p.siswa_lain ?? 0) > 0 ? [{ label: 'Lainnya', value: p.siswa_lain ?? 0, key: 'lain' }] : []),
           ]} />
+          <p className="fd-note">Ketuk segmen/legenda untuk memfilter Kursus Teraktif dan menyorot sekolah jenjang itu.</p>
         </Panel>
 
         <Panel title="Aktivitas Belajar" icon="growth">
           <ul className="fd-rank-list">
             {aktivitas.map((a) => (
-              <RankRow key={a.label} name={a.label} value={a.value} max={maxAktivitas} />
+              <RankRow key={a.key} name={a.label} value={a.value} max={maxAktivitas} onClick={a.detail} />
             ))}
           </ul>
-          <p className="fd-note">{fmt(data.belajar.tugas_menunggu_nilai)} tugas menunggu dinilai mentor.</p>
+          <button type="button" className="fd-note-btn fd-click"
+            onClick={() => aktivitas.find((a) => a.key === 'tugas')!.detail()}
+            aria-label={`Lihat detail tugas menunggu dinilai: ${fmt(data.belajar.tugas_menunggu_nilai)}`}>
+            {fmt(data.belajar.tugas_menunggu_nilai)} tugas menunggu dinilai mentor <Chev />
+          </button>
         </Panel>
 
         <Panel title="Keputusan Menunggu" icon="clipboard">
           <ul className="fd-decisions">
-            {keputusanRows.map((r) => (
-              <li key={r.label}>
-                <span>{r.label}</span>
-                <span className={`fd-status${r.value > 0 ? ' is-waiting' : ' is-clear'}`}>
-                  {r.value > 0 ? `${fmt(r.value)} menunggu` : 'Beres'}
-                </span>
-              </li>
-            ))}
+            {QUEUES.map((q) => {
+              const v = queueCount(q.key)
+              return (
+                <li key={q.key}>
+                  <button type="button" className="fd-decision-btn fd-click" onClick={() => openQueue(q.key)}
+                    aria-label={`Lihat antrean ${q.label}: ${v > 0 ? `${fmt(v)} menunggu` : 'beres'}`}>
+                    <span>{q.label}</span>
+                    <span className={`fd-status${v > 0 ? ' is-waiting' : ' is-clear'}`}>
+                      {v > 0 ? `${fmt(v)} menunggu` : 'Beres'}
+                    </span>
+                    <Chev />
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         </Panel>
 
         <Panel title="Karya & Proyek" icon="showcase">
           <div className="fd-mini-grid">
-            <div className="fd-mini"><strong>{fmt(data.karya.film)}</strong><span>Film masuk</span></div>
-            <div className="fd-mini"><strong>{fmt(data.karya.film_tayang)}</strong><span>Tayang</span></div>
-            <div className="fd-mini"><strong>{fmt(data.karya.proyek)}</strong><span>Proyek</span></div>
-            <div className="fd-mini"><strong>{fmt(data.karya.komunitas)}</strong><span>Komunitas</span></div>
-            <div className="fd-mini"><strong>{fmt(data.karya.postingan_komunitas)}</strong><span>Postingan</span></div>
+            {mini.map((m) => (
+              <button key={m.label} type="button" className="fd-mini fd-click" onClick={m.detail}
+                aria-label={`Lihat detail ${m.label}: ${fmt(m.value)}`}>
+                <strong>{fmt(m.value)}</strong><span>{m.label} ›</span>
+              </button>
+            ))}
           </div>
           <p className="fd-note">Ringkasan saja — isi chat anak dan data pribadi sensitif tidak ditampilkan di sini.</p>
         </Panel>
 
-        <Panel title="Kursus Teraktif" icon="academy" wide>
-          {data.kursus_teraktif.length === 0 ? <p className="empty">Belum ada kursus.</p> : (
+        <Panel title="Kursus Teraktif" icon="academy" wide id="fd-panel-kursus">
+          {jenjangFilter ? (
+            <p className="fd-note fd-note-top">
+              Menampilkan kursus jenjang {jenjangFilter === 'lain' ? 'Lainnya' : jenjangFilter.toUpperCase()} saja.
+              {' '}<button type="button" className="fd-inline-btn" onClick={() => setJenjangFilter(null)}>Hapus filter</button>
+            </p>
+          ) : null}
+          {kursusTampil.length === 0 ? (
+            <p className="empty">{jenjangFilter ? 'Tidak ada kursus teraktif untuk jenjang ini.' : 'Belum ada kursus.'}</p>
+          ) : (
             <div className="fd-table" role="table" aria-label="Kursus teraktif">
               <div className="fd-table-head" role="row">
-                <span>Kursus</span><span>Peserta</span><span>Tugas</span>
+                <span>Kursus</span><span>Peserta</span><span>Tugas</span><span aria-hidden="true" />
               </div>
-              {data.kursus_teraktif.map((c) => (
-                <div className="fd-table-row" role="row" key={c.nama}>
+              {kursusTampil.map((c) => (
+                <button key={c.id ?? c.nama} type="button" className="fd-table-row fd-click"
+                  onClick={() => (c.id ? navigate(`/course/${c.id}`) : undefined)}
+                  aria-label={`Buka kursus ${c.nama}: ${fmt(c.peserta)} peserta, ${fmt(c.tugas_terkumpul)} tugas terkumpul`}>
                   <span className="fd-course">
                     <span className="fd-course-name">{c.nama}</span>
-                    <span className={`fd-pill fd-pill-${(c.jenjang ?? '').toLowerCase()}`}>{jenjangLabel(c.jenjang)}</span>
+                    {(c.jenjangs?.length ? c.jenjangs : c.jenjang ? [c.jenjang] : []).map((j) => (
+                      <span key={j} className={`fd-pill fd-pill-${j.toLowerCase()}`}>{jenjangLabel(j)}</span>
+                    ))}
                   </span>
                   <span className="fd-course-bar">
                     <span className="fd-bar" aria-hidden="true">
@@ -332,19 +985,22 @@ export default function FounderHome({ profileName }: { profileName: string }) {
                     <strong>{fmt(c.peserta)}</strong>
                   </span>
                   <span className="fd-course-tugas">{fmt(c.tugas_terkumpul)}</span>
-                </div>
+                  <Chev />
+                </button>
               ))}
             </div>
           )}
         </Panel>
 
-        <Panel title="Sekolah Terbanyak Siswanya" icon="school">
+        <Panel title="Sekolah Terbanyak Siswanya" icon="school" id="fd-panel-sekolah">
           {data.sekolah_terbanyak.length === 0 ? <p className="empty">Belum ada siswa dengan data sekolah.</p> : (
             <ul className="fd-rank-list">
               {data.sekolah_terbanyak.map((s, i) => (
                 <RankRow key={`${s.nama}-${i}`} rank={i + 1} name={s.nama}
                   meta={`${jenjangLabel(s.jenjang)} · ${daerah(s)}`}
-                  value={s.siswa} max={maxSekolah} unit="siswa" />
+                  value={s.siswa} max={maxSekolah} unit="siswa"
+                  highlight={schoolHighlight(s)}
+                  onClick={() => openSchool(s)} />
               ))}
             </ul>
           )}
@@ -354,14 +1010,18 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           <h3 className="fd-subhead">Provinsi</h3>
           <ul className="fd-rank-list">
             {data.sebaran_provinsi.map((r, i) => (
-              <RankRow key={i} name={r.provinsi ?? 'Belum diisi'} value={r.siswa} max={maxProv} unit="siswa" />
+              <RankRow key={i} name={r.provinsi ?? 'Belum diisi'} value={r.siswa} max={maxProv} unit="siswa"
+                highlight={regionFilter?.kind === 'provinsi' && regionFilter.value === (r.provinsi ?? 'Belum diisi')}
+                onClick={() => openRegion('provinsi', r)} />
             ))}
           </ul>
           <h3 className="fd-subhead">Kabupaten/Kota</h3>
           <ul className="fd-rank-list">
             {data.sebaran_kabupaten.map((r, i) => (
               <RankRow key={i} name={r.kabupaten ?? 'Belum diisi'}
-                meta={r.provinsi} value={r.siswa} max={maxKab} unit="siswa" />
+                meta={r.provinsi} value={r.siswa} max={maxKab} unit="siswa"
+                highlight={regionFilter?.kind === 'kabupaten' && regionFilter.value === (r.kabupaten ?? 'Belum diisi')}
+                onClick={() => openRegion('kabupaten', r)} />
             ))}
           </ul>
         </Panel>
@@ -371,12 +1031,17 @@ export default function FounderHome({ profileName }: { profileName: string }) {
             <ul className="fd-new-schools">
               {data.sekolah_baru.map((s, i) => (
                 <li key={`${s.nama}-${i}`}>
-                  <span className="fd-new-icon"><Icon name="school" size={18} /></span>
-                  <span className="fd-rank-main">
-                    <span className="fd-rank-name">{s.nama}</span>
-                    <span className="fd-rank-meta">{jenjangLabel(s.jenjang)} · {daerah(s)}</span>
-                  </span>
-                  <strong className="fd-rank-val">{fmt(s.siswa)}<small> siswa</small></strong>
+                  <button type="button" onClick={() => openSchool(s, true)}
+                    className={`fd-new-btn fd-click${schoolHighlight(s) ? ' is-highlight' : ''}`}
+                    aria-label={`Lihat detail sekolah baru ${s.nama}: ${fmt(s.siswa)} siswa baru`}>
+                    <span className="fd-new-icon"><Icon name="school" size={18} /></span>
+                    <span className="fd-rank-main">
+                      <span className="fd-rank-name">{s.nama}</span>
+                      <span className="fd-rank-meta">{jenjangLabel(s.jenjang)} · {daerah(s)}</span>
+                    </span>
+                    <strong className="fd-rank-val">{fmt(s.siswa)}<small> siswa</small></strong>
+                    <Chev />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -384,6 +1049,8 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           <p className="fd-note">30 hari terakhir, berdasarkan siswa pertama dari sekolah tersebut.</p>
         </Panel>
       </div>
+
+      {drawer ? <Drawer drawer={drawer} onClose={() => setDrawer(null)} /> : null}
     </div>
   )
 }
