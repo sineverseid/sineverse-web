@@ -113,7 +113,7 @@ export function buildModel(r: MonthlyReport): ReportModel {
 
   const sumberMap = new Map<string, number>()
   for (const s of rec.sumber_trafik ?? []) {
-    if (!periodeCocok(s.data?.periode, bulanIso)) continue
+    if (!String(s.data?.periode ?? '').trim() || !periodeCocok(s.data?.periode, bulanIso)) continue
     const nama = String(s.data?.sumber || s.title || 'Lainnya')
     sumberMap.set(nama, (sumberMap.get(nama) ?? 0) + (num(s.data?.pendaftar) ?? 0))
   }
@@ -139,7 +139,9 @@ export function buildModel(r: MonthlyReport): ReportModel {
   const permintaan = [...permintaanMap.entries()].map(([nama, jumlah]) => ({ nama, jumlah }))
     .sort((a, b) => b.jumlah - a.jumlah)
 
-  const sistemRec = (rec.sistem ?? [])[0]
+  const sistemRec = (rec.sistem ?? []).find((x: any) =>
+    periodeCocok(x.data?.tanggal, bulanIso) && String(x.data?.tanggal ?? '').trim()
+    || String(x.created_at ?? '').slice(0, 7) === bulanIso.slice(0, 7))
   const parsePct = (v: unknown) => { const n = num(v); return n === null ? null : n > 1 ? n / 100 : n }
   const errorMatch = String(sistemRec?.data?.catatan ?? '').match(/(\d+)\s*(?:kejadian\s*)?error|error[^0-9]*(\d+)/i)
 
@@ -149,7 +151,7 @@ export function buildModel(r: MonthlyReport): ReportModel {
     if (n > 0) keputusan.push(`${fmt(n)} ${label} — putuskan di menu Persetujuan.`)
   }
   for (const k of rec.keputusan ?? []) {
-    keputusan.push(String(k.title) + (k.data?.dampak ? ` — ${k.data.dampak}` : ''))
+    keputusan.push(`Keputusan berlaku: ${String(k.title)}` + (k.data?.dampak ? ` — ${k.data.dampak}` : ''))
   }
 
   const eng = r.engagement ?? {}
@@ -270,7 +272,7 @@ export const REPORT_CSS = `
 .lbf .lbf-legend { display:flex; gap:2.2rem; justify-content:center; margin:.2rem 0; font-size:.95rem; }
 .lbf ol { line-height:1.6; padding-left:1.4rem; margin:.4rem 0; }
 .lbf .lbf-pagebreak { break-before:page; }
-@media (max-width:640px){ .lbf{padding:1.2rem .9rem} .lbf h1{font-size:1.45rem} .lbf .lbf-kpi{grid-template-columns:repeat(2,1fr)} .lbf .lbf-card{border-bottom:1px solid #bbb} .lbf table{font-size:.85rem} }
+@media (max-width:640px){ .lbf{padding:1.2rem .9rem} .lbf h1{font-size:1.45rem} .lbf .lbf-kpi{grid-template-columns:repeat(2,1fr)} .lbf .lbf-card{border-bottom:1px solid #bbb} .lbf table{font-size:.85rem; display:block; overflow-x:auto; -webkit-overflow-scrolling:touch} .lbf th,.lbf td{white-space:nowrap} .lbf td:first-child{white-space:normal; min-width:9rem} }
 @media print { .lbf{border:0;border-radius:0;padding:0} }
 `
 
@@ -517,7 +519,7 @@ export function downloadText(filename: string, text: string, type: string): void
 
 type XCell = { v?: string | number | null; f?: string; s?: string }
 type XRow = Record<string, XCell>
-interface XSheet { name: string; widths: number[]; rows: Map<number, XRow>; drawing?: boolean }
+interface XSheet { name: string; widths: number[]; rows: Map<number, XRow>; drawing?: boolean; merges?: string[] }
 
 const XFONTS = [
   '<font><sz val="11"/><name val="Calibri"/></font>', // 0 hitam rumus
@@ -594,6 +596,7 @@ function buildSheets(m: ReportModel): XSheet[] {
   put(ring, 12, 'A', { v: 'Hal yang perlu diputuskan', s: 'sub' })
   const keputusan = m.keputusan.length ? m.keputusan : ['Tidak ada antrean persetujuan dan belum ada catatan keputusan berstatus Berlaku.']
   keputusan.forEach((x, i) => put(ring, 13 + i, 'A', { v: `${i + 1}. ${x}`, s: 'text' }))
+  ring.merges = keputusan.map((_, i) => `A${13 + i}:E${13 + i}`)
   const isiRow = 14 + keputusan.length
   put(ring, isiRow, 'A', { v: 'Isi sheet lain:', s: 'sub' })
   put(ring, isiRow + 1, 'A', { v: 'Pertumbuhan | Engagement & Retensi | Mentor & Kualitas | Kelas & Konten | Dampak | Kesehatan Sistem | Target', s: 'note' })
@@ -611,7 +614,7 @@ function buildSheets(m: ReportModel): XSheet[] {
   })
   const sumberRows = m.sumber.length
     ? m.sumber.map((x) => ({ nama: x.nama, jumlah: x.jumlah as number | null }))
-    : ['Instagram', 'TikTok', 'Referral teman', 'YouTube', 'Lainnya'].map((nama) => ({ nama, jumlah: null }))
+    : [{ nama: 'Belum dicatat', jumlah: null as number | null }]
   head(tum, 12, ['Sumber pendaftar', 'Jumlah', 'Persentase'])
   const sFirst = 13; const sLast = 12 + sumberRows.length; const sTotal = sLast + 1
   sumberRows.forEach((x, i) => {
@@ -647,7 +650,7 @@ function buildSheets(m: ReportModel): XSheet[] {
     put(eng, r, 'D', target); put(eng, r, 'E', { v: arah, s: 'text' })
     put(eng, r, 'F', frm(`=C${r}-B${r}`, pct))
     put(eng, r, 'G', {
-      f: `=IF(D${r}="","Belum ada target",IF(E${r}="Naik",IF(C${r}>=D${r},"Tercapai","Belum tercapai"),IF(C${r}<=D${r},"Tercapai","Belum tercapai")))`,
+      f: `=IF(C${r}="","Belum ada data",IF(D${r}="","Belum ada target",IF(E${r}="Naik",IF(C${r}>=D${r},"Tercapai","Belum tercapai"),IF(C${r}<=D${r},"Tercapai","Belum tercapai"))))`,
       s: 'formulaText',
     })
   })
@@ -676,14 +679,14 @@ function buildSheets(m: ReportModel): XSheet[] {
   /* 5 Kelas & Konten */
   const kel = sheet('Kelas & Konten', [38, 14, 18, 12, 20])
   titleBlock(kel, 'Kelas & Konten')
-  put(kel, 3, 'A', { v: 'Target completion rate', s: 'label' }); put(kel, 3, 'B', inp(0.6, true))
+  put(kel, 3, 'A', { v: 'Target completion rate', s: 'label' }); put(kel, 3, 'B', inp(e.targetCompletion, true))
   head(kel, 5, ['Kelas', 'Peserta', 'Completion rate', 'Rating', 'Status'])
   const kelasRows = m.kelas.length ? m.kelas : [{ judul: 'Belum ada kelas', peserta: 0, completion: null, rating: null }]
   kelasRows.forEach((x, i) => {
     const r = 6 + i
     put(kel, r, 'A', { v: x.judul, s: 'label' }); put(kel, r, 'B', inp(x.peserta))
     put(kel, r, 'C', inp(x.completion, true)); put(kel, r, 'D', inp(x.rating, false, true))
-    put(kel, r, 'E', { f: `=IF(C${r}="","Belum ada peserta",IF(C${r}>=$B$3,"Sesuai target","Perlu perhatian"))`, s: 'formulaText' })
+    put(kel, r, 'E', { f: `=IF(C${r}="","Belum ada peserta",IF($B$3="","Belum ada target",IF(C${r}>=$B$3,"Sesuai target","Perlu perhatian")))`, s: 'formulaText' })
   })
   const kLast = 5 + kelasRows.length; const kTotal = kLast + 1
   put(kel, kTotal, 'A', { v: 'Total / rata-rata', s: 'totalLabel' })
@@ -782,7 +785,7 @@ function sheetXml(sh: XSheet): string {
 <sheetViews><sheetView workbookViewId="0"/></sheetViews>
 <pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/>
 <cols>${cols}</cols><sheetData>${rows}</sheetData>
-${sh.drawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>`
+${sh.merges?.length ? `<mergeCells count="${sh.merges.length}">${sh.merges.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}${sh.drawing ? '<drawing r:id="rId1"/>' : ''}</worksheet>`
 }
 
 function stylesXml(): string {
@@ -836,7 +839,7 @@ ${ser(1, 'Pertumbuhan!$C$4', 'Siswa aktif', 'Pertumbuhan!$A$5:$A$10', m.tren.map
 <c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend><c:plotVisOnly val="1"/>
 </c:chart></c:chartSpace>`
   }
-  const sumberRows = m.sumber.length ? m.sumber : ['Instagram', 'TikTok', 'Referral teman', 'YouTube', 'Lainnya'].map((nama) => ({ nama, jumlah: 0 }))
+  const sumberRows = m.sumber.length ? m.sumber : [{ nama: 'Belum dicatat', jumlah: 0 }]
   const last = 12 + sumberRows.length
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <c:chartSpace ${ns}><c:chart>

@@ -70,6 +70,7 @@ const KIND_LABELS: Record<string, string> = {
   reminder_final_task: 'Pengingat Tugas Proyek Akhir',
   film: 'Film',
   waitlist: 'Daftar Tunggu',
+  founder_antrean: 'Antrean Founder',
 }
 
 function kindLabel(kind: string): string {
@@ -88,6 +89,9 @@ function kindLabel(kind: string): string {
     supaya itemnya disorot. Kartu yang punya tautan bisa diklik di mana saja
     (onClick di <li>); klik kartu sekaligus menandainya dibaca. */
 function notificationLink(n: AppNotification): { href: string; label: string } | null {
+  if (n.kind === 'founder_antrean') {
+    return { href: '/founder/menu/persetujuan', label: 'Buka antrean Persetujuan →' }
+  }
   if (n.kind === 'announcement_published') {
     const announcementId =
       n.data && typeof n.data.announcement_id === 'string' ? n.data.announcement_id : null

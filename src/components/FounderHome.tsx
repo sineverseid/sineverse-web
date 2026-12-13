@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase'
 import { friendlyError } from '../lib/friendlyError'
 import { SMP_BADGE_CATALOG, SMP_BADGE_FOUNDER_NOTES } from '../lib/smpBadges'
 import { founderDecide, getBadgeNotes } from '../lib/founder'
+import { useAuth } from '../context/AuthContext'
 import Icon, { type IconName } from './icons'
 
 type Num = Record<string, number>
@@ -84,7 +85,7 @@ function DeltaChip({ delta, mode }: { delta?: Delta; mode?: 'baru' | 'selisih' }
   const pct = delta.persen != null ? ` (${delta.persen > 0 ? '+' : ''}${fmt(delta.persen)}%)` : ''
   const cls = v > 0 ? 'is-up' : v < 0 ? 'is-down' : 'is-flat'
   return (
-    <span className={`fd-delta ${cls}`} title="Dibanding 7 hari sebelumnya">
+    <span className={`fd-delta ${cls}`} title="Baru dalam 7 hari terakhir">
       {v > 0 ? '▲' : v < 0 ? '▼' : '—'} {sign}{fmt(v)}{pct}
       <small> 7 hari</small>
     </span>
@@ -437,6 +438,8 @@ function queueItemMeta(key: string, it: QueueItem): string {
 
 export default function FounderHome({ profileName }: { profileName: string }) {
   const navigate = useNavigate()
+  const { profile } = useAuth()
+  const displayName = profile?.name ?? profileName
   const [data, setData] = useState<FounderData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [drawer, setDrawer] = useState<DrawerState | null>(null)
@@ -515,7 +518,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
     }
   }
 
-  const firstName = profileName.trim().split(/\s+/)[0] || 'Founder'
+  const firstName = displayName.trim().split(/\s+/)[0] || 'Founder'
   if (error) return <p className="error-box">{error}</p>
   if (!data) return <p className="fd-loading" role="status">Memuat Dashboard Founder…</p>
 
@@ -566,7 +569,9 @@ export default function FounderHome({ profileName }: { profileName: string }) {
     })
     return (
       <>
-        <p className="fd-drawer-desc">{q.desc} Founder bisa memutuskan langsung dari sini.</p>
+        <p className="fd-drawer-desc">{q.desc} {key === 'persetujuan_orang_tua'
+          ? 'Keputusan hanya oleh orang tua/wali lewat tautan persetujuan — Founder memantau saja.'
+          : 'Founder bisa memutuskan langsung dari sini.'}</p>
         {items.length === 0 ? (
           <p className="empty">Antrean kosong — beres, tidak ada yang menunggu.</p>
         ) : (
@@ -581,7 +586,10 @@ export default function FounderHome({ profileName }: { profileName: string }) {
                     <span className="fd-queue-meta">{queueItemMeta(key, it)}</span>
                   </span>
                   <span className="fd-status is-waiting">{statusLabel(it.status)}</span>
-                  {it.id ? (
+                  {key === 'karya_menunggu' && it.id ? (
+                    <Link to={`/showcase/${it.id}`} className="fd-inline-btn">Tonton/pratinjau karya dulu</Link>
+                  ) : null}
+                  {it.id && key !== 'persetujuan_orang_tua' ? (
                     confirming ? (
                       <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.45rem', width: '100%' }}>
                         <span style={{ fontSize: '.85rem', fontWeight: 700 }}>
@@ -624,9 +632,11 @@ export default function FounderHome({ profileName }: { profileName: string }) {
         ) : null}
         {key === 'karya_menunggu' ? <Actions links={[{ to: '/showcase', label: 'Buka Etalase' }]} /> : null}
         {key === 'usulan_komunitas' || key === 'postingan_moderasi'
-          ? <Actions links={[{ to: '/komunitas', label: 'Buka Komunitas' }]} /> : null}
-        {key === 'lamaran_mentor' || key === 'klaim_kursus'
-          ? <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]} /> : null}
+          ? <Actions links={[{ to: '/founder/menu/komunitas', label: 'Menu Komunitas & Pengumuman' }]} /> : null}
+        {key === 'lamaran_mentor'
+          ? <Actions links={[{ to: '/founder/menu/mentor', label: 'Menu Mentor & Kualitas' }]} /> : null}
+        {key === 'klaim_kursus'
+          ? <Actions links={[{ to: '/founder/menu/kelas', label: 'Menu Kelas & Konten' }]} /> : null}
       </>
     )
   }
@@ -699,7 +709,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           ...(s.siswa_terbaru ? [['Siswa terbaru', tgl(s.siswa_terbaru)] as [string, string]] : []),
         ]} />
         <p className="fd-note">Agregat saja — nama siswa tidak ditampilkan.</p>
-        <Actions links={[{ to: '/sekolah', label: 'Buka halaman Sekolah' }]} />
+        <Actions links={[{ to: '/founder/menu/kemitraan', label: 'Menu Kemitraan & Sponsor' }]} />
       </>
     ),
   })
@@ -749,7 +759,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
               ))}
             </ul>
           )}
-          <Actions links={[{ to: '/sekolah', label: 'Buka halaman Sekolah' }]} />
+          <Actions links={[{ to: '/founder/menu/kemitraan', label: 'Menu Kemitraan & Sponsor' }]} />
         </>
       ),
     })
@@ -851,7 +861,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
               ['Kursus jalur SMA', fmt(data.belajar.kursus_sma)],
               ['Kursus jalur SMK', fmt(data.belajar.kursus_smk)],
             ]} />
-            <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]}
+            <Actions links={[{ to: '/founder/menu/kelas', label: 'Menu Kelas & Konten' }]}
               buttons={[{ label: 'Buka daftar Kursus Teraktif', onClick: openKursus }]} />
           </>
         ),
@@ -869,7 +879,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
               ['Pendaftaran kursus', fmt(data.belajar.pendaftaran_kursus)],
               ['Tugas terkumpul', fmt(data.belajar.tugas_terkumpul)],
             ]} />
-            <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]} />
+            <Actions links={[{ to: '/founder/menu/kelas', label: 'Menu Kelas & Konten' }]} />
           </>
         ),
       }),
@@ -886,7 +896,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
               ['Sudah dinilai', fmt(data.belajar.tugas_dinilai)],
               ['Menunggu dinilai mentor', fmt(data.belajar.tugas_menunggu_nilai)],
             ]} />
-            <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]} />
+            <Actions links={[{ to: '/founder/menu/kelas', label: 'Menu Kelas & Konten' }]} />
           </>
         ),
       }),
@@ -900,7 +910,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           <>
             <p className="fd-drawer-desc">Setiap badge disertai Catatan Founder gaya D untuk siswa.</p>
             <Actions buttons={[{ label: 'Baca 6 Catatan Founder', onClick: openCatatan }]}
-              links={[{ to: '/akademi', label: 'Buka Akademi' }]} />
+              links={[{ to: '/founder/menu/kelas', label: 'Menu Kelas & Konten' }]} />
           </>
         ),
       }),
@@ -917,7 +927,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
               ['Badge SMP diraih', fmt(data.belajar.badge_smp)],
               ['Pertemuan selesai', fmt(data.belajar.pertemuan_selesai)],
             ]} />
-            <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]} />
+            <Actions links={[{ to: '/founder/menu/kelas', label: 'Menu Kelas & Konten' }]} />
           </>
         ),
       }),
@@ -957,7 +967,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
         title: 'Proyek', sub: `${fmt(data.karya.proyek)} proyek berjalan`,
         content: (<>
           <Dl rows={[['Proyek', fmt(data.karya.proyek)], ['Komunitas', fmt(data.karya.komunitas)]]} />
-          <Actions links={[{ to: '/proyek', label: 'Buka Proyek' }]} />
+          <Actions links={[{ to: '/founder/menu/dampak', label: 'Menu Dampak' }]} />
         </>),
       }),
     },
@@ -967,7 +977,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
         title: 'Komunitas', sub: `${fmt(data.karya.komunitas)} komunitas aktif`,
         content: (<>
           <Dl rows={[['Komunitas', fmt(data.karya.komunitas)], ['Postingan', fmt(data.karya.postingan_komunitas)], ['Usulan menunggu', fmt(queueCount('usulan_komunitas'))]]} />
-          <Actions links={[{ to: '/komunitas', label: 'Buka Komunitas' }]}
+          <Actions links={[{ to: '/founder/menu/komunitas', label: 'Menu Komunitas & Pengumuman' }]}
             buttons={[{ label: 'Lihat usulan komunitas', onClick: () => openQueue('usulan_komunitas') }]} />
         </>),
       }),
@@ -979,7 +989,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
         content: (<>
           <Dl rows={[['Postingan tampil', fmt(data.karya.postingan_komunitas)], ['Menunggu moderasi', fmt(data.karya.postingan_menunggu_moderasi)]]} />
           <p className="fd-note">Isi postingan anak tidak ditampilkan di dashboard.</p>
-          <Actions links={[{ to: '/komunitas', label: 'Buka Komunitas' }]}
+          <Actions links={[{ to: '/founder/menu/komunitas', label: 'Menu Komunitas & Pengumuman' }]}
             buttons={[{ label: 'Lihat antrean moderasi', onClick: () => openQueue('postingan_moderasi') }]} />
         </>),
       }),
@@ -1038,8 +1048,8 @@ export default function FounderHome({ profileName }: { profileName: string }) {
                 ['Pengguna baru 30 hari', fmt(p.baru_30_hari)],
               ]} />
               <Actions links={[
-                { to: '/sekolah', label: 'Buka Sekolah' },
-                { to: '/akademi', label: 'Buka Akademi' },
+                { to: '/founder/menu/kemitraan', label: 'Menu Kemitraan' },
+                { to: '/founder/menu/kelas', label: 'Menu Kelas & Konten' },
               ]} buttons={[{ label: 'Buka grafik Tren Pendaftaran', onClick: openTren }]} />
             </>),
           })} />
@@ -1054,7 +1064,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
                 ['Klaim kursus disetujui', fmt(data.mentor.klaim_disetujui)],
                 ['Lamaran menunggu', fmt(data.mentor.lamaran_menunggu)],
               ]} />
-              <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]}
+              <Actions links={[{ to: '/founder/menu/kelas', label: 'Menu Kelas & Konten' }]}
                 buttons={[
                   { label: 'Lihat lamaran mentor', onClick: () => openQueue('lamaran_mentor') },
                   { label: 'Lihat klaim kursus', onClick: () => openQueue('klaim_kursus') },
@@ -1088,7 +1098,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
                 ['Jalur SMK', fmt(data.belajar.kursus_smk)],
                 ['Pendaftaran kursus', fmt(data.belajar.pendaftaran_kursus)],
               ]} />
-              <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]}
+              <Actions links={[{ to: '/founder/menu/kelas', label: 'Menu Kelas & Konten' }]}
                 buttons={[{ label: 'Buka daftar Kursus Teraktif', onClick: openKursus }]} />
             </>),
           })} />
@@ -1105,7 +1115,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
               ]} />
               <Actions links={[
                 { to: '/showcase', label: 'Buka Etalase' },
-                { to: '/proyek', label: 'Buka Proyek' },
+                { to: '/founder/menu/dampak', label: 'Menu Dampak' },
               ]} buttons={[{ label: 'Lihat antrean karya', onClick: () => openQueue('karya_menunggu') }]} />
             </>),
           })} />
@@ -1163,7 +1173,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
             { label: 'SMK', value: p.siswa_smk ?? 0, key: 'smk' },
             ...((p.siswa_lain ?? 0) > 0 ? [{ label: 'Lainnya', value: p.siswa_lain ?? 0, key: 'lain' }] : []),
           ]} />
-          <p className="fd-note">Ketuk segmen/legenda: rincian siswa, kursus, dan sekolah jenjang itu terbuka jadi satu di panel ini.</p>
+          <p className="fd-note">Ketuk segmen/legenda untuk membuka rincian siswa, kursus, dan sekolah jenjang itu.</p>
         </Panel>
 
         <Panel title="Aktivitas Belajar" icon="growth">
@@ -1303,7 +1313,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
               ))}
             </ul>
           )}
-          <p className="fd-note">30 hari terakhir, berdasarkan siswa pertama dari sekolah tersebut.</p>
+          <p className="fd-note">Sekolah yang siswa pertamanya bergabung dalam 30 hari terakhir; angka = siswa baru dari sekolah itu.</p>
         </Panel>
 
       </div>

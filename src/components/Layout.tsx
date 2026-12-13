@@ -79,8 +79,8 @@ const NAV_ITEMS: NavEntry[] = [
 // tidak dimasukkan — yang bukan menu Founder jangan tampil.
 const FOUNDER_NAV_ITEMS: NavEntry[] = [
   { to: '/founder', label: 'Dashboard', icon: 'chart', end: true },
-  { to: '/founder/menu', label: 'Menu Founder', icon: 'admin', activePrefix: '/founder/menu' },
-  { to: '/founder/pengumuman', label: 'Pengumuman', icon: 'announcement' },
+  { to: '/founder/menu', label: 'Menu Founder', shortLabel: 'Menu', icon: 'admin', activePrefix: '/founder/menu' },
+  { to: '/founder/pengumuman', label: 'Pengumuman', shortLabel: 'Umumkan', icon: 'announcement' },
   { to: '/founder/catatan', label: 'Catatan', icon: 'fileText' },
   { to: '/showcase', label: 'Etalase', icon: 'showcase', activePrefix: '/showcase' },
   { to: '/founder/peralatan', label: 'Peralatan', icon: 'settings' },
@@ -403,7 +403,7 @@ export default function Layout() {
                     }
                   >
                     <Icon name={e.icon} size={17} />
-                    <span>{e.shortLabel ?? e.label}</span>
+                    <span>{e.label}</span>
                   </NavLink>
                 ))}
                 {topSecondaryEntries.length > 0 && (
@@ -657,7 +657,7 @@ export default function Layout() {
               onClick={() => setMoreOpen(false)}
             >
               <Icon name={e.icon} size={22} />
-              <span>{e.label}</span>
+              <span>{e.shortLabel ?? e.label}</span>
             </NavLink>
           ))}
           {!isSmp && (

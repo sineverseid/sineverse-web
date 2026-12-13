@@ -150,7 +150,9 @@ export default function ProfilePage() {
       ? 'Admin SINEVERSE'
       : role === 'mentor'
         ? 'Mentor SINEVERSE'
-        : `Siswa${profile?.school ? ` • ${profile.school}` : ''}`
+        : role === 'founder'
+          ? 'Founder SINEVERSE'
+          : `Siswa${profile?.school ? ` • ${profile.school}` : ''}`
 
   function menuItem(to: string, icon: IconName, label: string) {
     return (

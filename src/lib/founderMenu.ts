@@ -23,7 +23,7 @@ export const FOUNDER_MENU: FounderMenuGroup[] = [
     items: [
       { slug: 'ringkasan', label: 'Ringkasan', icon: 'chart', desc: 'KPI utama, grafik pertumbuhan, dan alert penting.' },
       { slug: 'pertumbuhan', label: 'Pertumbuhan', icon: 'growth', desc: 'Pendaftar baru, sumber trafik, sebaran wilayah, rasio mulai belajar.' },
-      { slug: 'engagement', label: 'Engagement & Retensi', icon: 'star', desc: 'Siswa aktif, completion rate, berhenti di tengah, NPS.' },
+      { slug: 'engagement', label: 'Engagement & Retensi', icon: 'star', desc: 'Siswa aktif, penyelesaian kelas, berhenti di tengah, NPS.' },
       { slug: 'mentor', label: 'Mentor & Kualitas', icon: 'mentor', desc: 'Ranking mentor, kelas & siswa per mentor, pipeline rekrutmen.' },
       { slug: 'kelas', label: 'Kelas & Konten', icon: 'academy', desc: 'Kelas terpopuler dan sepi, permintaan kelas, usulan fitur.' },
     ],
@@ -57,7 +57,7 @@ export const FOUNDER_MENU: FounderMenuGroup[] = [
   {
     key: 'E', label: 'E · Lainnya',
     items: [
-      { slug: 'laporan', label: 'Laporan', icon: 'download', desc: 'Export laporan PDF/CSV dan perbandingan periode.' },
+      { slug: 'laporan', label: 'Laporan', icon: 'download', desc: 'Laporan bulanan 9 bagian (PDF/Excel/CSV) dan arsip ringkasan.' },
       { slug: 'pengaturan', label: 'Pengaturan', icon: 'settings', desc: 'Syarat, privasi, hak cipta, dan audit log.' },
     ],
   },

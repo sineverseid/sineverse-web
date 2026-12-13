@@ -257,11 +257,11 @@ export default function FilmDetailPage() {
   const embed = film.film_url ? videoEmbed(film.film_url) : null
   // Formulir ulasan hanya untuk film yang sudah dipublikasikan dan publik,
   // pengunjung yang login, dan bukan pemilik film sendiri.
-  const canReview = film.status === 'published' && film.visibility === 'public' && !!user && !isOwner && !isSmpStudent(profile)
+  const canReview = film.status === 'published' && film.visibility === 'public' && !!user && !isOwner && !isFounder && !isSmpStudent(profile)
 
   // Pengunjung (bukan pemilik/admin) yang membuka film draft/ditolak lewat
   // tautan langsung hanya melihat penjelasan, bukan isi film.
-  if ((currentFilm.status !== 'published' || currentFilm.visibility !== 'public') && !isOwner && !isAdmin) {
+  if ((currentFilm.status !== 'published' || currentFilm.visibility !== 'public') && !isOwner && !isAdmin && !isFounder) {
     return (
       <div className="page">
         <Link to="/showcase" className="back-link">← Etalase</Link>
@@ -400,7 +400,7 @@ export default function FilmDetailPage() {
           )}
         </p>
       )}
-      {isFounder && (
+      {isFounder && currentFilm.status === 'published' && currentFilm.visibility === 'public' && (
         <p>
           <button
             type="button"
@@ -548,7 +548,7 @@ export default function FilmDetailPage() {
         </section>
       )}
 
-      {user && !isOwner && (
+      {user && !isOwner && !isFounder && (
         <section className="section">
           {!reportOpen ? (
             <button type="button" className="btn btn-ghost btn-small" onClick={() => setReportOpen(true)}>

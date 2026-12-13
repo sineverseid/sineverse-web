@@ -71,6 +71,8 @@ export default function FounderTools({
   const [annAudience, setAnnAudience] = useState<Audience>('semua')
 
   const [notes, setNotes] = useState<Record<string, string>>({ ...SMP_BADGE_FOUNDER_NOTES })
+  const [notesLoaded, setNotesLoaded] = useState(false)
+  const [quoteLoaded, setQuoteLoaded] = useState(false)
   const [quoteText, setQuoteText] = useState('')
   const [quoteAuthor, setQuoteAuthor] = useState('')
 
@@ -88,16 +90,18 @@ export default function FounderTools({
           }
           return next
         })
+        setNotesLoaded(true)
       })
-      .catch(() => undefined)
+      .catch(() => setFeedback({ ok: false, text: 'Catatan badge gagal dimuat — jangan simpan dulu, muat ulang halaman.' }))
     getFounderContent('daily_quote')
       .then((v: unknown) => {
         if (!alive) return
         const rec = asRecord(v)
         setQuoteText(asText(rec.text))
         setQuoteAuthor(asText(rec.author))
+        setQuoteLoaded(true)
       })
-      .catch(() => undefined)
+      .catch(() => setFeedback({ ok: false, text: 'Quote harian gagal dimuat — jangan simpan dulu, muat ulang halaman.' }))
     return () => { alive = false }
   }, [])
 
@@ -187,7 +191,7 @@ export default function FounderTools({
           <label>
             Untuk siapa
             <select value={annAudience} onChange={(e) => setAnnAudience(e.target.value as Audience)}>
-              <option value="semua">Semua pengguna</option>
+              <option value="semua">Semua pengguna login (siswa, mentor, admin)</option>
               <option value="siswa">Siswa saja</option>
               <option value="mentor">Mentor saja</option>
             </select>
@@ -201,7 +205,8 @@ export default function FounderTools({
       {tab === 'badge' && (
         <form className="form" onSubmit={submitNotes}>
           <p className="muted" style={{ margin: 0 }}>
-            Surat singkat untuk siswa SMP yang meraih tiap badge.
+            Surat singkat untuk siswa SMP yang meraih tiap badge. Catatan yang dikosongkan
+            kembali ke teks bawaan, bukan hilang.
           </p>
           {SMP_BADGE_CATALOG.map((b) => (
             <label key={b.key}>
@@ -216,7 +221,7 @@ export default function FounderTools({
               />
             </label>
           ))}
-          <button type="submit" className="btn btn-primary" disabled={busy !== null}>
+          <button type="submit" className="btn btn-primary" disabled={busy !== null || !notesLoaded}>
             {busy === 'badge' ? 'Menyimpan…' : 'Simpan Catatan Badge'}
           </button>
         </form>
@@ -235,7 +240,7 @@ export default function FounderTools({
             Penulis
             <input value={quoteAuthor} onChange={(e) => setQuoteAuthor(e.target.value)} maxLength={80} />
           </label>
-          <button type="submit" className="btn btn-primary" disabled={busy !== null}>
+          <button type="submit" className="btn btn-primary" disabled={busy !== null || !quoteLoaded}>
             {busy === 'quote' ? 'Menyimpan…' : 'Simpan Quote'}
           </button>
         </form>

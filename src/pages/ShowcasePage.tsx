@@ -606,7 +606,7 @@ export default function ShowcasePage() {
               </div>
             )}
             {films.length === 0 ? (
-              <EmptyState message="Belum ada film yang dipublikasikan. Film yang lolos kurasi akan tampil di sini — publikasikan film pertamamu lewat formulir Publikasikan Film di bawah." />
+              <EmptyState message={isFounder ? "Belum ada film yang tayang di Etalase. Karya yang menunggu keputusan ada di menu Persetujuan." : "Belum ada film yang dipublikasikan. Film yang lolos kurasi akan tampil di sini — publikasikan film pertamamu lewat formulir Publikasikan Film di bawah."} />
             ) : shownFilms.length === 0 ? (
               <EmptyState message="Belum ada Pilihan Founder. Film pilihan Founder akan tampil di sini." />
             ) : (

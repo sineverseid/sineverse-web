@@ -7799,3 +7799,16 @@ button.fd-table-row { min-height: 48px; }
   .fm-nav-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fm-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* Audit Founder 13 Des 2026 sore: kartu statistik menu 2 kolom di HP
+   (sebelumnya span 2 dari grid Karya membuat tiap kartu selebar penuh),
+   select peran Tim, tabel laporan bisa digeser di HP. */
+.fm-stats .fd-mini { grid-column: auto; }
+.fm-role-select {
+  font: inherit; font-weight: 700; min-height: 44px; padding: .45rem .6rem;
+  border: 1px solid var(--light-grey); border-radius: 10px; background: #fff; color: #172438;
+}
+.fm-role-select:disabled { opacity: .55; }
+@media (max-width: 640px) {
+  .bottomnav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}

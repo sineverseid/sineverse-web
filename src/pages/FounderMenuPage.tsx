@@ -2,7 +2,7 @@
 // Data nyata platform dari get_founder_overview(); bagian yang belum
 // punya data (NPS, alumni, sponsor, roadmap, dll) berupa form CRUD
 // Founder (founder_records) — kosong sampai diisi, tanpa data palsu.
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import FounderNav from '../components/FounderNav'
 import FounderTools from '../components/FounderTools'
@@ -25,6 +25,18 @@ import {
 import { friendlyError } from '../lib/friendlyError'
 import { supabase } from '../lib/supabase'
 
+const TIKET_STATUS: Record<string, string> = {
+  open: 'Terbuka', baru: 'Baru', in_progress: 'Diproses', diproses: 'Diproses',
+  waiting: 'Menunggu', resolved: 'Selesai', closed: 'Ditutup', selesai: 'Selesai',
+}
+const TIKET_KATEGORI: Record<string, string> = {
+  akun: 'Akun', teknis: 'Teknis', materi: 'Materi', pembayaran: 'Pembayaran',
+  lainnya: 'Lainnya', other: 'Lainnya', bug: 'Bug', fitur: 'Usulan fitur',
+}
+const TIKET_PRIORITAS: Record<string, string> = {
+  low: 'rendah', normal: 'normal', medium: 'sedang', high: 'tinggi', urgent: 'mendesak',
+  rendah: 'rendah', sedang: 'sedang', tinggi: 'tinggi',
+}
 const fmt = (n: unknown) => new Intl.NumberFormat('id-ID').format(Number(n ?? 0))
 const pct = (a: unknown, b: unknown) =>
   Number(b ?? 0) > 0 ? `${Math.round((Number(a ?? 0) / Number(b)) * 100)}%` : '—'
@@ -75,14 +87,15 @@ function BarList({ rows, unit }: { rows: { nama: string; nilai: number; meta?: s
 
 /* ---------- CRUD catatan Founder ---------- */
 
-interface FieldDef { key: string; label: string; type?: 'text' | 'textarea' | 'number' | 'date' | 'select'; options?: string[] }
+interface FieldDef { key: string; label: string; type?: 'text' | 'textarea' | 'number' | 'date' | 'select'; options?: string[]; min?: number; max?: number; step?: string; placeholder?: string }
 
-function RecordCrud({ category, title, emptyText, fields, statuses }: {
+function RecordCrud({ category, title, emptyText, fields, statuses, titleLabel }: {
   category: string
   title: string
   emptyText: string
   fields: FieldDef[]
   statuses?: string[]
+  titleLabel?: string
 }) {
   const [rows, setRows] = useState<FounderRecord[]>([])
   const [editing, setEditing] = useState<FounderRecord | null>(null)
@@ -91,6 +104,7 @@ function RecordCrud({ category, title, emptyText, fields, statuses }: {
   const [formData, setFormData] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
 
   const load = useCallback(async () => {
     try { setRows(await listFounderRecords(category)) }
@@ -135,6 +149,7 @@ function RecordCrud({ category, title, emptyText, fields, statuses }: {
                 <button type="button" className="btn btn-ghost btn-small" onClick={() => {
                   setEditing(r); setFormTitle(r.title); setFormStatus(r.status ?? statuses?.[0] ?? '')
                   setFormData(r.data ?? {})
+                  window.setTimeout(() => formRef.current?.querySelector('input')?.focus(), 50)
                 }}>Ubah</button>
                 <button type="button" className="btn btn-ghost btn-small" onClick={() => void remove(r)}>Hapus</button>
               </div>
@@ -142,9 +157,9 @@ function RecordCrud({ category, title, emptyText, fields, statuses }: {
           ))}
         </ul>
       )}
-      <form className="fm-form" onSubmit={submit}>
+      <form className="fm-form" onSubmit={submit} ref={formRef}>
         <h3>{editing ? 'Ubah catatan' : 'Tambah catatan'}</h3>
-        <label>Judul / nama
+        <label>{titleLabel ?? 'Judul / nama'}
           <input value={formTitle} onChange={(e) => setFormTitle(e.target.value)} required maxLength={200} />
         </label>
         {statuses ? (
@@ -167,6 +182,7 @@ function RecordCrud({ category, title, emptyText, fields, statuses }: {
               </select>
             ) : (
               <input type={f.type ?? 'text'} value={formData[f.key] ?? ''}
+                min={f.min} max={f.max} step={f.step} placeholder={f.placeholder}
                 onChange={(e) => setFormData({ ...formData, [f.key]: e.target.value })} />
             )}
           </label>
@@ -199,6 +215,7 @@ const QUEUES: { key: string; kind: FounderQueueKind; label: string }[] = [
 function Persetujuan() {
   const [antrean, setAntrean] = useState<Record<string, any[]>>({})
   const [keputusan, setKeputusan] = useState<Record<string, number>>({})
+  const [totalLain, setTotalLain] = useState<Record<string, number>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const load = useCallback(async () => {
@@ -206,6 +223,10 @@ function Persetujuan() {
     if (error) { setMsg(friendlyError(error, 'Antrean gagal dimuat.')); return }
     setAntrean((data as any)?.antrean ?? {})
     setKeputusan((data as any)?.keputusan ?? {})
+    setTotalLain({
+      postingan_moderasi: (data as any)?.karya?.postingan_menunggu_moderasi ?? 0,
+      laporan_keamanan: (data as any)?.keamanan?.laporan_terbuka ?? 0,
+    })
   }, [])
   useEffect(() => { void load() }, [load])
 
@@ -222,18 +243,25 @@ function Persetujuan() {
       {msg ? <p className="fm-msg" role="status">{msg}</p> : null}
       {QUEUES.map((q) => {
         const items = antrean[q.key] ?? []
-        const total = keputusan[q.key] ?? items.length
+        const total = keputusan[q.key] ?? totalLain[q.key] ?? items.length
         return (
           <Panel key={q.key} title={`${q.label} (${fmt(total)} menunggu)`}>
+            {q.key === 'persetujuan_orang_tua' ? (
+              <p className="fd-note">Keputusan hanya oleh orang tua/wali lewat tautan persetujuan — Founder memantau saja, tidak menyetujui atas nama orang tua.</p>
+            ) : null}
             {items.length === 0 ? <p className="muted">Beres, tidak ada yang menunggu.</p> : (
+              <>
               <ul className="fm-records">
                 {items.map((it: any, i: number) => (
                   <li key={it.id ?? i}>
                     <div className="fm-record-main">
                       <strong>{it.nama ?? it.judul ?? it.kursus ?? it.komunitas ?? it.jenis ?? 'Item antrean'}</strong>
-                      <small>{[it.keahlian, it.jenjang, tgl(it.tanggal)].filter(Boolean).join(' · ')}</small>
+                      <small>{[it.keahlian, it.jenjang ? String(it.jenjang).toUpperCase() : null, tgl(it.tanggal)].filter(Boolean).join(' · ')}</small>
+                      {q.key === 'karya_menunggu' && it.id ? (
+                        <Link to={`/showcase/${it.id}`} className="fd-inline-btn">Tonton/pratinjau karya dulu</Link>
+                      ) : null}
                     </div>
-                    {it.id ? (
+                    {it.id && q.key !== 'persetujuan_orang_tua' ? (
                       <div className="fm-record-actions">
                         <button type="button" className="btn btn-primary btn-small" disabled={busy === it.id}
                           onClick={() => void decide(q.kind, it.id, 'approve')}>Setujui</button>
@@ -244,6 +272,10 @@ function Persetujuan() {
                   </li>
                 ))}
               </ul>
+              {total > items.length ? (
+                <p className="fd-note">Menampilkan {fmt(items.length)} terlama dari {fmt(total)} antrean.</p>
+              ) : null}
+              </>
             )}
           </Panel>
         )
@@ -254,11 +286,15 @@ function Persetujuan() {
 
 /* ---------- Tim & Akses ---------- */
 
+const PERAN_LABEL: Record<string, string> = { siswa: 'Siswa', mentor: 'Mentor', admin: 'Admin', founder: 'Founder' }
+
 function Tim({ ov, reload }: { ov: FounderOverview; reload: () => void }) {
   const [msg, setMsg] = useState<string | null>(null)
+  const [saya, setSaya] = useState<string | null>(null)
+  useEffect(() => { void supabase.auth.getUser().then(({ data }) => setSaya(data.user?.id ?? null)) }, [])
   const tim: any[] = ov.tim ?? []
-  async function change(id: string, role: string, nama: string) {
-    if (!window.confirm(`Ubah peran ${nama} menjadi ${role}?`)) return
+  async function change(id: string, role: string, nama: string, el: HTMLSelectElement, lama: string) {
+    if (!window.confirm(`Ubah peran ${nama} menjadi ${PERAN_LABEL[role] ?? role}?`)) { el.value = lama; return }
     try { await founderSetRole(id, role); setMsg('Peran diubah.'); reload() }
     catch (e) { setMsg(friendlyError(e, 'Peran gagal diubah.')) }
   }
@@ -270,20 +306,21 @@ function Tim({ ov, reload }: { ov: FounderOverview; reload: () => void }) {
           <li key={t.id}>
             <div className="fm-record-main">
               <strong>{t.nama}</strong>
-              <span className="fd-status is-clear">{t.peran}</span>
+              <span className="fd-status is-clear">{PERAN_LABEL[t.peran] ?? t.peran}{t.id === saya ? ' (kamu)' : ''}</span>
               <small>{t.email ?? ''} · bergabung {tgl(t.bergabung)}</small>
             </div>
-            <select aria-label={`Peran ${t.nama}`} value={t.peran}
-              onChange={(e) => void change(t.id, e.target.value, t.nama)}>
-              <option value="siswa">siswa</option>
-              <option value="mentor">mentor</option>
-              <option value="admin">admin</option>
-              <option value="founder">founder</option>
+            <select aria-label={`Peran ${t.nama}`} value={t.peran} className="fm-role-select"
+              disabled={t.id === saya}
+              onChange={(e) => void change(t.id, e.target.value, t.nama, e.target, t.peran)}>
+              <option value="siswa">Siswa</option>
+              <option value="mentor">Mentor</option>
+              <option value="admin">Admin</option>
+              <option value="founder">Founder</option>
             </select>
           </li>
         ))}
       </ul>
-      <p className="fd-note">Peran sendiri tidak bisa diubah dari sini. Setiap perubahan tercatat di audit log.</p>
+      <p className="fd-note">Peranmu sendiri terkunci. Daftar ini hanya staf/mentor/admin/Founder — siswa tidak ditampilkan, jadi menaikkan siswa jadi mentor lewat lamaran mentor di Persetujuan. Setiap perubahan tercatat di audit log.</p>
     </Panel>
   )
 }
@@ -292,24 +329,26 @@ function Tim({ ov, reload }: { ov: FounderOverview; reload: () => void }) {
 
 function DokumenEditor({ contentKey, label }: { contentKey: string; label: string }) {
   const [text, setText] = useState('')
+  const [loaded, setLoaded] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   useEffect(() => {
     getFounderContent(contentKey)
-      .then((v: any) => setText(typeof v?.text === 'string' ? v.text : ''))
-      .catch(() => undefined)
+      .then((v: any) => { setText(typeof v?.text === 'string' ? v.text : ''); setLoaded(true) })
+      .catch(() => setMsg('Dokumen gagal dimuat — jangan simpan dulu, muat ulang halaman.'))
   }, [contentKey])
   async function save() {
+    if (!loaded) return
     try { await saveFounderContent(contentKey, { text }); setMsg('Tersimpan.') }
     catch (e) { setMsg(friendlyError(e, 'Gagal menyimpan.')) }
   }
   return (
     <div className="fm-form">
       <label>{label}
-        <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)}
+        <textarea rows={6} value={text} disabled={!loaded} onChange={(e) => setText(e.target.value)}
           placeholder="Belum diisi. Tulis di sini, simpan, langsung tersimpan sebagai dokumen Founder." />
       </label>
       <div className="fm-form-actions">
-        <button type="button" className="btn btn-primary" onClick={() => void save()}>Simpan {label}</button>
+        <button type="button" className="btn btn-primary" disabled={!loaded} onClick={() => void save()}>Simpan {label}</button>
         {msg ? <span className="fm-msg" role="status">{msg}</span> : null}
       </div>
     </div>
@@ -340,7 +379,7 @@ function LaporanBulanan() {
       <Panel title="Laporan Bulanan Founder (9 bagian)">
         <div className="fm-form">
           <label>Bulan laporan
-            <input type="month" value={month}
+            <input type="month" value={month} max={`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`}
               onChange={(e) => { if (e.target.value) setMonth(e.target.value) }} />
           </label>
         </div>
@@ -364,7 +403,7 @@ function LaporanBulanan() {
         <p className="fd-note">
           PDF lewat jendela cetak (pilih Simpan sebagai PDF). Excel 8 sheet dengan rumus dan grafik hidup:
           biru = data nyata, hitam = rumus, hijau = tautan antar-sheet.
-          Bagian yang belum ada datanya (sumber pendaftar, NPS, rating, uptime/storage, target)
+          Antrean keputusan & status tiket/laporan adalah kondisi saat laporan dibuat, bukan akhir bulan terpilih. Bagian yang belum ada datanya (sumber pendaftar, NPS, rating, uptime/storage, target)
           tampil kosong jujur sampai dicatat di menu masing-masing.
         </p>
         {msg ? <p className="fm-msg" role="alert">{msg}</p> : null}
@@ -387,7 +426,7 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
   const d = ov.dampak ?? {}; const k = ov.komunitas ?? {}; const s = ov.sistem ?? {}; const m = ov.moderasi ?? {}
   switch (slug) {
     case 'pertumbuhan': return (<>
-      <Panel title="Pendaftar baru">
+      <Panel title="Pendaftar baru (siswa + mentor)">
         <Stats items={[
           ['7 hari terakhir', fmt(p.pendaftar_7)], ['30 hari terakhir', fmt(p.pendaftar_30)],
           ['90 hari terakhir', fmt(p.pendaftar_90)], ['Daftar tunggu kelas', fmt(p.daftar_tunggu)],
@@ -432,7 +471,7 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
       </Panel>
       <RecordCrud category="nps" title="NPS & survei kepuasan"
         emptyText="Belum ada survei NPS. Catat hasil survei di sini (skor 0–10 per responden/periode)."
-        fields={[{ key: 'periode', label: 'Periode' }, { key: 'skor', label: 'Skor NPS / rata-rata 0–10', type: 'number' },
+        fields={[{ key: 'periode', label: 'Periode (mis. Desember 2026)' }, { key: 'skor', label: 'Skor NPS (-100 s.d. 100)', type: 'number', min: -100, max: 100 },
           { key: 'responden', label: 'Jumlah responden', type: 'number' },
           { key: 'catatan', label: 'Catatan', type: 'textarea' }]} />
     </>)
@@ -454,8 +493,9 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
           <p className="fd-note">Putuskan lamaran di menu <Link to="/founder/menu/persetujuan">Persetujuan</Link>.</p>
         </Panel>
         <RecordCrud category="mentor_rating" title="Rating mentor (catatan Founder)"
-          emptyText="Rating mentor belum terkumpul otomatis. Catat penilaianmu di sini."
-          fields={[{ key: 'rating', label: 'Rating 1–5', type: 'number' },
+          titleLabel="Nama mentor (persis seperti di daftar di atas, agar masuk laporan)"
+          emptyText="Rating mentor belum terkumpul otomatis. Catat penilaianmu di sini; judul harus nama mentor persis agar terbaca laporan bulanan."
+          fields={[{ key: 'rating', label: 'Rating 1–5', type: 'number', min: 1, max: 5, step: '0.1' },
             { key: 'periode', label: 'Periode' }, { key: 'catatan', label: 'Catatan kualitas', type: 'textarea' }]} />
       </>)
     }
@@ -521,6 +561,7 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
           { key: 'catatan', label: 'Catatan', type: 'textarea' }]} />
     </>)
     case 'target': return (<>
+      <p className="fd-note" style={{ margin: '0 0 .8rem' }}>Target berstatus Berjalan/Tercapai tampil di bagian Target Bulan Depan laporan bulanan. Angka saat ini untuk total siswa/siswa aktif/kelas/mentor/completion terisi otomatis dari data platform.</p>
       <RecordCrud category="target" title="Target per kuartal"
         emptyText="Belum ada target tercatat. Tetapkan target kuartal di sini."
         statuses={['Berjalan', 'Tercapai', 'Meleset', 'Dibatalkan']}
@@ -539,16 +580,16 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
       return (<>
         <Panel title="Tiket bantuan siswa/mentor">
           <h3 className="fd-subhead">Per status</h3>
-          <BarList rows={(f.tiket_per_status ?? []).map((x: any) => ({ nama: x.status, nilai: x.jumlah }))} />
+          <BarList rows={(f.tiket_per_status ?? []).map((x: any) => ({ nama: TIKET_STATUS[x.status] ?? x.status, nilai: x.jumlah }))} />
           <h3 className="fd-subhead">Per kategori</h3>
-          <BarList rows={(f.tiket_per_kategori ?? []).map((x: any) => ({ nama: x.kategori, nilai: x.jumlah }))} />
+          <BarList rows={(f.tiket_per_kategori ?? []).map((x: any) => ({ nama: TIKET_KATEGORI[x.kategori] ?? x.kategori, nilai: x.jumlah }))} />
           <h3 className="fd-subhead">Terbaru</h3>
           {(f.tiket_terbaru ?? []).length === 0 ? <p className="muted">Belum ada tiket.</p> : (
             <ul className="fm-records">
               {f.tiket_terbaru.map((t: any, i: number) => (
                 <li key={i}><div className="fm-record-main">
-                  <strong>{t.subjek}</strong><span className="fd-status is-clear">{t.status}</span>
-                  <small>{t.kategori} · {t.prioritas} · {tgl(t.tanggal)}</small>
+                  <strong>{t.subjek}</strong><span className="fd-status is-clear">{TIKET_STATUS[t.status] ?? t.status}</span>
+                  <small>{TIKET_KATEGORI[t.kategori] ?? t.kategori} · prioritas {TIKET_PRIORITAS[t.prioritas] ?? t.prioritas} · {tgl(t.tanggal)}</small>
                 </div></li>
               ))}
             </ul>
@@ -607,9 +648,9 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
         emptyText="Belum ada catatan pemeriksaan (uptime, error, kecepatan, storage)."
         statuses={['Sehat', 'Perlu perhatian', 'Bermasalah']}
         fields={[{ key: 'tanggal', label: 'Tanggal periksa', type: 'date' },
-          { key: 'uptime', label: 'Uptime / status website' },
+          { key: 'uptime', label: 'Uptime website (%)', placeholder: 'mis. 99,92' },
           { key: 'kecepatan', label: 'Kecepatan loading' },
-          { key: 'storage', label: 'Storage video terpakai' },
+          { key: 'storage', label: 'Storage video terpakai (%)', placeholder: 'mis. 68' },
           { key: 'catatan', label: 'Error / catatan', type: 'textarea' }]} />
     </>)
     case 'moderasi': return (<>
@@ -655,7 +696,11 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
               <li key={i}><div className="fm-record-main">
                 <strong>{a.aksi}</strong>
                 <small>{a.pelaku} · {a.sasaran} · {tgl(a.tanggal)}
-                  {a.rincian ? ` · ${JSON.stringify(a.rincian)}` : ''}</small>
+                  {a.rincian && typeof a.rincian === 'object'
+                    ? ` · ${Object.entries(a.rincian)
+                        .filter(([k2, v2]) => v2 !== null && !['user_id', 'email', 'actor_id'].includes(k2))
+                        .map(([k2, v2]) => `${k2.replace(/_/g, ' ')}: ${String(v2)}`).join(', ')}`
+                    : ''}</small>
               </div></li>
             ))}
           </ul>
@@ -719,13 +764,21 @@ export default function FounderMenuPage() {
           <p className="muted">{item.desc}</p>
         </div>
       </header>
-      {error ? <p className="fm-msg" role="alert">{error}</p> : null}
-      {!ov && !error ? <p className="muted">Memuat data…</p> : null}
-      {ov ? (
+      {slug === 'persetujuan' || slug === 'laporan' ? (
         <div className="fd fm-body">
-          <SectionBody slug={slug} ov={ov} reload={() => void load()} />
+          <SectionBody slug={slug} ov={ov ?? {}} reload={() => void load()} />
         </div>
-      ) : null}
+      ) : (
+        <>
+          {error ? <p className="fm-msg" role="alert">{error}</p> : null}
+          {!ov && !error ? <p className="muted">Memuat data…</p> : null}
+          {ov ? (
+            <div className="fd fm-body">
+              <SectionBody slug={slug} ov={ov} reload={() => void load()} />
+            </div>
+          ) : null}
+        </>
+      )}
     </div>
   )
 }

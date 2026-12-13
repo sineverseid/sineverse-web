@@ -1301,6 +1301,7 @@ const NOTIFICATION_CATEGORY_MAP: Record<string, NotificationCategory> = {
   mentor_assigned: 'sistem',
   mentor_application: 'sistem',
   waitlist: 'sistem',
+  founder_antrean: 'sistem',
 }
 
 export function notificationCategory(kind: string): NotificationCategory {
@@ -1314,6 +1315,7 @@ const IMPORTANT_KINDS = new Set([
   'sinebot_ticket_new',
   'announcement_published',
   'mentor_group_announcement',
+  'founder_antrean',
 ])
 
 export function isImportantNotification(kind: string): boolean {

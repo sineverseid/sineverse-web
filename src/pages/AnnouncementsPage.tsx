@@ -136,7 +136,7 @@ export default function AnnouncementsPage() {
       <PageHeader icon="announcement" title="Pengumuman" />
       {notice && <p className="notice-box">{notice}</p>}
       {items.length === 0 ? (
-        <EmptyState message="Belum ada pengumuman. Pengumuman baru dari admin atau mentor akan tampil di sini." />
+        <EmptyState message={profile?.role === 'founder' ? "Belum ada pengumuman terbit. Terbitkan dari halaman Pengumuman Founder." : "Belum ada pengumuman. Pengumuman baru dari admin atau mentor akan tampil di sini."} />
       ) : (
         <ul className="discussion-list">
           {items.map((a) => (
@@ -178,6 +178,7 @@ export default function AnnouncementsPage() {
                       </button>{' '}
                     </>
                   )}
+                  {profile?.role !== 'founder' && (
                   <button
                     type="button"
                     className="btn btn-ghost btn-small"
@@ -189,6 +190,7 @@ export default function AnnouncementsPage() {
                   >
                     Laporkan
                   </button>
+                  )}
                 </p>
               )}
               {reportTargetId === a.id && (
