@@ -1044,7 +1044,7 @@ function drawSmpFrame(ctx: CanvasRenderingContext2D): void {
   // Bintang + titik confetti (deterministik, tidak menutupi teks tengah).
   const stars: [number, number, number, string][] = [
     [140, 265, 18, GOLD], [235, 300, 13, TEAL_LIGHT], [120, 420, 12, MINT_FRAME],
-    [1635, 300, 13, GOLD], [1660, 540, 11, TEAL_LIGHT], [110, 760, 13, GOLD],
+    [1660, 470, 13, GOLD], [1660, 540, 11, TEAL_LIGHT], [110, 760, 13, GOLD],
     [1650, 760, 14, MINT_FRAME], [150, 900, 11, TEAL_LIGHT], [1620, 880, 12, GOLD],
     [330, 235, 11, TEAL_LIGHT], [1330, 185, 12, GOLD],
   ]
@@ -1112,8 +1112,18 @@ function drawSmpCertNo(ctx: CanvasRenderingContext2D, serial: string): void {
   ctx.restore()
 }
 
-/** Segel SMP: perisai navy-mint dengan bintang emas + SINEVERSE. */
-function drawSmpSeal(ctx: CanvasRenderingContext2D): void {
+/** Segel SMP: badge premium "Film Pertamaku Selesai" (gambar resmi yang
+ *  disetujui Founder), bukan lagi perisai gambar tangan. Diletakkan di
+ *  kanan atas di bawah nomor sertifikat; tidak menimpa judul/nomor.
+ *  Bila gambar gagal dimuat, perisai lama dipakai sebagai cadangan. */
+function drawSmpSeal(ctx: CanvasRenderingContext2D, badgeImg: HTMLImageElement | null): void {
+  if (badgeImg) {
+    // Rasio asli badge 439x479; lebar 190 -> tinggi 207.
+    ctx.save()
+    ctx.drawImage(badgeImg, 1430, 168, 190, 207)
+    ctx.restore()
+    return
+  }
   const cx = 1525
   const cy = 372
   ctx.save()
@@ -1287,12 +1297,13 @@ function drawSmpCertificate(
   ownerName: string,
   courseTitle: string | null,
   qrImg: HTMLImageElement | null,
+  badgeImg: HTMLImageElement | null,
 ): void {
   const cx = CERT_WIDTH / 2
   drawSmpFrame(ctx)
   drawSmpBrand(ctx)
   drawSmpCertNo(ctx, cert.serial)
-  drawSmpSeal(ctx)
+  drawSmpSeal(ctx, badgeImg)
 
   ctx.textAlign = 'center'
   ctx.fillStyle = NAVY
@@ -1473,6 +1484,21 @@ export async function renderCertificate(
     }
   }
 
+  // Segel Sineas Cilik: badge premium resmi "Film Pertamaku Selesai"
+  // (SVG berisi gambar tertanam, sama dengan yang tampil di grid badge).
+  // Kegagalan memuat tidak menggagalkan sertifikat: drawSmpSeal memakai
+  // perisai cadangan.
+  let badgeImg: HTMLImageElement | null = null
+  if (isSmp) {
+    try {
+      badgeImg = await loadImage(
+        `${import.meta.env.BASE_URL}illustrations/badges/film-pertamaku-selesai.svg`,
+      )
+    } catch {
+      badgeImg = null
+    }
+  }
+
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Canvas tidak didukung di browser ini.')
   const s = canvas.width / CERT_WIDTH
@@ -1481,7 +1507,7 @@ export async function renderCertificate(
 
   const cx = CERT_WIDTH / 2
   if (isSmp) {
-    drawSmpCertificate(ctx, cert, ownerName, courseTitle, qrImg)
+    drawSmpCertificate(ctx, cert, ownerName, courseTitle, qrImg, badgeImg)
   } else {
   // Latar + bingkai + merek + nomor + segel (desain SMA/SMK + mentor).
   ctx.fillStyle = '#FDFEFF'
