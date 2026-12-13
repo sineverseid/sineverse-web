@@ -7352,3 +7352,5 @@ button.smp-badge-card:focus-visible {
 @media (min-width: 1180px) {
   .fd-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+.fd-delta { white-space: nowrap; font-size: .7rem; padding: .14rem .45rem; }
+.fd-kpi-body { justify-items: start; }
