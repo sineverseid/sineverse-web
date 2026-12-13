@@ -7285,7 +7285,7 @@ button.smp-badge-card:focus-visible {
 .fd-table-row { padding: .68rem 0; border-bottom: 1px solid var(--light-grey); }
 .fd-table-row:last-child { border-bottom: 0; padding-bottom: 0; }
 .fd-course { display: flex; align-items: center; gap: .55rem; min-width: 0; }
-.fd-course-name { font-weight: 600; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-course-name { font-weight: 600; font-size: .92rem; line-height: 1.35; overflow-wrap: anywhere; }
 .fd-pill { flex: none; font-size: .68rem; font-weight: 800; padding: .16rem .5rem; border-radius: 999px; background: var(--light-grey); color: var(--navy); }
 .fd-pill-smp { background: var(--mint-soft); color: #0c5c40; }
 .fd-pill-sma { background: #e2e9f4; color: var(--navy); }

@@ -64,7 +64,7 @@ function Panel({ title, icon, children, wide }: {
 function RankRow({ rank, name, meta, value, max, unit }: {
   rank?: number; name: string; meta?: string; value: number; max: number; unit?: string
 }) {
-  const pct = max > 0 ? Math.max(4, Math.round((value / max) * 100)) : 0
+  const pct = value > 0 && max > 0 ? Math.max(4, Math.round((value / max) * 100)) : 0
   return (
     <li className="fd-rank">
       {rank ? <span className="fd-rank-no">{rank}</span> : null}
