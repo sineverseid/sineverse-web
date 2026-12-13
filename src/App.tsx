@@ -110,6 +110,7 @@ const GuardianTeacherPage = lazy(() => import('./pages/GuardianTeacherPage'))
 // panel admin arsip minat sekolah (model lama, bukan syarat).
 const SmpPublicPage = lazy(() => import('./pages/SmpPublicPage'))
 const FounderToolPage = lazy(() => import('./pages/FounderToolPage'))
+const FounderMenuPage = lazy(() => import('./pages/FounderMenuPage'))
 const AdminSchoolInterestsPage = lazy(() => import('./pages/AdminSchoolInterestsPage'))
 
 function NotFoundPage() {
@@ -149,6 +150,9 @@ export default function App() {
             <Route path="founder/pengumuman" element={<RoleRoute roles={['founder']}><FounderToolPage tool="pengumuman" /></RoleRoute>} />
             <Route path="founder/catatan" element={<RoleRoute roles={['founder']}><FounderToolPage tool="catatan" /></RoleRoute>} />
             <Route path="founder/peralatan" element={<RoleRoute roles={['founder']}><FounderToolPage tool="peralatan" /></RoleRoute>} />
+            {/* Menu Founder lengkap 18 menu A–E (13 Des 2026). */}
+            <Route path="founder/menu" element={<RoleRoute roles={['founder']}><FounderMenuPage /></RoleRoute>} />
+            <Route path="founder/menu/:slug" element={<RoleRoute roles={['founder']}><FounderMenuPage /></RoleRoute>} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
             <Route path="tentang" element={<AboutPage section="tentang" />} />
