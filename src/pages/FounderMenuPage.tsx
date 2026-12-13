@@ -18,6 +18,10 @@ import {
   type FounderOverview,
   type FounderRecord,
 } from '../lib/founderMenu'
+import {
+  REPORT_CSS, buildModel, downloadMonthlyXlsx, downloadText, getFounderMonthlyReport,
+  monthlyReportCsv, printMonthlyReport, reportHtml, type ReportModel,
+} from '../lib/founderReport'
 import { friendlyError } from '../lib/friendlyError'
 import { supabase } from '../lib/supabase'
 
@@ -312,10 +316,74 @@ function DokumenEditor({ contentKey, label }: { contentKey: string; label: strin
   )
 }
 
+
+/* ---------- Laporan Bulanan Founder 9 bagian ---------- */
+
+function LaporanBulanan() {
+  const now = new Date()
+  const [month, setMonth] = useState(
+    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)
+  const [model, setModel] = useState<ReportModel | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+
+  const load = useCallback(async (bulan: string) => {
+    setBusy(true); setMsg(null)
+    try { setModel(buildModel(await getFounderMonthlyReport(bulan))) }
+    catch (e) { setMsg(friendlyError(e, 'Laporan bulanan gagal dimuat.')); setModel(null) }
+    finally { setBusy(false) }
+  }, [])
+  useEffect(() => { void load(month) }, [load, month])
+
+  return (
+    <>
+      <Panel title="Laporan Bulanan Founder (9 bagian)">
+        <div className="fm-form">
+          <label>Bulan laporan
+            <input type="month" value={month}
+              onChange={(e) => { if (e.target.value) setMonth(e.target.value) }} />
+          </label>
+        </div>
+        <div className="fd-report-btns" style={{ marginTop: '.8rem' }}>
+          <button type="button" className="btn btn-primary" disabled={!model || busy}
+            onClick={() => { if (model) { try { printMonthlyReport(model) } catch (e) { setMsg(friendlyError(e, 'Jendela cetak gagal dibuka.')) } } }}>
+            <Icon name="download" size={16} /> Unduh PDF
+          </button>
+          <button type="button" className="btn btn-secondary" disabled={!model || busy}
+            onClick={() => { if (model) downloadMonthlyXlsx(model) }}>
+            <Icon name="download" size={16} /> Unduh Excel
+          </button>
+          <button type="button" className="btn btn-secondary" disabled={!model || busy}
+            onClick={() => {
+              if (model) downloadText(`laporan-bulanan-founder-${month}.csv`,
+                monthlyReportCsv(model), 'text/csv;charset=utf-8')
+            }}>
+            <Icon name="download" size={16} /> Unduh CSV
+          </button>
+        </div>
+        <p className="fd-note">
+          PDF lewat jendela cetak (pilih Simpan sebagai PDF). Excel 8 sheet dengan rumus dan grafik hidup:
+          biru = data nyata, hitam = rumus, hijau = tautan antar-sheet.
+          Bagian yang belum ada datanya (sumber pendaftar, NPS, rating, uptime/storage, target)
+          tampil kosong jujur sampai dicatat di menu masing-masing.
+        </p>
+        {msg ? <p className="fm-msg" role="alert">{msg}</p> : null}
+        {busy && !model ? <p className="muted">Memuat laporan…</p> : null}
+      </Panel>
+      {model ? (
+        <>
+          <style>{REPORT_CSS}</style>
+          <div dangerouslySetInnerHTML={{ __html: reportHtml(model) }} />
+        </>
+      ) : null}
+    </>
+  )
+}
+
 /* ---------- Isi per menu ---------- */
 
 function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; reload: () => void }) {
-  const r = ov.ringkasan ?? {}; const p = ov.pertumbuhan ?? {}; const e = ov.engagement ?? {}
+  const p = ov.pertumbuhan ?? {}; const e = ov.engagement ?? {}
   const d = ov.dampak ?? {}; const k = ov.komunitas ?? {}; const s = ov.sistem ?? {}; const m = ov.moderasi ?? {}
   switch (slug) {
     case 'pertumbuhan': return (<>
@@ -564,17 +632,10 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
     </>)
     case 'tim': return <Tim ov={ov} reload={reload} />
     case 'laporan': return (<>
-      <Panel title="Perbandingan antar periode">
-        <Stats items={[
-          ['Pendaftar 7 hari', fmt(p.pendaftar_7)], ['Pendaftar 30 hari', fmt(p.pendaftar_30)],
-          ['Pendaftar 90 hari', fmt(p.pendaftar_90)],
-          ['Siswa aktif 7 hari', fmt(r.siswa_aktif_7)], ['Siswa aktif 30 hari', fmt(r.siswa_aktif_30)],
-          ['Total siswa', fmt(r.siswa_total)],
-        ]} />
-      </Panel>
-      <Panel title="Export laporan bulanan / kuartal">
+      <LaporanBulanan />
+      <Panel title="Export ringkasan dashboard (arsip cepat)">
         <FounderTools onlyTab="laporan" />
-        <p className="fd-note">CSV terbuka rapi di Excel/Sheets; PDF lewat jendela cetak (Simpan sebagai PDF).</p>
+        <p className="fd-note">CSV/PDF ringkas kondisi dashboard saat ini, di luar laporan bulanan 9 bagian di atas.</p>
       </Panel>
     </>)
     case 'pengaturan': return (<>
