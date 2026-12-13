@@ -284,7 +284,13 @@ create policy lessons_select_authenticated on public.lessons
   );
 
 -- Kode akses kursus tidak boleh terbaca client; cek lewat RPC.
-revoke select (enrollment_key) on public.courses from anon, authenticated;
+-- Cabut hak baca tabel lalu beri lagi per kolom tanpa enrollment_key:
+-- revoke per kolom saja tidak cukup selama grant SELECT tabel masih ada.
+revoke select on public.courses from anon, authenticated;
+grant select (
+  id, title, description, category, level, mentor_id, cover_url,
+  created_at, passing_grade, access_mode, jenjang
+) on public.courses to anon, authenticated;
 
 create or replace function public.course_has_enrollment_key(p_course_id uuid)
 returns boolean
@@ -921,10 +927,13 @@ create trigger trg_guard_submission_self_grading
 
 -- Insert langsung quiz/exam (bukan RPC penilaian SECURITY DEFINER)
 -- dipaksa tanpa nilai; fallback UI score null tetap jalan.
+-- PENTING: fungsi guard harus SECURITY INVOKER supaya current_user
+-- adalah peran pemanggil (authenticated untuk insert langsung,
+-- pemilik fungsi untuk insert dari RPC SECURITY DEFINER).
 create or replace function public.guard_quiz_attempt_insert_score()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = public
 as $$
 begin
@@ -943,7 +952,7 @@ create trigger trg_guard_quiz_attempt_insert_score
 create or replace function public.guard_exam_attempt_insert_score()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = public
 as $$
 begin
@@ -985,13 +994,16 @@ begin
     if position('tidak dapat menerbitkan sertifikat untuk diri sendiri' in v_def) = 0 then
       v_def := replace(
         v_def,
-        '  begin' || chr(10) || '    if v_caller is null then',
-        '  begin' || chr(10)
-          || '    if ' || v_recipient || ' = v_caller then' || chr(10)
-          || '      raise exception ''Kamu tidak dapat menerbitkan sertifikat untuk diri sendiri.'';' || chr(10)
-          || '    end if;' || chr(10)
-          || '    if v_caller is null then'
+        'begin' || chr(10) || '  if v_caller is null then',
+        'begin' || chr(10)
+          || '  if ' || v_recipient || ' = v_caller then' || chr(10)
+          || '    raise exception ''Kamu tidak dapat menerbitkan sertifikat untuk diri sendiri.'';' || chr(10)
+          || '  end if;' || chr(10)
+          || '  if v_caller is null then'
       );
+      if position('tidak dapat menerbitkan sertifikat untuk diri sendiri' in v_def) = 0 then
+        raise exception 'anchor patch sertifikat tidak ditemukan: %', r.proname;
+      end if;
       execute v_def;
     end if;
   end loop;

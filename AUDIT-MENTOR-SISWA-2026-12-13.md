@@ -93,7 +93,54 @@ Yang sudah lulus tidak diubah: consent orang tua, larangan DM,
 pra-moderasi SMP, badge bintang→perisai, RPC sertifikat, enroll
 lintas jenjang siswa ditolak, minimisasi data SMP.
 
-## Uji sesudah
+## Uji sesudah (simulasi RLS, semua rollback)
 
-Diisi setelah migrasi 121 diterapkan dan situs live terverifikasi
-(simulasi RLS rollback per akun + alur sah).
+Commit kode+migrasi+log: `6bf23c839c844c2e41faf5a2f1fa3c5d5f89be53`.
+UI dideploy dulu (chunk live `index-DhEWbE9c.js` identik hasil build
+lokal, situs HTTP 200), baru migrasi 121 diterapkan, karena migrasi
+mencabut hak baca `enrollment_key`. Tiga koreksi ditemukan saat
+verifikasi dan ikut masuk file migrasi 121: grant `enrollment_key`
+harus dicabut di level tabel lalu diberi lagi per kolom; anchor patch
+sertifikat disesuaikan dengan definisi tersimpan (6/6 RPC kini
+menolak penerima = penerbit); fungsi guard quiz/exam harus SECURITY
+INVOKER agar `current_user` adalah peran pemanggil.
+
+- **Mentor Uji**: `can_moderate_smp=false`; katalog 10 kursus
+  {sma,smk}, pelajaran 0, profil siswa SMP 0; moderasi film non-SMP,
+  baca diskusi/post SMP menunggu, enroll SMP, klaim SMP, buat kursus,
+  diskusi SMP, ubah `jenjang_diampu`, dan baca `enrollment_key`
+  semuanya ditolak.
+- **Mentor Dev**: `can_moderate_smp=true`; katalog 1 kursus {smp},
+  12 pelajaran; profil siswa SMP terlihat, siswa SMK tidak; diskusi
+  SMP menunggu terbaca dan moderasi setujui berhasil (status jadi
+  disetujui); moderasi film non-SMP ditolak; jam konsultasi ditolak;
+  catatan badge sebelum award ditolak, setelah award (simulasi)
+  berhasil; edit kursus SMP berhasil; enroll kursus sendiri ditolak.
+- **Arif (mentor)**: bukan moderator SMP; diskusi/post SMP menunggu
+  tidak terbaca; diskusi kursusnya terbaca; edit kursus berhasil;
+  enroll kursus sendiri/SMP ditolak; sertifikat untuk diri sendiri
+  ditolak; profil siswa SMP tidak terbaca.
+- **Siswa Uji (SMK)**: submission score 100 dipaksa
+  score/feedback/graded_at null; quiz attempt langsung score 100
+  dipaksa null; RPC `submit_quiz_attempt` tetap menilai (skor 0 untuk
+  jawaban kosong, tersimpan dari server); progres pelajaran SMP
+  ditolak; pindah ke SMP ditolak, pindah SMK→SMA diizinkan (rollback);
+  `badge_notes` tidak terbaca, `daily_quote` terbaca; katalog 10
+  kursus {sma,smk}.
+- **Siswa SMP Dev**: katalog 1 kursus {smp}, 12 pelajaran; submission
+  SMP score dipaksa null; diskusi SMP masuk status menunggu;
+  catatan Founder badge terbaca hanya untuk badge yang sudah diraih
+  (simulasi award), badge lain null; catatan mentor terbaca setelah
+  award; keluar jenjang SMP ditolak.
+- **Siswa SMA (struktur, baca saja)**: katalog 10 kursus {sma,smk};
+  pelajaran SMP tidak terlihat.
+
+Data akhir bersih: enrollments 2, submissions 0, quiz_attempts 0,
+badge awards 0, catatan badge 0, diskusi 0, post komunitas 0.
+KB published 24 artikel, 11 memuat audience mentor (sebelumnya
+20/7). Situs live HTTP 200, chunk identik lokal.
+
+## Sisa keputusan pemilik
+
+- Pembagian kursus Mentor Uji 8–2 (dua klaim approved menunggu
+  penugasan admin) — belum diputuskan, menunggu pemilik.
