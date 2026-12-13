@@ -182,7 +182,7 @@ export default function LoginPage() {
         <p className="login-eyebrow">YOUR WORLD OF FILMMAKING</p>
         <h1 className="login-title">SINEVERSE</h1>
         <p className="login-desc">
-          Cerita besarmu dimulai dari satu adegan kecil. Masuk dan lanjutkan perjalananmu membuat film — belajar, berkarya, dan berkolaborasi bersama pelajar dari seluruh Indonesia.
+          Platform nasional untuk pelajar Indonesia: belajar film di Akademi, berdiskusi di setiap pelajaran, membuat proyek lintas sekolah, dan memamerkan karya di Etalase.
         </p>
         <p className="login-slogan-pill">{BRAND.slogan}</p>
         <img
@@ -197,7 +197,7 @@ export default function LoginPage() {
           <form className="form login-form" onSubmit={handleSubmit}>
             <h2>Masuk ke SINEVERSE</h2>
             <p className="muted">
-              Lanjutkan perjalanan filmmu.
+              Cerita besarmu dimulai dari satu adegan kecil. Masuk dan lanjutkan perjalananmu membuat film — belajar, berkarya, dan berkolaborasi bersama pelajar dari seluruh Indonesia.
             </p>
             <label>
               Email
