@@ -6902,3 +6902,21 @@ a.file-row:hover {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Gambar perisai badge SMP (gaya C navy-mint, pilihan Founder 13 Des 2026).
+   Sudah diraih = perisai berwarna; belum = bintang polos redup. */
+.smp-badge-card .smp-badge-img {
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: 0.5rem;
+}
+.smp-badge-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.smp-badge-chip-img {
+  width: 1.6rem;
+  height: 1.6rem;
+}

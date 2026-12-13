@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img">
+  <path d="M120 14 L198 40 V116 C198 168 166 204 120 226 C74 204 42 168 42 116 V40 Z" fill="#172438" stroke="#A3E6C4" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M120 28 L184 50 V115 C184 158 158 188 120 208 C82 188 56 158 56 115 V50 Z" fill="none" stroke="#A3E6C4" stroke-width="2" opacity="0.55" stroke-linejoin="round"/>
+  <path d="M42 40 L120 66 L198 40" fill="none" stroke="#16865E" stroke-width="5" stroke-linejoin="round"/>
+  <polygon points="120.0,48.0 122.6,54.4 129.5,54.9 124.3,59.4 125.9,66.1 120.0,62.5 114.1,66.1 115.7,59.4 110.5,54.9 117.4,54.4" fill="#A3E6C4"/>
+  <rect x="66" y="92" width="108" height="20" rx="6" fill="none" stroke="#A3E6C4" stroke-width="6"/>
+  <rect x="66" y="124" width="72" height="20" rx="6" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+  <path d="M120 82 V154" stroke="#16865E" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="92" cy="176" r="11" fill="none" stroke="#A3E6C4" stroke-width="6"/>
+  <circle cx="128" cy="176" r="11" fill="none" stroke="#A3E6C4" stroke-width="6"/>
+  <path d="M100 168 L150 132 M120 168 L82 140" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+</svg>

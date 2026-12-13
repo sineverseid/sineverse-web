@@ -18,32 +18,39 @@ export interface SmpBadge {
   label: string
   description: string
   earned: boolean
+  /** Gambar perisai badge (tampil saat sudah diraih). */
+  image?: string
   /** Teks kemajuan sederhana, mis. "1 dari 2 tugas terkumpul". */
   progressText: string
 }
 
 /** Nama badge per modul kursus SMP "Membuat Film Pertamaku".
  *  Modul di luar daftar ini memakai judul modulnya sendiri. */
-const MODULE_BADGE_LABELS: Record<number, { label: string; description: string }> = {
+const MODULE_BADGE_LABELS: Record<number, { label: string; description: string; image: string }> = {
   1: {
     label: 'Mata Film',
     description: 'Selesai Modul 1 — Mengenal Film: membaca gambar dan berkarya dengan aman.',
+    image: './illustrations/badges/mata-film.svg',
   },
   2: {
     label: 'Penulis Cerita',
     description: 'Selesai Modul 2 — Menulis Cerita: ide, tokoh, dan cerita enam kotak.',
+    image: './illustrations/badges/penulis-cerita.svg',
   },
   3: {
     label: 'Juru Kamera HP',
     description: 'Selesai Modul 3 — Kamera HP: gambar stabil, ukuran gambar, dan suara jelas.',
+    image: './illustrations/badges/juru-kamera-hp.svg',
   },
   4: {
     label: 'Penyunting Hebat',
     description: 'Selesai Modul 4 — Editing Dasar: memotong, menyusun, judul, dan musik aman.',
+    image: './illustrations/badges/penyunting-hebat.svg',
   },
   5: {
     label: 'Pembuat Film',
     description: 'Selesai Modul 5 — Produksi Film Pendek: merencanakan, syuting, dan tampil di Etalase SMP.',
+    image: './illustrations/badges/pembuat-film.svg',
   },
 }
 
@@ -86,6 +93,7 @@ export function computeSmpBadges(
     return {
       id: `modul-${m.id}`,
       label: named?.label ?? `Selesai ${m.title}`,
+      image: named?.image,
       description: named?.description ?? `Semua tugas di ${m.title} sudah dikumpulkan.`,
       earned: total > 0 && done >= total,
       progressText:
@@ -103,6 +111,7 @@ export function computeSmpBadges(
     badges.push({
       id: 'proyek-akhir',
       label: SMP_FINAL_BADGE.label,
+      image: './illustrations/badges/film-pertamaku-selesai.svg',
       description: SMP_FINAL_BADGE.description,
       earned: done >= finalAssignments.length,
       progressText:

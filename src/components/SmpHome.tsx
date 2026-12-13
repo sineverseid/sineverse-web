@@ -354,10 +354,19 @@ export default function SmpHome({
                 </Link>
               )}
               {earnedBadges.length > 0 && (
-                <p className="muted">
-                  Badge yang sudah kamu dapat:{' '}
-                  {earnedBadges.map((b) => b.label).join(', ')}. Hebat!
-                </p>
+                <div className="smp-earned-badges">
+                  <p className="muted">Badge yang sudah kamu dapat. Hebat!</p>
+                  <ul className="smp-badge-chips">
+                    {earnedBadges.map((b) => (
+                      <li key={b.id}>
+                        {b.image && (
+                          <img className="smp-badge-chip-img" src={b.image} alt="" aria-hidden="true" />
+                        )}
+                        {b.label}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
               {!nextLesson && !nextBadge && (
                 <p className="empty">

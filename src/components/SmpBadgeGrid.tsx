@@ -9,9 +9,13 @@ export default function SmpBadgeGrid({ badges }: { badges: SmpBadge[] }) {
     <ul className="smp-badge-grid">
       {badges.map((b) => (
         <li key={b.id} className={`smp-badge-card${b.earned ? ' earned' : ''}`}>
-          <span className="smp-badge-medal" aria-hidden="true">
-            {b.earned ? '✓' : '☆'}
-          </span>
+          {b.earned && b.image ? (
+            <img className="smp-badge-img" src={b.image} alt={`Badge ${b.label}`} />
+          ) : (
+            <span className="smp-badge-medal" aria-hidden="true">
+              ☆
+            </span>
+          )}
           <h3>{b.label}</h3>
           <p>{b.description}</p>
           <p className="smp-badge-progress">
