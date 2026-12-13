@@ -7557,7 +7557,6 @@ button.fd-table-row:last-child { border-bottom: 0; }
   /* Aksi cepat: grid 2 kolom sama lebar, tombol kelima selebar penuh. */
   .fd-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
   .fd-quick-btn { padding: .6rem .5rem; font-size: .84rem; }
-  .fd-quick-btn:last-child { grid-column: 1 / -1; }
 }
 
 /* --- KPI: tinggi seragam, ikon+chev di atas, teks selebar kartu --- */
@@ -7714,94 +7713,6 @@ button.fd-table-row { min-height: 48px; }
   min-height: 48px; width: 100%; background: #fff;
 }
 
-/* --- Ruang Founder --- */
-.rf-page { max-width: 46rem; margin: 0 auto; }
-.rf-hero {
-  background: linear-gradient(120deg, #172438 55%, #14532d 130%);
-  color: #fff; border-radius: var(--radius-lg);
-  padding: 1.5rem 1.35rem; margin-bottom: 1rem;
-}
-.rf-eyebrow {
-  margin: 0 0 .4rem; font-size: .7rem; font-weight: 800;
-  letter-spacing: .18em; color: var(--mint);
-}
-.rf-title {
-  margin: 0; color: #fff; line-height: 1.2;
-  font-size: clamp(1.55rem, 6vw, 2rem); overflow-wrap: anywhere;
-}
-.rf-byline { margin: .7rem 0 0; color: #c9d6e4; font-weight: 700; }
-.rf-body {
-  background: #fff; border: 1px solid var(--light-grey);
-  border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
-  padding: 1.25rem 1.35rem;
-}
-.rf-para { line-height: 1.75; font-size: 1rem; white-space: pre-line; overflow-wrap: anywhere; }
-.rf-sign { margin: .9rem 0 0; font-weight: 800; color: var(--film-green); }
-.rf-cta { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
-.rf-cta-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 50px; flex: 1 1 10rem;
-}
-.rf-cta .btn-ghost { background: #fff; }
-.rf-hero { display: flex; gap: 1.2rem; align-items: center; }
-.rf-hero-text { flex: 1 1 16rem; min-width: 0; }
-.rf-hero-img {
-  flex: 0 1 15rem; width: 100%; max-width: 15rem; aspect-ratio: 3 / 2;
-  object-fit: cover; border-radius: var(--radius-md);
-  border: 2px solid rgba(163, 230, 196, .55);
-}
-.rf-quote {
-  margin: 1rem 0 0; padding: .8rem 1rem; font-size: 1rem; line-height: 1.6;
-  font-weight: 700; color: #eafff3; background: rgba(22, 134, 94, .28);
-  border-left: 4px solid var(--mint); border-radius: 0 var(--radius) var(--radius) 0;
-}
-.rf-stats {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem;
-  margin-bottom: 1rem;
-}
-.rf-stat {
-  background: #fff; border: 1px solid var(--light-grey); border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card); padding: .8rem .5rem; text-align: center;
-}
-.rf-stat strong { display: block; font-size: 1.35rem; color: var(--navy); }
-.rf-stat span { font-size: .78rem; font-weight: 700; color: var(--muted); }
-.rf-section {
-  background: #fff; border: 1px solid var(--light-grey); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card); padding: 1.1rem 1.25rem; margin-top: 1rem;
-}
-.rf-section-head {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
-  margin-bottom: .8rem;
-}
-.rf-section-head h2 { margin: 0; font-size: 1.1rem; color: var(--navy); }
-.rf-section-head a { font-weight: 700; color: var(--film-green); white-space: nowrap; }
-.rf-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
-.rf-pick {
-  display: flex; flex-direction: column; gap: .45rem; text-decoration: none;
-  color: var(--navy); border: 1px solid var(--light-grey);
-  border-radius: var(--radius-md); padding: .7rem; background: var(--soft-white, #f5f7fa);
-}
-.rf-pick img, .rf-pick-noimg {
-  width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
-  border-radius: var(--radius); background: var(--navy); color: var(--mint);
-  display: flex; align-items: center; justify-content: center; font-size: 2rem;
-}
-.rf-pick strong { line-height: 1.35; overflow-wrap: anywhere; }
-.rf-pick-badge { font-size: .78rem; font-weight: 800; color: var(--film-green); }
-.rf-ann { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-.rf-ann a {
-  display: flex; justify-content: space-between; gap: 1rem; align-items: baseline;
-  padding: .75rem .9rem; border: 1px solid var(--light-grey);
-  border-radius: var(--radius-md); text-decoration: none; color: var(--navy);
-  min-height: 48px;
-}
-.rf-ann a span { color: var(--muted); font-size: .82rem; white-space: nowrap; }
-@media (max-width: 640px) {
-  .rf-hero { flex-direction: column; align-items: stretch; }
-  .rf-hero-img { max-width: none; }
-  .rf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 /* --- Etalase (kartu film + Pilihan Founder) --- */
 .course-card { display: flex; flex-direction: column; border-radius: var(--radius-md); }
 .course-card > a { flex: 1; display: flex; flex-direction: column; }
@@ -7846,6 +7757,4 @@ button.fd-table-row { min-height: 48px; }
   /* Tab peralatan 2 kolom lega; label panjang tidak terpotong. */
   .fd-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fd-tabs [role='tab'] { grid-column: auto; font-size: .85rem; padding: .6rem .5rem; }
-  .fd-tabs [role='tab']:nth-child(4) { grid-column: auto; }
-  .fd-tabs [role='tab']:nth-child(5) { grid-column: 1 / -1; }
 }

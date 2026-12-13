@@ -2,7 +2,7 @@
 //
 // Semua keputusan antrean lewat RPC founder_decide() (security definer,
 // gerbang is_founder() di server, efek samping meniru alur admin).
-// Konten publik Founder (catatan badge, quote harian, Ruang Founder) di
+// Konten publik Founder (catatan badge, quote harian) di
 // tabel founder_content: baca publik, tulis hanya Founder (RLS).
 // Pilihan karya di founder_picks. Pengumuman Founder memakai mekanisme
 // announcements yang sama dengan admin (067): baris dibuat sebagai draf
@@ -67,18 +67,13 @@ export async function founderDecide(
 /* Konten Founder (founder_content)                                    */
 /* ------------------------------------------------------------------ */
 
-export type FounderContentKey = 'badge_notes' | 'daily_quote' | 'ruang_founder'
+export type FounderContentKey = 'badge_notes' | 'daily_quote'
 
 export interface DailyQuote {
   text: string
   author: string
 }
 
-export interface RuangFounder {
-  title: string
-  body: string
-  photo_url?: string | null
-}
 
 function asRecord(v: unknown): Record<string, unknown> {
   return v && typeof v === 'object' && !Array.isArray(v)

@@ -20,7 +20,7 @@ const META: Record<FounderToolKind, { title: string; desc: string; icon: IconNam
   },
   peralatan: {
     title: 'Peralatan Founder',
-    desc: 'Pengumuman, catatan badge, quote harian, Ruang Founder, dan unduh laporan — semua dalam satu halaman.',
+    desc: 'Pengumuman, catatan badge, quote harian, dan unduh laporan — semua dalam satu halaman.',
     icon: 'settings',
   },
 }

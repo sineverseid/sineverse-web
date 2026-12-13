@@ -1,8 +1,7 @@
 // Peralatan Founder (13 Des 2026): pengumuman, catatan badge SMP,
-// quote harian, Ruang Founder, dan unduh laporan dashboard.
+// quote harian, dan unduh laporan dashboard.
 // Semua tulis lewat lib/founder (gerbang is_founder() di server).
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import {
   createFounderAnnouncement,
   downloadFounderCsv,
@@ -16,14 +15,13 @@ import { SMP_BADGE_CATALOG, SMP_BADGE_FOUNDER_NOTES } from '../lib/smpBadges'
 import { friendlyError } from '../lib/friendlyError'
 import Icon from './icons'
 
-type Tab = 'pengumuman' | 'badge' | 'quote' | 'ruang' | 'laporan'
+type Tab = 'pengumuman' | 'badge' | 'quote' | 'laporan'
 type Audience = 'semua' | 'siswa' | 'mentor'
 
 const TABS: { key: Tab; label: string }[] = [
   { key: 'pengumuman', label: 'Pengumuman' },
   { key: 'badge', label: 'Catatan Badge' },
   { key: 'quote', label: 'Quote Harian' },
-  { key: 'ruang', label: 'Ruang Founder' },
   { key: 'laporan', label: 'Laporan' },
 ]
 
@@ -75,8 +73,6 @@ export default function FounderTools({
   const [notes, setNotes] = useState<Record<string, string>>({ ...SMP_BADGE_FOUNDER_NOTES })
   const [quoteText, setQuoteText] = useState('')
   const [quoteAuthor, setQuoteAuthor] = useState('')
-  const [ruangTitle, setRuangTitle] = useState('Ruang Founder')
-  const [ruangBody, setRuangBody] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -100,14 +96,6 @@ export default function FounderTools({
         const rec = asRecord(v)
         setQuoteText(asText(rec.text))
         setQuoteAuthor(asText(rec.author))
-      })
-      .catch(() => undefined)
-    getFounderContent('ruang_founder')
-      .then((v: unknown) => {
-        if (!alive) return
-        const rec = asRecord(v)
-        if (asText(rec.title).trim()) setRuangTitle(asText(rec.title))
-        setRuangBody(asText(rec.body))
       })
       .catch(() => undefined)
     return () => { alive = false }
@@ -157,14 +145,6 @@ export default function FounderTools({
     e.preventDefault()
     void run('quote', quoteText.trim() ? 'Quote harian tersimpan.' : 'Quote harian dikosongkan.', () =>
       saveFounderContent('daily_quote', { text: quoteText.trim(), author: quoteAuthor.trim() }),
-    )
-  }
-
-  const submitRuang = (e: FormEvent) => {
-    e.preventDefault()
-    if (!ruangTitle.trim() || !ruangBody.trim()) return
-    void run('ruang', 'Ruang Founder tersimpan.', () =>
-      saveFounderContent('ruang_founder', { title: ruangTitle.trim(), body: ruangBody.trim() }),
     )
   }
 
@@ -257,25 +237,6 @@ export default function FounderTools({
           </label>
           <button type="submit" className="btn btn-primary" disabled={busy !== null}>
             {busy === 'quote' ? 'Menyimpan…' : 'Simpan Quote'}
-          </button>
-        </form>
-      )}
-
-      {tab === 'ruang' && (
-        <form className="form" onSubmit={submitRuang}>
-          <p className="muted" style={{ margin: 0 }}>
-            Halaman publik dari Founder. <Link to="/ruang-founder">Lihat halaman</Link>
-          </p>
-          <label>
-            Judul
-            <input value={ruangTitle} onChange={(e) => setRuangTitle(e.target.value)} required maxLength={120} />
-          </label>
-          <label>
-            Isi pesan
-            <textarea value={ruangBody} onChange={(e) => setRuangBody(e.target.value)} required rows={7} />
-          </label>
-          <button type="submit" className="btn btn-primary" disabled={busy !== null}>
-            {busy === 'ruang' ? 'Menyimpan…' : 'Simpan Ruang Founder'}
           </button>
         </form>
       )}

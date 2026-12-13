@@ -1019,9 +1019,6 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           <Link to="/founder/peralatan" className="fd-quick-btn" aria-label="Buka halaman Peralatan Founder">
             <Icon name="settings" size={16} /> Peralatan Founder
           </Link>
-          <Link to="/ruang-founder" className="fd-quick-btn" aria-label="Buka Ruang Founder">
-            <Icon name="star" size={16} /> Ruang Founder
-          </Link>
         </div>
       </header>
 

@@ -70,7 +70,6 @@ const NAV_ITEMS: NavEntry[] = [
   { to: '/admin', label: 'Admin', icon: 'admin', roles: ['admin'] },
   // Founder hanya founder (13 Des 2026): Beranda ringkasan platform.
   { to: '/founder', label: 'Founder', icon: 'trophy', roles: ['founder'] },
-  { to: '/ruang-founder', label: 'Ruang Founder', shortLabel: 'Ruang', icon: 'star', roles: ['founder'] },
 ]
 
 // Bottom navigation handphone (artefak): 4 menu utama + Lainnya, per peran.
@@ -79,7 +78,7 @@ const BOTTOM_NAV: Record<Role, string[]> = {
   siswa: ['/', '/akademi/perkenalan', '/proyek/perkenalan', '/komunitas/perkenalan'],
   mentor: ['/', '/akademi/perkenalan', '/mentor/penilaian', '/mentor'],
   admin: ['/', '/akademi/perkenalan', '/admin', '/komunitas/perkenalan'],
-  founder: ['/', '/founder', '/showcase/perkenalan', '/ruang-founder'],
+  founder: ['/', '/founder', '/showcase/perkenalan', '/akademi/perkenalan'],
 }
 
 // Topnav desktop siswa (13 item) dirapikan: item utama tetap tampil,
@@ -597,7 +596,6 @@ export default function Layout() {
                   <li><Link to="/showcase/perkenalan">Etalase</Link></li>
                   <li><Link to="/smp">Jalur SMP</Link></li>
                   <li><Link to="/jurnal">Jurnal</Link></li>
-                  <li><Link to="/ruang-founder">Ruang Founder</Link></li>
                 </ul>
               </nav>
               <nav className="footer-col" aria-label="Bantuan">
