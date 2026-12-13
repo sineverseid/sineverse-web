@@ -57,7 +57,6 @@ const daerah = (s: SchoolRow) => [s.kabupaten, s.provinsi].filter(Boolean).join(
 const tgl = (iso?: string) => (iso
   ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
   : '—')
-const scrollKe = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'Menunggu', open: 'Terbuka', baru: 'Baru', diproses: 'Diproses',
@@ -686,7 +685,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           ]} />
           <h3 className="fd-subhead">Sekolah terkait di dashboard</h3>
           {terkait.length === 0 ? (
-            <p className="empty">Sekolah dari daerah ini belum masuk daftar terbanyak/baru di dashboard. Panel sekolah sudah disorot untuk daerah ini.</p>
+            <p className="empty">Belum ada sekolah dari daerah ini di daftar terbanyak/baru.</p>
           ) : (
             <ul className="fd-queue">
               {terkait.map((s, i) => (
@@ -710,9 +709,80 @@ export default function FounderHome({ profileName }: { profileName: string }) {
     })
   }
 
+  const openTren = () => setDrawer({
+    title: 'Tren Pendaftaran 30 Hari',
+    sub: 'Pengguna baru per hari — ketuk titik hari untuk rincian',
+    content: (data.tren_pendaftaran?.length ?? 0) > 0
+      ? <TrendChart rows={data.tren_pendaftaran!} />
+      : <p className="empty">Belum ada data tren.</p>,
+  })
+
+  const courseList = (rows: CourseRow[]) => rows.length === 0
+    ? <p className="empty">Tidak ada kursus teraktif untuk pilihan ini.</p>
+    : (
+      <ul className="fd-queue">
+        {rows.map((c) => (
+          <li key={c.id ?? c.nama}>
+            <button type="button" className="fd-queue-btn fd-click"
+              onClick={() => (c.id ? navigate(`/course/${c.id}`) : undefined)}
+              aria-label={`Buka kursus ${c.nama}: ${fmt(c.peserta)} peserta`}>
+              <span className="fd-queue-main">
+                <span className="fd-queue-title">{c.nama}</span>
+                <span className="fd-queue-meta">{(c.jenjangs?.length ? c.jenjangs : c.jenjang ? [c.jenjang] : []).map(jenjangLabel).join(' · ') || 'Jenjang belum diisi'} · {fmt(c.tugas_terkumpul)} tugas terkumpul</span>
+              </span>
+              <strong className="fd-rank-val">{fmt(c.peserta)}<small> peserta</small></strong>
+              <Chev />
+            </button>
+          </li>
+        ))}
+      </ul>
+    )
+
+  const openKursus = () => setDrawer({
+    title: 'Kursus Teraktif',
+    sub: 'Ketuk kursus untuk membukanya',
+    content: courseList(data.kursus_teraktif),
+  })
+
   const pickJenjang = (key: string) => {
-    setJenjangFilter((cur) => (cur === key ? null : key))
-    if (jenjangFilter !== key) scrollKe('fd-panel-kursus')
+    setJenjangFilter(key)
+    const label = key === 'lain' ? 'Jenjang Belum Diisi' : key.toUpperCase()
+    const siswa = key === 'smp' ? p.siswa_smp : key === 'sma' ? p.siswa_sma : key === 'smk' ? p.siswa_smk : p.siswa_lain
+    const kursus = data.kursus_teraktif.filter((c) => {
+      const js = c.jenjangs?.length ? c.jenjangs : c.jenjang ? [c.jenjang] : []
+      return key === 'lain' ? js.length === 0 : js.includes(key)
+    })
+    const sekolah = data.sekolah_terbanyak.filter((x) => (key === 'lain' ? !x.jenjang : x.jenjang === key))
+    setDrawer({
+      title: `Siswa ${label}`,
+      sub: `${fmt(siswa)} siswa · ${fmt(kursus.length)} kursus teraktif`,
+      content: (
+        <>
+          <h3 className="fd-subhead">Kursus jenjang {label}</h3>
+          {courseList(kursus)}
+          <h3 className="fd-subhead">Sekolah terbanyak jenjang {label}</h3>
+          {sekolah.length === 0
+            ? <p className="empty">Belum ada sekolah jenjang ini di daftar terbanyak.</p>
+            : (
+              <ul className="fd-queue">
+                {sekolah.map((x, i) => (
+                  <li key={i}>
+                    <button type="button" className="fd-queue-btn fd-click" onClick={() => openSchool(x)}
+                      aria-label={`Lihat detail sekolah ${x.nama}`}>
+                      <span className="fd-queue-main">
+                        <span className="fd-queue-title">{x.nama}</span>
+                        <span className="fd-queue-meta">{daerah(x)}</span>
+                      </span>
+                      <strong className="fd-rank-val">{fmt(x.siswa)}<small> siswa</small></strong>
+                      <Chev />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+        </>
+      ),
+    })
   }
 
   const kursusTampil = data.kursus_teraktif.filter((c) => {
@@ -736,7 +806,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
               ['Kursus jalur SMK', fmt(data.belajar.kursus_smk)],
             ]} />
             <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]}
-              buttons={[{ label: 'Lihat Kursus Teraktif', onClick: () => { setDrawer(null); scrollKe('fd-panel-kursus') } }]} />
+              buttons={[{ label: 'Buka daftar Kursus Teraktif', onClick: openKursus }]} />
           </>
         ),
       }),
@@ -924,7 +994,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
               <Actions links={[
                 { to: '/sekolah', label: 'Buka Sekolah' },
                 { to: '/akademi', label: 'Buka Akademi' },
-              ]} buttons={[{ label: 'Lihat tren pendaftaran', onClick: () => { setDrawer(null); scrollKe('fd-panel-tren') } }]} />
+              ]} buttons={[{ label: 'Buka grafik Tren Pendaftaran', onClick: openTren }]} />
             </>),
           })} />
         <Kpi icon="mentor" num={p.mentor} label="Mentor" delta={data.delta?.mentor}
@@ -957,7 +1027,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
                 ['Siswa baru 7 hari', fmt(p.siswa_baru_7_hari)],
                 ['30 hari terakhir', fmt(p.baru_30_hari)],
               ]} />
-              <Actions buttons={[{ label: 'Lihat tren 30 hari', onClick: () => { setDrawer(null); scrollKe('fd-panel-tren') } }]} />
+              <Actions buttons={[{ label: 'Buka grafik Tren Pendaftaran', onClick: openTren }]} />
             </>),
           })} />
         <Kpi icon="academy" num={data.belajar.kursus} label="Kursus" delta={data.delta?.kursus}
@@ -973,7 +1043,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
                 ['Pendaftaran kursus', fmt(data.belajar.pendaftaran_kursus)],
               ]} />
               <Actions links={[{ to: '/akademi', label: 'Buka Akademi' }]}
-                buttons={[{ label: 'Lihat Kursus Teraktif', onClick: () => { setDrawer(null); scrollKe('fd-panel-kursus') } }]} />
+                buttons={[{ label: 'Buka daftar Kursus Teraktif', onClick: openKursus }]} />
             </>),
           })} />
         <Kpi icon="film" num={data.karya.film_tayang} label="Film Tayang" delta={data.delta?.film_tayang}
@@ -1047,7 +1117,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
             { label: 'SMK', value: p.siswa_smk ?? 0, key: 'smk' },
             ...((p.siswa_lain ?? 0) > 0 ? [{ label: 'Lainnya', value: p.siswa_lain ?? 0, key: 'lain' }] : []),
           ]} />
-          <p className="fd-note">Ketuk segmen/legenda untuk memfilter Kursus Teraktif dan menyorot sekolah jenjang itu.</p>
+          <p className="fd-note">Ketuk segmen/legenda: rincian siswa, kursus, dan sekolah jenjang itu terbuka jadi satu di panel ini.</p>
         </Panel>
 
         <Panel title="Aktivitas Belajar" icon="growth">
