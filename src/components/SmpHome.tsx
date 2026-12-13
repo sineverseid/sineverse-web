@@ -1,115 +1,37 @@
-// SINEVERSE — Beranda siswa SMP (Fase 4 tampilan siswa SMP).
+// SINEVERSE — Beranda siswa SMP.
 //
-// Sapaan menyemangati bahasa sederhana, kartu lanjutkan pertemuan
-// berikutnya, progres modul/badge ringkas, kartu proyek kelompok,
-// dan pengumuman (platform + kursus SMP yang diambil). Tanpa
-// statistik menekan, tanpa persentase, tanpa peringkat/perbandingan
-// antar siswa. Data dari lib/smpStudent (kunci berurutan Fase 3).
+// Struktur/layout SAMA dengan SiswaHome SMA/SMK (keputusan Founder
+// 13 Des 2026: "buat sama hanya style atau gambar nya yg sesuaikan"):
+// hero foto sapaan, jalan pintas 8 ubin, kartu ring progres, Kursus
+// Aktif, Komunitas, banner pengumuman, Rekomendasi Untukmu, Umpan
+// balik Terbaru, Tugas & Tenggat, Proyekku & Rekrutmen Kru, Acara
+// Mendatang. Yang disesuaikan hanya gambar (sampul kursus SMP),
+// teks bahasa anak, dan aturan SMP: tanpa persentase, tanpa nilai,
+// tanpa peringkat — kemajuan "x dari 12 pertemuan tuntas" + badge.
+// Data dari lib/smpStudent (kunci berurutan Fase 3).
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from './icons'
 import type { IconName } from './icons'
-import { fmtDateOnly } from '../lib/guarded'
+import { fmtDate, fmtDateOnly } from '../lib/guarded'
 import { fetchSmpAnnouncements, loadSmpHomeData } from '../lib/smpStudent'
 import type { SmpCourseProgress, SmpHomeData } from '../lib/smpStudent'
 import type { Announcement, Profile } from '../lib/types'
 
-const QUICK_MENU: { to: string; label: string; hint: string; icon: IconName }[] = [
-  { to: '/akademi', label: 'Belajar', hint: 'Pertemuan dan materi kursusmu', icon: 'academy' },
-  { to: '/proyek-smp', label: 'Proyek', hint: 'Film kelompok dan jurnal proses', icon: 'project' },
-  { to: '/karya-smp', label: 'Karya', hint: 'Karyamu dan Etalase SMP', icon: 'showcase' },
-  { to: '/komunitas', label: 'Komunitas', hint: 'Berkenalan dengan pelajar SMP seluruh Indonesia', icon: 'community' },
+const QUICK_TILES: { to: string; label: string; icon: IconName }[] = [
+  { to: '/akademi', label: 'Belajar', icon: 'academy' },
+  { to: '/komunitas', label: 'Komunitas', icon: 'community' },
+  { to: '/proyek-smp', label: 'Proyek', icon: 'project' },
+  { to: '/karya-smp', label: 'Karya', icon: 'showcase' },
+  { to: '/kru', label: 'Pencari Kru', icon: 'crew' },
+  { to: '/pengumuman', label: 'Pengumuman', icon: 'announcement' },
+  { to: '/profil', label: 'Badge', icon: 'chart' },
+  { to: '/profil', label: 'Profil', icon: 'user' },
 ]
 
 function firstName(name: string | null | undefined): string {
   const clean = (name ?? '').trim()
   return clean ? clean.split(/\s+/)[0] : 'Pembuat Film Muda'
-}
-
-function ContinueCard({ progress }: { progress: SmpCourseProgress }) {
-  const { course, nextLesson, lessonStates, submittedLessonCount } = progress
-  const total = lessonStates.length
-  const barWidth = total > 0 ? Math.round((submittedLessonCount / total) * 100) : 0
-  return (
-    <section className="smp-card smp-continue" aria-label={`Lanjutkan belajar ${course.title}`}>
-      <p className="smp-eyebrow">Lanjutkan Belajar</p>
-      <h2>{course.title}</h2>
-      {nextLesson ? (
-        <>
-          <p className="smp-continue-next">
-            Pertemuan {nextLesson.meetingNumber} dari {total} · {nextLesson.module.title}
-          </p>
-          <p className="smp-continue-title">{nextLesson.lesson.title}</p>
-          <p>
-            <Link to={`/lesson/${nextLesson.lesson.id}`} className="btn btn-primary">
-              Lanjut ke Pertemuan {nextLesson.meetingNumber}
-            </Link>{' '}
-            <Link to={`/course/${course.id}`} className="btn btn-ghost">
-              Lihat Semua Pertemuan
-            </Link>
-          </p>
-        </>
-      ) : (
-        <>
-          <p className="smp-continue-title">Semua tugas pertemuan sudah terkumpul. Hebat!</p>
-          <p>
-            <Link to="/karya-smp" className="btn btn-primary">
-              Lihat Karyaku
-            </Link>{' '}
-            <Link to={`/course/${course.id}`} className="btn btn-ghost">
-              Buka Kursus
-            </Link>
-          </p>
-        </>
-      )}
-      <div
-        className="smp-progress-bar"
-        role="img"
-        aria-label={`${submittedLessonCount} dari ${total} pertemuan tuntas`}
-      >
-        <span style={{ width: `${barWidth}%` }} />
-      </div>
-      <p className="muted">
-        {submittedLessonCount} dari {total} pertemuan tuntas. Satu pertemuan setiap minggu,
-        tidak perlu terburu-buru.
-      </p>
-    </section>
-  )
-}
-
-function ProjectCard({ progress }: { progress: SmpCourseProgress }) {
-  const module5 = progress.lessonStates.filter((s) => s.module.order_index === 5)
-  const done = module5.filter((s) => s.submitted).length
-  const started = module5.some((s) => !s.locked)
-  return (
-    <section className="smp-card" aria-label="Proyek film kelompok">
-      <p className="smp-eyebrow">Proyek Kelompok</p>
-      <h2>Film Pendek Kelompokmu</h2>
-      {module5.length === 0 ? (
-        <p>
-          Di akhir kursus, kamu dan kelompokmu (4–6 pelajar) membuat film pendek 1–3 menit
-          hanya dengan HP, lalu membagikannya di Etalase SMP dengan izin orang tua/wali.
-        </p>
-      ) : done >= module5.length ? (
-        <p>Film kelompok dan jurnal proses sudah terkumpul. Rayakan karyamu di Etalase SMP!</p>
-      ) : started ? (
-        <p>
-          Tahapan produksi sedang berjalan: {done} dari {module5.length} tahap Modul 5
-          terkumpul. Cek anggota kelompok, jurnal proses, dan tenggatnya di halaman Proyek.
-        </p>
-      ) : (
-        <p>
-          Proyek film kelompok dimulai di Modul 5 (Pertemuan 10–12): merencanakan, syuting,
-          lalu berbagi karya di Etalase SMP. Selesaikan modul sebelumnya dulu, ya.
-        </p>
-      )}
-      <p>
-        <Link to="/proyek-smp" className="btn btn-secondary">
-          Buka Halaman Proyek
-        </Link>
-      </p>
-    </section>
-  )
 }
 
 export default function SmpHome({
@@ -147,129 +69,413 @@ export default function SmpHome({
     }
   }, [userId])
 
-  const primary = data?.progress[0] ?? null
+  const primary: SmpCourseProgress | null = data?.progress[0] ?? null
+  const available = data?.availableCourses[0] ?? null
+  const heroCourse = primary?.course ?? available
+  const total = primary?.lessonStates.length ?? 0
+  const done = primary?.submittedLessonCount ?? 0
+  const nextLesson = primary?.nextLesson ?? null
   const earnedBadges = primary?.badges.filter((b) => b.earned) ?? []
   const nextBadge = primary?.badges.find((b) => !b.earned) ?? null
 
+  const schoolParts: string[] = []
+  if (profile?.school) schoolParts.push(profile.school)
+  if (profile?.kelas) schoolParts.push(`Kelas ${profile.kelas}`)
+  const heroSub =
+    schoolParts.length > 0
+      ? `${schoolParts.join(' • ')}. Siap membuat film pertamamu hari ini?`
+      : 'Siap membuat film pertamamu? Belajar bercerita dengan gambar, hanya dengan HP, bersama teman dari seluruh Indonesia.'
+
+  const latestAnnouncement = announcements[0] ?? null
+  const latestExcerpt =
+    latestAnnouncement?.body && latestAnnouncement.body.length > 120
+      ? `${latestAnnouncement.body.slice(0, 120).trimEnd()}…`
+      : (latestAnnouncement?.body ?? '')
+
+  // Umpan balik mentor (kualitatif, tanpa nilai) dari pengumpulan tugas.
+  const assignmentTitle = new Map(
+    (primary?.assignments ?? []).map((a) => [a.id, a.title]),
+  )
+  const feedback = (primary?.submissions ?? [])
+    .filter((s) => s.feedback)
+    .sort((a, b) =>
+      (b.graded_at ?? b.submitted_at).localeCompare(a.graded_at ?? a.submitted_at),
+    )
+    .slice(0, 3)
+
+  // Tugas yang belum dikumpulkan, tenggat terdekat dulu.
+  const submittedIds = primary?.submittedIds ?? new Set<string>()
+  const tasks = (primary?.assignments ?? [])
+    .filter((a) => !submittedIds.has(a.id))
+    .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))
+    .slice(0, 5)
+  const lessonOfAssignment = new Map<string, number>()
+  for (const s of primary?.lessonStates ?? []) {
+    for (const a of s.assignments) lessonOfAssignment.set(a.id, s.meetingNumber)
+  }
+
+  const module5 = primary?.lessonStates.filter((s) => s.module.order_index === 5) ?? []
+  const module5Done = module5.filter((s) => s.submitted).length
+  const module5Started = module5.some((s) => !s.locked)
+
+  const RING_CIRC = 2 * Math.PI * 42
+  const ringFraction = total > 0 ? done / total : 0
+  const barWidth = total > 0 ? Math.round((done / total) * 100) : 0
+
   return (
-    <div className="smp-home">
-      <section className="smp-hero" aria-label="Sapaan">
-        <p className="smp-eyebrow">Jalur SMP · SINEVERSE</p>
-        <h1>Halo, {firstName(profile?.name)}!</h1>
-        <p className="smp-hero-text">
-          Siap membuat film pertamamu? Di sini kamu belajar bercerita dengan gambar, hanya
-          dengan HP, bersama teman dari seluruh Indonesia. Pelan-pelan saja — setiap
-          pertemuan membawamu selangkah lebih dekat ke film pertamamu.
-        </p>
-        {(profile?.school || profile?.kelas) && (
-          <p className="smp-hero-meta">
-            {[profile?.school, profile?.kelas ? `Kelas ${profile.kelas}` : null]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        )}
+    <>
+      <section className="dash-hero">
+        <img
+          src={heroCourse?.cover_url ?? './home-hero-cinematic.webp'}
+          alt="Pelajar SMP membuat film dengan HP"
+          className="dash-hero-photo"
+        />
+        <div className="dash-hero-shade" aria-hidden="true" />
+        <div className="dash-hero-accent" aria-hidden="true" />
+        <div className="dash-hero-content">
+          <h1>Halo, {firstName(profile?.name)}!</h1>
+          <p>{heroSub}</p>
+          <div className="dash-hero-actions">
+            <Link
+              to={nextLesson ? `/lesson/${nextLesson.lesson.id}` : '/akademi'}
+              className="btn-mint"
+            >
+              Lanjut Belajar →
+            </Link>
+            <Link to="/kru" className="btn btn-outline-light">
+              Cari Proyek &amp; Kru
+            </Link>
+          </div>
+          {!primary && available && (
+            <p className="hero-note">
+              Kursus pertamamu sudah siap dan gratis.{' '}
+              <Link to={`/course/${available.id}`}>Mulai {available.title}</Link>
+            </p>
+          )}
+        </div>
       </section>
 
-      {error && <p className="error-box">{error}</p>}
-
-      {announcements.length > 0 && (
-        <section className="smp-card" aria-label="Pengumuman">
-          <p className="smp-eyebrow">Pengumuman</p>
-          <ul className="smp-announcement-list">
-            {announcements.map((a) => (
-              <li key={a.id}>
-                <strong>{a.title}</strong>
-                <span className="muted"> · {fmtDateOnly(a.created_at)}</span>
-                {a.body?.trim() ? <p>{a.body.trim()}</p> : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {data === null && !error ? (
-        <p className="muted">Memuat berandamu…</p>
-      ) : primary ? (
-        <>
-          <ContinueCard progress={primary} />
-          <div className="smp-home-grid">
-            <section className="smp-card" aria-label="Badge kamu">
-              <p className="smp-eyebrow">Badge Kamu</p>
-              {earnedBadges.length > 0 ? (
-                <ul className="smp-badge-chips">
-                  {earnedBadges.map((b) => (
-                    <li key={b.id}>
-                      <span aria-hidden="true">✓</span> {b.label}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>Badge pertamamu menunggu di akhir Modul 1. Kamu pasti bisa!</p>
-              )}
-              {nextBadge && (
-                <p className="muted">
-                  Berikutnya: <strong>{nextBadge.label}</strong> — {nextBadge.progressText}.
-                </p>
-              )}
-              <p>
-                <Link to="/profil">Lihat semua badge di Profil</Link>
-              </p>
-            </section>
-            <ProjectCard progress={primary} />
-          </div>
-          {data && data.progress.length > 1
-            ? data.progress.slice(1).map((p) => (
-                <ContinueCard key={p.course.id} progress={p} />
-              ))
-            : null}
-        </>
-      ) : data && data.availableCourses.length > 0 ? (
-        <section className="smp-card smp-continue" aria-label="Mulai kursus SMP">
-          <p className="smp-eyebrow">Mulai Belajar</p>
-          <h2>{data.availableCourses[0].title}</h2>
-          <p>
-            Kursus pertamamu sudah siap: 12 pertemuan, dari mengenal film sampai berbagi karya
-            di Etalase SMP bersama kelompokmu.
-          </p>
-          <p>
-            <Link to={`/course/${data.availableCourses[0].id}`} className="btn btn-primary">
-              Lihat Kursus dan Mulai
-            </Link>
-          </p>
-        </section>
-      ) : (
-        <section className="smp-card" aria-label="Kursus SMP disiapkan">
-          <p className="smp-eyebrow">Mulai Belajar</p>
-          <h2>Kursus SMP sedang disiapkan</h2>
-          <p>
-            Kursus untuk jenjang SMP belum dibuka. Kamu akan diberi tahu begitu kursusnya siap
-            — sambil menunggu, kenalan dulu dengan komunitas pelajar SMP Indonesia.
-          </p>
-          <p>
-            <Link to="/komunitas" className="btn btn-secondary">
-              Ke Komunitas Pelajar SMP
-            </Link>
-          </p>
-        </section>
-      )}
-
-      <nav className="smp-quick-menu" aria-label="Menu cepat siswa SMP">
-        {QUICK_MENU.map((item) => (
-          <Link key={item.to} to={item.to} className="smp-quick-item">
-            <span className="smp-quick-icon" aria-hidden="true">
-              <Icon name={item.icon} size={24} />
-            </span>
-            <strong>{item.label}</strong>
-            <span>{item.hint}</span>
+      <nav className="quick-grid" aria-label="Jalan pintas">
+        {QUICK_TILES.map((t) => (
+          <Link key={t.label} to={t.to} className="quick-tile">
+            <Icon name={t.icon} size={24} />
+            {t.label}
           </Link>
         ))}
       </nav>
 
-      <p className="muted smp-home-safety">
-        Ingat selalu: minta izin sebelum memfilmkan orang lain, dan jangan membagikan data
-        pribadi di komentar. Baca{' '}
-        <Link to="/aturan-komunitas-smp">Aturan Komunitas Siswa SMP</Link>.
-      </p>
-    </div>
+      {error && <p className="error-box">{error}</p>}
+
+      {data === null && !error ? (
+        <p className="muted">Memuat berandamu…</p>
+      ) : (
+        <>
+          {primary && (
+            <section className="ring-card" aria-label="Progres belajar">
+              <div className="ring-wrap">
+                <svg className="ring-svg" viewBox="0 0 96 96" aria-hidden="true">
+                  <circle className="ring-bg" cx="48" cy="48" r="42" />
+                  <circle
+                    className="ring-fg"
+                    cx="48"
+                    cy="48"
+                    r="42"
+                    strokeDasharray={RING_CIRC}
+                    strokeDashoffset={RING_CIRC * (1 - ringFraction)}
+                  />
+                </svg>
+                <span className="ring-num">
+                  {done}/{total}
+                </span>
+              </div>
+              <div className="ring-body">
+                <h3>Progres Belajar</h3>
+                <p>
+                  {done} dari {total} pertemuan tuntas. Satu pertemuan setiap minggu,
+                  tidak perlu terburu-buru.
+                </p>
+                <div
+                  className="progress-track"
+                  role="img"
+                  aria-label={`${done} dari ${total} pertemuan tuntas`}
+                >
+                  <div className="progress-fill" style={{ width: `${barWidth}%` }} />
+                </div>
+              </div>
+              <span className="ring-action">
+                <Link to="/akademi" className="btn btn-ghost btn-small">
+                  Lihat Belajar →
+                </Link>
+              </span>
+            </section>
+          )}
+
+          <section className="section">
+            <div className="dash-section-head">
+              <h2>Kursus Aktif</h2>
+              <Link to="/akademi" className="dash-more">
+                Lihat Semua →
+              </Link>
+            </div>
+            {primary ? (
+              <div style={{ display: 'grid', gap: '0.75rem' }}>
+                <Link to={`/course/${primary.course.id}`} className="dash-course">
+                  <div className="dash-course-cover">
+                    {primary.course.cover_url ? (
+                      <img src={primary.course.cover_url} alt="" />
+                    ) : (
+                      <Icon name="film" size={32} />
+                    )}
+                    <span className="dash-course-status">
+                      {done >= total && total > 0 ? 'Selesai' : 'Aktif'}
+                    </span>
+                  </div>
+                  <div className="dash-course-body">
+                    <h3>{primary.course.title}</h3>
+                    <p className="dash-course-meta">
+                      {done} dari {total} pertemuan tuntas
+                      {nextLesson
+                        ? ` · Berikutnya Pertemuan ${nextLesson.meetingNumber}: ${nextLesson.lesson.title}`
+                        : ''}
+                    </p>
+                    <div
+                      className="progress-track"
+                      role="img"
+                      aria-label={`${done} dari ${total} pertemuan tuntas`}
+                    >
+                      <div className="progress-fill" style={{ width: `${barWidth}%` }} />
+                    </div>
+                  </div>
+                  <span className="dash-course-play">
+                    <Icon name="play" size={20} />
+                  </span>
+                </Link>
+              </div>
+            ) : available ? (
+              <div className="empty-card">
+                <h3>{available.title}</h3>
+                <p>
+                  Kursus pertamamu sudah siap: 12 pertemuan, dari mengenal film sampai
+                  berbagi karya di Etalase SMP bersama kelompokmu.
+                </p>
+                <p>
+                  <Link to={`/course/${available.id}`} className="btn btn-primary">
+                    Lihat Kursus dan Mulai
+                  </Link>
+                </p>
+              </div>
+            ) : (
+              <div className="empty-card">
+                <h3>Kursus SMP sedang disiapkan</h3>
+                <p>
+                  Kamu akan diberi tahu begitu kursusnya siap. Sambil menunggu, kenalan
+                  dulu dengan komunitas pelajar SMP Indonesia.
+                </p>
+              </div>
+            )}
+          </section>
+
+          <section className="section">
+            <div className="dash-section-head">
+              <h2>Komunitas Siswa</h2>
+            </div>
+            <p>
+              Ruang Pelajar SMP Indonesia: berkenalan dan belajar bersama pelajar SMP
+              dari seluruh Indonesia. Semua postingan diperiksa moderator dulu, dan
+              tidak ada pesan pribadi — aman untuk semua.
+            </p>
+            <p>
+              <Link to="/komunitas" className="btn btn-primary">
+                Buka Komunitas Siswa
+              </Link>
+            </p>
+          </section>
+
+          {latestAnnouncement && (
+            <Link to="/pengumuman" className="announce-banner">
+              <span className="announce-icon">
+                <Icon name="announcement" size={24} />
+              </span>
+              <span className="announce-body">
+                <strong>{latestAnnouncement.title}</strong>
+                {latestExcerpt && <span>{latestExcerpt}</span>}
+              </span>
+              <span className="announce-chevron">
+                <Icon name="chevronRight" size={20} />
+              </span>
+            </Link>
+          )}
+
+          <section className="section">
+            <div className="dash-section-head">
+              <h2>Rekomendasi Untukmu</h2>
+              <Link to="/akademi" className="dash-more">
+                Lihat Semua →
+              </Link>
+            </div>
+            <div style={{ display: 'grid', gap: '0.75rem' }}>
+              {nextLesson && primary && (
+                <Link to={`/lesson/${nextLesson.lesson.id}`} className="dash-course">
+                  <div className="dash-course-cover">
+                    {primary.course.cover_url ? (
+                      <img src={primary.course.cover_url} alt="" loading="lazy" />
+                    ) : (
+                      <Icon name="film" size={32} />
+                    )}
+                  </div>
+                  <div className="dash-course-body">
+                    <h3>{nextLesson.lesson.title}</h3>
+                    <p className="dash-course-meta">
+                      Pertemuan {nextLesson.meetingNumber} dari {total} ·{' '}
+                      {nextLesson.module.title}
+                    </p>
+                    <p className="dash-course-meta">
+                      Pertemuan berikutnya untukmu — lanjutkan selangkah lagi.
+                    </p>
+                  </div>
+                  <span className="dash-course-play">
+                    <Icon name="play" size={20} />
+                  </span>
+                </Link>
+              )}
+              {nextBadge && (
+                <Link to="/profil" className="dash-course">
+                  <div className="dash-course-cover">
+                    <Icon name="chart" size={32} />
+                  </div>
+                  <div className="dash-course-body">
+                    <h3>Badge {nextBadge.label}</h3>
+                    <p className="dash-course-meta">Badge berikutnya</p>
+                    <p className="dash-course-meta">{nextBadge.progressText}</p>
+                  </div>
+                  <span className="dash-course-play">
+                    <Icon name="chevronRight" size={20} />
+                  </span>
+                </Link>
+              )}
+              {earnedBadges.length > 0 && (
+                <p className="muted">
+                  Badge yang sudah kamu dapat:{' '}
+                  {earnedBadges.map((b) => b.label).join(', ')}. Hebat!
+                </p>
+              )}
+              {!nextLesson && !nextBadge && (
+                <p className="empty">
+                  Semua pertemuan dan badge sudah tuntas. Rayakan karyamu di{' '}
+                  <Link to="/karya-smp">Etalase SMP</Link>!
+                </p>
+              )}
+            </div>
+          </section>
+
+          <section className="section">
+            <h2>Umpan balik Terbaru</h2>
+            {feedback.length === 0 ? (
+              <div className="empty-card">
+                <h3>Belum ada umpan balik</h3>
+                <p>
+                  Kata penyemangat dan masukan dari mentor akan muncul di sini setelah
+                  tugasmu dibaca mentor.
+                </p>
+              </div>
+            ) : (
+              <ul className="discussion-list">
+                {feedback.map((s) => (
+                  <li key={s.id} className="discussion-item">
+                    <p className="discussion-meta">
+                      {assignmentTitle.get(s.assignment_id) ?? 'Tugas'} ·{' '}
+                      {fmtDate(s.graded_at ?? s.submitted_at)}
+                    </p>
+                    <p>{s.feedback}</p>
+                    <p>
+                      <Link to={`/tugas/${s.assignment_id}`}>Lihat tugas →</Link>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="section">
+            <h2>Tugas &amp; Tenggat</h2>
+            {tasks.length === 0 ? (
+              <div className="empty-card">
+                <h3>Tidak ada tugas menunggu</h3>
+                <p>Tugas pertemuan berikutnya akan tampil di sini.</p>
+              </div>
+            ) : (
+              <ul className="discussion-list">
+                {tasks.map((a) => (
+                  <li key={a.id} className="discussion-item">
+                    <p className="discussion-meta">
+                      {lessonOfAssignment.get(a.id)
+                        ? `Pertemuan ${lessonOfAssignment.get(a.id)} · `
+                        : ''}
+                      {a.due_date
+                        ? `Tenggat ${fmtDateOnly(a.due_date)}`
+                        : 'Tanpa tenggat, kerjakan pelan-pelan'}
+                    </p>
+                    <h3>{a.title}</h3>
+                    {a.description && <p>{a.description}</p>}
+                    <p>
+                      <Link to={`/tugas/${a.id}`}>Kerjakan tugas →</Link>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="section">
+            <h2>Proyekku &amp; Rekrutmen Kru</h2>
+            <ul className="discussion-list">
+              <li className="discussion-item">
+                <p className="discussion-meta">Proyek kelompok</p>
+                <h3>Film Pendek Kelompokmu</h3>
+                <p>
+                  {module5.length === 0
+                    ? 'Di akhir kursus, kamu dan kelompokmu (4–6 pelajar) membuat film pendek 1–3 menit hanya dengan HP, lalu membagikannya di Etalase SMP dengan izin orang tua/wali.'
+                    : module5Done >= module5.length
+                      ? 'Film kelompok dan jurnal proses sudah terkumpul. Rayakan karyamu di Etalase SMP!'
+                      : module5Started
+                        ? `Tahapan produksi sedang berjalan: ${module5Done} dari ${module5.length} tahap Modul 5 terkumpul. Cek anggota kelompok, jurnal proses, dan tenggatnya di halaman Proyek.`
+                        : 'Proyek film kelompok dimulai di Modul 5 (Pertemuan 10–12): merencanakan, syuting, lalu berbagi karya di Etalase SMP. Selesaikan modul sebelumnya dulu, ya.'}
+                </p>
+                <p>
+                  <Link to="/proyek-smp">Lihat Proyek →</Link>
+                </p>
+              </li>
+              <li className="discussion-item">
+                <p className="discussion-meta">Sedang mencari kru</p>
+                <h3>Cari teman kelompokmu</h3>
+                <p>
+                  Kenalan dengan pelajar SMP lain yang juga sedang menyiapkan film
+                  kelompoknya.
+                </p>
+                <p>
+                  <Link to="/kru">Lihat Pencari Kru →</Link>
+                </p>
+              </li>
+            </ul>
+          </section>
+
+          <section className="section">
+            <div className="dash-section-head">
+              <h2>Acara Mendatang</h2>
+            </div>
+            <p className="empty">
+              Belum ada acara khusus SMP. Festival dan acara SMP akan tampil di sini
+              begitu dibuka.
+            </p>
+          </section>
+
+          <p className="muted smp-home-safety">
+            Ingat selalu: minta izin sebelum memfilmkan orang lain, dan jangan
+            membagikan data pribadi di komentar. Baca{' '}
+            <Link to="/aturan-komunitas-smp">Aturan Komunitas Siswa SMP</Link>.
+          </p>
+        </>
+      )}
+    </>
   )
 }
