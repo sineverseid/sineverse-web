@@ -9,6 +9,7 @@ import {
   downloadFounderPdf,
   getBadgeNotes,
   getFounderContent,
+  getFounderReport,
   saveFounderContent,
 } from '../lib/founder'
 import { SMP_BADGE_CATALOG, SMP_BADGE_FOUNDER_NOTES } from '../lib/smpBadges'
@@ -56,11 +57,14 @@ const tabBtn = (active: boolean): React.CSSProperties => ({
 export default function FounderTools({
   dashboard,
   onBadgeNotesSaved,
+  onlyTab,
 }: {
-  dashboard: unknown
+  dashboard?: unknown
   onBadgeNotesSaved?: (notes: Record<string, string>) => void
+  /** Halaman khusus satu fungsi: tab lain disembunyikan. */
+  onlyTab?: Tab
 }) {
-  const [tab, setTab] = useState<Tab>('pengumuman')
+  const [tab, setTab] = useState<Tab>(onlyTab ?? 'pengumuman')
   const [busy, setBusy] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -164,22 +168,28 @@ export default function FounderTools({
     )
   }
 
-  return (
-    <section id="fd-tools" className="fd-panel fd-panel-wide" aria-label="Peralatan Founder">
-      <header className="fd-panel-head">
-        <span className="fd-panel-icon"><Icon name="settings" size={17} /></span>
-        <h2>Peralatan Founder</h2>
-      </header>
+  const reportData = async () => dashboard ?? (await getFounderReport())
 
-      <div role="tablist" aria-label="Peralatan Founder"
-        style={{ display: 'flex', flexWrap: 'wrap', gap: '.45rem', marginBottom: '1rem' }}>
-        {TABS.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
-            style={tabBtn(tab === t.key)} onClick={() => { setTab(t.key); setFeedback(null) }}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+  return (
+    <section className="fd-panel fd-panel-wide" aria-label="Peralatan Founder">
+      {!onlyTab && (
+        <>
+          <header className="fd-panel-head">
+            <span className="fd-panel-icon"><Icon name="settings" size={17} /></span>
+            <h2>Peralatan Founder</h2>
+          </header>
+
+          <div role="tablist" aria-label="Peralatan Founder"
+            style={{ display: 'flex', flexWrap: 'wrap', gap: '.45rem', marginBottom: '1rem' }}>
+            {TABS.map((t) => (
+              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
+                style={tabBtn(tab === t.key)} onClick={() => { setTab(t.key); setFeedback(null) }}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       {feedback ? (
         <p className={feedback.ok ? 'notice-box' : 'error-box'} role="status">{feedback.text}</p>
@@ -273,11 +283,11 @@ export default function FounderTools({
           <p className="muted">Unduh ringkasan dashboard saat ini untuk arsip.</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.6rem' }}>
             <button type="button" className="btn btn-primary" disabled={busy !== null}
-              onClick={() => void run('csv', 'Laporan CSV diunduh.', async () => downloadFounderCsv(dashboard))}>
+              onClick={() => void run('csv', 'Laporan CSV diunduh.', async () => downloadFounderCsv(await reportData()))}>
               <Icon name="download" size={16} /> {busy === 'csv' ? 'Menyiapkan…' : 'Unduh CSV'}
             </button>
             <button type="button" className="btn btn-secondary" disabled={busy !== null}
-              onClick={() => void run('pdf', 'Laporan PDF diunduh.', async () => downloadFounderPdf(dashboard))}>
+              onClick={() => void run('pdf', 'Laporan PDF diunduh.', async () => downloadFounderPdf(await reportData()))}>
               <Icon name="download" size={16} /> {busy === 'pdf' ? 'Menyiapkan…' : 'Unduh PDF'}
             </button>
           </div>

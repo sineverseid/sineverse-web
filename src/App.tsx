@@ -111,6 +111,7 @@ const GuardianTeacherPage = lazy(() => import('./pages/GuardianTeacherPage'))
 const SmpPublicPage = lazy(() => import('./pages/SmpPublicPage'))
 // Ruang Founder (13 Des 2026): pesan publik Founder, tanpa login.
 const RuangFounderPage = lazy(() => import('./pages/RuangFounderPage'))
+const FounderToolPage = lazy(() => import('./pages/FounderToolPage'))
 const AdminSchoolInterestsPage = lazy(() => import('./pages/AdminSchoolInterestsPage'))
 
 function NotFoundPage() {
@@ -146,6 +147,10 @@ export default function App() {
                 </RoleRoute>
               }
             />
+            {/* Halaman khusus tombol aksi cepat Founder (bukan scroll). */}
+            <Route path="founder/pengumuman" element={<RoleRoute roles={['founder']}><FounderToolPage tool="pengumuman" /></RoleRoute>} />
+            <Route path="founder/catatan" element={<RoleRoute roles={['founder']}><FounderToolPage tool="catatan" /></RoleRoute>} />
+            <Route path="founder/peralatan" element={<RoleRoute roles={['founder']}><FounderToolPage tool="peralatan" /></RoleRoute>} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
             <Route path="tentang" element={<AboutPage section="tentang" />} />

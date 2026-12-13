@@ -10,7 +10,6 @@ import { supabase } from '../lib/supabase'
 import { friendlyError } from '../lib/friendlyError'
 import { SMP_BADGE_CATALOG, SMP_BADGE_FOUNDER_NOTES } from '../lib/smpBadges'
 import { founderDecide, getBadgeNotes } from '../lib/founder'
-import FounderTools from './FounderTools'
 import Icon, { type IconName } from './icons'
 
 type Num = Record<string, number>
@@ -631,6 +630,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
             </article>
           ))}
         </div>
+        <Actions links={[{ to: '/founder/catatan', label: 'Ubah Catatan Founder' }]} />
       </>
     ),
   })
@@ -880,20 +880,18 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           <h1>Halo, {firstName}</h1>
           <p className="fd-header-sub">{tanggal} · ringkasan platform SINEVERSE</p>
           <div className="fd-quick">
-            <Link to="/pengumuman" className="fd-quick-btn" aria-label="Buka Pengumuman">
+            <Link to="/founder/pengumuman" className="fd-quick-btn" aria-label="Buka halaman Pengumuman Founder">
               <Icon name="announcement" size={16} /> Pengumuman
             </Link>
-            <button type="button" className="fd-quick-btn" onClick={openCatatan}
-              aria-label="Lihat 6 Catatan Founder untuk badge SMP">
+            <Link to="/founder/catatan" className="fd-quick-btn" aria-label="Buka halaman Catatan Founder">
               <Icon name="fileText" size={16} /> Catatan Founder
-            </button>
+            </Link>
             <Link to="/showcase" className="fd-quick-btn" aria-label="Buka Etalase">
               <Icon name="showcase" size={16} /> Etalase
             </Link>
-            <button type="button" className="fd-quick-btn" onClick={() => scrollKe('fd-tools')}
-              aria-label="Buka Peralatan Founder">
+            <Link to="/founder/peralatan" className="fd-quick-btn" aria-label="Buka halaman Peralatan Founder">
               <Icon name="settings" size={16} /> Peralatan Founder
-            </button>
+            </Link>
             <Link to="/ruang-founder" className="fd-quick-btn" aria-label="Buka Ruang Founder">
               <Icon name="star" size={16} /> Ruang Founder
             </Link>
@@ -1188,7 +1186,6 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           <p className="fd-note">30 hari terakhir, berdasarkan siswa pertama dari sekolah tersebut.</p>
         </Panel>
 
-        <FounderTools dashboard={data} onBadgeNotesSaved={setBadgeNotes} />
       </div>
 
       {toast ? (
