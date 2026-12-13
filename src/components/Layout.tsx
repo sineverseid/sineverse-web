@@ -25,7 +25,7 @@ import SinebotFab from './SinebotFab'
 import SmpConsentGate from './SmpConsentGate'
 import { isSmpStudent } from '../lib/childSafety'
 
-type Role = 'siswa' | 'mentor' | 'admin'
+type Role = 'siswa' | 'mentor' | 'admin' | 'founder'
 
 type NavEntry = {
   to: string
@@ -66,6 +66,8 @@ const NAV_ITEMS: NavEntry[] = [
   { to: '/mentor', label: 'Ruang Kerja', icon: 'mentor', roles: ['mentor'] },
   // Admin hanya admin.
   { to: '/admin', label: 'Admin', icon: 'admin', roles: ['admin'] },
+  // Founder hanya founder (13 Des 2026): Beranda ringkasan platform.
+  { to: '/founder', label: 'Founder', icon: 'trophy', roles: ['founder'] },
 ]
 
 // Bottom navigation handphone (artefak): 4 menu utama + Lainnya, per peran.
@@ -74,6 +76,7 @@ const BOTTOM_NAV: Record<Role, string[]> = {
   siswa: ['/', '/akademi/perkenalan', '/proyek/perkenalan', '/komunitas/perkenalan'],
   mentor: ['/', '/akademi/perkenalan', '/mentor/penilaian', '/mentor'],
   admin: ['/', '/akademi/perkenalan', '/admin', '/komunitas/perkenalan'],
+  founder: ['/', '/founder', '/akademi/perkenalan', '/komunitas/perkenalan'],
 }
 
 // Topnav desktop siswa (13 item) dirapikan: item utama tetap tampil,

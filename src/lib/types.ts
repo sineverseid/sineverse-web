@@ -4,7 +4,7 @@
 // tabel atau kolom tidak ada (lihat guarded.ts).
 // Never invent rows: pages render only what Supabase returns.
 
-export type Role = 'siswa' | 'mentor' | 'admin'
+export type Role = 'siswa' | 'mentor' | 'admin' | 'founder'
 
 /** Jenjang pendidikan (Fase 1 jalur SMP, migrasi 090). Satu platform dua
  *  jalur: SMP terpisah dari SMA/SMK. profiles.jenjang null = siswa lama

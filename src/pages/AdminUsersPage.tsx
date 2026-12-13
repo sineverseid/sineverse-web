@@ -24,7 +24,7 @@ import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import { friendlyError } from '../lib/friendlyError'
 
-const ROLE_LABEL: Record<Role, string> = { siswa: 'Siswa', mentor: 'Mentor', admin: 'Admin' }
+const ROLE_LABEL: Record<Role, string> = { siswa: 'Siswa', mentor: 'Mentor', admin: 'Admin', founder: 'Founder' }
 
 // P65: paginasi server seperti direktori sekolah admin (20 per halaman).
 const PAGE_SIZE = 20
@@ -42,7 +42,7 @@ export default function AdminUsersPage() {
   const [queryDebounced, setQueryDebounced] = useState('')
   const [page, setPage] = useState(0)
   const [total, setTotal] = useState(0)
-  const [roleCounts, setRoleCounts] = useState({ siswa: 0, mentor: 0, admin: 0 })
+  const [roleCounts, setRoleCounts] = useState({ siswa: 0, mentor: 0, admin: 0, founder: 0 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -234,6 +234,7 @@ export default function AdminUsersPage() {
             siswa: countRes.find(([r]) => r === 'siswa')?.[1] ?? 0,
             mentor: countRes.find(([r]) => r === 'mentor')?.[1] ?? 0,
             admin: countRes.find(([r]) => r === 'admin')?.[1] ?? 0,
+            founder: countRes.find(([r]) => r === 'founder')?.[1] ?? 0,
           })
         }
       } catch (err) {

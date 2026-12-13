@@ -7180,3 +7180,12 @@ button.smp-badge-card:focus-visible {
 .smp-badge-note-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .smp-badge-note-ok { color: #0c5c40; font-weight: 700; }
 .smp-badge-note-error { color: #b3261e; font-weight: 700; }
+
+/* Beranda Founder (13 Des 2026) */
+.founder-section { margin-top: 2rem; }
+.founder-section-title { font-size: 1.15rem; margin: 0 0 .75rem; }
+.founder-list { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: .4rem; }
+.founder-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem .8rem; background: var(--surface, #fff); border: 1px solid var(--border, #e3e8ef); border-radius: .6rem; }
+.founder-list em { color: var(--muted, #5b6b7f); font-style: normal; }
+.founder-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+@media (max-width: 640px) { .founder-cols { grid-template-columns: 1fr; } }

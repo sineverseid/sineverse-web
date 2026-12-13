@@ -35,6 +35,7 @@ import type { MentorGroupSummary } from '../lib/mentorGroup'
 import { topRecommendations } from '../lib/recommendations'
 import { filterCoursesForProfile } from '../lib/jenjang'
 import SmpHome from '../components/SmpHome'
+import FounderHome from '../components/FounderHome'
 import { isSmpStudent } from '../lib/childSafety'
 import { courseIllustration, rpsWeekLabel } from '../lib/brand'
 import { countUsersByRole, formatCountId } from '../lib/counts'
@@ -489,7 +490,7 @@ export default function HomePage() {
   }
 
   const myCourses = courses.filter((c) => enrolledIds.includes(c.id))
-  const isSiswa = profile?.role !== 'mentor' && profile?.role !== 'admin'
+  const isSiswa = profile?.role !== 'mentor' && profile?.role !== 'admin' && profile?.role !== 'founder'
   // Pratinjau publik: admin yang membuka /?publik=1 melihat landing publik
   // seperti pengunjung, dengan banner kembali di atasnya. Tamu/siswa/mentor
   // tidak pernah masuk cabang ini (role harus admin).
@@ -531,6 +532,8 @@ export default function HomePage() {
             announcements={announcements}
             dataLoading={dataLoading}
           />
+        ) : profile?.role === 'founder' ? (
+          <FounderHome profileName={profile?.name ?? profile?.email ?? 'Founder'} />
         ) : profile?.role === 'mentor' ? (
           <MentorHome
             userId={user.id}

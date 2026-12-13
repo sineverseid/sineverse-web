@@ -7,6 +7,7 @@ import Layout from './components/Layout'
 import ProtectedRoute, { RoleRoute } from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import HomePage from './pages/HomePage'
+import FounderHome from './components/FounderHome'
 
 // Code-splitting: halaman dimuat sesuai rute yang dibuka, bukan
 // semuanya di depan — bundle awal jadi kecil, muat ulang < 1 detik.
@@ -135,6 +136,14 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<HomePage />} />
+            <Route
+              path="founder"
+              element={
+                <RoleRoute roles={['founder']}>
+                  <div className="page"><FounderHome profileName="Founder" /></div>
+                </RoleRoute>
+              }
+            />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
             <Route path="tentang" element={<AboutPage section="tentang" />} />

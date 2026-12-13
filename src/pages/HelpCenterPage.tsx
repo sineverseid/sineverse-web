@@ -172,7 +172,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export default function HelpCenterPage() {
   const { user, profile } = useAuth()
-  const role: SinebotRole = profile?.role ?? 'guest'
+  const role: SinebotRole = profile?.role === 'founder' ? 'admin' : (profile?.role ?? 'guest')
   const [searchParams] = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('q') ?? '')
   const [searchResults, setSearchResults] = useState<KbResult[] | null>(null)
