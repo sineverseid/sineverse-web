@@ -7985,3 +7985,51 @@ button.fd-table-row { min-height: 48px; }
     width: auto;
   }
 }
+
+/* Daftar tunggu peluncuran (migrasi 131). */
+.launch-waitlist-form {
+  display: grid;
+  gap: 0.85rem;
+  text-align: left;
+  margin: 1.25rem 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--light-grey);
+}
+.launch-waitlist-form h3 {
+  color: var(--navy);
+  margin: 0;
+  text-align: center;
+}
+.launch-waitlist-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+.launch-waitlist-form input,
+.launch-waitlist-form select {
+  min-height: 48px;
+}
+.launch-waitlist-consent {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-weight: 400 !important;
+}
+.launch-waitlist-consent input {
+  min-height: auto;
+  margin-top: 0.25rem;
+}
+.launch-waitlist-list {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.launch-waitlist-list li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--light-grey);
+  overflow-wrap: anywhere;
+}

@@ -10,6 +10,7 @@ import type { IconName } from '../components/icons'
 import { BRAND } from '../lib/brand'
 import PageHeader from '../components/PageHeader'
 import RegistrationGateToggle from '../components/RegistrationGateToggle'
+import AdminLaunchWaitlistPanel from '../components/AdminLaunchWaitlistPanel'
 
 function SettingsLink({ to, icon, label, sub }: { to: string; icon: IconName; label: string; sub?: string }) {
   return (
@@ -74,6 +75,8 @@ export default function AdminSettingsPage() {
       <section className="section">
         <div className="dash-section-head"><h2>Pendaftaran</h2></div>
         <RegistrationGateToggle />
+        <div className="dash-section-head"><h2>Daftar Tunggu Peluncuran</h2></div>
+        <AdminLaunchWaitlistPanel />
       </section>
 
       <section className="section">

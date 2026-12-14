@@ -51,6 +51,7 @@ import type {
 } from '../lib/types'
 import { friendlyError } from '../lib/friendlyError'
 import { fetchRegistrationOpen } from '../lib/registrationGate'
+import LaunchWaitlistForm from '../components/LaunchWaitlistForm'
 
 // Batas tanggal lahir (hari ini) — konstanta modul, bukan hasil render.
 const TODAY = new Date().toISOString().slice(0, 10)
@@ -714,12 +715,14 @@ export default function RegisterPage() {
         </section>
         <div className="login-card-wrap">
           <div className="form registration-closed-card">
-            <p className="registration-closed-badge">Dalam Pengembangan</p>
-            <h2>Pendaftaran Belum Dibuka</h2>
+            <p className="registration-closed-badge">Segera Meluncur</p>
+            <h2>Adegan Pertamamu Sedang Disiapkan</h2>
             <p>
-              Platform masih dalam tahap pengembangan. Mohon maaf, pendaftaran
-              belum dibuka.
+              Sesuatu yang seru sedang dibangun di balik layar untuk pelajar
+              Indonesia yang ingin belajar membuat film. Platform masih dalam
+              tahap pengembangan. Mohon maaf, pendaftaran belum dibuka.
             </p>
+            <LaunchWaitlistForm />
             <p className="muted">
               Silakan hubungi admin di{' '}
               <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>.

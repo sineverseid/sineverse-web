@@ -6,12 +6,14 @@ import {
   setRegistrationOpen,
 } from '../lib/registrationGate'
 import { friendlyError } from '../lib/friendlyError'
+import { fetchLaunchWaitlistCount } from '../lib/launchWaitlist'
 
 export default function RegistrationGateToggle() {
   const [open, setOpen] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [waitlistCount, setWaitlistCount] = useState<number | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -24,6 +26,11 @@ export default function RegistrationGateToggle() {
           setError(friendlyError(err, 'Status pendaftaran gagal dimuat.'))
         }
       })
+    fetchLaunchWaitlistCount()
+      .then((value) => {
+        if (!cancelled) setWaitlistCount(value)
+      })
+      .catch(() => undefined)
     return () => {
       cancelled = true
     }
@@ -66,6 +73,9 @@ export default function RegistrationGateToggle() {
             : open
               ? 'Terbuka — siswa dan mentor baru bisa mendaftar.'
               : 'Tertutup pra-launching — halaman daftar menampilkan keterangan pengembangan dan server menolak akun baru. Akun lama tetap bisa masuk.'}
+          {waitlistCount !== null && (
+            <> Daftar tunggu peluncuran: <strong>{waitlistCount} orang</strong>.</>
+          )}
         </p>
       </div>
       <button
