@@ -33,7 +33,7 @@ export const FOUNDER_MENU: FounderMenuGroup[] = [
     items: [
       { slug: 'dampak', label: 'Dampak', icon: 'trophy', desc: 'Lulusan, sertifikat terbit, dan testimoni.' },
       { slug: 'alumni', label: 'Alumni', icon: 'crew', desc: 'Data alumni dan perkembangannya.' },
-      { slug: 'kemitraan', label: 'Kemitraan & Sponsor', icon: 'school', desc: 'Partner, sekolah/komunitas, status proposal.' },
+      { slug: 'kemitraan', label: 'Kemitraan & Sponsor', icon: 'school', desc: 'Partner, sekolah/komunitas, status proposal, dan keputusan pilot sekolah.' },
     ],
   },
   {

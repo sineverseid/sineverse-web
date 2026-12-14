@@ -2,12 +2,15 @@
 //
 // Model lama sudah dicabut (Fase 7): Sineas Cilik terbuka nasional dan
 // dukungan sekolah bukan syarat. Formulir publiknya ditutup; tabel ini
-// tinggal arsip yang hanya dibaca admin (RLS 094).
+// tinggal arsip yang dibaca admin + Founder (RLS 094 + 128). Admin
+// menghubungi/mencatat; status pilot hanya dipasang/dicabut Founder
+// dari menu Kemitraan & Sponsor.
 //
 // Penurunan aman: sebelum migrasi 094 diterapkan, tabel belum ada —
 // pengiriman mengembalikan status 'belum_aktif' supaya halaman publik
 // menampilkan pesan jujur (bukan error mentah), dan panel admin
 // menampilkan pemberitahuan migrasi.
+import { friendlyError } from './friendlyError'
 import { isMissingTableError } from './guarded'
 import { supabase } from './supabase'
 import type { SchoolPartnerInterest, SchoolPartnerInterestStatus } from './types'
@@ -78,6 +81,38 @@ export async function updateSchoolInterest(
     .eq('id', id)
   if (error) {
     throw new Error('Perubahan minat sekolah gagal disimpan. Coba lagi.')
+  }
+}
+
+/**
+ * Pasang/cabut status pilot kemitraan sekolah — keputusan Founder
+ * (migrasi 128: RLS update Founder + trigger guard_school_interest_pilot
+ * menolak admin dan mencatat audit saat pilot dipasang). Mencabut pilot
+ * mengembalikan status ke 'dihubungi' supaya admin melanjutkan tindak
+ * lanjut. select() sesudah update memastikan penolakan RLS yang diam
+ * (0 baris) tidak terbaca sebagai berhasil.
+ */
+export async function setSchoolInterestPilot(
+  id: string,
+  pilot: boolean,
+): Promise<void> {
+  const { data, error } = await supabase
+    .from('school_partner_interests')
+    .update({
+      status: pilot ? 'pilot' : 'dihubungi',
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)
+    .select('id')
+  if (error) {
+    throw new Error(
+      friendlyError(error, 'Status pilot gagal diubah. Coba lagi.'),
+    )
+  }
+  if (!data || data.length === 0) {
+    throw new Error(
+      'Status pilot tidak berubah — hanya Founder yang dapat memasang atau mencabut pilot kemitraan sekolah.',
+    )
   }
 }
 

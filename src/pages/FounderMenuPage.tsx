@@ -24,6 +24,12 @@ import {
   monthlyReportCsv, printMonthlyReport, reportHtml, type ReportModel,
 } from '../lib/founderReport'
 import { friendlyError } from '../lib/friendlyError'
+import {
+  fetchSchoolInterests,
+  schoolInterestStatusLabel,
+  setSchoolInterestPilot,
+} from '../lib/schoolInterest'
+import type { SchoolPartnerInterest } from '../lib/types'
 import { fetchCourses, fetchProfileNames, supabase } from '../lib/supabase'
 import {
   fetchGraduationRequests,
@@ -689,6 +695,88 @@ function FounderFinalPanels() {
   )
 }
 
+/* Keputusan pilot kemitraan sekolah — hanya Founder (migrasi 128).
+   Admin menghubungi sekolah dan mencatat tindak lanjut di panel admin;
+   memasang/mencabut status pilot dari sini, tercatat di audit log. */
+function PilotSekolahPanel() {
+  const [rows, setRows] = useState<SchoolPartnerInterest[] | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const load = useCallback(async () => {
+    try {
+      const data = await fetchSchoolInterests()
+      // Sekolah pilot tampil paling atas, sisanya urutan masuk terbaru.
+      setRows(data ? [...data].sort((a, b) =>
+        Number(b.status === 'pilot') - Number(a.status === 'pilot')) : null)
+    } catch (e) { setMsg(friendlyError(e, 'Daftar minat sekolah gagal dimuat.')) }
+  }, [])
+  useEffect(() => { void load() }, [load])
+
+  async function toggle(row: SchoolPartnerInterest) {
+    const pilot = row.status !== 'pilot'
+    const tanya = pilot
+      ? `Jadikan ${row.school_name} (${row.city}) sekolah pilot kemitraan?\n\nAdmin tetap menghubungi dan mencatat tindak lanjut; keputusan pilot ini tercatat atas nama Founder.`
+      : `Cabut status pilot ${row.school_name} (${row.city})?\n\nStatusnya kembali ke "Sudah dihubungi" dan admin melanjutkan tindak lanjut.`
+    if (!window.confirm(tanya)) return
+    setBusy(row.id); setMsg(null)
+    try {
+      await setSchoolInterestPilot(row.id, pilot)
+      await load()
+      setMsg(pilot
+        ? `${row.school_name} sekarang berstatus pilot kemitraan.`
+        : `Status pilot ${row.school_name} dicabut; kembali ke tindak lanjut admin.`)
+    } catch (e) { setMsg(friendlyError(e, 'Status pilot gagal diubah.')) }
+    finally { setBusy(null) }
+  }
+
+  const pilotCount = (rows ?? []).filter((r) => r.status === 'pilot').length
+  return (
+    <Panel title={`Pilot kemitraan sekolah — keputusan Founder (${fmt(pilotCount)} pilot dari ${fmt(rows?.length ?? 0)} sekolah berminat)`}>
+      <p className="fd-note">
+        Admin menghubungi sekolah dan mencatat tindak lanjut; hanya Founder yang
+        memasang atau mencabut status pilot. Setiap pemasangan pilot tercatat di audit log.
+      </p>
+      {msg ? <p className="fm-msg" role="status">{msg}</p> : null}
+      {rows === null ? (
+        <p className="muted">Daftar minat sekolah belum tersedia.</p>
+      ) : rows.length === 0 ? (
+        <p className="muted">Belum ada sekolah yang menyatakan minat kemitraan.</p>
+      ) : (
+        <ul className="fm-records">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <div className="fm-record-main">
+                <strong>{r.school_name}</strong>
+                <span className={`fd-status ${r.status === 'pilot' ? 'is-clear' : 'is-waiting'}`}>
+                  {schoolInterestStatusLabel(r.status)}
+                </span>
+                <small>
+                  Jenjang SMP · {r.city} · masuk {tgl(r.created_at)}
+                  {r.estimated_students ? ` · perkiraan ${fmt(r.estimated_students)} siswa` : ''}
+                </small>
+                <small>
+                  Kontak: {r.contact_name}{r.contact_role ? ` (${r.contact_role})` : ''} · {r.email}
+                  {r.phone ? ` · ${r.phone}` : ''}
+                </small>
+                {r.admin_note ? <small>Catatan admin: {r.admin_note}</small> : null}
+              </div>
+              <div className="fm-record-actions">
+                {r.status === 'pilot' ? (
+                  <button type="button" className="btn btn-ghost btn-small" disabled={busy === r.id}
+                    onClick={() => void toggle(r)}>Cabut Pilot</button>
+                ) : (
+                  <button type="button" className="btn btn-primary btn-small" disabled={busy === r.id}
+                    onClick={() => void toggle(r)}>Jadikan Pilot</button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  )
+}
+
 /* ---------- Tim & Akses ---------- */
 
 const PERAN_LABEL: Record<string, string> = { siswa: 'Siswa', mentor: 'Mentor', admin: 'Admin', founder: 'Founder' }
@@ -1020,6 +1108,7 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
               meta: `${x.kota ?? ''} · ${x.status ?? ''} · ${tgl(x.tanggal)}`,
             }))} unit="perkiraan siswa" />}
       </Panel>
+      <PilotSekolahPanel />
       <RecordCrud category="kemitraan" title="Partner, sponsor & status proposal"
         emptyText="Belum ada partner/sponsor tercatat."
         statuses={['Prospek', 'Proposal terkirim', 'Negosiasi', 'Sepakat', 'Berjalan', 'Selesai', 'Ditolak']}
