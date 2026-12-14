@@ -25,8 +25,9 @@
 //    hasil generate AI (gelombang teal atas/bawah, filmstrip kiri/
 //    kanan, badge perisai emerald ikon filmstrip-play + laurel +
 //    pita kanan atas bertuliskan SINEVERSE) + logo wordmark
-//    SINEVERSE "LEARN. CREATE. COLLABORATE." di area terang kiri
-//    atas; teks dinamis digambar di atasnya. Panel mint berisi 4
+//    SINEVERSE "LEARN. CREATE. COLLABORATE." di area kosong bawah
+//    tengah (antara slogan dan footer verifikasi, perintah Founder
+//    14 Des 2026); teks dinamis digambar di atasnya. Panel mint berisi 4
 //    pencapaian dengan pil nama kursus di atasnya. Jenis sertifikat
 //    lain tetap desain lama.
 // Teks dokumen SMA/SMK berbahasa Inggris persis seperti referensi; yang berubah
@@ -1710,13 +1711,8 @@ function drawSineasMudaCertificate(
   // Posisi/ukuran elemen mengikuti proporsi referensi Founder
   // (1491x1055, rasio sama dengan canvas 1754x1240), diukur sebagai
   // persen lebar/tinggi gambar lalu diterapkan ke canvas.
-  // Logo wordmark kiri atas selebar ±20% canvas, sedekat mungkin ke
-  // pojok referensi; digeser seminimal mungkin ke area terang karena
-  // gelombang gelap latar menutupi pojok kiri atas (wordmark navy
-  // tidak terbaca di atas gelap; warna logo tidak diubah).
-  const logoW = 335
-  const logoH = (logoW * logoImg.naturalHeight) / logoImg.naturalWidth
-  ctx.drawImage(logoImg, 125, 205, logoW, logoH)
+  // Logo wordmark digambar di area kosong bawah tengah, di antara
+  // slogan dan footer verifikasi (lihat di bawah, setelah slogan).
 
   // Nomor sertifikat kanan atas (referensi: rata kanan 96,6% lebar,
   // baseline 5,2% tinggi), di atas gelombang gelap: putih + bayangan.
@@ -1871,6 +1867,15 @@ function drawSineasMudaCertificate(
   ctx.moveTo(cx + sloganW / 2 + 28, 979 + shift)
   ctx.lineTo(cx + sloganW / 2 + 100, 979 + shift)
   ctx.stroke()
+
+  // Logo wordmark di area kosong bawah tengah (tanda Founder):
+  // tengah horizontal, di bawah slogan (baseline 988) dan di atas
+  // footer verifikasi dua baris (baris pertama baseline 1152).
+  // Lebar 320px (±18% canvas) -> tinggi ±61px, mengisi ruang kosong
+  // tanpa menabrak slogan maupun footer.
+  const logoW = 320
+  const logoH = (logoW * logoImg.naturalHeight) / logoImg.naturalWidth
+  ctx.drawImage(logoImg, cx - logoW / 2, 1042 + shift, logoW, logoH)
 
   // Bawah mengikuti referensi: barcode lebar kiri (label rata tengah
   // di atas bar), QR lebih kecil di kanan bawah, footer dua baris.
