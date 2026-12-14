@@ -1,9 +1,10 @@
 // SINEVERSE — Gradebook pribadi: hanya baris pengguna yang sedang masuk.
 // Nilai akhir (formula master prompt, keputusan Arif 21 Nov 23:18, opsi 1):
 //   Pretest 5% + Posttest 15% + Tugas mingguan 30%
-//   + Tugas praktik akhir 40% + Partisipasi diskusi 10%,
-//   dinormalisasi ulang atas komponen yang sudah ada nilainya.
-//   Lulus bila >= 70. Ujian kompetensi TIDAK masuk gradebook
+//   + Tugas praktik akhir 40% + Partisipasi diskusi 10%.
+//   Nilai akhir + status lulus HANYA tampil bila kelima komponen wajib
+//   sudah ada nilainya; komponen kosong = "Belum lengkap".
+//   Lulus bila lengkap dan >= ambang. Ujian kompetensi TIDAK masuk gradebook
 //   (tetap terpisah di ExamsPage).
 // Sumber: quiz_attempts (pretest/posttest, skor terbaik per kuis),
 // submissions (tugas yang sudah dinilai), discussions (partisipasi).
@@ -18,6 +19,7 @@ import {
   bestScoresByQuiz,
   buildGradeComponents,
   discussionParticipationScore,
+  missingGradeComponents,
 } from '../lib/grading'
 import {
   fetchAssignmentsForLessons,
@@ -220,17 +222,10 @@ export default function GradebookPage() {
     )
   }
 
-  // Rata-rata dari course yang sudah ada nilainya saja: sebuah course
-  // dianggap "dinilai" bila minimal satu komponennya bukan null (nilai
-  // akhir selalu berupa angka karena dinormalisasi ulang, jadi 0 dari
-  // course tanpa komponen apa pun tidak boleh ikut menarik rata-rata).
-  const gradedCourses = grades.filter((g) =>
-    g.components.pretest !== null ||
-    g.components.posttest !== null ||
-    g.components.weeklyAssignments !== null ||
-    g.components.finalPractice !== null ||
-    g.components.discussion !== null,
-  )
+  // Rata-rata hanya dari kursus yang komponen wajibnya LENGKAP — kursus
+  // belum lengkap belum punya nilai akhir resmi, jadi tidak ikut
+  // rata-rata/predikat (tidak ada "lulus" dari satu komponen).
+  const gradedCourses = grades.filter((g) => g.components.complete)
   const avg =
     gradedCourses.length > 0
       ? Math.round(
@@ -257,7 +252,7 @@ export default function GradebookPage() {
         subtitle={
           grades.length === 0 && smpCourseTitles.length > 0
             ? 'Kursus SMP dinilai dengan rubrik dan badge, bukan nilai persentase.'
-            : `Bobot: Pretest 5% · Posttest 15% · Tugas mingguan 30% · Tugas praktik akhir 40% · Diskusi 10% · Nilai lulus: ${PASSING_GRADE}. Hanya nilai kamu sendiri yang ditampilkan di sini.`
+            : `Bobot: Pretest 5% · Posttest 15% · Tugas mingguan 30% · Tugas praktik akhir 40% · Diskusi 10% · Nilai lulus: ${PASSING_GRADE} bila semua komponen wajib lengkap. Hanya nilai kamu sendiri yang ditampilkan di sini.`
         }
       />
       {smpCourseTitles.length > 0 && (
@@ -324,6 +319,7 @@ export default function GradebookPage() {
                     g.components.weeklyAssignments !== null ||
                     g.components.finalPractice !== null ||
                     g.components.discussion !== null
+                  const missing = missingGradeComponents(g.components)
                   return (
                   <tr key={g.course.id}>
                     <td>
@@ -361,11 +357,17 @@ export default function GradebookPage() {
                         : g.components.discussion.toFixed(1)}
                     </td>
                     <td>
-                      <strong>{hasAnyGrade ? g.components.final.toFixed(1) : '—'}</strong>
+                      <strong>{g.components.complete ? g.components.final.toFixed(1) : '—'}</strong>
                     </td>
                     <td>
                       {!hasAnyGrade ? (
                         <span className="muted">Belum ada nilai</span>
+                      ) : !g.components.complete ? (
+                        <span className="muted">
+                          Belum lengkap
+                          <br />
+                          <small>Belum dinilai: {missing.join(', ')}</small>
+                        </span>
                       ) : (
                         <span className={g.components.passed ? 'badge-pass' : 'badge-fail'}>
                           {g.components.passed ? 'Lulus' : 'Belum lulus'}
@@ -388,8 +390,10 @@ export default function GradebookPage() {
       </div>
       <p className="muted">
         Tanda &ldquo;—&rdquo; berarti komponen itu belum ada nilainya (belum ada pretest,
-        posttest, tugas yang dinilai, atau aktivitas diskusi). Nilai akhir dihitung ulang
-        dari komponen yang sudah ada nilainya saja. Ujian kompetensi tidak masuk nilai
+        posttest, tugas yang dinilai, atau aktivitas diskusi yang disetujui moderasi).
+        Nilai akhir dan status lulus hanya tampil bila semua komponen wajib sudah dinilai;
+        sebelum itu statusnya &ldquo;Belum lengkap&rdquo;. Begitu lengkap dan mencapai nilai
+        lulus, sertifikat kursus terbit otomatis. Ujian kompetensi tidak masuk nilai
         akhir kursus.
       </p>
     </div>

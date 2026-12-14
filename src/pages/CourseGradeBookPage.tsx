@@ -15,14 +15,14 @@
 // melihat semua peserta, siswa hanya barisnya sendiri (dibatasi di RPC).
 // Nilai Akhir memakai rumus yang sama dengan "Nilai Saya"
 // (lib/grading.buildGradeComponents — Pretest 5% + Posttest 15% + Tugas
-// mingguan 30% + Tugas praktik akhir 40% + Diskusi 10%, dinormalisasi ulang
-// atas komponen yang ada nilainya; lulus >= 70). "—" = belum ada nilai,
-// bukan 0.
+// mingguan 30% + Tugas praktik akhir 40% + Diskusi 10%; nilai akhir +
+// lulus HANYA bila kelima komponen wajib ada nilainya, komponen kosong
+// = "Belum lengkap"). "—" = belum ada nilai, bukan 0.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { GRADEBOOK_WEIGHTS, PASSING_GRADE } from '../lib/brand'
-import { buildGradeComponents } from '../lib/grading'
+import { buildGradeComponents, missingGradeComponents } from '../lib/grading'
 import { fetchCourse, fetchCourseGradebook } from '../lib/supabase'
 import { downloadXlsx, type XlsxCell } from '../lib/xlsx'
 import type {
@@ -52,7 +52,7 @@ function finalFor(p: GradeBookParticipant) {
     GRADEBOOK_WEIGHTS,
     PASSING_GRADE,
   )
-  return { hasAnyGrade, components }
+  return { hasAnyGrade, components, missing: missingGradeComponents(components) }
 }
 
 function scorePill(avg: number | null, label: string) {
@@ -164,7 +164,7 @@ export default function CourseGradeBookPage() {
         'Status',
       ],
       ...book.participants.map((p) => {
-        const { hasAnyGrade, components } = finalFor(p)
+        const { hasAnyGrade, components, missing } = finalFor(p)
         return [
           p.name ?? '—',
           p.province ?? '—',
@@ -182,8 +182,14 @@ export default function CourseGradeBookPage() {
           p.forum.discussion_score,
           `${p.kuesioner.done}/${p.kuesioner.total}`,
           `${p.materi.done}/${p.materi.total}`,
-          hasAnyGrade ? components.final : null,
-          hasAnyGrade ? (components.passed ? 'Lulus' : 'Belum lulus') : 'Belum ada nilai',
+          components.complete ? components.final : null,
+          !hasAnyGrade
+            ? 'Belum ada nilai'
+            : !components.complete
+              ? `Belum lengkap (belum dinilai: ${missing.join(', ')})`
+              : components.passed
+                ? 'Lulus'
+                : 'Belum lulus',
         ] as XlsxCell[]
       }),
     ]
@@ -228,7 +234,7 @@ export default function CourseGradeBookPage() {
         <p className="empty">Belum ada peserta di kursus ini. Siswa yang mendaftar akan tampil di sini.</p>
       ) : (
         book.participants.map((p) => {
-          const { hasAnyGrade, components } = finalFor(p)
+          const { hasAnyGrade, components, missing } = finalFor(p)
           return (
             <section key={p.user_id} className="activity-card" aria-label={p.name ?? 'Peserta'}>
               <p
@@ -289,7 +295,15 @@ export default function CourseGradeBookPage() {
                       <td>{countCell(p.kuesioner.done, p.kuesioner.total)}</td>
                       <td>{countCell(p.materi.done, p.materi.total)}</td>
                       <td>
-                        {hasAnyGrade ? (
+                        {!hasAnyGrade ? (
+                          <span className="muted">—</span>
+                        ) : !components.complete ? (
+                          <span className="muted">
+                            Belum lengkap
+                            <br />
+                            <small>Belum dinilai: {missing.join(', ')}</small>
+                          </span>
+                        ) : (
                           <>
                             <strong>{components.final.toFixed(1)}</strong>{' '}
                             <span
@@ -298,8 +312,6 @@ export default function CourseGradeBookPage() {
                               {components.passed ? 'Lulus' : 'Belum lulus'}
                             </span>
                           </>
-                        ) : (
-                          <span className="muted">—</span>
                         )}
                       </td>
                     </tr>
@@ -324,8 +336,10 @@ export default function CourseGradeBookPage() {
       </p>
       <p className="muted">
         Nilai Akhir = Pretest 5% + Posttest 15% + Tugas mingguan 30% + Tugas
-        praktik akhir 40% + Diskusi 10%, dihitung ulang dari komponen yang
-        sudah ada nilainya saja. Lulus bila &ge; {PASSING_GRADE}.
+        praktik akhir 40% + Diskusi 10%. Nilai akhir dan status lulus hanya
+        tampil bila semua komponen wajib sudah dinilai; sebelum itu statusnya
+        &ldquo;Belum lengkap&rdquo;. Lulus bila lengkap dan &ge; {PASSING_GRADE}.
+        Sertifikat kursus terbit otomatis begitu syarat itu terpenuhi.
       </p>
     </div>
   )

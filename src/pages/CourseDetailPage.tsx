@@ -157,6 +157,7 @@ const EMPTY_COMPONENTS: GradeComponents = {
   finalPractice: null,
   discussion: null,
   final: 0,
+  complete: false,
   passed: false,
 }
 
@@ -1456,19 +1457,21 @@ export default function CourseDetailPage() {
           </ul>
           <p>
             Nilai akhir:{' '}
-            {hasAnyGrade ? (
+            {gradeComponents.complete ? (
               <>
                 <strong>{gradeComponents.final.toFixed(1)}</strong>{' '}
                 <span className={gradeComponents.passed ? 'badge-pass' : 'badge-fail'}>
                   {gradeComponents.passed ? 'Lulus' : 'Belum lulus'}
                 </span>
               </>
+            ) : hasAnyGrade ? (
+              'belum lengkap — semua komponen wajib harus dinilai dulu'
             ) : (
               'belum ada nilai'
             )}
           </p>
           <p className="muted">
-            Nilai akhir dihitung ulang dari komponen yang sudah ada nilainya saja;{' '}
+            Nilai akhir hanya tampil bila semua komponen wajib sudah dinilai;{' '}
             <Link to="/nilai">lihat semua nilai kamu di Gradebook</Link>.
           </p>
         </>

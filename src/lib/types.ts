@@ -233,7 +233,12 @@ export interface GradeComponents {
   weeklyAssignments: number | null
   finalPractice: number | null
   discussion: number | null
+  /** Nilai akhir resmi hanya bila complete; bila belum lengkap ini
+   *  angka sementara internal dan tidak ditampilkan sebagai nilai akhir. */
   final: number
+  /** Semua komponen wajib sudah ada nilainya. */
+  complete: boolean
+  /** Hanya true bila complete dan nilai akhir mencapai ambang lulus. */
   passed: boolean
 }
 
@@ -455,7 +460,13 @@ export interface Certificate {
   type: 'course' | 'exam' | 'work' | 'mentor' | 'academy' | 'event'
   serial: string
   score: number | null
+  // Judul spesifik sertifikat bila server menyimpannya (mis. nama ujian
+  // kompetensi pada tipe 'exam'). Opsional: baris lama / select sebelum
+  // kolomnya ada tidak mengembalikannya; pembaca harus defensif
+  // (fallback program_name / note).
+  title?: string | null
   // 023: alasan apresiasi pada sertifikat mentor (null untuk jenis lain).
+  // Pada tipe 'exam' server dapat menyimpan nama ujian di sini.
   note: string | null
   issued_at: string
   // 024 (Sistem Validasi Sertifikat): hash SHA-256 dari token acak

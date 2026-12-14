@@ -7,9 +7,13 @@
 // (verify_certificate_by_token / verify_certificate_by_serial): VALID,
 // REVOKED, NOT FOUND, INACTIVE. Tautan verifikasi mentah TIDAK pernah
 // ditampilkan sebagai teks (hanya tombol salin + QR).
-// Setiap sertifikat yang masih valid bisa diunduh sebagai PNG
-// (lib/certificateDownload.ts); yang dicabut/tidak aktif tidak bisa
-// diunduh lagi (B6) dan pratinjaunya menampilkan pita DICABUT.
+// Sertifikat kursus terbit otomatis begitu semua komponen wajib
+// lengkap dan nilai akhir mencapai ambang — tidak menunggu mentor.
+// Setiap sertifikat yang masih valid bisa diunduh: PNG, kecuali
+// kelulusan Sineas Muda yang PDF 2 halaman (lib/certificateDownload.ts);
+// yang dicabut/tidak aktif tidak bisa diunduh lagi (B6) dan
+// pratinjaunya menampilkan pita DICABUT. Dokumen PNG mentor tidak
+// memuat QR — QR verifikasi mentor ada di kartu halaman ini.
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -51,6 +55,19 @@ async function copyText(text: string): Promise<boolean> {
       return false
     }
   }
+}
+
+/** Teks deadline review kelulusan + sisa hari dari deadline_at server. */
+function deadlineText(deadlineAt: string | null | undefined): string | null {
+  if (!deadlineAt) return null
+  const deadline = new Date(deadlineAt)
+  if (Number.isNaN(deadline.getTime())) return null
+  const days = Math.ceil((deadline.getTime() - Date.now()) / 86_400_000)
+  const when = deadline.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+  if (days > 1) return `Batas review Founder: ${when} (${days} hari lagi).`
+  if (days === 1) return `Batas review Founder: ${when} (besok).`
+  if (days === 0) return `Batas review Founder: hari ini (${when}).`
+  return `Batas review Founder sudah lewat ${Math.abs(days)} hari (${when}) — pengajuanmu tetap dalam antrean review.`
 }
 
 const TYPE_LABEL: Record<Certificate['type'], string> = {
@@ -203,19 +220,20 @@ export function CertificatesPage() {
           setMentorNames(namesMap)
         }
         // Pengajuan kelulusan otomatis: memuat status sekaligus
-        // mendeteksi siswa yang sudah memenuhi syarat 10 kursus.
+        // mendeteksi siswa yang sudah memenuhi syarat seluruh kursus.
         try {
           const status = await getMyGraduationStatus()
           if (!cancelled) setGraduation(status)
         } catch {
           // Status kelulusan opsional di halaman ini.
         }
-        // SLA sertifikat per kursus: status menunggu mentor/admin.
+        // Progres sertifikat kursus yang belum terbit (komponen belum
+        // lengkap); penerbitannya otomatis, bukan menunggu mentor.
         try {
           const queue = await getMyCourseCertificateQueue()
           if (!cancelled) setCourseQueue(queue)
         } catch {
-          // Status antrean kursus opsional di halaman ini.
+          // Status progres kursus opsional di halaman ini.
         }
       } catch (err) {
         if (!cancelled) setError(friendlyError(err, 'Gagal memuat sertifikat.'))
@@ -296,22 +314,29 @@ export function CertificatesPage() {
       />
       {profile?.role === 'siswa' && courseQueue.length > 0 ? (
         <div className="discussion-item" style={{ borderLeft: '4px solid var(--green, #16865e)', background: '#fff', marginBottom: '1rem' }}>
-          <h3>Sertifikat Kursus Sedang Disiapkan</h3>
+          <h3>Progres Sertifikat Kursus</h3>
+          <p className="muted">
+            Sertifikat kursus <strong>terbit otomatis</strong> begitu semua komponen wajib
+            (pretest, posttest, tugas mingguan, tugas praktik akhir, diskusi) sudah dinilai
+            dan nilai akhirmu mencapai ambang lulus — kamu tidak menunggu mentor
+            menerbitkannya.
+          </p>
           {courseQueue.map((item) => (
             <p key={item.id}>
-              Kamu sudah lulus kursus <strong>{item.course_title}</strong>. Sertifikatmu{' '}
-              {item.overdue ? (
+              Kursus <strong>{item.course_title}</strong>:{' '}
+              {item.missing_components && item.missing_components.length > 0 ? (
                 <>
-                  <strong>sedang diambil alih admin</strong> karena belum diterbitkan mentor
-                  lewat 1 hari — akan segera terbit.
+                  <strong>belum lengkap</strong> — belum dinilai:{' '}
+                  {item.missing_components.join(', ')}.
+                </>
+              ) : item.final_grade !== null && item.final_grade !== undefined ? (
+                <>
+                  nilai akhir {Number(item.final_grade).toFixed(1)} — sertifikat terbit
+                  otomatis bila ambang lulus tercapai; muat ulang halaman ini untuk melihatnya.
                 </>
               ) : (
-                <>
-                  <strong>menunggu diterbitkan mentor, paling lama 1 hari</strong> sejak kamu
-                  lulus. Bila lewat dari itu, admin yang menerbitkannya.
-                </>
-              )}{' '}
-              Kamu akan menerima notifikasi begitu terbit dan bisa langsung mengunduhnya di sini.
+                <>komponen wajibmu belum lengkap, jadi sertifikatnya belum terbit.</>
+              )}
             </p>
           ))}
         </div>
@@ -324,7 +349,8 @@ export function CertificatesPage() {
               Kamu sudah menyelesaikan {graduation.completed} dari {graduation.required} kursus.
               Pengajuan sertifikat kelulusanmu <strong>otomatis terkirim dan sedang direview Founder</strong> —
               Founder memeriksa nilaimu lalu menandatangani sertifikatnya secara digital.
-              Estimasi sertifikat terbit <strong>2–3 hari</strong>. Kamu akan menerima notifikasi begitu terbit.
+              {deadlineText(graduation.deadline_at) ? <> {deadlineText(graduation.deadline_at)}</> : null}
+              {' '}Kamu akan menerima notifikasi begitu terbit.
             </p>
           ) : graduation.request_status === 'rejected' ? (
             <p>
@@ -335,7 +361,8 @@ export function CertificatesPage() {
             <p>
               Progres kelulusanmu {graduation.completed} dari {graduation.required} kursus.
               Begitu seluruh kursus selesai, pengajuan sertifikat kelulusan otomatis masuk ke Founder
-              untuk review nilai dan tanda tangan digital (estimasi terbit 2–3 hari) — kamu tidak perlu mengajukan manual.
+              untuk review nilai dan tanda tangan digital dengan batas waktu dari sistem —
+              kamu tidak perlu mengajukan manual.
             </p>
           )}
         </div>
@@ -362,8 +389,8 @@ export function CertificatesPage() {
             </>
           ) : (
             <>
-              Belum ada sertifikat. Selesaikan kursus dan lulus untuk meraih sertifikat
-              pertamamu — sertifikat yang terbit akan tampil di sini.
+              Belum ada sertifikat. Selesaikan semua komponen wajib sebuah kursus dan capai
+              nilai lulus — sertifikat kursusnya terbit otomatis dan tampil di sini.
             </>
           )}
         </p>
@@ -396,11 +423,15 @@ export function CertificatesPage() {
                 <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleCopy(c)}>
                   {copiedSerial === c.serial ? 'Disalin' : 'Salin tautan verifikasi'}
                 </button>
-                <p className="muted" style={{ marginTop: '0.5rem' }}>Pindai kode QR untuk verifikasi:</p>
+                <p className="muted" style={{ marginTop: '0.5rem' }}>
+                  {c.type === 'mentor'
+                    ? 'Kode QR verifikasi (dokumen PNG mentor tidak memuat QR; verifikasi juga bisa lewat nomor serial):'
+                    : 'Pindai kode QR untuk verifikasi:'}
+                </p>
                 <QrCode value={verificationLinkForCert(c)} />
                 {c.status !== 'valid' ? (
                   <p className="muted" style={{ marginTop: '0.5rem' }}>
-                    Sertifikat ini {c.status === 'revoked' ? 'sudah dicabut' : 'tidak aktif'} — unduhan PNG dinonaktifkan.
+                    Sertifikat ini {c.status === 'revoked' ? 'sudah dicabut' : 'tidak aktif'} — unduhan {c.type === 'academy' ? 'PDF' : 'PNG'} dinonaktifkan.
                   </p>
                 ) : (
                   <p style={{ marginTop: '0.5rem' }}>
@@ -572,8 +603,9 @@ export function VerifyCertificatePage() {
     <div className="page page-narrow">
       <h1>Verifikasi Sertifikat</h1>
       <p className="muted">
-        Pindai kode QR pada sertifikat, atau masukkan nomor serial (mis. SVS-CRS-2026-0001)
-        untuk memeriksa keasliannya. Verifikasi tidak memerlukan akun.
+        Pindai kode QR pada sertifikat (dokumen mentor tidak memuat QR — pakai nomor
+        serialnya), atau masukkan nomor serial (mis. SVS-CRS-2026-0001) untuk memeriksa
+        keasliannya. Verifikasi tidak memerlukan akun.
       </p>
       <form className="form" onSubmit={handleVerify}>
         <label>
@@ -626,7 +658,11 @@ export function VerifyCertificatePage() {
           <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleCopyLink()}>
             {copiedLink ? 'Disalin' : 'Salin tautan verifikasi'}
           </button>
-          <p className="muted" style={{ marginTop: '0.5rem' }}>Pindai kode QR untuk verifikasi:</p>
+          <p className="muted" style={{ marginTop: '0.5rem' }}>
+            {result.type === 'mentor'
+              ? 'Kode QR verifikasi (dokumen PNG mentor tidak memuat QR; verifikasi juga bisa lewat nomor serial):'
+              : 'Pindai kode QR untuk verifikasi:'}
+          </p>
           <QrCode value={verificationLinkForCert(certificateFromVerification(result))} />
           {result.status !== 'valid' ? (
             <p className="muted" style={{ marginTop: '0.5rem' }}>

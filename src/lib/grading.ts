@@ -4,12 +4,14 @@
 //   Nilai akhir = Pretest 5% + Posttest 15% + Tugas mingguan 30%
 //               + Tugas praktik akhir 40% + Partisipasi diskusi 10%
 //   Bobot yang sama ada di GRADEBOOK_WEIGHTS (src/lib/brand.ts) dan di
-//   weights baris RPS SVS-SEM1 di DB (migrasi 015). Komponen yang belum
-//   ada nilainya (null) dikeluarkan dari perhitungan dan bobot sisanya
-//   dinormalisasi ulang secara transparan — skor TIDAK PERNAH dikarang.
+//   weights baris RPS SVS-SEM1 di DB (migrasi 015). Nilai akhir HANYA
+//   berlaku bila kelima komponen wajib sudah ada nilainya: komponen
+//   kosong = BELUM LENGKAP (bukan dikeluarkan lalu dinormalisasi sampai
+//   bisa "lulus" dari satu komponen). Skor TIDAK PERNAH dikarang.
 //
 // Definisi skor partisipasi diskusi (0–100, null bila belum ada aktivitas):
-//   - Hitung postingan siswa di lesson-lesson course itu (thread + balasan).
+//   - Hitung postingan siswa di lesson-lesson course itu (thread + balasan)
+//     yang TIDAK menunggu/ditolak moderasi (sama dengan server).
 //   - distinctLessons = jumlah lesson berbeda tempat siswa pernah posting.
 //   - totalPosts = jumlah total postingan.
 //   - skor = min(100, distinctLessons * 10 + Σ per lesson min(10, postingan lesson itu * 2))
@@ -55,11 +57,16 @@ export function bestScoresByQuiz(
  * posting di course ini. Lihat definisi di atas.
  */
 export function discussionParticipationScore(
-  userPosts: { lesson_id: string }[],
+  userPosts: { lesson_id: string; moderation_status?: string | null }[],
 ): number | null {
-  if (userPosts.length === 0) return null
+  // Sama dengan server: postingan menunggu/ditolak moderasi tidak
+  // dihitung. Baris lama tanpa kolom moderation_status tetap dihitung.
+  const counted = userPosts.filter(
+    (p) => p.moderation_status !== 'menunggu' && p.moderation_status !== 'ditolak',
+  )
+  if (counted.length === 0) return null
   const perLesson = new Map<string, number>()
-  for (const p of userPosts) {
+  for (const p of counted) {
     perLesson.set(p.lesson_id, (perLesson.get(p.lesson_id) ?? 0) + 1)
   }
   const distinctLessons = perLesson.size
@@ -73,9 +80,10 @@ export function discussionParticipationScore(
 }
 
 /**
- * Nilai akhir dari komponen yang ada (renormalisasi atas bobot komponen
- * yang nilainya tidak null). Mengembalikan 0 bila belum ada komponen
- * apa pun — pemanggil menampilkan "belum ada nilai" dari komponennya.
+ * Rata-rata berbobot sementara dari komponen yang sudah ada nilainya.
+ * HANYA untuk urutan/progres internal — BUKAN nilai akhir resmi dan
+ * tidak boleh ditampilkan sebagai nilai akhir/lulus selama komponen
+ * wajib belum lengkap (lihat buildGradeComponents.complete).
  */
 export function renormalizedFinal(parts: GradePart[]): number {
   const present = parts.filter((p) => p.value !== null)
@@ -84,9 +92,24 @@ export function renormalizedFinal(parts: GradePart[]): number {
   return present.reduce((a, p) => a + (p.value as number) * p.weight, 0) / totalWeight
 }
 
-/** Susun GradeComponents dari lima nilai komponen + ambang lulus. */
+/** Label komponen wajib yang masih kosong (belum dinilai/belum ada). */
+export function missingGradeComponents(
+  c: Pick<GradeComponents, 'pretest' | 'posttest' | 'weeklyAssignments' | 'finalPractice' | 'discussion'>,
+): string[] {
+  const missing: string[] = []
+  if (c.pretest === null) missing.push('Pretest')
+  if (c.posttest === null) missing.push('Posttest')
+  if (c.weeklyAssignments === null) missing.push('Tugas mingguan')
+  if (c.finalPractice === null) missing.push('Tugas praktik akhir')
+  if (c.discussion === null) missing.push('Diskusi')
+  return missing
+}
+
+/** Susun GradeComponents dari lima nilai komponen + ambang lulus.
+ *  Lulus hanya bila semua komponen wajib lengkap DAN nilai akhir
+ *  mencapai ambang. */
 export function buildGradeComponents(
-  c: Omit<GradeComponents, 'final' | 'passed'>,
+  c: Omit<GradeComponents, 'final' | 'passed' | 'complete'>,
   weights: {
     pretest: number
     posttest: number
@@ -96,12 +119,26 @@ export function buildGradeComponents(
   },
   passingGrade: number,
 ): GradeComponents {
-  const final = renormalizedFinal([
+  const parts = [
     { value: c.pretest, weight: weights.pretest },
     { value: c.posttest, weight: weights.posttest },
     { value: c.weeklyAssignments, weight: weights.tugasMingguan },
     { value: c.finalPractice, weight: weights.tugasAkhir },
     { value: c.discussion, weight: weights.diskusi },
-  ])
-  return { ...c, final: Math.round(final * 10) / 10, passed: final >= passingGrade }
+  ]
+  const complete = parts.every((p) => p.value !== null)
+  const totalWeight = parts.reduce((a, p) => a + p.weight, 0)
+  // Lengkap: nilai akhir resmi = jumlah berbobot penuh. Belum lengkap:
+  // final hanya angka sementara internal (renormalisasi) untuk urutan
+  // daftar; UI wajib menampilkan "Belum lengkap", bukan angka ini,
+  // dan passed tidak pernah true.
+  const final = complete
+    ? parts.reduce((a, p) => a + (p.value as number) * p.weight, 0) / totalWeight
+    : renormalizedFinal(parts)
+  return {
+    ...c,
+    final: Math.round(final * 10) / 10,
+    complete,
+    passed: complete && final >= passingGrade,
+  }
 }

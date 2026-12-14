@@ -1,19 +1,18 @@
 // SINEVERSE — Admin Academy: Kelola Sertifikat.
-// Dua bagian: (a) tabel semua sertifikat yang sudah terbit; (b) kelayakan
-// sertifikat course per course: untuk tiap siswa terdaftar yang BELUM punya
-// sertifikat type 'course' di course itu, nilai 5 komponen dihitung dari
-// data mentah (pretest, posttest, tugas mingguan, tugas praktik akhir,
-// diskusi) dengan bobot + ambang lulus dari baris RPS SVS-SEM1. "Layak"
-// hanya bila passed true, selebihnya "Belum layak" beserta komponen yang
-// masih kosong.
+// Sertifikat kursus terbit OTOMATIS di server begitu semua komponen
+// wajib lengkap dan nilai akhir mencapai ambang — tidak ada antrean
+// menunggu mentor/SLA; tombol manual hanya cadangan dan server tetap
+// menggerbang. Dua bagian: (a) tabel semua sertifikat yang sudah
+// terbit; (b) progres/kelayakan per course dari data mentah (pretest,
+// posttest, tugas mingguan, tugas praktik akhir, diskusi) dengan bobot
+// + ambang dari RPS SVS-SEM1. Komponen kosong = "Belum lengkap".
+// Mentor/admin tetap bisa mencabut sertifikat.
 // Ditambah 22 Nov 2026: penerbitan Sertifikat Apresiasi Mentor (SVS-MNT)
 // dilakukan DI halaman ini oleh admin (migrasi 023).
-// Tab "Terbitkan Sertifikat" (10 Des 2026, refactor panel Admin): form
-// penerbitan sertifikat course dipindah ke sini dari
-// IssueCourseCertificatePage (komponen IssueCourseCertificateTab di bawah,
-// memakai helper yang sama dari lib/certificates.ts — tanpa duplikasi
-// logika fetch). Route lama /admin/sertifikat/terbitkan me-redirect ke
-// ?tab=terbitkan.
+// Tab penerbitan (10 Des 2026, refactor panel Admin): progres +
+// penerbitan cadangan sertifikat course dan sertifikat SMP, memakai
+// helper lib/certificates.ts. Route lama /admin/sertifikat/terbitkan
+// me-redirect ke ?tab=terbitkan.
 import { useEffect, useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -23,6 +22,7 @@ import {
   bestScoresByQuiz,
   buildGradeComponents,
   discussionParticipationScore,
+  missingGradeComponents,
 } from '../lib/grading'
 import { fetchCourses, fetchProfileNames, logAudit, notifyIfAllowed, supabase } from '../lib/supabase'
 import {
@@ -35,6 +35,7 @@ import {
   type GraduationRequest,
   issueCourseCertificate,
   issueEventCertificate,
+  markEventAttendance,
   issueMentorCertificate,
   issueSmpCompletionCertificate,
   reactivateCertificate,
@@ -218,13 +219,19 @@ function computeComponents(
 }
 
 function missingComponents(c: GradeComponents): string[] {
-  const missing: string[] = []
-  if (c.pretest === null) missing.push('Pretest')
-  if (c.posttest === null) missing.push('Posttest')
-  if (c.weeklyAssignments === null) missing.push('Tugas mingguan')
-  if (c.finalPractice === null) missing.push('Tugas praktik akhir')
-  if (c.discussion === null) missing.push('Diskusi')
-  return missing
+  return missingGradeComponents(c)
+}
+
+/** Deadline review kelulusan + sisa/lewat hari dari deadline_at server. */
+function graduationDeadlineText(deadlineAt: string | null | undefined): string {
+  if (!deadlineAt) return 'deadline belum ditetapkan sistem'
+  const deadline = new Date(deadlineAt)
+  if (Number.isNaN(deadline.getTime())) return 'deadline belum ditetapkan sistem'
+  const days = Math.ceil((deadline.getTime() - Date.now()) / 86_400_000)
+  if (days > 1) return `deadline ${formatDate(deadlineAt)} (${days} hari lagi)`
+  if (days === 1) return `deadline ${formatDate(deadlineAt)} (besok)`
+  if (days === 0) return `deadline hari ini (${formatDate(deadlineAt)})`
+  return `LEWAT deadline ${Math.abs(days)} hari (${formatDate(deadlineAt)})`
 }
 
 function formatScore(value: number | null): string {
@@ -232,13 +239,11 @@ function formatScore(value: number | null): string {
 }
 
 // ---------------------------------------------------------------------------
-// Tab "Terbitkan Sertifikat" — form penerbitan sertifikat course, dipindah
-// dari IssueCourseCertificatePage (Tahap 5) tanpa mengubah logika fetch:
-// kelayakan + sertifikat terbit memakai helper lib/certificates.ts yang
-// sama, penerbitan memakai RPC issue_course_certificate() yang menghitung
-// ulang nilai akhir di server dan hanya menerbitkan bila siswa lulus.
-// Komponen ini me-mount hanya saat tab terbitkan aktif, jadi fetch-nya
-// tidak berjalan saat admin hanya membuka daftar sertifikat.
+// Tab penerbitan — progres sertifikat kursus (terbit otomatis di server
+// saat syarat lengkap) + tombol CADANGAN manual via RPC
+// issue_course_certificate() yang menghitung ulang dan menggerbang
+// kelengkapan + kelulusan di server. Komponen ini me-mount hanya saat
+// tab terbitkan aktif.
 // ---------------------------------------------------------------------------
 
 function IssueCourseCertificateTab() {
@@ -258,9 +263,9 @@ function IssueCourseCertificateTab() {
   const [issuingUserId, setIssuingUserId] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // SLA 1 hari (migrasi 124): antrean siap diterbitkan lintas kursus.
+  // Progres sertifikat kursus belum terbit lintas kursus (komponen
+  // belum lengkap) — bukan antrean menunggu mentor/SLA.
   const [queue, setQueue] = useState<CourseCertificateQueueItem[]>([])
-  const [issuingQueueId, setIssuingQueueId] = useState<string | null>(null)
 
   const isAllowed = profile?.role === 'admin' || profile?.role === 'mentor'
 
@@ -401,7 +406,7 @@ function IssueCourseCertificateTab() {
         course_id: selectedCourseId,
         user_id: row.userId,
       })
-      // Notifikasi siswa dibuat server saat sertifikat terbit (migrasi 124).
+      // Notifikasi siswa dibuat server saat sertifikat terbit.
       setNotice(
         result.alreadyIssued
           ? `Sertifikat sudah pernah terbit: ${result.serial}, nilai ${result.score}.`
@@ -415,38 +420,6 @@ function IssueCourseCertificateTab() {
       setError(friendlyError(err, 'Gagal menerbitkan sertifikat.'))
     } finally {
       setIssuingUserId(null)
-    }
-  }
-
-  // Terbitkan dari antrean SLA (mentor kursus, atau admin ambil alih
-  // bila lewat 1 hari — admin juga boleh kapan pun sebagai cadangan).
-  async function handleIssueQueue(item: CourseCertificateQueueItem) {
-    if (issuingQueueId) return
-    setIssuingQueueId(item.id)
-    setNotice(null)
-    setError(null)
-    try {
-      const result = await issueCourseCertificate(item.course_id, item.user_id)
-      void logAudit('certificate.issued', 'certificates', result.serial, {
-        course_id: item.course_id,
-        user_id: item.user_id,
-        jalur: item.overdue ? 'antrean-sla-ambil-alih' : 'antrean-sla',
-      })
-      setNotice(
-        result.alreadyIssued
-          ? `Sertifikat sudah pernah terbit: ${result.serial}, nilai ${result.score}.`
-          : `Sertifikat terbit: ${result.serial}, nilai ${result.score}.`,
-      )
-      setQueue((prev) => prev.filter((q) => q.id !== item.id))
-      if (item.course_id === selectedCourseId) {
-        setEligibility((prev) => (prev ?? []).filter((r) => r.userId !== item.user_id))
-        const refreshed = await fetchIssuedCourseCertificates(selectedCourseId)
-        setIssued(refreshed)
-      }
-    } catch (err) {
-      setError(friendlyError(err, 'Gagal menerbitkan sertifikat dari antrean.'))
-    } finally {
-      setIssuingQueueId(null)
     }
   }
 
@@ -504,18 +477,17 @@ function IssueCourseCertificateTab() {
       <p className="muted">
         {smpSelected
           ? 'Terbitkan sertifikat penyelesaian kursus SMP untuk siswa yang semua tugasnya sudah terkumpul, termasuk film akhir dan jurnal proses. Sineas Cilik dinilai dengan rubrik kualitatif dan badge — tidak ada nilai persentase.'
-          : 'Terbitkan sertifikat kursus untuk siswa yang sudah lulus. Nilai akhir dihitung dari lima komponen dan dicek ulang di server sebelum sertifikat terbit.'}
+          : 'Sertifikat kursus terbit otomatis begitu semua komponen wajib lengkap dan nilai akhir mencapai ambang. Daftar di bawah memantau progres yang belum lengkap; tombol manual hanya cadangan dan server tetap menggerbang kelengkapan + kelulusan.'}
       </p>
       {queue.length > 0 && (
         <section className="section">
-          <h2>
-            Antrean Sertifikat Kursus — SLA 1 Hari ({queue.length}
-            {queue.some((q) => q.overdue) ? `, ${queue.filter((q) => q.overdue).length} lewat batas` : ''})
-          </h2>
+          <h2>Progres Sertifikat Kursus Belum Terbit ({queue.length})</h2>
           <p className="muted">
-            Siswa berikut sudah lulus dan siap diterbitkan sertifikatnya. Mentor kursus
-            menerbitkan paling lama 1 hari sejak siap; yang bertanda lewat batas diambil
-            alih admin. Admin juga boleh menerbitkan kapan pun sebagai cadangan.
+            Siswa berikut belum menerima sertifikat kursus karena komponen wajibnya
+            belum lengkap atau nilai akhirnya belum mencapai ambang. Begitu syaratnya
+            terpenuhi, sertifikat <strong>terbit otomatis</strong> — tidak menunggu
+            mentor menerbitkan dan tidak ada batas SLA. Mentor tetap menilai tugas;
+            mentor/admin bisa mencabut sertifikat yang sudah terbit bila ada kesalahan.
           </p>
           <div className="grade-table-wrap">
             <table className="grade-table">
@@ -525,40 +497,32 @@ function IssueCourseCertificateTab() {
                   <th>Kursus</th>
                   <th>Mentor</th>
                   <th>Nilai Akhir</th>
-                  <th>Siap Sejak</th>
-                  <th>Batas</th>
+                  <th>Komponen Belum Lengkap</th>
                   <th>Status</th>
-                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                {queue.map((item) => (
-                  <tr key={item.id}>
-                    <td>{item.student_name}</td>
-                    <td>{item.course_title}</td>
-                    <td>{item.mentor_name}</td>
-                    <td>{item.final_grade === null ? '—' : Number(item.final_grade).toFixed(1)}</td>
-                    <td>{formatDate(item.ready_at)}</td>
-                    <td>{formatDate(item.deadline_at)}</td>
-                    <td>
-                      {item.overdue ? (
-                        <strong style={{ color: '#b42318' }}>Lewat 1 hari — ambil alih admin</strong>
-                      ) : (
-                        'Menunggu mentor'
-                      )}
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-small"
-                        disabled={issuingQueueId === item.id}
-                        onClick={() => void handleIssueQueue(item)}
-                      >
-                        {issuingQueueId === item.id ? 'Menerbitkan…' : 'Terbitkan'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {queue.map((item) => {
+                  const missing = item.missing_components ?? []
+                  return (
+                    <tr key={item.id}>
+                      <td>{item.student_name}</td>
+                      <td>{item.course_title}</td>
+                      <td>{item.mentor_name}</td>
+                      <td>
+                        {missing.length === 0 && item.final_grade !== null && item.final_grade !== undefined
+                          ? Number(item.final_grade).toFixed(1)
+                          : '—'}
+                      </td>
+                      <td>{missing.length > 0 ? missing.join(', ') : '—'}</td>
+                      <td>
+                        {missing.length > 0
+                          ? 'Belum lengkap'
+                          : 'Syarat lengkap — terbit otomatis'}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -594,7 +558,7 @@ function IssueCourseCertificateTab() {
             <p className="muted">
               {smpSelected
                 ? 'Hanya siswa terdaftar yang belum punya sertifikat penyelesaian di kursus ini yang ditampilkan. Tombol "Terbitkan" hanya muncul untuk siswa yang semua tugasnya terkumpul.'
-                : 'Hanya siswa terdaftar yang belum punya sertifikat kursus di kursus ini yang dinilai. Tombol "Terbitkan" hanya muncul untuk siswa yang nilainya sudah lulus.'}
+                : 'Hanya siswa terdaftar yang belum punya sertifikat kursus di kursus ini yang ditampilkan. Yang lengkap dan lulus seharusnya sudah terbit otomatis; tombol "Terbitkan (cadangan)" hanya berjaga-jaga bila penerbitan otomatis terlewat.'}
             </p>
             {notice && <p className="notice-box">{notice}</p>}
             {error && <p className="error-box">{error}</p>}
@@ -668,8 +632,8 @@ function IssueCourseCertificateTab() {
                         <td>{formatScore(r.components.weeklyAssignments)}</td>
                         <td>{formatScore(r.components.finalPractice)}</td>
                         <td>{formatScore(r.components.discussion)}</td>
-                        <td>{r.components.final.toFixed(1)}</td>
-                        <td>{r.components.passed ? 'Layak' : 'Belum layak'}</td>
+                        <td>{r.components.complete ? r.components.final.toFixed(1) : '—'}</td>
+                        <td>{!r.components.complete ? 'Belum lengkap' : r.components.passed ? 'Lengkap & lulus — terbit otomatis' : 'Belum lulus'}</td>
                         <td>{r.missing.length === 0 ? '—' : r.missing.join(', ')}</td>
                         <td>
                           {r.components.passed && (
@@ -679,7 +643,7 @@ function IssueCourseCertificateTab() {
                               disabled={issuingUserId === r.userId}
                               onClick={() => void handleIssue(r)}
                             >
-                              {issuingUserId === r.userId ? 'Menerbitkan…' : 'Terbitkan'}
+                              {issuingUserId === r.userId ? 'Menerbitkan…' : 'Terbitkan (cadangan)'}
                             </button>
                           )}
                         </td>
@@ -771,7 +735,6 @@ export default function AdminCertificatesPage() {
   const [mgmtHasMore, setMgmtHasMore] = useState(false)
   const [mgmtLoadingMore, setMgmtLoadingMore] = useState(false)
   // Sertifikat Kelulusan Sineas Muda (migrasi 123): antrean Founder.
-  const [studentIds, setStudentIds] = useState<string[]>([])
   const [graduationRequests, setGraduationRequests] = useState<GraduationRequest[]>([])
   // Academy Sineas Muda hanya mensyaratkan kursus SMA/SMK (migrasi 122),
   // bukan kursus SMP Sineas Cilik.
@@ -784,6 +747,14 @@ export default function AdminCertificatesPage() {
   const [eventIssuing, setEventIssuing] = useState(false)
   const [eventResult, setEventResult] = useState<{ serial: string; alreadyIssued: boolean } | null>(null)
   const [eventError, setEventError] = useState<string | null>(null)
+  // Kehadiran acara: peserta terdaftar acara terpilih + status hadir.
+  // Sertifikat acara hanya untuk yang ditandai hadir.
+  const [eventRegistrations, setEventRegistrations] = useState<
+    { id: string; user_id: string; attended: boolean }[]
+  >([])
+  const [eventRegsLoading, setEventRegsLoading] = useState(false)
+  const [attendanceBusyUserId, setAttendanceBusyUserId] = useState<string | null>(null)
+  const [attendanceNotice, setAttendanceNotice] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -841,11 +812,7 @@ export default function AdminCertificatesPage() {
         setMgmtPage(1)
         setMgmtHasMore(certRows.length === 100)
         setNames(namesMap)
-        setStudentIds(userIds)
         setEventOptions(evtRows)
-        if (userIds.length > 0) {
-          setEventStudentId(userIds[0])
-        }
         if (evtRows.length > 0) setEventId(evtRows[0].id)
         if (courseList.length > 0) {
           setSelectedCourseId(courseList[0].id)
@@ -912,7 +879,6 @@ export default function AdminCertificatesPage() {
         ...((memberData ?? []) as { id: string }[]).map((m) => m.id),
       ]),
     ]
-    setStudentIds(userIds)
     if (userIds.length > 0) {
       const m = await fetchProfileNames(userIds)
       setNames((prev) => new Map([...prev, ...m]))
@@ -1012,7 +978,7 @@ export default function AdminCertificatesPage() {
       await revokeCertificate(certId, revokeReason.trim())
       setRevokeConfirmId(null)
       setRevokeReason('')
-      setMgmtNotice('Sertifikat dicabut. QR lama tetap mengarah ke halaman verifikasi yang kini menampilkan status REVOKED.')
+      setMgmtNotice('Sertifikat dicabut. Tautan/QR verifikasi lama tetap mengarah ke halaman verifikasi yang kini menampilkan status REVOKED.')
       await refreshCertificates()
     } catch (err) {
       setMgmtError(friendlyError(err, 'Gagal mencabut sertifikat.'))
@@ -1048,9 +1014,81 @@ export default function AdminCertificatesPage() {
   // Sertifikat kelulusan tidak diterbitkan admin: pengajuan otomatis
   // masuk antrean Founder (menu Persetujuan) untuk review + tanda tangan.
 
-  // --- Sertifikat Event (024) ----------------------------------------------
+  // --- Sertifikat Event (024) + kehadiran ----------------------------------
+  // Daftar peserta acara terpilih dari event_registrations; nama dari
+  // profiles lewat fetchProfileNames.
+  useEffect(() => {
+    if (!eventId) {
+      setEventRegistrations([])
+      return
+    }
+    let cancelled = false
+    setEventRegsLoading(true)
+    void (async () => {
+      try {
+        const { data, error: regErr } = await supabase
+          .from('event_registrations')
+          .select('id,user_id,attended')
+          .eq('event_id', eventId)
+        if (cancelled) return
+        if (regErr) {
+          setEventError(friendlyError(regErr, 'Gagal memuat peserta acara.'))
+          setEventRegistrations([])
+          return
+        }
+        const regs = (data ?? []) as { id: string; user_id: string; attended: boolean }[]
+        setEventRegistrations(regs)
+        const attendedIds = regs.filter((r) => r.attended).map((r) => r.user_id)
+        setEventStudentId((prev) => (attendedIds.includes(prev) ? prev : attendedIds[0] ?? ''))
+        if (regs.length > 0) {
+          const m = await fetchProfileNames(regs.map((r) => r.user_id))
+          if (!cancelled) setNames((prev) => new Map([...prev, ...m]))
+        }
+      } catch (err) {
+        if (!cancelled) setEventError(friendlyError(err, 'Gagal memuat peserta acara.'))
+      } finally {
+        if (!cancelled) setEventRegsLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [eventId])
+
+  async function handleToggleAttendance(userId: string, attended: boolean) {
+    if (!eventId || attendanceBusyUserId) return
+    setAttendanceBusyUserId(userId)
+    setEventError(null)
+    setAttendanceNotice(null)
+    try {
+      await markEventAttendance(eventId, userId, attended)
+      setEventRegistrations((prev) =>
+        prev.map((r) => (r.user_id === userId ? { ...r, attended } : r)),
+      )
+      if (attended) {
+        setEventStudentId((prev) => prev || userId)
+      } else if (eventStudentId === userId) {
+        setEventStudentId('')
+      }
+      setAttendanceNotice(
+        attended
+          ? `${names.get(userId) ?? 'Peserta'} ditandai hadir — kini bisa menerima sertifikat acara.`
+          : `Kehadiran ${names.get(userId) ?? 'peserta'} dibatalkan — sertifikat acara tidak bisa diterbitkan untuknya.`,
+      )
+    } catch (err) {
+      setEventError(friendlyError(err, 'Gagal mengubah kehadiran peserta.'))
+    } finally {
+      setAttendanceBusyUserId(null)
+    }
+  }
+
   async function handleIssueEvent() {
     if (!eventStudentId || !eventId) return
+    // UI menggerbang yang sama dengan server: hanya peserta hadir.
+    if (!eventRegistrations.some((r) => r.user_id === eventStudentId && r.attended)) {
+      setEventError('Penerima harus peserta yang sudah ditandai hadir di acara ini.')
+      return
+    }
     setEventError(null)
     setEventResult(null)
     setEventIssuing(true)
@@ -1168,7 +1206,7 @@ export default function AdminCertificatesPage() {
           (async () => {
             const { data } = await supabase
               .from('discussions')
-              .select('id,lesson_id,user_id')
+              .select('id,lesson_id,user_id,moderation_status')
               .in('lesson_id', lessonIds.length > 0 ? lessonIds : [empty])
             return (data ?? []) as Discussion[]
           })(),
@@ -1211,7 +1249,10 @@ export default function AdminCertificatesPage() {
             missing: missingComponents(components),
           }
         })
-        rows.sort((a, b) => b.components.final - a.components.final)
+        rows.sort((a, b) =>
+          Number(b.components.complete) - Number(a.components.complete) ||
+          b.components.final - a.components.final,
+        )
         if (!cancelled) setEligibility(rows)
       } catch (err) {
         if (!cancelled) setError(friendlyError(err, 'Gagal memuat kelayakan sertifikat.'))
@@ -1264,7 +1305,7 @@ export default function AdminCertificatesPage() {
       <PageHeader
         icon="certificate"
         title="Kelola Sertifikat"
-        subtitle="Sertifikat yang sudah terbit dan penerbitan sertifikat baru."
+        subtitle="Sertifikat yang sudah terbit, progres sertifikat kursus (terbit otomatis), kehadiran acara, dan pencabutan."
       />
       <div className="pill-tabs" role="tablist" aria-label="Bagian sertifikat">
         <button
@@ -1283,14 +1324,14 @@ export default function AdminCertificatesPage() {
           className={`pill-tab${tab === 'terbitkan' ? ' active' : ''}`}
           onClick={() => setTab('terbitkan')}
         >
-          Terbitkan Sertifikat
+          Penerbitan &amp; Progres
         </button>
       </div>
 
       {tab === 'daftar' && (
         <>
       <section className="section">
-        <div className="dash-section-head"><h2>Sertifikat Terbit ({certificatesTotal})</h2><Link className="dash-more" to="/admin/sertifikat?tab=terbitkan">Terbitkan →</Link></div>
+        <div className="dash-section-head"><h2>Sertifikat Terbit ({certificatesTotal})</h2><Link className="dash-more" to="/admin/sertifikat?tab=terbitkan">Penerbitan &amp; Progres →</Link></div>
         {certificatesTotal > certificates.length && (
           <p className="muted">Menampilkan {certificates.length} dari {certificatesTotal} sertifikat — muat sisanya lewat &ldquo;Tampilkan lebih banyak&rdquo; di Manajemen Sertifikat di bawah.</p>
         )}
@@ -1324,8 +1365,9 @@ export default function AdminCertificatesPage() {
         <p className="muted">
           Cari berdasarkan nama penerima atau nomor serial, filter berdasarkan jenis, status, dan
           tanggal terbit. Pencabutan membutuhkan konfirmasi + alasan, dan setiap perubahan status
-          tercatat di riwayat (log audit). QR sertifikat yang dicabut tetap mengarah ke halaman
-          verifikasi yang menampilkan status REVOKED.
+          tercatat di riwayat (log audit). Tautan/QR verifikasi sertifikat yang dicabut tetap
+          mengarah ke halaman verifikasi yang menampilkan status REVOKED (dokumen PNG mentor
+          tidak memuat QR — verifikasinya lewat nomor serial/tautan).
         </p>
         <div className="pill-tabs" role="tablist" aria-label="Filter status sertifikat">
           <button type="button" className={mgmtStatus === 'all' ? 'pill-tab active' : 'pill-tab'} onClick={() => setMgmtStatus('all')}>Semua ({certificates.length})</button>
@@ -1546,23 +1588,33 @@ export default function AdminCertificatesPage() {
         <p className="muted">
           Siswa yang memegang sertifikat kursus untuk ke-{academyCourses.length} kursus SMA/SMK
           otomatis masuk antrean <strong>Sertifikat Kelulusan</strong> di menu Persetujuan Founder
-          untuk review nilai dan tanda tangan digital (estimasi terbit 2–3 hari).
+          untuk review nilai dan tanda tangan digital, masing-masing dengan deadline dari sistem.
           Admin tidak menerbitkan sertifikat kelulusan melewati Founder.
         </p>
         <p className="muted">
           Menunggu review Founder: <strong>{graduationRequests.filter((r) => r.status === 'pending').length} pengajuan</strong>
-          {graduationRequests.filter((r) => r.status === 'pending').length > 0
-            ? ` (${graduationRequests.filter((r) => r.status === 'pending').map((r) => names.get(r.user_id) ?? r.user_id).join(', ')})`
-            : ''}
         </p>
+        {graduationRequests.filter((r) => r.status === 'pending').length > 0 && (
+          <ul>
+            {graduationRequests
+              .filter((r) => r.status === 'pending')
+              .map((r) => (
+                <li key={r.id}>
+                  {names.get(r.user_id) ?? r.user_id} — masuk {formatDate(r.requested_at)},{' '}
+                  <strong>{graduationDeadlineText(r.deadline_at)}</strong>
+                </li>
+              ))}
+          </ul>
+        )}
       </section>
 
       <section className="section">
         <div className="dash-section-head"><h2>Sertifikat Acara</h2></div>
         <p className="muted">
-          Terbitkan sertifikat partisipasi acara (SVS-EVT). Satu penerima hanya punya satu
-          sertifikat per acara; bila sudah pernah diterbitkan, nomor serial yang sudah ada
-          akan ditampilkan.
+          Tandai kehadiran peserta dulu, lalu terbitkan sertifikat partisipasi acara
+          (SVS-EVT) hanya untuk peserta yang <strong>hadir</strong>. Satu penerima hanya
+          punya satu sertifikat per acara; bila sudah pernah diterbitkan, nomor serial
+          yang sudah ada akan ditampilkan.
         </p>
         <label>
           Acara
@@ -1578,8 +1630,45 @@ export default function AdminCertificatesPage() {
             {eventOptions.map((ev) => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
           </select>
         </label>
+        <h3>Kehadiran Peserta</h3>
+        {attendanceNotice && <p className="notice-box">{attendanceNotice}</p>}
+        {eventRegsLoading ? (
+          <p className="muted">Memuat peserta acara…</p>
+        ) : eventRegistrations.length === 0 ? (
+          <p className="empty">Belum ada peserta terdaftar di acara ini.</p>
+        ) : (
+          <div className="grade-table-wrap">
+            <table className="grade-table">
+              <thead>
+                <tr><th>Peserta</th><th>Status</th><th>Aksi</th></tr>
+              </thead>
+              <tbody>
+                {eventRegistrations.map((r) => (
+                  <tr key={r.id}>
+                    <td>{names.get(r.user_id) ?? r.user_id}</td>
+                    <td>{r.attended ? <span className="pill-active">Hadir</span> : <span className="chip">Belum hadir</span>}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-small"
+                        disabled={attendanceBusyUserId === r.user_id}
+                        onClick={() => void handleToggleAttendance(r.user_id, !r.attended)}
+                      >
+                        {attendanceBusyUserId === r.user_id
+                          ? 'Menyimpan…'
+                          : r.attended
+                            ? 'Batalkan hadir'
+                            : 'Tandai hadir'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         <label>
-          Penerima
+          Penerima (hanya peserta hadir)
           <select
             value={eventStudentId}
             onChange={(e) => {
@@ -1589,7 +1678,17 @@ export default function AdminCertificatesPage() {
             }}
             style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}
           >
-            {studentIds.map((id) => <option key={id} value={id}>{names.get(id) ?? id}</option>)}
+            {eventRegistrations.filter((r) => r.attended).length === 0 ? (
+              <option value="">Belum ada peserta yang ditandai hadir</option>
+            ) : (
+              eventRegistrations
+                .filter((r) => r.attended)
+                .map((r) => (
+                  <option key={r.user_id} value={r.user_id}>
+                    {names.get(r.user_id) ?? r.user_id}
+                  </option>
+                ))
+            )}
           </select>
         </label>
         <label>
@@ -1635,8 +1734,9 @@ export default function AdminCertificatesPage() {
         </label>
         <p className="muted">Bobot dan ambang lulus: {weightsNote || 'memuat…'}</p>
         <p className="muted">
-          Hanya siswa terdaftar yang belum punya sertifikat kursus di kursus ini yang dinilai.
-          "Layak" berarti nilai akhir lulus; penerbitan dilakukan di tab Terbitkan Sertifikat.
+          Hanya siswa terdaftar yang belum punya sertifikat kursus di kursus ini yang ditampilkan.
+          Sertifikat terbit otomatis begitu komponen lengkap dan nilai akhir mencapai ambang;
+          tab penerbitan hanya untuk memantau progres dan jalur cadangan manual.
         </p>
         {loadingEligibility && <p className="muted">Menghitung kelayakan sertifikat — mengambil nilai, tugas, dan diskusi kursus ini…</p>}
         {!loadingEligibility && eligibility !== null && eligibility.length === 0 && (
@@ -1667,8 +1767,8 @@ export default function AdminCertificatesPage() {
                     <td>{r.components.weeklyAssignments === null ? '—' : r.components.weeklyAssignments.toFixed(1)}</td>
                     <td>{r.components.finalPractice === null ? '—' : r.components.finalPractice.toFixed(1)}</td>
                     <td>{r.components.discussion === null ? '—' : r.components.discussion.toFixed(1)}</td>
-                    <td>{r.components.final.toFixed(1)}</td>
-                    <td>{r.components.passed ? <span className="pill-active">Layak</span> : <span className="chip">Belum layak</span>}</td>
+                    <td>{r.components.complete ? r.components.final.toFixed(1) : '—'}</td>
+                    <td>{!r.components.complete ? <span className="chip">Belum lengkap</span> : r.components.passed ? <span className="pill-active">Lengkap &amp; lulus — terbit otomatis</span> : <span className="chip">Belum lulus</span>}</td>
                     <td>{r.missing.length === 0 ? '—' : r.missing.join(', ')}</td>
                   </tr>
                 ))}
@@ -1686,9 +1786,10 @@ export default function AdminCertificatesPage() {
 }
 
 // ---------------------------------------------------------------------------
-// Halaman mandiri "Terbitkan Sertifikat" — route lama
-// /admin/sertifikat/terbitkan (10 Des 2026, opsi 1 Founder): mentor tetap
-// bisa menerbitkan sertifikat course-nya lewat tautan ini, sementara
+// Halaman mandiri progres/penerbitan cadangan — route lama
+// /admin/sertifikat/terbitkan (10 Des 2026, opsi 1 Founder): mentor
+// memantau progres sertifikat kursusnya lewat tautan ini (terbit
+// otomatis di server; manual hanya cadangan), sementara
 // /admin/sertifikat (daftar + tab) tetap khusus admin. Memakai komponen
 // tab yang sama persis — tidak ada duplikasi logika fetch/penerbitan.
 // ---------------------------------------------------------------------------
@@ -1700,8 +1801,8 @@ export function IssueCourseCertificatePage() {
       {isMentor && <WorkspaceNav entries={MENTOR_NAV} />}
       <PageHeader
         icon="certificate"
-        title="Terbitkan Sertifikat"
-        subtitle="Terbitkan sertifikat untuk siswa di kursus yang kamu ampu dan sudah lulus."
+        title="Sertifikat Kursus"
+        subtitle="Sertifikat kursus terbit otomatis begitu siswa lengkap dan lulus. Halaman ini memantau progresnya; tombol manual hanya cadangan. Kamu tetap bisa mencabut sertifikat yang keliru lewat admin."
       />
       <IssueCourseCertificateTab />
       <p className="muted">

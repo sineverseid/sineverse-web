@@ -23,7 +23,7 @@ import {
   monthlyReportCsv, printMonthlyReport, reportHtml, type ReportModel,
 } from '../lib/founderReport'
 import { friendlyError } from '../lib/friendlyError'
-import { fetchProfileNames, supabase } from '../lib/supabase'
+import { fetchCourses, fetchProfileNames, supabase } from '../lib/supabase'
 import {
   fetchGraduationRequests,
   founderReviewGraduation,
@@ -386,17 +386,39 @@ function FounderSignaturePad({ onSavedChange }: { onSavedChange: (has: boolean) 
   )
 }
 
+/** Deadline review + sisa/lewat hari dari deadline_at server. */
+function deadlineLabel(deadlineAt: string | null | undefined): string {
+  if (!deadlineAt) return 'deadline belum ditetapkan sistem'
+  const deadline = new Date(deadlineAt)
+  if (Number.isNaN(deadline.getTime())) return 'deadline belum ditetapkan sistem'
+  const days = Math.ceil((deadline.getTime() - Date.now()) / 86_400_000)
+  if (days > 1) return `deadline ${tgl(deadlineAt)} (${days} hari lagi)`
+  if (days === 1) return `deadline ${tgl(deadlineAt)} (besok)`
+  if (days === 0) return `deadline hari ini (${tgl(deadlineAt)})`
+  return `LEWAT deadline ${Math.abs(days)} hari (${tgl(deadlineAt)})`
+}
+
 function SertifikatKelulusanQueue() {
   const [rows, setRows] = useState<GraduationRequest[]>([])
   const [names, setNames] = useState<Map<string, string>>(new Map())
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const [hasSignature, setHasSignature] = useState(false)
+  // Jumlah kursus SMA/SMK dinamis dari data, bukan angka tetap di UI.
+  const [requiredCourses, setRequiredCourses] = useState<number | null>(null)
   const load = useCallback(async () => {
     try {
       const data = await fetchGraduationRequests()
       setRows(data)
       setNames(await fetchProfileNames(data.map((r) => r.user_id)))
+      try {
+        const courseList = await fetchCourses()
+        setRequiredCourses(
+          courseList.filter((c) => (c.jenjang ?? []).some((j) => j === 'sma' || j === 'smk')).length,
+        )
+      } catch {
+        // Jumlah kursus opsional: teks memakai snapshot pengajuan.
+      }
     } catch (e) {
       setMsg(friendlyError(e, 'Antrean sertifikat kelulusan gagal dimuat.'))
     }
@@ -439,9 +461,9 @@ function SertifikatKelulusanQueue() {
           agar Founder bisa mengisi coretan sebelum ada pengajuan. */}
       <FounderSignaturePad onSavedChange={setHasSignature} />
       <p className="fd-note">
-        Siswa yang menyelesaikan seluruh 10 kursus SMA/SMK otomatis masuk antrean ini.
-        Review nilai transkripnya, lalu Setujui &amp; Tanda Tangani agar sertifikat terbit resmi
-        (estimasi yang dijanjikan ke siswa: 2–3 hari).
+        Siswa yang menyelesaikan seluruh{requiredCourses !== null ? ` ${fmt(requiredCourses)}` : ''} kursus
+        SMA/SMK otomatis masuk antrean ini. Review nilai transkripnya sebelum deadline
+        tiap pengajuan, lalu Setujui &amp; Tanda Tangani agar sertifikat terbit resmi.
       </p>
       {msg ? <p className="fm-msg" role="status">{msg}</p> : null}
       {pending.length === 0 ? <p className="muted">Beres, tidak ada pengajuan kelulusan yang menunggu.</p> : (
@@ -451,10 +473,11 @@ function SertifikatKelulusanQueue() {
               <div className="fm-record-main">
                 <strong>{names.get(row.user_id) ?? row.user_id}</strong>
                 <small>
-                  {row.transcript_snapshot?.completed ?? '—'} dari {row.transcript_snapshot?.required ?? 10} kursus
+                  {row.transcript_snapshot?.completed ?? '—'} dari {row.transcript_snapshot?.required ?? requiredCourses ?? '—'} kursus
                   {' · '}rata-rata {row.final_average ?? row.transcript_snapshot?.final_average ?? '—'}
                   {row.transcript_snapshot?.distinction ? ' · With Distinction' : ''}
                   {' · '}masuk {tgl(row.requested_at)}
+                  {' · '}<strong>{deadlineLabel(row.deadline_at)}</strong>
                 </small>
                 <details>
                   <summary>Lihat transkrip nilai</summary>

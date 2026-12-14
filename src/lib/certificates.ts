@@ -2,17 +2,17 @@
 // Rumah bersama untuk kelayakan + penerbitan sertifikat course (SVS-CRS).
 // Kelayakan dihitung dari data mentah dengan formula 5 komponen yang sama
 // dengan GradebookPage / lib/grading.ts — skor tidak pernah dikarang.
-// Penerbitan sendiri dilakukan SERVER-SIDE oleh RPC
-// issue_course_certificate() (migrasi 016): RPC yang memeriksa pemanggil
-// (admin atau mentor course), menghitung ulang nilai akhir, dan hanya
-// menerbitkan bila siswa lulus. Catatan: AdminCertificatesPage (Tahap 4,
-// frozen) masih membawa salinan sendiri dari perhitungan ini — setelah
-// deploy, halaman itu bisa disederhanakan memakai helper di sini.
+// Sertifikat kursus terbit OTOMATIS di server begitu semua komponen
+// wajib lengkap dan nilai akhir mencapai ambang; tidak ada antrean
+// menunggu mentor/SLA. RPC issue_course_certificate() tinggal jalur
+// CADANGAN manual (admin/mentor): server tetap menggerbang kelengkapan
+// + kelulusan sebelum menerbitkan. Mentor/admin tetap bisa mencabut.
 import {
   avgOrNull,
   bestScoresByQuiz,
   buildGradeComponents,
   discussionParticipationScore,
+  missingGradeComponents,
 } from './grading'
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, appBaseUrl } from './supabase'
 import type {
@@ -79,13 +79,7 @@ export function computeGradeComponents(
 }
 
 export function missingComponents(c: GradeComponents): string[] {
-  const missing: string[] = []
-  if (c.pretest === null) missing.push('Pretest')
-  if (c.posttest === null) missing.push('Posttest')
-  if (c.weeklyAssignments === null) missing.push('Tugas mingguan')
-  if (c.finalPractice === null) missing.push('Tugas praktik akhir')
-  if (c.discussion === null) missing.push('Diskusi')
-  return missing
+  return missingGradeComponents(c)
 }
 
 export interface EligibilityResult {
@@ -175,7 +169,7 @@ export async function fetchCourseEligibility(courseId: string): Promise<Eligibil
     (async () => {
       const { data, error } = await supabase
         .from('discussions')
-        .select('id,lesson_id,user_id')
+        .select('id,lesson_id,user_id,moderation_status')
         .in('lesson_id', lessonIds.length > 0 ? lessonIds : [empty])
       if (error) throw error
       return (data ?? []) as Discussion[]
@@ -214,13 +208,20 @@ export async function fetchCourseEligibility(courseId: string): Promise<Eligibil
     )
     return { userId: enr.user_id, components, missing: missingComponents(components) }
   })
-  rows.sort((a, b) => b.components.final - a.components.final)
+  // Lengkap di atas, lalu belum lengkap; final sementara hanya untuk
+  // urutan di dalam kelompok yang sama.
+  rows.sort((a, b) =>
+    Number(b.components.complete) - Number(a.components.complete) ||
+    b.components.final - a.components.final,
+  )
   return { rows, weights, passingGrade, weightsNote }
 }
 
-/** Terbitkan sertifikat course via RPC (migrasi 016). RPC menghitung ulang
- *  nilai akhir di server dan menolak bila siswa belum lulus. Bila sertifikat
- *  sudah ada, RPC mengembalikan serial yang sudah ada (alreadyIssued). */
+/** Jalur CADANGAN manual sertifikat course via RPC. Penerbitan normal
+ *  otomatis di server saat syarat lengkap; RPC ini menghitung ulang di
+ *  server dan menolak bila komponen belum lengkap atau belum lulus.
+ *  Bila sertifikat sudah ada, RPC mengembalikan serial yang sudah ada
+ *  (alreadyIssued). */
 export async function issueCourseCertificate(
   courseId: string,
   userId: string,
@@ -410,7 +411,8 @@ export function verificationLinkForCert(cert: Certificate): string {
 }
 
 /** Terbitkan sertifikat karya pemenang kompetisi via RPC (migrasi 025).
- *  Hanya admin; RPC menolak bila pemenang belum mengambil course apa pun.
+ *  Hanya admin; server mewajibkan penerima benar-benar pemenang
+ *  kompetisi itu.
  *  Bila sertifikat karya sudah ada untuk (kompetisi, pemenang), RPC
  *  mengembalikan serial yang sudah ada (alreadyIssued). */
 export async function issueWorkCertificate(
@@ -529,9 +531,10 @@ export async function fetchCertificateAuditLog(certId: string): Promise<Certific
 
 /** Sertifikat kelulusan Sineas Muda (migrasi 123): pengajuan OTOMATIS
  *  ke Founder begitu siswa memegang sertifikat kursus valid untuk
- *  seluruh kursus SMA/SMK — tanpa tombol ajukan manual. Founder
- *  mereview nilai lalu menandatangani digital; admin tidak bisa
- *  menerbitkan melewati Founder. Estimasi terbit 2-3 hari. */
+ *  seluruh kursus SMA/SMK (jumlahnya dinamis dari data) — tanpa tombol
+ *  ajukan manual. Founder mereview nilai lalu menandatangani digital;
+ *  admin tidak bisa menerbitkan melewati Founder. Pengajuan punya
+ *  deadline_at dari server. */
 export interface GraduationStatus {
   completed: number
   required: number
@@ -541,7 +544,9 @@ export interface GraduationStatus {
   reviewed_at: string | null
   rejection_reason: string | null
   academy_serial: string | null
-  estimate_days: string
+  /** Batas review Founder dari server (null bila belum ada pengajuan). */
+  deadline_at?: string | null
+  estimate_days?: string
 }
 
 export async function getMyGraduationStatus(): Promise<GraduationStatus> {
@@ -567,6 +572,8 @@ export interface GraduationRequest {
   reviewed_at: string | null
   rejection_reason: string | null
   certificate_id: string | null
+  /** Batas review Founder dari server. */
+  deadline_at?: string | null
 }
 
 /** Antrean pengajuan kelulusan (Founder/admin; RLS membatasi). */
@@ -613,7 +620,23 @@ export async function getGraduationCertificateSignature(serial: string): Promise
   return (data as string | null) ?? null
 }
 
-/** Terbitkan sertifikat partisipasi event via RPC (migrasi 024). */
+/** Terbitkan sertifikat partisipasi event via RPC (migrasi 024).
+ *  Server hanya menerbitkan untuk peserta yang ditandai hadir. */
+/** Tandai/batalkan kehadiran peserta acara (admin/pembuat acara).
+ *  Sertifikat acara hanya untuk peserta yang ditandai hadir. */
+export async function markEventAttendance(
+  eventId: string,
+  userId: string,
+  attended: boolean,
+): Promise<void> {
+  const { error } = await supabase.rpc('mark_event_attendance', {
+    p_event_id: eventId,
+    p_user_id: userId,
+    p_attended: attended,
+  })
+  if (error) throw error
+}
+
 export async function issueEventCertificate(
   userId: string,
   eventId: string,
@@ -634,9 +657,10 @@ export async function issueEventCertificate(
 }
 
 // ---------------------------------------------------------------------------
-// SLA sertifikat per kursus Sineas Muda (migrasi 124): paling lama 1 hari
-// sejak siswa siap (lulus gradebook). Mentor menerbitkan; lewat 24 jam
-// admin ambil alih dari antrean. Penerbitan tetap oleh manusia.
+// Progres sertifikat per kursus Sineas Muda: sertifikat terbit OTOMATIS
+// begitu semua komponen wajib lengkap dan nilai akhir mencapai ambang.
+// RPC antrean tetap ada sebagai daftar progres (komponen yang belum
+// lengkap) — BUKAN status menunggu mentor dan tanpa SLA/deadline.
 // ---------------------------------------------------------------------------
 
 export interface MyCourseCertificateQueueItem {
@@ -644,9 +668,14 @@ export interface MyCourseCertificateQueueItem {
   course_id: string
   course_title: string
   final_grade: number | null
-  ready_at: string
-  deadline_at: string
-  overdue: boolean
+  /** Komponen wajib yang belum dinilai, bila server menyediakannya. */
+  missing_components?: string[] | null
+  /** Status progres dari server, bila disediakan. */
+  status?: string | null
+  // Kolom lama (pra-otomatis) — boleh absen, tidak ditampilkan sebagai SLA.
+  ready_at?: string | null
+  deadline_at?: string | null
+  overdue?: boolean | null
 }
 
 export async function getMyCourseCertificateQueue(): Promise<MyCourseCertificateQueueItem[]> {
@@ -659,10 +688,11 @@ export interface CourseCertificateQueueItem extends MyCourseCertificateQueueItem
   user_id: string
   student_name: string
   mentor_name: string
-  escalated_at: string | null
+  escalated_at?: string | null
 }
 
-/** Antrean sertifikat kursus: admin semua, mentor hanya kursusnya. */
+/** Progres sertifikat kursus belum terbit: admin semua, mentor hanya
+ *  kursusnya. Bukan antrean penerbitan manual. */
 export async function fetchCourseCertificateQueue(): Promise<CourseCertificateQueueItem[]> {
   const { data, error } = await supabase.rpc('get_course_certificate_queue')
   if (error) throw error

@@ -1,8 +1,11 @@
-// SINEVERSE — Admin/Mentor Academy: Terbitkan Sertifikat Course (Tahap 5).
-// Penerbitan memakai RPC issue_course_certificate() (migrasi 016) yang
-// menghitung ulang nilai akhir di server dan hanya menerbitkan bila siswa
-// lulus. Tabel kelayakan di bawah memakai helper fetchCourseEligibility
-// dari lib/certificates.ts — skor tidak pernah dikarang di halaman ini.
+// SINEVERSE — Admin/Mentor Academy: Sertifikat Course (Tahap 5).
+// Sertifikat kursus terbit OTOMATIS di server begitu semua komponen
+// wajib lengkap dan nilai akhir mencapai ambang. Halaman ini hanya
+// memantau progres + jalur CADANGAN manual via RPC
+// issue_course_certificate(): server menghitung ulang dan hanya
+// menerbitkan bila komponen lengkap dan siswa lulus. Tabel kelayakan
+// memakai helper fetchCourseEligibility dari lib/certificates.ts —
+// skor tidak pernah dikarang di halaman ini.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -132,7 +135,7 @@ export default function IssueCourseCertificatePage() {
         course_id: selectedCourseId,
         user_id: row.userId,
       })
-      // Notifikasi siswa dibuat server saat sertifikat terbit (migrasi 124).
+      // Notifikasi siswa dibuat server saat sertifikat terbit.
       setNotice(
         result.alreadyIssued
           ? `Sertifikat sudah pernah terbit: ${result.serial}, nilai ${result.score}.`
@@ -152,7 +155,7 @@ export default function IssueCourseCertificatePage() {
   if (!isAllowed) {
     return (
       <div className="page">
-        <h1>Terbitkan Sertifikat Kursus</h1>
+        <h1>Sertifikat Kursus</h1>
         <p className="empty">Halaman ini hanya untuk admin dan mentor.</p>
       </div>
     )
@@ -166,8 +169,8 @@ export default function IssueCourseCertificatePage() {
     <div className="page">
       <PageHeader
         icon="certificate"
-        title="Terbitkan Sertifikat Kursus"
-        subtitle="Terbitkan sertifikat kursus untuk siswa yang sudah lulus. Nilai akhir dihitung dari lima komponen dan dicek ulang di server sebelum sertifikat terbit."
+        title="Sertifikat Kursus"
+        subtitle="Sertifikat kursus terbit otomatis begitu semua komponen wajib lengkap dan nilai akhir mencapai ambang. Tombol manual di bawah hanya cadangan; server tetap menggerbang kelengkapan dan kelulusan."
       />
       {courses.length === 0 ? (
         <p className="empty">
@@ -197,8 +200,9 @@ export default function IssueCourseCertificatePage() {
               </p>
             )}
             <p className="muted">
-              Hanya siswa terdaftar yang belum punya sertifikat kursus di kursus ini yang dinilai.
-              Tombol "Terbitkan" hanya muncul untuk siswa yang nilainya sudah lulus.
+              Hanya siswa terdaftar yang belum punya sertifikat kursus di kursus ini yang ditampilkan.
+              Siswa yang lengkap dan lulus seharusnya sudah terbit otomatis; tombol
+              "Terbitkan (cadangan)" hanya untuk berjaga-jaga bila penerbitan otomatis terlewat.
             </p>
             {notice && <p className="notice-box">{notice}</p>}
             {error && <p className="error-box">{error}</p>}
@@ -232,8 +236,8 @@ export default function IssueCourseCertificatePage() {
                         <td>{formatScore(r.components.weeklyAssignments)}</td>
                         <td>{formatScore(r.components.finalPractice)}</td>
                         <td>{formatScore(r.components.discussion)}</td>
-                        <td>{r.components.final.toFixed(1)}</td>
-                        <td>{r.components.passed ? 'Layak' : 'Belum layak'}</td>
+                        <td>{r.components.complete ? r.components.final.toFixed(1) : '—'}</td>
+                        <td>{!r.components.complete ? 'Belum lengkap' : r.components.passed ? 'Lengkap & lulus — terbit otomatis' : 'Belum lulus'}</td>
                         <td>{r.missing.length === 0 ? '—' : r.missing.join(', ')}</td>
                         <td>
                           {r.components.passed && (
@@ -243,7 +247,7 @@ export default function IssueCourseCertificatePage() {
                               disabled={issuingUserId === r.userId}
                               onClick={() => void handleIssue(r)}
                             >
-                              {issuingUserId === r.userId ? 'Menerbitkan…' : 'Terbitkan'}
+                              {issuingUserId === r.userId ? 'Menerbitkan…' : 'Terbitkan (cadangan)'}
                             </button>
                           )}
                         </td>

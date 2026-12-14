@@ -6,17 +6,22 @@
 //    course, barcode verifikasi Code 39 (pengganti tanda tangan),
 //    QR verifikasi kanan bawah (hanya mengodekan tautan; tanpa teks URL).
 //  - Mentor: CERTIFICATE OF APPRECIATION, laurel, pill "SINEVERSE
-//    Mentor", tanpa kotak syarat, tanpa QR di dalam dokumen, segel
-//    berpusat navy, tanggal "Tangerang, ..." kiri bawah, barcode
-//    verifikasi Code 39 di tengah bawah.
+//    Mentor", tanpa kotak syarat, segel berpusat navy, "Given on ..."
+//    kiri bawah (tanpa kota hardcode), barcode verifikasi Code 39 di
+//    tengah bawah, QR verifikasi kanan bawah (audit 14 Des 2026).
+//  - Ujian (exam): desain lama, judul OF COMPETENCY, pil = nama ujian
+//    (title/program_name/note), baris kursus + skor di bawah pil —
+//    beberapa ujian di kursus sama tampak beda (audit 14 Des 2026).
 //  - SMP (13 Des 2026, perintah Founder; master prompt redesign
 //    14 Des 2026 mengikuti referensi baru Founder): desain KHUSUS
 //    Sineas Cilik — bahasa Indonesia, gelombang teal/hijau tua
 //    membentang di tepi atas/bawah berlapis pita mint + emerald,
 //    latar off-white, border teal tipis, filmstrip mint samar,
 //    badge perisai emerald berlaurel + bintang emas aksen kecil
-//    kanan atas, 4 kotak pencapaian (12 Pertemuan Selesai, 6 Badge
-//    Diraih, Jurnal Proses Lengkap, Film Pertama Terkumpul), pil
+//    kanan atas, 4 kotak pencapaian (Semua Tugas Terkumpul, Sineas
+//    Cilik Selesai, Jurnal Proses Terkumpul, Film Pertama Terkumpul —
+//    hanya klaim yang diverifikasi syarat server; angka pertemuan/
+//    badge dihapus 14 Des 2026 karena tidak terverifikasi data), pil
 //    kursus mint muda. Tanpa Exam Passed, tanpa nilai, tanpa persen;
 //    emas hanya aksen kecil bintang/badge. Dipilih lewat
 //    args.jenjang === 'smp' (fallback: judul kursus SMP).
@@ -35,7 +40,7 @@
 //    sertifikat lain tetap desain lama.
 // Teks dokumen SMA/SMK berbahasa Inggris persis seperti referensi; yang berubah
 // hanya datanya (nama, course, serial SVS-CRS-... / SVS-MNT-...,
-// tanggal terbit, tempat Tangerang pada sertifikat mentor).
+// tanggal terbit).
 //
 // SATU fungsi render `renderCertificate(canvas, args)` menggambar ke
 // canvas apa pun pada ukuran piksel berapa pun (semua koordinat ditulis
@@ -89,6 +94,63 @@ function verificationLink(cert: Certificate): string {
     return `${appBaseUrl()}#/sertifikat/verifikasi?token=${cert.verification_token_hash}`
   }
   return `${appBaseUrl()}#/sertifikat/verifikasi?serial=${cert.serial}`
+}
+
+/** Teks bersih atau null (string kosong/spasi saja = tidak ada). */
+function cleanText(value: string | null | undefined): string | null {
+  const t = value?.trim()
+  return t ? t : null
+}
+
+/** Skor dari teks bebas ("Skor: 92", "score 87.5") bila kolom score kosong. */
+function scoreFromText(value: string | null | undefined): number | null {
+  const m = value?.match(/(?:skor|score|nilai)\s*[:=]?\s*(\d{1,3}(?:[.,]\d+)?)/i)
+  if (!m) return null
+  const n = Number(m[1].replace(',', '.'))
+  return Number.isFinite(n) ? n : null
+}
+
+/** Skor sertifikat: kolom score, fallback teks note/achievement. */
+function certScore(cert: Certificate): number | null {
+  if (cert.score !== null && cert.score !== undefined && Number.isFinite(cert.score)) {
+    return cert.score
+  }
+  return scoreFromText(cert.note) ?? scoreFromText(cert.achievement_description)
+}
+
+function formatScore(score: number): string {
+  const shown = Number.isInteger(score) ? String(score) : score.toFixed(1)
+  return score >= 0 && score <= 100 ? `${shown} / 100` : shown
+}
+
+/**
+ * Nama ujian kompetensi, defensif terhadap kolom yang dipakai server:
+ * title → program_name → note pendek → achievement_description pendek →
+ * nama kursus (baris lama). Fragmen "Skor: NN" dibuang dari nama.
+ */
+function examTitleFor(cert: Certificate, courseTitle: string | null): string {
+  const short = (v: string | null | undefined): string | null => {
+    const t = cleanText(v)?.replace(/[\s·|,-]*(?:skor|score|nilai)\s*[:=]?\s*\d{1,3}(?:[.,]\d+)?\s*$/i, '').trim()
+    return t && t.length <= 90 ? t : null
+  }
+  return (
+    cleanText(cert.title) ??
+    cleanText(cert.program_name) ??
+    short(cert.note) ??
+    short(cert.achievement_description) ??
+    cleanText(courseTitle) ??
+    'SINEVERSE Competency Exam'
+  )
+}
+
+/** Kata bilangan Inggris untuk jumlah kursus (1–20), selain itu numeral. */
+function englishCount(n: number): string {
+  const words = [
+    'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
+    'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen',
+    'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
+  ]
+  return Number.isInteger(n) && n >= 0 && n < words.length ? words[n] : String(n)
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -1477,12 +1539,18 @@ function drawIconSmpFilm(ctx: CanvasRenderingContext2D, cx: number, cy: number):
   ctx.restore()
 }
 
-/** Empat kotak pencapaian SMP (tanpa nilai/persen). */
+/**
+ * Empat kotak pencapaian SMP (tanpa nilai/persen). Audit 14 Des 2026:
+ * hanya klaim yang benar-benar diverifikasi syarat server (semua tugas
+ * terkumpul + jurnal proses terkumpul + film pertama terkumpul).
+ * Klaim lama "12 Pertemuan / 6 Badge / Jurnal Lengkap" dihapus karena
+ * data sertifikat tidak membuktikannya.
+ */
 function drawSmpBoxes(ctx: CanvasRenderingContext2D, y: number, boxH: number): void {
   const boxes = [
-    { label: '12 Pertemuan', sub: 'Selesai', icon: drawIconSmpCalendar },
-    { label: '6 Badge', sub: 'Diraih', icon: drawIconSmpBadge },
-    { label: 'Jurnal Proses', sub: 'Lengkap', icon: drawIconSmpJournal },
+    { label: 'Semua Tugas', sub: 'Terkumpul', icon: drawIconSmpCalendar },
+    { label: 'Sineas Cilik', sub: 'Selesai', icon: drawIconSmpBadge },
+    { label: 'Jurnal Proses', sub: 'Terkumpul', icon: drawIconSmpJournal },
     { label: 'Film Pertama', sub: 'Terkumpul', icon: drawIconSmpFilm },
   ]
   const boxW = 288
@@ -1870,6 +1938,7 @@ function drawGraduationFront(
   logoImg: HTMLImageElement,
   iconImg: HTMLImageElement | null,
   signatureImg: HTMLImageElement | null = null,
+  rows: GraduationTranscriptRow[] = [],
 ): void {
   const cx = 877
   ctx.drawImage(bgImg, 0, 0, CERT_WIDTH, CERT_HEIGHT)
@@ -1942,8 +2011,36 @@ function drawGraduationFront(
   ctx.fillText('Sineas Muda Graduate', cx, 548)
   ctx.fillStyle = NAVY
   ctx.font = `700 29px ${FONT}`
-  ctx.fillText('for completing all ten courses of the SINEVERSE filmmaking program', cx, 607)
-  ctx.fillText('with dedication, creativity, and outstanding performance.', cx, 645)
+  // Audit 14 Des 2026: jumlah kursus dinamis dari transkrip (baris
+  // transkrip / required), bukan hardcode "ten"; tanpa data jumlah,
+  // kalimat tanpa angka. "Outstanding performance" hanya untuk
+  // predikat With Distinction (snapshot distinction / rata-rata ≥ 90).
+  const transcript = cert.graduation_transcript
+  const courseCount =
+    rows.length > 0
+      ? rows.length
+      : transcript && transcript.required > 0
+        ? transcript.required
+        : transcript && transcript.completed > 0
+          ? transcript.completed
+          : null
+  const finalAverage = cert.final_average ?? transcript?.final_average ?? null
+  const distinction =
+    transcript?.distinction ?? (finalAverage !== null && finalAverage >= 90)
+  ctx.fillText(
+    courseCount === null
+      ? 'for completing all courses of the SINEVERSE filmmaking program'
+      : `for completing all ${englishCount(courseCount)} courses of the SINEVERSE filmmaking program`,
+    cx,
+    607,
+  )
+  ctx.fillText(
+    distinction
+      ? 'with dedication, creativity, and outstanding performance.'
+      : 'with dedication and creativity.',
+    cx,
+    645,
+  )
   ctx.font = `700 31px ${FONT}`
   ctx.fillText(`Given on ${formatDateEn(cert.issued_at)}`, cx, 713)
 
@@ -2065,7 +2162,9 @@ function drawGraduationBack(
   const tx1 = 1604
   const ty = 388
   const hh = 52
-  const rh = 48
+  // Tinggi baris menyusut bila kursus > 10 supaya semua baris transkrip
+  // tetap tampil (jumlah kursus dinamis, audit 14 Des 2026).
+  const rh = Math.max(32, Math.min(48, Math.floor(480 / Math.max(rows.length, 1))))
   const cols: [number, number][] = [[150, 230], [230, 810], [810, 1160], [1160, 1370], [1370, 1604]]
   const headers = ['No', 'Course', 'Mentor', 'Grade', 'Status']
   ctx.fillStyle = NAVY
@@ -2080,7 +2179,7 @@ function drawGraduationBack(
     ctx.fillText(h, left ? cols[i][0] + 24 : (cols[i][0] + cols[i][1]) / 2, ty + 34)
   })
 
-  const shown = rows.slice(0, 10)
+  const shown = rows
   shown.forEach((row, i) => {
     const y = ty + hh + i * rh
     if (i % 2 === 0) {
@@ -2234,13 +2333,14 @@ export async function renderCertificate(
 
   await ensureFonts()
 
-  // QR hanya untuk completion. P14 (audit 23 Nov 2026): kegagalan QR
-  // tidak lagi ditelan — sertifikat tanpa QR verifikasi tidak boleh
-  // terunduh diam-diam. Pratinjau (CertificatesPage) sudah menangkap
-  // throw ini dan tetap menampilkan kartu info teks; unduhan menampilkan
-  // pesan error ini ke pengguna.
+  // QR untuk semua tipe, termasuk mentor (audit 14 Des 2026), selama
+  // token/serial verifikasi tersedia. P14 (audit 23 Nov 2026):
+  // kegagalan QR tidak lagi ditelan — sertifikat tanpa QR verifikasi
+  // tidak boleh terunduh diam-diam. Pratinjau (CertificatesPage) sudah
+  // menangkap throw ini dan tetap menampilkan kartu info teks; unduhan
+  // menampilkan pesan error ini ke pengguna.
   let qrImg: HTMLImageElement | null = null
-  if (!isMentor) {
+  if (cert.verification_token_hash || cert.serial) {
     try {
       const dataUrl = await QRCode.toDataURL(verificationLink(cert), {
         width: 360,
@@ -2340,7 +2440,7 @@ export async function renderCertificate(
     drawSmpCertificate(ctx, cert, ownerName, courseTitle, qrImg, smpBgImg, smpLogoImg, smpIconImg)
   } else if (cert.type === 'academy' && mudaBgImg && mudaLogoImg) {
     // Kelulusan v6 dua halaman: renderCertificate = halaman depan.
-    drawGraduationFront(ctx, cert, ownerName, qrImg, mudaBgImg, mudaLogoImg, mudaIconImg, signatureImg)
+    drawGraduationFront(ctx, cert, ownerName, qrImg, mudaBgImg, mudaLogoImg, mudaIconImg, signatureImg, graduationRowsFor(args))
   } else if (cert.type === 'course' && !isMentor && !isSmp) {
     // Sineas Muda per kursus: alternatif B (14 Des 2026).
     drawSineasMudaCourseAltB(ctx, cert, ownerName, courseTitle, qrImg, mudaIconImg)
@@ -2364,15 +2464,42 @@ export async function renderCertificate(
     // bahasa yang sama, tapi tanpa klaim course: academy = kelulusan
     // Academy, exam = lulus ujian kompetensi, event = partisipasi,
     // work = prestasi produksi film di kompetisi.
-    const program = cert.program_name ?? courseTitle ?? 'SINEVERSE'
+    const program = cleanText(cert.program_name) ?? cleanText(courseTitle) ?? 'SINEVERSE'
     const isCourse = cert.type === 'course'
     const isAcademy = cert.type === 'academy'
     const isEvent = cert.type === 'event'
     const isWork = cert.type === 'work'
-    const title2 = isEvent ? 'OF PARTICIPATION' : isWork ? 'OF ACHIEVEMENT' : 'OF COMPLETION'
+    const isExam = cert.type === 'exam'
+    // Ujian: pil mencetak NAMA UJIAN (bukan nama kursus) + baris detail
+    // kursus/skor di bawah pil, supaya beberapa ujian di kursus yang
+    // sama tampak beda (audit 14 Des 2026).
+    const examTitle = isExam ? examTitleFor(cert, courseTitle) : null
+    const examScore = isExam ? certScore(cert) : null
+    const detailParts: string[] = []
+    if (isExam) {
+      if (courseTitle && courseTitle !== examTitle) detailParts.push(`Course: ${courseTitle}`)
+      if (examScore !== null) detailParts.push(`Score: ${formatScore(examScore)}`)
+    } else if (isWork || isEvent) {
+      const achievement = cleanText(cert.achievement_description)
+      if (achievement && achievement !== program) detailParts.push(achievement)
+    }
+    const detailText = detailParts.length > 0 ? detailParts.join('  •  ') : null
+    const title2 = isEvent
+      ? 'OF PARTICIPATION'
+      : isWork
+        ? 'OF ACHIEVEMENT'
+        : isExam
+          ? 'OF COMPETENCY'
+          : 'OF COMPLETION'
     const titleTracking = title2 === 'OF COMPLETION' ? 16 : 14
     const showBoxes = isCourse
-    const pillText = isCourse ? (courseTitle ?? 'SINEVERSE') : isAcademy ? 'SINEVERSE Academy' : program
+    const pillText = isCourse
+      ? (courseTitle ?? 'SINEVERSE')
+      : isAcademy
+        ? 'SINEVERSE Academy'
+        : isExam
+          ? (examTitle as string)
+          : program
     const bodySegments: { text: string; bold: boolean }[] = isCourse
       ? [
           { text: 'for successfully completing the ', bold: false },
@@ -2387,17 +2514,18 @@ export async function renderCertificate(
           ]
         : isEvent
           ? [
-              { text: 'for participating in ', bold: false },
+              // Acara diterbitkan hanya untuk yang ditandai hadir.
+              { text: 'for attending ', bold: false },
               { text: program, bold: true },
             ]
           : isWork
             ? [
-                { text: 'for outstanding film production in the competition ', bold: false },
+                // Karya diterbitkan hanya untuk pemenang kompetisi.
+                { text: 'for the winning film production in the competition ', bold: false },
                 { text: program, bold: true },
               ]
             : [
-                { text: 'for successfully completing the competency exam in ', bold: false },
-                { text: program, bold: true },
+                { text: 'for successfully passing the competency exam:', bold: false },
               ]
     ctx.font = `700 108px ${FONT}`
     ctx.fillText('CERTIFICATE', cx, 230)
@@ -2429,7 +2557,10 @@ export async function renderCertificate(
     let reqY = ruleY + 60
     let boxesY = reqY + 54
     let pillY = showBoxes ? boxesY + boxH + 28 : reqY + 54
-    let givenY = pillY + 72 + 42
+    // Baris detail (kursus/skor ujian, capaian karya/acara) di bawah pil
+    // menggeser tanggal/barcode/slogan ke bawah.
+    const detailOffset = detailText ? 46 : 0
+    let givenY = pillY + 72 + 42 + detailOffset
     let barcodeTop = givenY + 10
     let barH = 64
     let keepY = givenY + 70
@@ -2439,7 +2570,7 @@ export async function renderCertificate(
       reqY = ruleY + 56
       boxesY = reqY + 48
       pillY = showBoxes ? boxesY + boxH + 22 : reqY + 48
-      givenY = pillY + 72 + 34
+      givenY = pillY + 72 + 34 + detailOffset
       barcodeTop = givenY + 8
       barH = 56
       keepY = givenY + 62
@@ -2457,15 +2588,32 @@ export async function renderCertificate(
 
     if (showBoxes) drawRequirementBoxes(ctx, boxesY, boxH)
 
-    // Pill: nama course (course), "SINEVERSE Academy" (academy), atau
-    // nama program/event/kompetisi (exam/event/work).
-    ctx.font = `700 38px ${FONT}`
+    // Pill: nama course (course), "SINEVERSE Academy" (academy), nama
+    // ujian (exam), atau nama program/event/kompetisi (event/work).
+    // Nama panjang diperkecil supaya pil tidak keluar bingkai.
+    let pillSize = 38
+    ctx.font = `700 ${pillSize}px ${FONT}`
+    while (pillSize > 22 && ctx.measureText(pillText).width + 100 > 1280) {
+      pillSize -= 2
+      ctx.font = `700 ${pillSize}px ${FONT}`
+    }
     const pillW = ctx.measureText(pillText).width + 100
     ctx.fillStyle = MINT_PILL
     roundRectPath(ctx, cx - pillW / 2, pillY, pillW, 72, 36)
     ctx.fill()
     ctx.fillStyle = NAVY
     ctx.fillText(pillText, cx, pillY + 48)
+
+    if (detailText) {
+      ctx.fillStyle = NAVY
+      let detailSize = 30
+      ctx.font = `700 ${detailSize}px ${FONT}`
+      while (detailSize > 20 && ctx.measureText(detailText).width > 1200) {
+        detailSize -= 2
+        ctx.font = `700 ${detailSize}px ${FONT}`
+      }
+      ctx.fillText(detailText, cx, pillY + 72 + 40)
+    }
 
     ctx.font = `400 30px ${FONT}`
     ctx.fillText(`Given on ${formatDateEn(cert.issued_at)}`, cx, givenY)
@@ -2590,12 +2738,13 @@ export async function renderCertificate(
       }
     }
 
-    // Bawah: tanggal kiri, barcode verifikasi tengah, slogan kanan.
+    // Bawah: tanggal kiri (tanpa kota hardcode — audit 14 Des 2026),
+    // barcode verifikasi tengah, QR verifikasi + slogan kanan.
     // (Tidak ada tanda tangan: barcode Code 39 mengodekan serial.)
     ctx.textAlign = 'left'
     ctx.fillStyle = NAVY
     ctx.font = `400 28px ${FONT}`
-    ctx.fillText(`Tangerang, ${formatDateEn(cert.issued_at)}`, 150, 1059)
+    ctx.fillText(`Given on ${formatDateEn(cert.issued_at)}`, 150, 1059)
     ctx.strokeStyle = TEAL
     ctx.lineWidth = 2
     ctx.beginPath()
@@ -2606,16 +2755,29 @@ export async function renderCertificate(
     const bcTop = Math.min(Math.max(1032, y + 4), 1084)
     drawBarcode(ctx, cert.serial, cx, bcTop, 56)
 
+    // QR verifikasi kanan bawah, sejajar blok QR desain completion;
+    // slogan turun ke bawah keterangan QR supaya tidak bertabrakan.
+    if (qrImg) {
+      ctx.drawImage(qrImg, 1428, 852, 124, 124)
+      ctx.textAlign = 'center'
+      ctx.fillStyle = NAVY
+      ctx.font = `700 20px ${FONT}`
+      ctx.fillText('Verify Certificate', 1490, 1004)
+      ctx.font = `700 18px ${FONT}`
+      ctx.fillText(cert.serial, 1490, 1030)
+    }
     ctx.fillStyle = NAVY
     ctx.font = `700 22px ${FONT}`
-    drawTracked(ctx, 'INSPIRE • MENTOR • EMPOWER', 1550, 1059, 4, 'right')
+    drawTracked(ctx, 'INSPIRE • MENTOR • EMPOWER', 1604, 1078, 4, 'right')
 
-    // Petunjuk verifikasi (tanpa URL; sertifikat mentor tidak punya QR,
-    // jadi klausul QR dihilangkan). Satu baris di bawah barcode tengah.
+    // Petunjuk verifikasi (tanpa URL). Satu baris di bawah barcode
+    // tengah; klausul QR hanya bila QR benar-benar tercetak.
     drawVerifyInstruction(
       ctx,
-      'To verify this certificate is genuine, enter the Verification Code on the SINEVERSE Certificate Verification page.',
-      1240,
+      qrImg
+        ? 'To verify this certificate is genuine, scan the QR code or enter the Verification Code on the SINEVERSE Certificate Verification page.'
+        : 'To verify this certificate is genuine, enter the Verification Code on the SINEVERSE Certificate Verification page.',
+      1400,
       1178,
     )
   }
