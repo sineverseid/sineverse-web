@@ -9,15 +9,17 @@
 //    Mentor", tanpa kotak syarat, tanpa QR di dalam dokumen, segel
 //    berpusat navy, tanggal "Tangerang, ..." kiri bawah, barcode
 //    verifikasi Code 39 di tengah bawah.
-//  - SMP (13 Des 2026, perintah Founder; didesain ulang 14 Des 2026
-//    mengikuti referensi gambar Founder): desain KHUSUS Sineas Cilik —
-//    bahasa Indonesia, gelombang navy sudut atas/bawah berpita Mint +
-//    Film Green (emas referensi diganti identitas SINEVERSE), latar
-//    Soft White, filmstrip samar, perisai SINEVERSE/SINEAS CILIK kanan
-//    atas, 4 kotak pencapaian (12 Pertemuan Selesai, 6 Badge Diraih,
-//    Jurnal Proses Lengkap, Film Pertama Terkumpul), pil kursus navy.
-//    Tanpa Exam Passed, tanpa nilai, tanpa persen, tanpa emas. Dipilih
-//    lewat args.jenjang === 'smp' (fallback: judul kursus SMP).
+//  - SMP (13 Des 2026, perintah Founder; master prompt redesign
+//    14 Des 2026 mengikuti referensi baru Founder): desain KHUSUS
+//    Sineas Cilik — bahasa Indonesia, gelombang teal/hijau tua
+//    membentang di tepi atas/bawah berlapis pita mint + emerald,
+//    latar off-white, border teal tipis, filmstrip mint samar,
+//    badge perisai emerald berlaurel + bintang emas aksen kecil
+//    kanan atas, 4 kotak pencapaian (12 Pertemuan Selesai, 6 Badge
+//    Diraih, Jurnal Proses Lengkap, Film Pertama Terkumpul), pil
+//    kursus mint muda. Tanpa Exam Passed, tanpa nilai, tanpa persen;
+//    emas hanya aksen kecil bintang/badge. Dipilih lewat
+//    args.jenjang === 'smp' (fallback: judul kursus SMP).
 // Teks dokumen SMA/SMK berbahasa Inggris persis seperti referensi; yang berubah
 // hanya datanya (nama, course, serial SVS-CRS-... / SVS-MNT-...,
 // tanggal terbit, tempat Tangerang pada sertifikat mentor).
@@ -1037,8 +1039,8 @@ function drawSmpFilmstrip(
   ctx.save()
   ctx.translate(cx, cy)
   ctx.rotate(angle)
-  ctx.strokeStyle = 'rgba(125, 135, 145, 0.16)'
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.35)'
+  ctx.strokeStyle = 'rgba(22, 134, 94, 0.20)'
+  ctx.fillStyle = 'rgba(223, 245, 234, 0.35)'
   ctx.lineWidth = 3
   roundRectPath(ctx, -len / 2, -62, len, 124, 14)
   ctx.fill()
@@ -1050,7 +1052,7 @@ function drawSmpFilmstrip(
     roundRectPath(ctx, x, -30, 96, 60, 7)
     ctx.stroke()
   }
-  ctx.fillStyle = 'rgba(125, 135, 145, 0.16)'
+  ctx.fillStyle = 'rgba(22, 134, 94, 0.20)'
   const holes = Math.floor(len / 58)
   for (let i = 0; i < holes; i++) {
     const x = -len / 2 + 18 + i * 58
@@ -1063,150 +1065,154 @@ function drawSmpFilmstrip(
 }
 
 /**
- * Bingkai SMP meniru PERSIS referensi Founder (14 Des 2026, perbaikan
- * setelah hasil pertama ditolak "beda banget"): latar krem lembut,
- * gelombang navy BESAR hanya di sudut (tengah atas/bawah bersih krem),
- * pita tebal berlapis mengikuti lengkung gelombang — emas referensi
- * diganti gradasi Mint #A3E6C4 ke Film Green #16865E — filmstrip samar
- * abu muda, bintang 5 sudut mint/hijau tersebar. Tanpa emas.
+ * Bingkai SMP meniru referensi master prompt Founder (14 Des 2026):
+ * latar off-white, gelombang TEAL/HIJAU TUA besar membentang di tepi
+ * atas dan bawah (paling tebal/gelap di sudut kiri atas dan kanan
+ * bawah), berlapis pita mint terang + emerald mengikuti lengkung,
+ * border rounded rectangle garis teal tipis, filmstrip mint samar,
+ * bintang kecil emas + hijau, titik dekoratif hijau.
  */
-function smpRibbonGradient(ctx: CanvasRenderingContext2D, x0: number, x1: number): CanvasGradient {
-  const g = ctx.createLinearGradient(x0, 0, x1, 0)
-  g.addColorStop(0, '#0E7A54')
-  g.addColorStop(0.22, TEAL_LIGHT)
-  g.addColorStop(0.5, '#CFF5E2')
-  g.addColorStop(0.78, TEAL_LIGHT)
-  g.addColorStop(1, '#0E7A54')
-  return g
-}
+const SMP_TEAL_DARK = '#064E3B'
+const SMP_TEAL_DEEP = '#0B5C46'
+const SMP_EMERALD = '#0E7A54'
+const SMP_GOLD = '#D9A62E'
+const SMP_GOLD_LIGHT = '#F2C14E'
 
 function drawSmpFrame(ctx: CanvasRenderingContext2D): void {
   ctx.save()
-  // Latar krem sangat muda (kertas lembut referensi), bukan putih datar.
   const bg = ctx.createRadialGradient(CERT_WIDTH / 2, CERT_HEIGHT * 0.42, 200, CERT_WIDTH / 2, CERT_HEIGHT / 2, 1250)
   bg.addColorStop(0, '#FFFEF9')
-  bg.addColorStop(0.65, '#FDFBF3')
-  bg.addColorStop(1, '#FAF3E2')
+  bg.addColorStop(0.65, '#FBFDF8')
+  bg.addColorStop(1, '#EFF8F1')
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, CERT_WIDTH, CERT_HEIGHT)
 
-  // Filmstrip samar abu muda: kiri tengah melengkung, kanan bawah diagonal.
-  drawSmpFilmstrip(ctx, 40, 340, -0.30, 560)
-  drawSmpFilmstrip(ctx, 1700, 830, 0.92, 760)
+  drawSmpFilmstrip(ctx, 30, 330, -0.32, 600)
+  drawSmpFilmstrip(ctx, 90, 760, -0.42, 520)
+  drawSmpFilmstrip(ctx, 1690, 850, 0.94, 820)
 
-  const navyGrad = ctx.createLinearGradient(0, 0, 0, CERT_HEIGHT)
-  navyGrad.addColorStop(0, '#1D3050')
-  navyGrad.addColorStop(0.5, NAVY)
-  navyGrad.addColorStop(1, NAVY_DARK)
-
-  // Gelombang navy ATAS: tebal di sudut, menyapu naik sampai hampir
-  // hilang di tengah atas (krem bersih seperti referensi).
   const topCurve = (dy: number) => {
     ctx.beginPath()
-    ctx.moveTo(-20, 236 + dy)
-    ctx.bezierCurveTo(60, 92 + dy, 260, -34 + dy, 620, -58 + dy)
-    ctx.bezierCurveTo(950, -70 + dy, 1280, -52 + dy, 1500, -18 + dy)
-    ctx.bezierCurveTo(1640, 8 + dy, 1720, 70 + dy, CERT_WIDTH + 20, 176 + dy)
+    ctx.moveTo(-20, 122 + dy)
+    ctx.bezierCurveTo(150, 30 + dy, 420, 6 + dy, 720, 28 + dy)
+    ctx.bezierCurveTo(1000, 36 + dy, 1260, 4 + dy, 1490, 22 + dy)
+    ctx.bezierCurveTo(1630, 42 + dy, 1720, 70 + dy, CERT_WIDTH + 20, 104 + dy)
   }
-  ctx.fillStyle = navyGrad
-  topCurve(0)
-  ctx.lineTo(CERT_WIDTH + 20, -20)
-  ctx.lineTo(-20, -20)
-  ctx.closePath()
-  ctx.fill()
-  // Pita tebal berlapis di tepi gelombang atas (pengganti pita emas 3D):
-  // lapisan gelap lebar, gradasi mint-hijau, garis terang tipis.
+  const topFill = (dy: number, fill: string | CanvasGradient) => {
+    ctx.fillStyle = fill
+    topCurve(dy)
+    ctx.lineTo(CERT_WIDTH + 20, -20)
+    ctx.lineTo(-20, -20)
+    ctx.closePath()
+    ctx.fill()
+  }
+  const mintGradTop = ctx.createLinearGradient(0, 0, CERT_WIDTH, 0)
+  mintGradTop.addColorStop(0, '#8FD8B8')
+  mintGradTop.addColorStop(0.5, MINT)
+  mintGradTop.addColorStop(1, '#CFF5E2')
+  topFill(30, mintGradTop)
+  topFill(17, SMP_EMERALD)
+  const tealGradTop = ctx.createLinearGradient(0, 0, CERT_WIDTH, 90)
+  tealGradTop.addColorStop(0, SMP_TEAL_DARK)
+  tealGradTop.addColorStop(0.55, SMP_TEAL_DEEP)
+  tealGradTop.addColorStop(1, '#0E6B4F')
+  topFill(0, tealGradTop)
   ctx.lineCap = 'round'
-  ctx.strokeStyle = '#0B5C3F'
-  ctx.lineWidth = 27
-  topCurve(12)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)'
+  ctx.lineWidth = 3.5
+  topCurve(24)
   ctx.stroke()
-  ctx.strokeStyle = smpRibbonGradient(ctx, 0, CERT_WIDTH)
-  ctx.lineWidth = 20
-  topCurve(11)
-  ctx.stroke()
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)'
-  ctx.lineWidth = 4
-  topCurve(4)
-  ctx.stroke()
-  ctx.strokeStyle = TEAL
-  ctx.lineWidth = 3
-  topCurve(27)
+  ctx.strokeStyle = 'rgba(163, 230, 196, 0.9)'
+  ctx.lineWidth = 2.5
+  topCurve(38)
   ctx.stroke()
 
-  // Gelombang navy BAWAH: tebal di sudut, tengah bawah krem bersih
-  // sampai dekat tepi bawah.
   const botCurve = (dy: number) => {
     ctx.beginPath()
-    ctx.moveTo(-20, 986 + dy)
-    ctx.bezierCurveTo(120, 1136 + dy, 420, 1256 + dy, 760, 1292 + dy)
-    ctx.bezierCurveTo(1100, 1306 + dy, 1420, 1196 + dy, 1590, 1096 + dy)
-    ctx.bezierCurveTo(1670, 1050 + dy, 1730, 1006 + dy, CERT_WIDTH + 20, 956 + dy)
+    ctx.moveTo(-20, 1046 + dy)
+    ctx.bezierCurveTo(200, 1152 + dy, 520, 1214 + dy, 880, 1200 + dy)
+    ctx.bezierCurveTo(1210, 1186 + dy, 1490, 1096 + dy, CERT_WIDTH + 20, 1018 + dy)
   }
-  ctx.fillStyle = navyGrad
-  botCurve(0)
-  ctx.lineTo(CERT_WIDTH + 20, CERT_HEIGHT + 20)
-  ctx.lineTo(-20, CERT_HEIGHT + 20)
-  ctx.closePath()
-  ctx.fill()
-  ctx.strokeStyle = '#0B5C3F'
-  ctx.lineWidth = 27
-  botCurve(-12)
+  const botFill = (dy: number, fill: string | CanvasGradient) => {
+    ctx.fillStyle = fill
+    botCurve(dy)
+    ctx.lineTo(CERT_WIDTH + 20, CERT_HEIGHT + 20)
+    ctx.lineTo(-20, CERT_HEIGHT + 20)
+    ctx.closePath()
+    ctx.fill()
+  }
+  const mintGradBot = ctx.createLinearGradient(0, 0, CERT_WIDTH, 0)
+  mintGradBot.addColorStop(0, '#CFF5E2')
+  mintGradBot.addColorStop(0.5, MINT)
+  mintGradBot.addColorStop(1, '#8FD8B8')
+  botFill(-32, mintGradBot)
+  botFill(-18, SMP_EMERALD)
+  const tealGradBot = ctx.createLinearGradient(0, CERT_HEIGHT - 160, CERT_WIDTH, CERT_HEIGHT)
+  tealGradBot.addColorStop(0, '#0E6B4F')
+  tealGradBot.addColorStop(0.5, SMP_TEAL_DEEP)
+  tealGradBot.addColorStop(1, SMP_TEAL_DARK)
+  botFill(0, tealGradBot)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)'
+  ctx.lineWidth = 3.5
+  botCurve(-26)
   ctx.stroke()
-  ctx.strokeStyle = smpRibbonGradient(ctx, 0, CERT_WIDTH)
-  ctx.lineWidth = 20
-  botCurve(-11)
-  ctx.stroke()
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)'
-  ctx.lineWidth = 4
-  botCurve(-20)
-  ctx.stroke()
-  ctx.strokeStyle = TEAL
-  ctx.lineWidth = 3
-  botCurve(-27)
+  ctx.strokeStyle = 'rgba(163, 230, 196, 0.9)'
+  ctx.lineWidth = 2.5
+  botCurve(-40)
   ctx.stroke()
 
-  // Bintang 5 sudut mint/hijau di titik-titik seperti referensi
-  // (pengganti bintang emas), plus sedikit kilau 4 titik.
+  ctx.strokeStyle = 'rgba(14, 122, 84, 0.55)'
+  ctx.lineWidth = 2.5
+  roundRectPath(ctx, 18, 18, CERT_WIDTH - 36, CERT_HEIGHT - 36, 30)
+  ctx.stroke()
+
   const stars: [number, number, number, string][] = [
-    [218, 448, 21, TEAL_LIGHT], [92, 548, 15, TEAL], [1285, 300, 15, TEAL_LIGHT],
-    [1688, 640, 17, TEAL_LIGHT], [178, 782, 17, TEAL_LIGHT], [1112, 452, 13, MINT_FRAME],
-    [1430, 770, 12, MINT_FRAME],
+    [212, 428, 20, SMP_EMERALD], [1288, 196, 15, SMP_GOLD],
+    [1668, 566, 15, SMP_GOLD], [160, 664, 16, SMP_GOLD],
+    [1436, 782, 12, TEAL_LIGHT], [1120, 452, 12, MINT_FRAME],
   ]
   for (const [x, y, r, c] of stars) drawStar(ctx, x, y, r, c)
   const sparkles: [number, number, number, string][] = [
-    [300, 640, 13, TEAL], [1610, 470, 12, TEAL_LIGHT], [120, 920, 12, MINT_FRAME],
+    [306, 238, 15, SMP_GOLD], [118, 512, 13, SMP_GOLD_LIGHT],
+    [1626, 914, 16, SMP_GOLD], [1548, 986, 11, SMP_GOLD_LIGHT],
+    [300, 640, 12, TEAL_LIGHT], [1352, 420, 11, SMP_GOLD],
   ]
   for (const [x, y, r, c] of sparkles) drawSparkle(ctx, x, y, r, c)
+  ctx.fillStyle = 'rgba(22, 134, 94, 0.5)'
+  for (const [x, y] of [[352, 330], [1306, 330], [210, 560], [1580, 700], [420, 880], [1330, 880]] as [number, number][]) {
+    ctx.beginPath()
+    ctx.arc(x, y, 4, 0, Math.PI * 2)
+    ctx.fill()
+  }
   ctx.restore()
 }
 
-/** Merek SMP: logo play + SINEVERSE navy, tagline bahasa Indonesia. */
+/** Merek SMP: logo play hijau + SINEVERSE navy + tagline (aset logo
+ *  yang sama dengan yang dipakai kode sertifikat). */
 function drawSmpBrand(ctx: CanvasRenderingContext2D): void {
   ctx.save()
   ctx.lineJoin = 'round'
-  ctx.strokeStyle = TEAL
-  ctx.lineWidth = 9
+  ctx.strokeStyle = SMP_EMERALD
+  ctx.lineWidth = 8
   ctx.beginPath()
-  ctx.moveTo(118, 130)
-  ctx.lineTo(196, 170)
-  ctx.lineTo(118, 210)
+  ctx.moveTo(98, 116)
+  ctx.lineTo(168, 150)
+  ctx.lineTo(98, 184)
   ctx.closePath()
   ctx.stroke()
   ctx.fillStyle = TEAL_LIGHT
   ctx.beginPath()
-  ctx.moveTo(141, 152)
-  ctx.lineTo(141, 188)
-  ctx.lineTo(168, 170)
+  ctx.moveTo(119, 134)
+  ctx.lineTo(119, 166)
+  ctx.lineTo(144, 150)
   ctx.closePath()
   ctx.fill()
   ctx.fillStyle = NAVY
   ctx.textAlign = 'left'
-  ctx.font = `700 40px ${FONT}`
-  drawTracked(ctx, 'SINEVERSE', 216, 170, 5, 'left')
-  ctx.font = `400 16px ${FONT}`
-  ctx.fillStyle = NAVY
-  drawTracked(ctx, 'BELAJAR. BERKARYA. BERSAMA.', 218, 198, 1.5, 'left')
+  ctx.font = `700 37px ${FONT}`
+  drawTracked(ctx, 'SINEVERSE', 186, 152, 5, 'left')
+  ctx.font = `700 14.5px ${FONT}`
+  drawTracked(ctx, 'BELAJAR. BERKARYA. BERSAMA.', 188, 178, 1.2, 'left')
   ctx.restore()
 }
 
@@ -1219,150 +1225,159 @@ function drawSmpCertNo(ctx: CanvasRenderingContext2D, serial: string): void {
   const serialW = ctx.measureText(serial).width
   ctx.font = `400 22px ${FONT}`
   const labelW = ctx.measureText('No. Sertifikat ').width
-  ctx.fillText('No. Sertifikat ', 1576 - serialW, 58)
+  ctx.fillText('No. Sertifikat ', 1406 - serialW, 84)
   ctx.font = `700 22px ${FONT}`
-  ctx.fillText(serial, 1576, 58)
+  ctx.fillText(serial, 1406, 84)
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.moveTo(1576 - labelW - serialW, 74)
-  ctx.lineTo(1576, 74)
+  ctx.moveTo(1406 - labelW - serialW, 100)
+  ctx.lineTo(1406, 100)
   ctx.stroke()
   ctx.restore()
 }
 
 /**
- * Perisai Sineas Cilik BESAR kanan atas meniru referensi Founder:
- * perisai navy bingkai tebal berlapis gradasi mint-hijau (pengganti
- * bingkai emas), bintang besar mint terang + dua bintang kecil, teks
- * SINEVERSE putih besar / SINEAS CILIK, dua pita navy menjuntai dengan
- * garis mint. Badge premium tidak dipakai karena teksnya berbeda dari
- * perisai referensi; parameter badgeImg dipertahankan.
+ * Badge Sineas Cilik kanan atas (master prompt 14 Des 2026): perisai
+ * hijau tua/emerald, bingkai mint + garis emas tipis, bintang emas
+ * besar + dua kecil, SINEVERSE putih / SINEAS CILIK, laurel mint di
+ * kedua sisi, dua pita hijau menjuntai bergaris emas tipis. Badge
+ * menyatu dengan sertifikat dan tidak menutupi judul/nomor.
+ * Parameter badgeImg dipertahankan agar pemanggil tidak berubah.
  */
 function drawSmpSeal(ctx: CanvasRenderingContext2D, badgeImg: HTMLImageElement | null): void {
   void badgeImg
-  const cx = 1556
-  const top = 104
-  const w = 276
-  const h = 322
+  const cx = 1564
+  const top = 122
+  const w = 240
+  const h = 278
   ctx.save()
-  // Bayangan lembut perisai.
-  ctx.shadowColor = 'rgba(23, 36, 56, 0.28)'
-  ctx.shadowBlur = 22
-  ctx.shadowOffsetY = 8
-  // Dua pita menjuntai di bawah perisai (di belakang badan).
+
+  for (const side of [-1, 1] as const) {
+    const lx = cx + side * 138
+    ctx.strokeStyle = '#57B98F'
+    ctx.fillStyle = '#57B98F'
+    ctx.lineWidth = 3.5
+    ctx.beginPath()
+    ctx.moveTo(lx - side * 16, top + 252)
+    ctx.quadraticCurveTo(lx + side * 14, top + 150, lx - side * 4, top + 52)
+    ctx.stroke()
+    for (let i = 0; i < 9; i++) {
+      const t = i / 8
+      const y = top + 246 - t * 188
+      const x = lx - side * 14 + Math.sin(t * Math.PI) * side * 22
+      drawLeaf(ctx, x, y, side > 0 ? -0.85 + t * 0.35 : Math.PI + 0.85 - t * 0.35, 40, 11)
+      drawLeaf(ctx, x, y - 6, side > 0 ? -2.25 + t * 0.3 : Math.PI + 2.25 - t * 0.3, 32, 9)
+    }
+  }
+
+  ctx.shadowColor = 'rgba(6, 78, 59, 0.30)'
+  ctx.shadowBlur = 20
+  ctx.shadowOffsetY = 7
   const ribbons = [
-    { x0: cx - 96, x1: cx - 16 },
-    { x0: cx + 16, x1: cx + 96 },
+    { x0: cx - 82, x1: cx - 12 },
+    { x0: cx + 12, x1: cx + 82 },
   ]
   for (const rb of ribbons) {
     const midX = (rb.x0 + rb.x1) / 2
-    const y0 = top + h - 60
-    const y1 = top + h + 152
+    const y0 = top + h - 52
+    const y1 = top + h + 132
     const rg = ctx.createLinearGradient(rb.x0, y0, rb.x1, y0)
-    rg.addColorStop(0, NAVY_DARK)
-    rg.addColorStop(0.5, '#24365A')
-    rg.addColorStop(1, NAVY_DARK)
+    rg.addColorStop(0, SMP_TEAL_DARK)
+    rg.addColorStop(0.5, SMP_EMERALD)
+    rg.addColorStop(1, SMP_TEAL_DARK)
     ctx.fillStyle = rg
     ctx.beginPath()
     ctx.moveTo(rb.x0, y0)
     ctx.lineTo(rb.x1, y0)
-    ctx.lineTo(rb.x1 - 6, y1)
-    ctx.lineTo(midX, y1 - 38)
-    ctx.lineTo(rb.x0 + 6, y1)
+    ctx.lineTo(rb.x1 - 5, y1)
+    ctx.lineTo(midX, y1 - 34)
+    ctx.lineTo(rb.x0 + 5, y1)
     ctx.closePath()
     ctx.fill()
     ctx.shadowColor = 'transparent'
     ctx.shadowBlur = 0
     ctx.shadowOffsetY = 0
-    // Garis mint ganda di pita (pengganti garis emas referensi).
-    ctx.strokeStyle = MINT
-    ctx.lineWidth = 5
-    for (const lx of [rb.x0 + 16, rb.x1 - 16]) {
+    ctx.strokeStyle = SMP_GOLD
+    ctx.lineWidth = 3.5
+    for (const lx of [rb.x0 + 13, rb.x1 - 13]) {
       ctx.beginPath()
-      ctx.moveTo(lx, y0 + 10)
-      ctx.lineTo(lx + (lx < midX ? 3 : -3), y1 - 26)
+      ctx.moveTo(lx, y0 + 8)
+      ctx.lineTo(lx + (lx < midX ? 2 : -2), y1 - 22)
       ctx.stroke()
     }
-    ctx.strokeStyle = TEAL_LIGHT
-    ctx.lineWidth = 2.5
-    ctx.beginPath()
-    ctx.moveTo(midX, y0 + 10)
-    ctx.lineTo(midX, y1 - 44)
-    ctx.stroke()
   }
-  // Badan perisai.
+
   const shieldPath = (inset: number) => {
     const x0 = cx - w / 2 + inset
     const x1 = cx + w / 2 - inset
     const y0 = top + inset
     const hh = h - inset * 1.6
     ctx.beginPath()
-    ctx.moveTo(x0, y0 + 34)
-    ctx.quadraticCurveTo(cx, y0 - 18, x1, y0 + 34)
+    ctx.moveTo(x0, y0 + 30)
+    ctx.quadraticCurveTo(cx, y0 - 16, x1, y0 + 30)
     ctx.lineTo(x1, y0 + hh * 0.54)
     ctx.quadraticCurveTo(x1, y0 + hh * 0.84, cx, y0 + hh)
     ctx.quadraticCurveTo(x0, y0 + hh * 0.84, x0, y0 + hh * 0.54)
     ctx.closePath()
   }
   const grad = ctx.createLinearGradient(cx - w / 2, top, cx + w / 2, top + h)
-  grad.addColorStop(0, '#2A4066')
-  grad.addColorStop(0.45, NAVY)
-  grad.addColorStop(1, NAVY_DARK)
+  grad.addColorStop(0, '#0E7A54')
+  grad.addColorStop(0.45, SMP_TEAL_DEEP)
+  grad.addColorStop(1, SMP_TEAL_DARK)
   shieldPath(0)
   ctx.fillStyle = grad
   ctx.fill()
-  // Bingkai tebal berlapis: gradasi mint-hijau + garis terang + garis dalam.
   const frameGrad = ctx.createLinearGradient(cx - w / 2, top, cx + w / 2, top + h)
   frameGrad.addColorStop(0, MINT)
-  frameGrad.addColorStop(0.5, TEAL_LIGHT)
-  frameGrad.addColorStop(1, '#0E6B4A')
+  frameGrad.addColorStop(0.5, '#57B98F')
+  frameGrad.addColorStop(1, SMP_EMERALD)
   ctx.strokeStyle = frameGrad
-  ctx.lineWidth = 15
+  ctx.lineWidth = 13
   ctx.stroke()
-  shieldPath(13)
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'
-  ctx.lineWidth = 3
-  ctx.stroke()
-  shieldPath(22)
-  ctx.strokeStyle = 'rgba(163, 230, 196, 0.8)'
+  shieldPath(11)
+  ctx.strokeStyle = SMP_GOLD
   ctx.lineWidth = 2.5
   ctx.stroke()
-  // Bintang besar mint terang bergradasi + dua bintang kecil.
-  const starGrad = ctx.createLinearGradient(cx, top + 52, cx, top + 168)
-  starGrad.addColorStop(0, '#E4FFF1')
-  starGrad.addColorStop(0.55, MINT)
-  starGrad.addColorStop(1, TEAL_LIGHT)
-  drawStar(ctx, cx, top + 112, 58, starGrad)
-  drawStar(ctx, cx - 88, top + 126, 20, MINT)
-  drawStar(ctx, cx + 88, top + 126, 20, MINT)
-  // Garis pemisah + tulisan.
+  shieldPath(19)
+  ctx.strokeStyle = 'rgba(163, 230, 196, 0.75)'
+  ctx.lineWidth = 2
+  ctx.stroke()
+
+  const starGrad = ctx.createLinearGradient(cx, top + 44, cx, top + 146)
+  starGrad.addColorStop(0, '#FFE9A8')
+  starGrad.addColorStop(0.55, SMP_GOLD_LIGHT)
+  starGrad.addColorStop(1, SMP_GOLD)
+  drawStar(ctx, cx, top + 98, 52, starGrad)
+  drawStar(ctx, cx - 78, top + 110, 17, starGrad)
+  drawStar(ctx, cx + 78, top + 110, 17, starGrad)
+
   ctx.strokeStyle = MINT
-  ctx.lineWidth = 3
+  ctx.lineWidth = 2.5
   ctx.beginPath()
-  ctx.moveTo(cx - 96, top + 186)
-  ctx.lineTo(cx + 96, top + 186)
+  ctx.moveTo(cx - 84, top + 164)
+  ctx.lineTo(cx + 84, top + 164)
   ctx.stroke()
   ctx.fillStyle = '#FFFFFF'
   ctx.textAlign = 'center'
-  ctx.font = `700 35px ${FONT}`
-  ctx.fillText('SINEVERSE', cx, top + 230)
+  ctx.font = `700 31px ${FONT}`
+  ctx.fillText('SINEVERSE', cx, top + 204)
   ctx.fillStyle = MINT
-  ctx.font = `700 20px ${FONT}`
-  drawTracked(ctx, 'SINEAS CILIK', cx, top + 262, 3, 'center')
+  ctx.font = `700 17px ${FONT}`
+  drawTracked(ctx, 'SINEAS CILIK', cx, top + 232, 3, 'center')
   ctx.restore()
 }
 
 /** Ikon kotak pencapaian SMP. */
 function drawIconSmpCalendar(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
   ctx.save()
-  ctx.fillStyle = NAVY
+  ctx.fillStyle = SMP_TEAL_DEEP
   roundRectPath(ctx, cx - 30, cy - 26, 60, 56, 10)
   ctx.fill()
   ctx.fillStyle = '#FFFFFF'
   roundRectPath(ctx, cx - 30, cy - 26, 60, 16, 8)
   ctx.fillRect(cx - 30, cy - 18, 60, 8)
-  ctx.fillStyle = NAVY
+  ctx.fillStyle = SMP_TEAL_DEEP
   ctx.fillRect(cx - 18, cy - 34, 7, 14)
   ctx.fillRect(cx + 11, cy - 34, 7, 14)
   ctx.strokeStyle = '#FFFFFF'
@@ -1385,24 +1400,24 @@ function drawIconSmpBadge(ctx: CanvasRenderingContext2D, cx: number, cy: number)
   ctx.quadraticCurveTo(cx + 26, cy + 26, cx, cy + 36)
   ctx.quadraticCurveTo(cx - 26, cy + 26, cx - 26, cy + 2)
   ctx.closePath()
-  ctx.fillStyle = NAVY
+  ctx.fillStyle = SMP_TEAL_DEEP
   ctx.fill()
   ctx.strokeStyle = MINT
   ctx.lineWidth = 3
   ctx.stroke()
-  drawStar(ctx, cx, cy - 4, 17, MINT)
+  drawStar(ctx, cx, cy - 4, 17, SMP_GOLD_LIGHT)
   ctx.restore()
 }
 
 function drawIconSmpJournal(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
   ctx.save()
-  ctx.fillStyle = NAVY
+  ctx.fillStyle = SMP_TEAL_DEEP
   roundRectPath(ctx, cx - 24, cy - 32, 48, 64, 7)
   ctx.fill()
   ctx.fillStyle = '#FFFFFF'
   roundRectPath(ctx, cx - 15, cy - 23, 30, 46, 4)
   ctx.fill()
-  ctx.strokeStyle = NAVY
+  ctx.strokeStyle = SMP_TEAL_DEEP
   ctx.lineWidth = 3.5
   ctx.lineCap = 'round'
   for (let i = 0; i < 3; i++) {
@@ -1416,7 +1431,7 @@ function drawIconSmpJournal(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
 
 function drawIconSmpFilm(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
   ctx.save()
-  ctx.fillStyle = NAVY
+  ctx.fillStyle = SMP_TEAL_DEEP
   roundRectPath(ctx, cx - 32, cy - 8, 64, 40, 7)
   ctx.fill()
   ctx.save()
@@ -1463,7 +1478,7 @@ function drawSmpBoxes(ctx: CanvasRenderingContext2D, y: number, boxH: number): v
     ctx.shadowBlur = 14
     ctx.shadowOffsetY = 5
     ctx.fillStyle = '#FFFFFF'
-    ctx.strokeStyle = TEAL_LIGHT
+    ctx.strokeStyle = MINT_FRAME
     ctx.lineWidth = 2.5
     roundRectPath(ctx, x, y, boxW, boxH, 26)
     ctx.fill()
@@ -1484,9 +1499,9 @@ function drawSmpBoxes(ctx: CanvasRenderingContext2D, y: number, boxH: number): v
 }
 
 /** Isi sertifikat SMP lengkap (dipanggil dari renderCertificate).
- *  Tata letak dipetakan dari proporsi referensi Founder 14 Des 2026
- *  (1536x1024) ke ruang dasar 1754x1240; emas diganti Mint/Film
- *  Green, navy Deep Navy, latar krem. */
+ *  Tata letak mengikuti referensi master prompt Founder 14 Des 2026:
+ *  gelombang teal membentang, badge emerald berlaurel, pil mint,
+ *  subjudul emerald, emas hanya aksen bintang/badge. */
 function drawSmpCertificate(
   ctx: CanvasRenderingContext2D,
   cert: Certificate,
@@ -1517,9 +1532,10 @@ function drawSmpCertificate(
   ctx.stroke()
   drawStar(ctx, cx, 228, 16, TEAL_LIGHT)
 
-  ctx.fillStyle = NAVY
+  ctx.fillStyle = SMP_TEAL_DEEP
   ctx.font = `700 42px ${FONT}`
   drawTracked(ctx, 'PENYELESAIAN • SINEAS CILIK', cx, 284, 9, 'center')
+  ctx.fillStyle = NAVY
 
   ctx.font = `400 37px ${FONT}`
   ctx.fillText('Diberikan dengan bangga kepada', cx, 348)
@@ -1557,22 +1573,23 @@ function drawSmpCertificate(
   const boxH = tight ? 138 : 162
   drawSmpBoxes(ctx, boxesY, boxH)
 
-  // Pil nama kursus: navy teks putih bingkai mint (referensi).
+  // Pil nama kursus: mint muda gradasi, teks navy tebal (referensi baru).
   const pillText = courseTitle ?? 'Membuat Film Pertamaku'
   ctx.font = `700 39px ${FONT}`
   const pillW = Math.max(ctx.measureText(pillText).width + 130, 500)
   const pillY = boxesY + boxH + (tight ? 18 : 26)
   const pillGrad = ctx.createLinearGradient(cx - pillW / 2, pillY, cx + pillW / 2, pillY + 70)
-  pillGrad.addColorStop(0, '#22365A')
-  pillGrad.addColorStop(1, NAVY_DARK)
+  pillGrad.addColorStop(0, '#D8F6E7')
+  pillGrad.addColorStop(0.55, MINT_PILL)
+  pillGrad.addColorStop(1, '#9FE3C6')
   ctx.fillStyle = pillGrad
   roundRectPath(ctx, cx - pillW / 2, pillY, pillW, 70, 35)
   ctx.fill()
-  ctx.strokeStyle = MINT
-  ctx.lineWidth = 3.5
+  ctx.strokeStyle = MINT_FRAME
+  ctx.lineWidth = 2.5
   roundRectPath(ctx, cx - pillW / 2, pillY, pillW, 70, 35)
   ctx.stroke()
-  ctx.fillStyle = '#FFFFFF'
+  ctx.fillStyle = NAVY
   ctx.fillText(pillText, cx, pillY + 48)
 
   const givenY = pillY + 70 + 52
@@ -1587,27 +1604,27 @@ function drawSmpCertificate(
   // referensi (di atas gelombang sudut bawah).
   drawBarcode(ctx, cert.serial, 268, 946, 68, 'Kode Verifikasi')
 
-  if (qrImg) ctx.drawImage(qrImg, 1468, 836, 142, 142)
+  if (qrImg) ctx.drawImage(qrImg, 1468, 818, 142, 142)
   ctx.fillStyle = NAVY
   ctx.font = `700 21px ${FONT}`
-  ctx.fillText('Pindai untuk Verifikasi', 1518, 1010)
+  ctx.fillText('Pindai untuk Verifikasi', 1539, 990)
   ctx.font = `700 20px ${FONT}`
-  ctx.fillText(cert.serial, 1518, 1040)
+  ctx.fillText(cert.serial, 1539, 1020)
 
   // Kalimat verifikasi kecil tengah bawah + garis hijau pengapit.
   drawVerifyInstruction(
     ctx,
     'Untuk memastikan sertifikat ini asli, pindai kode QR atau masukkan Kode Verifikasi di halaman Verifikasi Sertifikat SINEVERSE.',
     780,
-    1158,
+    1144,
   )
   ctx.strokeStyle = TEAL_LIGHT
   ctx.lineWidth = 2.5
   ctx.beginPath()
-  ctx.moveTo(330, 1144)
-  ctx.lineTo(470, 1144)
-  ctx.moveTo(1284, 1144)
-  ctx.lineTo(1424, 1144)
+  ctx.moveTo(330, 1130)
+  ctx.lineTo(470, 1130)
+  ctx.moveTo(1284, 1130)
+  ctx.lineTo(1424, 1130)
   ctx.stroke()
 }
 
