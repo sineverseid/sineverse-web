@@ -20,12 +20,15 @@
 //    kursus mint muda. Tanpa Exam Passed, tanpa nilai, tanpa persen;
 //    emas hanya aksen kecil bintang/badge. Dipilih lewat
 //    args.jenjang === 'smp' (fallback: judul kursus SMP).
-//  - Sineas Muda (14 Des 2026, referensi Founder): sertifikat
-//    penyelesaian kursus SMA/SMK memakai latar premium hasil generate
-//    AI (gelombang teal geometris, filmstrip, badge aperture SINEAS
-//    MUDA kanan atas) + logo wordmark SINEVERSE "LEARN. CREATE.
-//    COLLABORATE." kiri atas; teks dinamis digambar di atasnya.
-//    Jenis sertifikat lain tetap desain lama.
+//  - Sineas Muda (14 Des 2026, referensi Founder "Harusnya ini"):
+//    sertifikat penyelesaian kursus SMA/SMK memakai latar premium
+//    hasil generate AI (gelombang teal atas/bawah, filmstrip kiri/
+//    kanan, badge perisai emerald ikon filmstrip-play + laurel +
+//    pita kanan atas bertuliskan SINEVERSE) + logo wordmark
+//    SINEVERSE "LEARN. CREATE. COLLABORATE." di area terang kiri
+//    atas; teks dinamis digambar di atasnya. Panel mint berisi 4
+//    pencapaian dengan pil nama kursus di atasnya. Jenis sertifikat
+//    lain tetap desain lama.
 // Teks dokumen SMA/SMK berbahasa Inggris persis seperti referensi; yang berubah
 // hanya datanya (nama, course, serial SVS-CRS-... / SVS-MNT-...,
 // tanggal terbit, tempat Tangerang pada sertifikat mentor).
@@ -1644,8 +1647,8 @@ function drawSmpCertificate(
 }
 
 
-/** Empat kotak syarat Sineas Muda di atas latar premium (lebih lebar
- *  mengikuti referensi Founder 14 Des 2026). */
+/** Panel mint Sineas Muda: satu panel membulat berisi 4 pencapaian
+ *  berikon hijau dipisah garis vertikal (referensi Founder 14 Des 2026). */
 function drawSineasMudaBoxes(ctx: CanvasRenderingContext2D, y: number, boxH: number): void {
   const boxes = [
     { label: 'Course', sub: 'Completed', icon: drawIconCourse },
@@ -1653,44 +1656,43 @@ function drawSineasMudaBoxes(ctx: CanvasRenderingContext2D, y: number, boxH: num
     { label: 'Practice', sub: 'Completed', icon: drawIconPractice },
     { label: 'Project', sub: 'Submitted', icon: drawIconProject },
   ]
-  const boxW = 285
-  const gap = 28
-  const x0 = (CERT_WIDTH - (boxes.length * boxW + (boxes.length - 1) * gap)) / 2
-  boxes.forEach((b, i) => {
-    const x = x0 + i * (boxW + gap)
-    const cx = x + boxW / 2
-    ctx.save()
-    ctx.fillStyle = 'rgba(223, 245, 234, 0.92)'
-    ctx.strokeStyle = '#9FDCC0'
-    ctx.lineWidth = 2
-    roundRectPath(ctx, x, y, boxW, boxH, 24)
-    ctx.fill()
+  const panelW = 1240
+  const x0 = (CERT_WIDTH - panelW) / 2
+  const cellW = panelW / boxes.length
+  ctx.save()
+  const grad = ctx.createLinearGradient(x0, y, x0, y + boxH)
+  grad.addColorStop(0, 'rgba(238, 250, 244, 0.96)')
+  grad.addColorStop(1, 'rgba(205, 240, 224, 0.96)')
+  ctx.fillStyle = grad
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 2.5
+  roundRectPath(ctx, x0, y, panelW, boxH, 28)
+  ctx.fill()
+  ctx.stroke()
+  ctx.strokeStyle = 'rgba(22, 134, 94, 0.55)'
+  ctx.lineWidth = 2
+  for (let i = 1; i < boxes.length; i++) {
+    const x = x0 + i * cellW
+    ctx.beginPath()
+    ctx.moveTo(x, y + 34)
+    ctx.lineTo(x, y + boxH - 34)
     ctx.stroke()
-    b.icon(ctx, cx, y + boxH * 0.34, 1.15)
+  }
+  boxes.forEach((b, i) => {
+    const cx = x0 + i * cellW + cellW / 2
+    b.icon(ctx, cx, y + boxH * 0.45, 0.95)
     ctx.fillStyle = NAVY
     ctx.textAlign = 'center'
     ctx.font = `700 27px ${FONT}`
-    ctx.fillText(b.label, cx, y + boxH * 0.74)
-    ctx.fillStyle = MUTED
-    ctx.font = `400 22px ${FONT}`
-    ctx.fillText(b.sub, cx, y + boxH * 0.91)
-    ctx.restore()
+    ctx.fillText(b.label, cx, y + boxH * 0.79)
+    ctx.font = `400 23px ${FONT}`
+    ctx.fillText(b.sub, cx, y + boxH * 0.94)
   })
-  ctx.save()
-  ctx.strokeStyle = TEAL
-  ctx.lineWidth = 2
-  for (let i = 1; i < boxes.length; i++) {
-    const x = x0 + i * (boxW + gap) - gap / 2
-    ctx.beginPath()
-    ctx.moveTo(x, y + 28)
-    ctx.lineTo(x, y + boxH - 28)
-    ctx.stroke()
-  }
   ctx.restore()
 }
 
 /** Sertifikat penyelesaian kursus Sineas Muda (SMA/SMK) di atas latar
- *  premium hasil generate AI + logo wordmark Founder. Badge aperture
+ *  premium hasil generate AI + logo wordmark Founder. Badge perisai
  *  SINEAS MUDA sudah ada di latar. Hanya dipanggil bila latar DAN logo
  *  berhasil dimuat; selain itu desain lama yang dipakai. */
 function drawSineasMudaCertificate(
@@ -1705,135 +1707,157 @@ function drawSineasMudaCertificate(
   const cx = CERT_WIDTH / 2
   ctx.drawImage(bgImg, 0, 0, CERT_WIDTH, CERT_HEIGHT)
 
-  // Logo wordmark kiri atas (aset Founder, latar transparan).
-  const logoW = 348
+  // Logo wordmark kiri atas di area terang tepat di bawah gelombang
+  // gelap sudut kiri atas (wordmark navy tidak terbaca di atas gelap;
+  // warna logo tidak diubah, tidak digambar ulang).
+  const logoW = 310
   const logoH = (logoW * logoImg.naturalHeight) / logoImg.naturalWidth
-  ctx.drawImage(logoImg, 112, 78, logoW, logoH)
+  ctx.drawImage(logoImg, 128, 208, logoW, logoH)
 
   // Nomor sertifikat kanan atas, di atas badge latar.
   ctx.save()
-  ctx.fillStyle = NAVY
+  // Nomor di atas gelombang gelap sudut kanan atas: putih seperti
+  // referensi, dengan bayangan halus supaya tetap terbaca.
+  ctx.fillStyle = '#FFFFFF'
+  ctx.shadowColor = 'rgba(8, 59, 48, 0.55)'
+  ctx.shadowBlur = 6
+  ctx.shadowOffsetY = 1
   ctx.textAlign = 'right'
   ctx.font = `700 23px ${FONT}`
   const certNo = `Certificate No. ${cert.serial}`
-  ctx.fillText(certNo, 1662, 74)
+  ctx.fillText(certNo, 1680, 60)
   const certNoW = ctx.measureText(certNo).width
-  ctx.strokeStyle = NAVY
+  ctx.strokeStyle = '#FFFFFF'
   ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.moveTo(1662 - certNoW, 86)
-  ctx.lineTo(1662, 86)
+  ctx.moveTo(1680 - certNoW, 72)
+  ctx.lineTo(1680, 72)
   ctx.stroke()
   ctx.restore()
 
   ctx.textAlign = 'center'
   ctx.fillStyle = NAVY
-  ctx.font = `700 104px ${FONT}`
-  ctx.fillText('CERTIFICATE', cx, 218)
+  ctx.font = `700 100px ${FONT}`
+  ctx.fillText('CERTIFICATE', cx, 238)
 
-  ctx.font = `700 38px ${FONT}`
-  drawTracked(ctx, 'OF COMPLETION', cx, 276, 15, 'center')
+  ctx.font = `700 37px ${FONT}`
+  drawTracked(ctx, 'OF COMPLETION', cx, 298, 15, 'center')
   const subW = trackedWidth(ctx, 'OF COMPLETION', 15)
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 3
   ctx.beginPath()
-  ctx.moveTo(cx - subW / 2 - 235, 263)
-  ctx.lineTo(cx - subW / 2 - 34, 263)
-  ctx.moveTo(cx + subW / 2 + 34, 263)
-  ctx.lineTo(cx + subW / 2 + 235, 263)
+  ctx.moveTo(cx - subW / 2 - 220, 285)
+  ctx.lineTo(cx - subW / 2 - 34, 285)
+  ctx.moveTo(cx + subW / 2 + 34, 285)
+  ctx.lineTo(cx + subW / 2 + 220, 285)
   ctx.stroke()
 
   ctx.fillStyle = NAVY
   ctx.font = `400 34px ${FONT}`
-  ctx.fillText('This certificate is proudly presented to', cx, 348)
+  ctx.fillText('This certificate is proudly presented to', cx, 366)
 
-  const nameBase = drawRecipientName(ctx, ownerName, 448)
-  const tight = nameBase > 500
-  const ruleY = nameBase + (tight ? 38 : 46)
+  const nameBase = drawRecipientName(ctx, ownerName, 458)
+  const tight = nameBase > 510
+  const ruleY = nameBase + (tight ? 36 : 44)
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 3
   ctx.beginPath()
   ctx.moveTo(cx - 500, ruleY)
-  ctx.lineTo(cx - 34, ruleY)
-  ctx.moveTo(cx + 34, ruleY)
+  ctx.lineTo(cx - 36, ruleY)
+  ctx.moveTo(cx + 36, ruleY)
   ctx.lineTo(cx + 500, ruleY)
   ctx.stroke()
-  drawSparkle(ctx, cx, ruleY, 17, TEAL_LIGHT)
+  // Ikon play hijau kecil di tengah garis bawah nama.
+  ctx.save()
+  ctx.fillStyle = TEAL
+  ctx.beginPath()
+  ctx.moveTo(cx - 13, ruleY - 17)
+  ctx.lineTo(cx - 13, ruleY + 17)
+  ctx.lineTo(cx + 17, ruleY)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
 
-  const reqY = ruleY + (tight ? 48 : 58)
+  const line1Y = ruleY + (tight ? 46 : 56)
   ctx.fillStyle = NAVY
   drawRichLine(
     ctx,
     [
-      { text: 'for successfully completing the ', bold: false },
+      { text: 'for successfully completing all courses in the ', bold: false },
       { text: 'SINEVERSE', bold: true },
-      { text: ' program as a member, by fulfilling all requirements:', bold: false },
+      { text: ' program', bold: false },
     ],
     cx,
-    reqY,
-    29,
+    line1Y,
+    30,
+  )
+  ctx.font = `400 30px ${FONT}`
+  ctx.fillText(
+    'and demonstrating dedication, creativity, and outstanding performance.',
+    cx,
+    line1Y + 42,
   )
 
-  const boxesY = reqY + (tight ? 28 : 36)
-  const boxH = tight ? 140 : 158
-  drawSineasMudaBoxes(ctx, boxesY, boxH)
+  const panelY = line1Y + (tight ? 66 : 78)
+  const panelH = tight ? 138 : 150
+  drawSineasMudaBoxes(ctx, panelY, panelH)
 
-  // Pil nama kursus: gradasi hijau, teks putih (referensi Founder).
-  const pillText = courseTitle ?? 'SINEVERSE'
-  ctx.font = `700 37px ${FONT}`
-  const pillW = Math.max(ctx.measureText(pillText).width + 130, 560)
-  const pillY = boxesY + boxH + (tight ? 20 : 28)
-  const pillGrad = ctx.createLinearGradient(cx - pillW / 2, pillY, cx + pillW / 2, pillY + 72)
-  pillGrad.addColorStop(0, TEAL_LIGHT)
-  pillGrad.addColorStop(0.55, TEAL)
-  pillGrad.addColorStop(1, '#0B5C46')
+  // Pil hijau tua di atas panel: nama kursus dinamis.
+  const pillText = courseTitle ?? 'All SINEVERSE Courses'
+  ctx.font = `700 34px ${FONT}`
+  const pillW = Math.min(
+    Math.max(ctx.measureText(pillText).width + 120, 520),
+    1100,
+  )
+  const pillH = 58
+  const pillY = panelY - pillH / 2
+  const pillGrad = ctx.createLinearGradient(cx - pillW / 2, pillY, cx + pillW / 2, pillY + pillH)
+  pillGrad.addColorStop(0, '#0B4A3A')
+  pillGrad.addColorStop(0.55, '#0E6B50')
+  pillGrad.addColorStop(1, '#083B30')
   ctx.save()
-  ctx.shadowColor = 'rgba(11, 92, 70, 0.35)'
-  ctx.shadowBlur = 16
-  ctx.shadowOffsetY = 6
+  ctx.shadowColor = 'rgba(8, 59, 48, 0.35)'
+  ctx.shadowBlur = 14
+  ctx.shadowOffsetY = 5
   ctx.fillStyle = pillGrad
-  roundRectPath(ctx, cx - pillW / 2, pillY, pillW, 72, 36)
+  roundRectPath(ctx, cx - pillW / 2, pillY, pillW, pillH, pillH / 2)
   ctx.fill()
   ctx.restore()
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)'
-  ctx.lineWidth = 2
-  roundRectPath(ctx, cx - pillW / 2 + 4, pillY + 4, pillW - 8, 64, 32)
-  ctx.stroke()
   ctx.fillStyle = '#FFFFFF'
-  ctx.fillText(pillText, cx, pillY + 48)
+  ctx.fillText(pillText, cx, pillY + 40)
 
-  const givenY = pillY + 72 + 50
+  const givenY = panelY + panelH + 56
   ctx.fillStyle = NAVY
-  ctx.font = `700 31px ${FONT}`
+  ctx.font = `700 32px ${FONT}`
   ctx.fillText(`Given on ${formatDateEn(cert.issued_at)}`, cx, givenY)
 
-  const keepY = givenY + 70
-  ctx.font = `700 25px ${FONT}`
-  drawTracked(ctx, 'KEEP LEARNING. KEEP CREATING.', cx, keepY, 6, 'center')
-  const keepW = trackedWidth(ctx, 'KEEP LEARNING. KEEP CREATING.', 6)
+  const sloganY = givenY + 74
+  ctx.font = `700 26px ${FONT}`
+  drawTracked(ctx, 'TERUS BELAJAR, TERUS BERKARYA!', cx, sloganY, 5, 'center')
+  const sloganW = trackedWidth(ctx, 'TERUS BELAJAR, TERUS BERKARYA!', 5)
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 2.5
   ctx.beginPath()
-  ctx.moveTo(cx - keepW / 2 - 120, keepY - 8)
-  ctx.lineTo(cx - keepW / 2 - 28, keepY - 8)
-  ctx.moveTo(cx + keepW / 2 + 28, keepY - 8)
-  ctx.lineTo(cx + keepW / 2 + 120, keepY - 8)
+  ctx.moveTo(cx - sloganW / 2 - 130, sloganY - 9)
+  ctx.lineTo(cx - sloganW / 2 - 30, sloganY - 9)
+  ctx.moveTo(cx + sloganW / 2 + 30, sloganY - 9)
+  ctx.lineTo(cx + sloganW / 2 + 130, sloganY - 9)
   ctx.stroke()
 
   // Bawah: barcode kiri, QR kanan, di atas gelombang sudut latar.
-  drawBarcode(ctx, cert.serial, 270, 902, 62)
-  if (qrImg) ctx.drawImage(qrImg, 1452, 828, 148, 148)
+  drawBarcode(ctx, cert.serial, 262, sloganY - 66, 62)
+  if (qrImg) ctx.drawImage(qrImg, 1458, sloganY - 118, 148, 148)
   ctx.fillStyle = NAVY
   ctx.font = `700 21px ${FONT}`
-  ctx.fillText('Verify Certificate', 1526, 1008)
+  ctx.fillText('Verify Certificate', 1532, sloganY + 58)
   ctx.font = `700 20px ${FONT}`
-  ctx.fillText(cert.serial, 1526, 1038)
+  ctx.fillText(cert.serial, 1532, sloganY + 88)
 
   drawVerifyInstruction(
     ctx,
     'To verify this certificate is genuine, scan the QR code or enter the Verification Code on the SINEVERSE Certificate Verification page.',
     820,
-    1164,
+    1168,
   )
 }
 
