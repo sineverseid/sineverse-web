@@ -1937,6 +1937,94 @@ function drawLogoLockup(
   ctx.drawImage(word, x + 102 * scale, y + 16 * scale, 272 * scale, 52 * scale)
 }
 
+// Stempel resmi SINEVERSE di blok tanda tangan Founder (14 Des 2026
+// malam, permintaan Founder): bulat tinta navy-teal, teks melingkar
+// SINEVERSE / FOUNDER, ikon asli di tengah, miring -8 derajat dan
+// menimpa sebagian coretan seperti stempel dokumen resmi. Nama di
+// bawah garis tidak tertutup (dasar stempel berhenti di atas garis).
+function drawFounderStamp(
+  ctx: CanvasRenderingContext2D,
+  iconImg: HTMLImageElement | null,
+  cx: number,
+  cy: number,
+): void {
+  const INK = '#14424f'
+  const R = 108
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate((-8 * Math.PI) / 180)
+  ctx.globalAlpha = 0.88
+  ctx.strokeStyle = INK
+  ctx.fillStyle = INK
+  const ring = (r: number, w: number, alpha: number) => {
+    ctx.save()
+    ctx.globalAlpha = alpha
+    ctx.lineWidth = w
+    ctx.beginPath()
+    ctx.arc(0, 0, r, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.restore()
+  }
+  ring(R, 5, 0.92)
+  ring(R - 9, 2, 0.86)
+  ring(R - 34, 3, 0.92)
+
+  const arcText = (
+    text: string,
+    radius: number,
+    fontPx: number,
+    centerDeg: number,
+    flip: boolean,
+    tracking: number,
+  ) => {
+    ctx.save()
+    ctx.font = `800 ${fontPx}px ${FONT}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const widths = [...text].map((ch) => ctx.measureText(ch).width + tracking)
+    const total = widths.reduce((a, b) => a + b, 0) / radius
+    let cursor = -total / 2
+    ;[...text].forEach((ch, i) => {
+      const mid = cursor + widths[i] / radius / 2
+      cursor += widths[i] / radius
+      const ang = ((centerDeg * Math.PI) / 180) + (flip ? -mid : mid)
+      ctx.save()
+      ctx.translate(radius * Math.sin(ang), -radius * Math.cos(ang))
+      ctx.rotate(flip ? ang + Math.PI : ang)
+      ctx.fillText(ch, 0, 0)
+      ctx.restore()
+    })
+    ctx.restore()
+  }
+  arcText('SINEVERSE', R - 21, 25, 0, false, 3)
+  arcText('FOUNDER', R - 21, 21, 180, true, 4)
+
+  // Bintang pemisah kiri-kanan.
+  for (const sx of [-(R - 21), R - 21]) {
+    ctx.beginPath()
+    for (let i = 0; i < 10; i++) {
+      const ang = -Math.PI / 2 + (i * Math.PI) / 5
+      const rr = i % 2 === 0 ? 11 : 4.5
+      const px = sx + rr * Math.cos(ang)
+      const py = rr * Math.sin(ang)
+      if (i === 0) ctx.moveTo(px, py)
+      else ctx.lineTo(px, py)
+    }
+    ctx.closePath()
+    ctx.fill()
+  }
+
+  if (iconImg && iconImg.naturalWidth > 0) {
+    const size = 92
+    ctx.save()
+    roundRectPath(ctx, -size / 2, -size / 2, size, size, 20)
+    ctx.clip()
+    ctx.drawImage(iconImg, -size / 2, -size / 2, size, size)
+    ctx.restore()
+  }
+  ctx.restore()
+}
+
 function drawGraduationFront(
   ctx: CanvasRenderingContext2D,
   cert: Certificate,
@@ -2082,6 +2170,8 @@ function drawGraduationFront(
     ctx.font = `400 20px ${FONT}`
     ctx.fillText(`Digitally signed on ${formatDateEn(cert.founder_signed_at)}`, cx, 1012)
   }
+  // Stempel resmi menimpa sebagian coretan, di kanan blok tanda tangan.
+  drawFounderStamp(ctx, iconImg, cx + 163, 800)
 
   drawBarcode(ctx, cert.serial, 312, 970, 82)
   ctx.fillStyle = MUTED
