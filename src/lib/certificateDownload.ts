@@ -1522,6 +1522,8 @@ function drawSmpCertificate(
   courseTitle: string | null,
   qrImg: HTMLImageElement | null,
   bgImg: HTMLImageElement | null,
+  logoImg: HTMLImageElement | null,
+  iconImg: HTMLImageElement | null,
 ): void {
   const cx = CERT_WIDTH / 2
   // Latar premium hasil generate AI (gelombang teal-mint, filmstrip,
@@ -1535,7 +1537,17 @@ function drawSmpCertificate(
     drawSmpFrame(ctx)
     drawSmpSeal(ctx, null)
   }
-  drawSmpBrand(ctx)
+  // Logo wordmark Founder "LEARN. CREATE. COLLABORATE." kiri atas
+  // (perintah Founder 14 Des 2026); bila gagal dimuat, merek lama.
+  if (logoImg) {
+    // Ikon filmstrip-play (ubin navy membulat) + wordmark sejajar.
+    if (iconImg) ctx.drawImage(iconImg, 84, 96, 84, 84)
+    const logoW = 330
+    const logoH = (logoW * logoImg.naturalHeight) / logoImg.naturalWidth
+    ctx.drawImage(logoImg, iconImg ? 182 : 90, 106, logoW, logoH)
+  } else {
+    drawSmpBrand(ctx)
+  }
   drawSmpCertNo(ctx, cert.serial)
 
   ctx.textAlign = 'center'
@@ -2019,6 +2031,8 @@ export async function renderCertificate(
   // memuat tidak menggagalkan sertifikat: drawSmpCertificate memakai
   // bingkai canvas cadangan.
   let smpBgImg: HTMLImageElement | null = null
+  let smpLogoImg: HTMLImageElement | null = null
+  let smpIconImg: HTMLImageElement | null = null
   if (isSmp) {
     try {
       smpBgImg = await loadImage(
@@ -2026,6 +2040,20 @@ export async function renderCertificate(
       )
     } catch {
       smpBgImg = null
+    }
+    try {
+      smpLogoImg = await loadImage(
+        `${import.meta.env.BASE_URL}illustrations/logo-sineverse-wordmark.svg`,
+      )
+    } catch {
+      smpLogoImg = null
+    }
+    try {
+      smpIconImg = await loadImage(
+        `${import.meta.env.BASE_URL}illustrations/logo-sineverse-ikon.svg`,
+      )
+    } catch {
+      smpIconImg = null
     }
   }
 
@@ -2057,7 +2085,7 @@ export async function renderCertificate(
 
   const cx = CERT_WIDTH / 2
   if (isSmp) {
-    drawSmpCertificate(ctx, cert, ownerName, courseTitle, qrImg, smpBgImg)
+    drawSmpCertificate(ctx, cert, ownerName, courseTitle, qrImg, smpBgImg, smpLogoImg, smpIconImg)
   } else if (isSineasMuda && mudaBgImg && mudaLogoImg) {
     drawSineasMudaCertificate(ctx, cert, ownerName, courseTitle, qrImg, mudaBgImg, mudaLogoImg)
   } else {
