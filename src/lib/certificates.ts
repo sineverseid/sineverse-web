@@ -527,21 +527,71 @@ export async function fetchCertificateAuditLog(certId: string): Promise<Certific
   return (data ?? []) as CertificateAuditLog[]
 }
 
-/** Terbitkan sertifikat kelulusan Academy via RPC (migrasi 024).
- *  RPC menolak bila siswa belum memegang sertifikat course ke-10 course. */
-export async function issueAcademyCertificate(
-  userId: string,
-): Promise<{ serial: string; alreadyIssued: boolean }> {
-  const { data, error } = await supabase.rpc('issue_academy_certificate', {
-    p_user_id: userId,
+/** Sertifikat kelulusan Sineas Muda (migrasi 123): pengajuan OTOMATIS
+ *  ke Founder begitu siswa memegang sertifikat kursus valid untuk
+ *  seluruh kursus SMA/SMK — tanpa tombol ajukan manual. Founder
+ *  mereview nilai lalu menandatangani digital; admin tidak bisa
+ *  menerbitkan melewati Founder. Estimasi terbit 2-3 hari. */
+export interface GraduationStatus {
+  completed: number
+  required: number
+  final_average: number | null
+  request_status: 'pending' | 'approved' | 'rejected' | null
+  requested_at: string | null
+  reviewed_at: string | null
+  rejection_reason: string | null
+  academy_serial: string | null
+  estimate_days: string
+}
+
+export async function getMyGraduationStatus(): Promise<GraduationStatus> {
+  const { data, error } = await supabase.rpc('get_my_graduation_status')
+  if (error) throw error
+  return data as GraduationStatus
+}
+
+export interface GraduationRequest {
+  id: string
+  user_id: string
+  status: 'pending' | 'approved' | 'rejected'
+  transcript_snapshot: {
+    rows?: { course: string; mentor: string; grade: number | null; status: string }[]
+    required?: number
+    completed?: number
+    final_average?: number | null
+    distinction?: boolean
+  }
+  final_average: number | null
+  requested_at: string
+  reviewed_by: string | null
+  reviewed_at: string | null
+  rejection_reason: string | null
+  certificate_id: string | null
+}
+
+/** Antrean pengajuan kelulusan (Founder/admin; RLS membatasi). */
+export async function fetchGraduationRequests(): Promise<GraduationRequest[]> {
+  const { data, error } = await supabase
+    .from('graduation_certificate_requests')
+    .select('*')
+    .order('requested_at', { ascending: true })
+  if (error) throw error
+  return (data ?? []) as GraduationRequest[]
+}
+
+/** Founder menyetujui + tanda tangan digital, atau menolak beralasan. */
+export async function founderReviewGraduation(
+  requestId: string,
+  action: 'approve' | 'reject',
+  reason?: string | null,
+): Promise<{ ok: boolean; status: string; serial?: string; already_issued?: boolean }> {
+  const { data, error } = await supabase.rpc('founder_review_graduation', {
+    p_request_id: requestId,
+    p_action: action,
+    p_reason: reason?.trim() || null,
   })
   if (error) throw error
-  const row = (Array.isArray(data) ? data[0] : data) as {
-    serial: string
-    already_issued: boolean
-  } | null
-  if (!row) throw new Error('Sertifikat kelulusan Akademi belum terbit: server tidak mengembalikan data. Coba lagi.')
-  return { serial: row.serial, alreadyIssued: row.already_issued }
+  return data as { ok: boolean; status: string; serial?: string; already_issued?: boolean }
 }
 
 /** Terbitkan sertifikat partisipasi event via RPC (migrasi 024). */

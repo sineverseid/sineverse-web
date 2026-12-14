@@ -46,7 +46,7 @@
 // terpasang, font Plus Jakarta Sans sudah dimuat via @fontsource.
 import QRCode from 'qrcode'
 import { appBaseUrl } from './supabase'
-import type { Certificate } from './types'
+import type { Certificate, GraduationTranscriptRow } from './types'
 
 export const CERT_WIDTH = 1754
 export const CERT_HEIGHT = 1240
@@ -72,6 +72,9 @@ export interface RenderCertificateArgs {
   /** Jenjang kursus sertifikat ini. 'smp' memakai desain khusus SMP
    *  (bahasa Indonesia, ramah anak); selain itu desain lama. */
   jenjang?: 'smp' | 'sma' | 'smk' | null
+  /** Baris transkrip halaman belakang sertifikat kelulusan (academy).
+   *  Bila kosong, snapshot di baris sertifikat yang dipakai. */
+  graduationRows?: GraduationTranscriptRow[]
 }
 
 function verificationLink(cert: Certificate): string {
@@ -1939,6 +1942,363 @@ function drawSineasMudaCertificate(
 }
 
 // ---------------------------------------------------------------------------
+// Sertifikat kelulusan Sineas Muda v6 (14 Des 2026, disetujui Founder):
+// depan bersih OF GRADUATION + tanda tangan Founder lega tanpa segel,
+// belakang Transcript of Learning tanpa badge. Tanpa plakat putih.
+// ---------------------------------------------------------------------------
+
+const TEAL_DARK = '#0F6B4C'
+const GOLD_LINE = '#B98F26'
+
+/** Wordmark asli dengan tinta navy menjadi putih (bentuk tidak diubah),
+ *  aksen mint dipertahankan, untuk di atas gelombang gelap. */
+function lightWordmark(img: HTMLImageElement): HTMLCanvasElement {
+  const c = document.createElement('canvas')
+  c.width = img.naturalWidth
+  c.height = img.naturalHeight
+  const x = c.getContext('2d')
+  if (!x) return c
+  x.drawImage(img, 0, 0)
+  try {
+    const data = x.getImageData(0, 0, c.width, c.height)
+    const px = data.data
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i]
+      const g = px[i + 1]
+      const b = px[i + 2]
+      if (px[i + 3] > 0 && !(g > r + 25 && g >= b)) {
+        px[i] = 255
+        px[i + 1] = 255
+        px[i + 2] = 255
+      }
+    }
+    x.putImageData(data, 0, 0)
+  } catch {
+    // Canvas tainted: pakai wordmark asli apa adanya.
+  }
+  return c
+}
+
+function drawLogoLockup(
+  ctx: CanvasRenderingContext2D,
+  iconImg: HTMLImageElement | null,
+  logoImg: HTMLImageElement,
+  x: number,
+  y: number,
+  scale: number,
+  light: boolean,
+): void {
+  if (iconImg) {
+    const size = 84 * scale
+    ctx.save()
+    roundRectPath(ctx, x, y, size, size, 19 * scale)
+    ctx.clip()
+    ctx.drawImage(iconImg, x, y, size, size)
+    ctx.restore()
+    if (light) {
+      ctx.save()
+      ctx.strokeStyle = 'rgba(163,230,196,0.65)'
+      ctx.lineWidth = 2
+      roundRectPath(ctx, x, y, size, size, 19 * scale)
+      ctx.stroke()
+      ctx.restore()
+    }
+  }
+  const word = light ? lightWordmark(logoImg) : logoImg
+  ctx.drawImage(word, x + 102 * scale, y + 16 * scale, 272 * scale, 52 * scale)
+}
+
+function drawGraduationFront(
+  ctx: CanvasRenderingContext2D,
+  cert: Certificate,
+  ownerName: string,
+  qrImg: HTMLImageElement | null,
+  bgImg: HTMLImageElement,
+  logoImg: HTMLImageElement,
+  iconImg: HTMLImageElement | null,
+): void {
+  const cx = 877
+  ctx.drawImage(bgImg, 0, 0, CERT_WIDTH, CERT_HEIGHT)
+  drawLogoLockup(ctx, iconImg, logoImg, 64, 56, 1, true)
+
+  ctx.save()
+  ctx.fillStyle = '#FFFFFF'
+  ctx.textAlign = 'right'
+  ctx.font = `700 25px ${FONT}`
+  const certNo = `Certificate No. ${cert.serial}`
+  ctx.fillText(certNo, 1690, 63)
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(1245, 80)
+  ctx.lineTo(1690, 80)
+  ctx.stroke()
+  ctx.restore()
+
+  ctx.textAlign = 'center'
+  ctx.fillStyle = NAVY
+  ctx.font = `800 92px ${FONT}`
+  ctx.fillText('CERTIFICATE', cx, 215)
+  ctx.font = `700 30px ${FONT}`
+  const sub = 'OF GRADUATION • SINEAS MUDA'
+  const subW = trackedWidth(ctx, sub, 7)
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(cx - subW / 2 - 80, 250)
+  ctx.lineTo(cx - subW / 2 - 24, 250)
+  ctx.moveTo(cx + subW / 2 + 24, 250)
+  ctx.lineTo(cx + subW / 2 + 80, 250)
+  ctx.stroke()
+  ctx.fillStyle = TEAL_DARK
+  drawTracked(ctx, sub, cx, 261, 7, 'center')
+
+  ctx.fillStyle = NAVY
+  ctx.font = `400 34px ${FONT}`
+  ctx.fillText('SINEVERSE proudly confers upon', cx, 334)
+
+  let nameSize = 100
+  ctx.font = `800 ${nameSize}px ${FONT}`
+  while (nameSize > 52 && ctx.measureText(ownerName).width > 1100) {
+    nameSize -= 4
+    ctx.font = `800 ${nameSize}px ${FONT}`
+  }
+  ctx.fillText(ownerName, cx - inkCenterOffset(ctx, ownerName), 446)
+
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(cx - 400, 472)
+  ctx.lineTo(cx - 40, 472)
+  ctx.moveTo(cx + 40, 472)
+  ctx.lineTo(cx + 400, 472)
+  ctx.stroke()
+  ctx.save()
+  ctx.fillStyle = TEAL
+  ctx.beginPath()
+  ctx.moveTo(cx - 13, 457)
+  ctx.lineTo(cx - 13, 487)
+  ctx.lineTo(cx + 19, 472)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+
+  ctx.fillStyle = TEAL_DARK
+  ctx.font = `800 44px ${FONT}`
+  ctx.fillText('Sineas Muda Graduate', cx, 548)
+  ctx.fillStyle = NAVY
+  ctx.font = `700 29px ${FONT}`
+  ctx.fillText('for completing all ten courses of the SINEVERSE filmmaking program', cx, 607)
+  ctx.fillText('with dedication, creativity, and outstanding performance.', cx, 645)
+  ctx.font = `700 31px ${FONT}`
+  ctx.fillText(`Given on ${formatDateEn(cert.issued_at)}`, cx, 713)
+
+  // Tanda tangan Founder lega, sejajar barcode/QR, tanpa segel.
+  ctx.strokeStyle = NAVY
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(cx - 290, 904)
+  ctx.lineTo(cx + 290, 904)
+  ctx.stroke()
+  ctx.fillStyle = NAVY
+  ctx.font = `800 30px ${FONT}`
+  ctx.fillText('Arif Hidayat', cx, 949)
+  ctx.fillStyle = MUTED
+  ctx.font = `400 23px ${FONT}`
+  ctx.fillText('Founder, SINEVERSE', cx, 978)
+  if (cert.founder_signed_at) {
+    ctx.font = `400 20px ${FONT}`
+    ctx.fillText(`Digitally signed on ${formatDateEn(cert.founder_signed_at)}`, cx, 1006)
+  }
+
+  drawBarcode(ctx, cert.serial, 312, 970, 82)
+  ctx.fillStyle = MUTED
+  ctx.font = `400 21px ${FONT}`
+  ctx.fillText('Verify Certificate', 1418, 990)
+  if (qrImg) ctx.drawImage(qrImg, 1418 - 41, 1004, 82, 82)
+  ctx.fillStyle = NAVY
+  ctx.font = `700 23px ${FONT}`
+  ctx.fillText(cert.serial, 1418, 1118)
+
+  ctx.font = `400 23px ${FONT}`
+  ctx.fillText('Verify this certificate at sineverse.online', cx, 1044)
+  ctx.fillText('using the QR code or Verification Code.', cx, 1076)
+  ctx.fillStyle = TEAL_DARK
+  ctx.font = `700 22px ${FONT}`
+  drawTracked(ctx, 'KEEP LEARNING, KEEP CREATING!', cx, 1186, 4, 'center')
+}
+
+function graduationRowsFor(args: RenderCertificateArgs): GraduationTranscriptRow[] {
+  if (args.graduationRows && args.graduationRows.length > 0) return args.graduationRows
+  return args.cert.graduation_transcript?.rows ?? []
+}
+
+function drawGraduationBack(
+  ctx: CanvasRenderingContext2D,
+  cert: Certificate,
+  ownerName: string,
+  rows: GraduationTranscriptRow[],
+  qrImg: HTMLImageElement | null,
+  bgImg: HTMLImageElement,
+  logoImg: HTMLImageElement,
+  iconImg: HTMLImageElement | null,
+): void {
+  // Latar sama dilembutkan; badge kanan atas dihapus dengan cermin
+  // gelombang kiri, lalu dicuci putih transparan. Tanpa panel putih.
+  ctx.drawImage(bgImg, 0, 0, CERT_WIDTH, CERT_HEIGHT)
+  ctx.save()
+  ctx.translate(CERT_WIDTH, 0)
+  ctx.scale(-1, 1)
+  ctx.drawImage(bgImg, 0, 0, 560, 640, 0, 0, 560, 640)
+  ctx.restore()
+  ctx.fillStyle = 'rgba(255,255,255,0.62)'
+  ctx.fillRect(0, 0, CERT_WIDTH, CERT_HEIGHT)
+
+  drawLogoLockup(ctx, iconImg, logoImg, 150, 64, 0.82, false)
+  ctx.fillStyle = NAVY
+  ctx.textAlign = 'right'
+  ctx.font = `700 24px ${FONT}`
+  ctx.fillText(`Certificate No. ${cert.serial}`, 1604, 100)
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(1180, 118)
+  ctx.lineTo(1604, 118)
+  ctx.stroke()
+
+  ctx.textAlign = 'center'
+  ctx.font = `800 58px ${FONT}`
+  ctx.fillText('Transcript of Learning', 877, 225)
+  ctx.font = `700 25px ${FONT}`
+  const sub = 'COMPLETED COURSES • SINEAS MUDA'
+  const subW = trackedWidth(ctx, sub, 6)
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(877 - subW / 2 - 120, 262)
+  ctx.lineTo(877 - subW / 2 - 20, 262)
+  ctx.moveTo(877 + subW / 2 + 20, 262)
+  ctx.lineTo(877 + subW / 2 + 120, 262)
+  ctx.stroke()
+  ctx.fillStyle = TEAL_DARK
+  drawTracked(ctx, sub, 877, 271, 6, 'center')
+
+  const info: [string, string, number, CanvasTextAlign][] = [
+    ['GRADUATE', ownerName, 150, 'left'],
+    ['CERTIFICATE NO.', cert.serial, 877, 'center'],
+    ['GRADUATION DATE', formatDateEn(cert.issued_at), 1604, 'right'],
+  ]
+  for (const [label, value, x, align] of info) {
+    ctx.fillStyle = TEAL_DARK
+    ctx.font = `700 19px ${FONT}`
+    drawTracked(ctx, label, x, 321, 2, align === 'left' ? 'left' : align === 'right' ? 'right' : 'center')
+    ctx.textAlign = align
+    ctx.fillStyle = NAVY
+    ctx.font = `700 28px ${FONT}`
+    ctx.fillText(value, x, 356)
+  }
+
+  const tx0 = 150
+  const tx1 = 1604
+  const ty = 388
+  const hh = 52
+  const rh = 48
+  const cols: [number, number][] = [[150, 230], [230, 810], [810, 1160], [1160, 1370], [1370, 1604]]
+  const headers = ['No', 'Course', 'Mentor', 'Grade', 'Status']
+  ctx.fillStyle = NAVY
+  roundRectPath(ctx, tx0, ty, tx1 - tx0, hh, 14)
+  ctx.fill()
+  ctx.fillRect(tx0, ty + hh - 14, tx1 - tx0, 14)
+  headers.forEach((h, i) => {
+    const left = h === 'Course' || h === 'Mentor'
+    ctx.textAlign = left ? 'left' : 'center'
+    ctx.fillStyle = '#FFFFFF'
+    ctx.font = `700 24px ${FONT}`
+    ctx.fillText(h, left ? cols[i][0] + 24 : (cols[i][0] + cols[i][1]) / 2, ty + 34)
+  })
+
+  const shown = rows.slice(0, 10)
+  shown.forEach((row, i) => {
+    const y = ty + hh + i * rh
+    if (i % 2 === 0) {
+      ctx.fillStyle = 'rgba(223,245,234,0.85)'
+      ctx.fillRect(tx0, y, tx1 - tx0, rh)
+    }
+    ctx.strokeStyle = 'rgba(90,160,130,0.55)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(tx0, y + rh)
+    ctx.lineTo(tx1, y + rh)
+    ctx.stroke()
+    const baseline = y + rh / 2 + 9
+    ctx.fillStyle = NAVY
+    ctx.textAlign = 'center'
+    ctx.font = `400 25px ${FONT}`
+    ctx.fillText(String(i + 1), (cols[0][0] + cols[0][1]) / 2, baseline)
+    ctx.textAlign = 'left'
+    ctx.font = `400 26px ${FONT}`
+    ctx.fillText(row.course, cols[1][0] + 24, baseline)
+    ctx.fillText(row.mentor, cols[2][0] + 24, baseline)
+    ctx.textAlign = 'center'
+    ctx.font = `700 27px ${FONT}`
+    ctx.fillText(row.grade === null || row.grade === undefined ? '—' : String(Math.round(row.grade)), (cols[3][0] + cols[3][1]) / 2, baseline)
+    ctx.fillStyle = TEAL_DARK
+    ctx.font = `700 24px ${FONT}`
+    ctx.fillText(row.status || 'Passed', (cols[4][0] + cols[4][1]) / 2, baseline)
+  })
+  const tableBottom = ty + hh + Math.max(shown.length, 1) * rh
+  ctx.strokeStyle = 'rgba(90,160,130,0.65)'
+  ctx.lineWidth = 2
+  roundRectPath(ctx, tx0, ty, tx1 - tx0, tableBottom - ty, 14)
+  ctx.stroke()
+  ctx.lineWidth = 1
+  for (const [x] of cols.slice(1)) {
+    ctx.beginPath()
+    ctx.moveTo(x, ty + hh)
+    ctx.lineTo(x, tableBottom)
+    ctx.stroke()
+  }
+
+  const grades = shown.map((r) => r.grade).filter((g): g is number => g !== null && g !== undefined)
+  const average =
+    cert.final_average ??
+    cert.graduation_transcript?.final_average ??
+    (grades.length > 0 ? Math.round((grades.reduce((a, b) => a + b, 0) / grades.length) * 10) / 10 : null)
+  const by = tableBottom + 24
+  ctx.strokeStyle = GOLD_LINE
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(tx0, by)
+  ctx.lineTo(tx1, by)
+  ctx.stroke()
+  ctx.textAlign = 'left'
+  ctx.fillStyle = NAVY
+  ctx.font = `800 28px ${FONT}`
+  ctx.fillText('Final Average', tx0, by + 46)
+  ctx.fillStyle = TEAL_DARK
+  ctx.font = `800 32px ${FONT}`
+  ctx.fillText(average === null ? '—' : average.toFixed(1), 430, by + 46)
+  if (average !== null && average >= 90) {
+    ctx.textAlign = 'right'
+    ctx.fillStyle = NAVY
+    ctx.font = `800 28px ${FONT}`
+    ctx.fillText('With Distinction', tx1, by + 46)
+  }
+
+  const ny = by + 92
+  ctx.textAlign = 'left'
+  ctx.fillStyle = MUTED
+  ctx.font = `400 21px ${FONT}`
+  ctx.fillText('Grades are taken from each course gradebook and reviewed by the Founder.', tx0, ny + 8)
+  ctx.fillText('Verify this transcript with the QR code or certificate number on the front page.', tx0, ny + 40)
+  if (qrImg) ctx.drawImage(qrImg, tx1 - 92, ny - 16, 92, 92)
+  ctx.textAlign = 'center'
+  ctx.fillStyle = TEAL_DARK
+  ctx.font = `700 21px ${FONT}`
+  drawTracked(ctx, 'KEEP LEARNING, KEEP CREATING!', 877, 1180, 4, 'center')
+}
+
+// ---------------------------------------------------------------------------
 // Render utama
 // ---------------------------------------------------------------------------
 
@@ -2019,7 +2379,14 @@ export async function renderCertificate(
   let qrImg: HTMLImageElement | null = null
   if (!isMentor) {
     try {
-      const dataUrl = await QRCode.toDataURL(verificationLink(cert), { width: 220, margin: 1 })
+      const dataUrl = await QRCode.toDataURL(verificationLink(cert), {
+        width: 360,
+        margin: 1,
+        // Sertifikat kelulusan: modul terang transparan, tanpa plakat putih.
+        ...(cert.type === 'academy'
+          ? { color: { dark: '#172438', light: '#00000000' } }
+          : {}),
+      })
       qrImg = await loadImage(dataUrl)
     } catch {
       throw new Error('Kode QR verifikasi gagal dibuat. Coba unduh ulang sertifikat.')
@@ -2065,6 +2432,7 @@ export async function renderCertificate(
     !isMentor && !isSmp && (cert.type === 'course' || cert.type === 'academy')
   let mudaBgImg: HTMLImageElement | null = null
   let mudaLogoImg: HTMLImageElement | null = null
+  let mudaIconImg: HTMLImageElement | null = null
   if (isSineasMuda) {
     try {
       ;[mudaBgImg, mudaLogoImg] = await Promise.all([
@@ -2074,6 +2442,13 @@ export async function renderCertificate(
     } catch {
       mudaBgImg = null
       mudaLogoImg = null
+    }
+    try {
+      mudaIconImg = await loadImage(
+        `${import.meta.env.BASE_URL}illustrations/logo-sineverse-ikon.svg`,
+      )
+    } catch {
+      mudaIconImg = null
     }
   }
 
@@ -2086,6 +2461,9 @@ export async function renderCertificate(
   const cx = CERT_WIDTH / 2
   if (isSmp) {
     drawSmpCertificate(ctx, cert, ownerName, courseTitle, qrImg, smpBgImg, smpLogoImg, smpIconImg)
+  } else if (cert.type === 'academy' && mudaBgImg && mudaLogoImg) {
+    // Kelulusan v6 dua halaman: renderCertificate = halaman depan.
+    drawGraduationFront(ctx, cert, ownerName, qrImg, mudaBgImg, mudaLogoImg, mudaIconImg)
   } else if (isSineasMuda && mudaBgImg && mudaLogoImg) {
     drawSineasMudaCertificate(ctx, cert, ownerName, courseTitle, qrImg, mudaBgImg, mudaLogoImg)
   } else {
@@ -2398,6 +2776,112 @@ export async function downloadCertificatePng(args: RenderCertificateArgs): Promi
   const a = document.createElement('a')
   a.href = url
   a.download = `Sertifikat-${args.cert.serial}.png`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Gambar halaman belakang (transkrip) sertifikat kelulusan. */
+export async function renderGraduationBack(
+  canvas: HTMLCanvasElement,
+  args: RenderCertificateArgs,
+): Promise<void> {
+  await ensureFonts()
+  const [bgImg, logoImg, iconImg, qrImg] = await Promise.all([
+    loadImage(`${import.meta.env.BASE_URL}illustrations/sertifikat-sineas-muda-latar.svg`),
+    loadImage(`${import.meta.env.BASE_URL}illustrations/logo-sineverse-wordmark.svg`),
+    loadImage(`${import.meta.env.BASE_URL}illustrations/logo-sineverse-ikon.svg`).catch(() => null),
+    QRCode.toDataURL(verificationLink(args.cert), {
+      width: 360,
+      margin: 1,
+      color: { dark: '#172438', light: '#00000000' },
+    }).then(loadImage),
+  ])
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas tidak didukung di browser ini.')
+  ctx.save()
+  ctx.scale(canvas.width / CERT_WIDTH, canvas.width / CERT_WIDTH)
+  drawGraduationBack(ctx, args.cert, args.ownerName, graduationRowsFor(args), qrImg, bgImg, logoImg, iconImg)
+  ctx.restore()
+}
+
+function dataUrlToBytes(dataUrl: string): Uint8Array {
+  const base64 = dataUrl.split(',')[1] ?? ''
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return bytes
+}
+
+/** PDF dua halaman (depan + transkrip) tanpa dependensi baru:
+ *  tiap halaman gambar JPEG penuh A4 landscape. */
+export async function downloadGraduationPdf(args: RenderCertificateArgs): Promise<void> {
+  const front = document.createElement('canvas')
+  front.width = CERT_WIDTH
+  front.height = CERT_HEIGHT
+  await renderCertificate(front, args)
+  const back = document.createElement('canvas')
+  back.width = CERT_WIDTH
+  back.height = CERT_HEIGHT
+  await renderGraduationBack(back, args)
+  const images = [front, back].map((c) => dataUrlToBytes(c.toDataURL('image/jpeg', 0.92)))
+
+  const pageW = 841.89
+  const pageH = 595.28
+  const objects: (string | Uint8Array)[][] = []
+  const addObject = (parts: (string | Uint8Array)[]) => {
+    objects.push(parts)
+    return objects.length
+  }
+  // 1 katalog, 2 halaman; lalu per halaman: page, content, image.
+  const pageIds = images.map((_, i) => 3 + i * 3)
+  addObject([`<< /Type /Catalog /Pages 2 0 R >>`])
+  addObject([`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${images.length} >>`])
+  images.forEach((jpeg, i) => {
+    const pageId = pageIds[i]
+    const contentId = pageId + 1
+    const imageId = pageId + 2
+    const content = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im${i} Do Q`
+    addObject([
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
+        `/Resources << /XObject << /Im${i} ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>`,
+    ])
+    addObject([`<< /Length ${content.length} >>\nstream\n${content}\nendstream`])
+    addObject([
+      `<< /Type /XObject /Subtype /Image /Width ${CERT_WIDTH} /Height ${CERT_HEIGHT} ` +
+        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`,
+      jpeg,
+      `\nendstream`,
+    ])
+  })
+
+  const encoder = new TextEncoder()
+  const chunks: Uint8Array[] = []
+  let length = 0
+  const push = (part: string | Uint8Array) => {
+    const bytes = typeof part === 'string' ? encoder.encode(part) : part
+    chunks.push(bytes)
+    length += bytes.length
+  }
+  push('%PDF-1.4\n')
+  const offsets: number[] = []
+  objects.forEach((parts, i) => {
+    offsets.push(length)
+    push(`${i + 1} 0 obj\n`)
+    parts.forEach(push)
+    push('\nendobj\n')
+  })
+  const xrefAt = length
+  push(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`)
+  offsets.forEach((offset) => push(`${String(offset).padStart(10, '0')} 00000 n \n`))
+  push(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF`)
+
+  const blob = new Blob(chunks as BlobPart[], { type: 'application/pdf' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `Sertifikat-Kelulusan-${args.cert.serial}.pdf`
   document.body.appendChild(a)
   a.click()
   a.remove()

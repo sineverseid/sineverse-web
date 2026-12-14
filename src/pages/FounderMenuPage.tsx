@@ -23,7 +23,12 @@ import {
   monthlyReportCsv, printMonthlyReport, reportHtml, type ReportModel,
 } from '../lib/founderReport'
 import { friendlyError } from '../lib/friendlyError'
-import { supabase } from '../lib/supabase'
+import { fetchProfileNames, supabase } from '../lib/supabase'
+import {
+  fetchGraduationRequests,
+  founderReviewGraduation,
+  type GraduationRequest,
+} from '../lib/certificates'
 
 const TIKET_STATUS: Record<string, string> = {
   open: 'Terbuka', baru: 'Baru', in_progress: 'Diproses', diproses: 'Diproses',
@@ -212,6 +217,105 @@ const QUEUES: { key: string; kind: FounderQueueKind; label: string }[] = [
   { key: 'permintaan_data_orang_tua', kind: 'parent_data_request', label: 'Permintaan data orang tua' },
 ]
 
+
+/* ---------- Sertifikat Kelulusan (antrean otomatis ke Founder) ---------- */
+
+function SertifikatKelulusanQueue() {
+  const [rows, setRows] = useState<GraduationRequest[]>([])
+  const [names, setNames] = useState<Map<string, string>>(new Map())
+  const [busy, setBusy] = useState<string | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const load = useCallback(async () => {
+    try {
+      const data = await fetchGraduationRequests()
+      setRows(data)
+      setNames(await fetchProfileNames(data.map((r) => r.user_id)))
+    } catch (e) {
+      setMsg(friendlyError(e, 'Antrean sertifikat kelulusan gagal dimuat.'))
+    }
+  }, [])
+  useEffect(() => { void load() }, [load])
+
+  async function review(row: GraduationRequest, action: 'approve' | 'reject') {
+    const nama = names.get(row.user_id) ?? 'siswa ini'
+    let reason: string | null = null
+    if (action === 'approve') {
+      if (!window.confirm(`Setujui dan tanda tangani digital sertifikat kelulusan ${nama}? Sertifikat langsung terbit resmi.`)) return
+    } else {
+      reason = window.prompt(`Alasan menolak sertifikat kelulusan ${nama}:`)
+      if (!reason?.trim()) return
+    }
+    setBusy(row.id); setMsg(null)
+    try {
+      const result = await founderReviewGraduation(row.id, action, reason)
+      await load()
+      setMsg(action === 'approve'
+        ? `Sertifikat kelulusan ${nama} terbit${result.serial ? `: ${result.serial}` : ''}. Siswa menerima notifikasi.`
+        : `Pengajuan ${nama} ditolak. Siswa menerima notifikasi beserta alasannya.`)
+    } catch (e) {
+      setMsg(friendlyError(e, 'Keputusan gagal disimpan.'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const pending = rows.filter((r) => r.status === 'pending')
+  const decided = rows.filter((r) => r.status !== 'pending').slice(-5).reverse()
+  return (
+    <Panel title={`Sertifikat Kelulusan (${fmt(pending.length)} menunggu review)`}>
+      <p className="fd-note">
+        Siswa yang menyelesaikan seluruh 10 kursus SMA/SMK otomatis masuk antrean ini.
+        Review nilai transkripnya, lalu Setujui &amp; Tanda Tangani agar sertifikat terbit resmi
+        (estimasi yang dijanjikan ke siswa: 2–3 hari).
+      </p>
+      {msg ? <p className="fm-msg" role="status">{msg}</p> : null}
+      {pending.length === 0 ? <p className="muted">Beres, tidak ada pengajuan kelulusan yang menunggu.</p> : (
+        <ul className="fm-records">
+          {pending.map((row) => (
+            <li key={row.id}>
+              <div className="fm-record-main">
+                <strong>{names.get(row.user_id) ?? row.user_id}</strong>
+                <small>
+                  {row.transcript_snapshot?.completed ?? '—'} dari {row.transcript_snapshot?.required ?? 10} kursus
+                  {' · '}rata-rata {row.final_average ?? row.transcript_snapshot?.final_average ?? '—'}
+                  {row.transcript_snapshot?.distinction ? ' · With Distinction' : ''}
+                  {' · '}masuk {tgl(row.requested_at)}
+                </small>
+                <details>
+                  <summary>Lihat transkrip nilai</summary>
+                  <ul className="fd-rank-list">
+                    {(row.transcript_snapshot?.rows ?? []).map((r, i) => (
+                      <li key={r.course} className="fd-rank">
+                        <span className="fd-rank-no">{i + 1}</span>
+                        <span className="fd-rank-main">
+                          <span className="fd-rank-name">{r.course}</span>
+                          <span className="fd-rank-meta">Mentor: {r.mentor} · {r.status}</span>
+                        </span>
+                        <strong className="fd-rank-val">{r.grade ?? '—'}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </div>
+              <div className="fm-record-actions">
+                <button type="button" className="btn btn-primary btn-small" disabled={busy === row.id}
+                  onClick={() => void review(row, 'approve')}>Setujui &amp; Tanda Tangani</button>
+                <button type="button" className="btn btn-ghost btn-small" disabled={busy === row.id}
+                  onClick={() => void review(row, 'reject')}>Tolak</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {decided.length > 0 ? (
+        <p className="fd-note">
+          Terakhir diputuskan: {decided.map((r) => `${names.get(r.user_id) ?? 'Siswa'} (${r.status === 'approved' ? 'disetujui' : 'ditolak'} ${tgl(r.reviewed_at)})`).join(' · ')}
+        </p>
+      ) : null}
+    </Panel>
+  )
+}
+
 function Persetujuan() {
   const [antrean, setAntrean] = useState<Record<string, any[]>>({})
   const [keputusan, setKeputusan] = useState<Record<string, number>>({})
@@ -240,6 +344,7 @@ function Persetujuan() {
 
   return (
     <>
+      <SertifikatKelulusanQueue />
       {msg ? <p className="fm-msg" role="status">{msg}</p> : null}
       {QUEUES.map((q) => {
         const items = antrean[q.key] ?? []

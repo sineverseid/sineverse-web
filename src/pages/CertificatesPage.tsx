@@ -15,13 +15,15 @@ import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import QrCode from '../components/QrCode'
-import { downloadCertificatePng, renderCertificate } from '../lib/certificateDownload'
+import { downloadCertificatePng, downloadGraduationPdf, renderCertificate } from '../lib/certificateDownload'
 import { fmtDate } from '../lib/guarded'
 import { fetchCourses, fetchMyCertificates, fetchProfileNames } from '../lib/supabase'
 import {
+  getMyGraduationStatus,
   verificationLinkForCert,
   verifyBySerial,
   verifyByToken,
+  type GraduationStatus,
 } from '../lib/certificates'
 import type { Certificate, Course, VerificationResult } from '../lib/types'
 import PageHeader from '../components/PageHeader'
@@ -53,7 +55,7 @@ const TYPE_LABEL: Record<Certificate['type'], string> = {
   exam: 'Sertifikat Ujian Kompetensi',
   work: 'Sertifikat Karya',
   mentor: 'Sertifikat Apresiasi Mentor',
-  academy: 'Sertifikat Kelulusan Akademi',
+  academy: 'Sertifikat Kelulusan Sineas Muda',
   event: 'Sertifikat Acara',
 }
 
@@ -165,6 +167,7 @@ export function CertificatesPage() {
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [graduation, setGraduation] = useState<GraduationStatus | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -185,6 +188,14 @@ export function CertificatesPage() {
           setCerts(rows)
           setCoursesById(courseMap)
           setMentorNames(namesMap)
+        }
+        // Pengajuan kelulusan otomatis: memuat status sekaligus
+        // mendeteksi siswa yang sudah memenuhi syarat 10 kursus.
+        try {
+          const status = await getMyGraduationStatus()
+          if (!cancelled) setGraduation(status)
+        } catch {
+          // Status kelulusan opsional di halaman ini.
         }
       } catch (err) {
         if (!cancelled) setError(friendlyError(err, 'Gagal memuat sertifikat.'))
@@ -218,7 +229,27 @@ export function CertificatesPage() {
     setDownloadError(null)
     setDownloadingSerial(cert.serial)
     try {
-      await downloadCertificatePng({ cert, ownerName, courseTitle, mentorName, jenjang })
+      if (cert.type === 'academy') {
+        // PDF dua halaman: depan + transkrip nilai. Baris transkrip
+        // dari snapshot Founder; sertifikat lama dibangun dari
+        // sertifikat kursus + mentor kursus yang dimiliki siswa.
+        const order = ['Dasar Sinematografi','Penulisan Skenario','Akting untuk Kamera','Editing Film','Film Dokumenter','Mengenal Jobdesk Crew Film','Pembuatan Storyboard','Penyutradaraan','Produksi & Manajemen Film','Tata Suara & Musik Film']
+        const rows = cert.graduation_transcript?.rows ?? [...coursesById.values()]
+          .filter((c) => (c.jenjang ?? []).some((j) => j === 'sma' || j === 'smk'))
+          .sort((a, b) => order.indexOf(a.title) - order.indexOf(b.title))
+          .map((c) => {
+            const courseCert = certs.find((x) => x.type === 'course' && x.course_id === c.id && x.status === 'valid')
+            return {
+              course: c.title,
+              mentor: (c.mentor_id ? mentorNames.get(c.mentor_id) : null) ?? 'Mentor Sineas',
+              grade: courseCert?.score ?? null,
+              status: courseCert ? 'Passed' : 'Not completed',
+            }
+          })
+        await downloadGraduationPdf({ cert, ownerName, courseTitle, mentorName, jenjang, graduationRows: rows })
+      } else {
+        await downloadCertificatePng({ cert, ownerName, courseTitle, mentorName, jenjang })
+      }
     } catch (err) {
       setDownloadError(friendlyError(err, 'Gagal mengunduh sertifikat.'))
     } finally {
@@ -242,6 +273,30 @@ export function CertificatesPage() {
           </>
         }
       />
+      {profile?.role === 'siswa' && profile?.jenjang !== 'smp' && graduation && !graduation.academy_serial ? (
+        <div className="discussion-item" style={{ borderLeft: '4px solid var(--navy)', background: '#fff', marginBottom: '1rem' }}>
+          <h3>Sertifikat Kelulusan Sineas Muda</h3>
+          {graduation.request_status === 'pending' ? (
+            <p>
+              Kamu sudah menyelesaikan {graduation.completed} dari {graduation.required} kursus.
+              Pengajuan sertifikat kelulusanmu <strong>otomatis terkirim dan sedang direview Founder</strong> —
+              Founder memeriksa nilaimu lalu menandatangani sertifikatnya secara digital.
+              Estimasi sertifikat terbit <strong>2–3 hari</strong>. Kamu akan menerima notifikasi begitu terbit.
+            </p>
+          ) : graduation.request_status === 'rejected' ? (
+            <p>
+              Pengajuan sertifikat kelulusanmu belum disetujui Founder.
+              {graduation.rejection_reason ? <> Alasan: {graduation.rejection_reason}</> : null}
+            </p>
+          ) : (
+            <p>
+              Progres kelulusanmu {graduation.completed} dari {graduation.required} kursus.
+              Begitu seluruh kursus selesai, pengajuan sertifikat kelulusan otomatis masuk ke Founder
+              untuk review nilai dan tanda tangan digital (estimasi terbit 2–3 hari) — kamu tidak perlu mengajukan manual.
+            </p>
+          )}
+        </div>
+      ) : null}
       {certs.length === 0 ? (
         <p className="empty">
           {/* LC7: teks lama memakai bahasa siswa ("nilai akhirmu") untuk semua
@@ -312,7 +367,7 @@ export function CertificatesPage() {
                       onClick={() => void handleDownload(c, programTitle, mentorName ?? null, certJenjang(course))}
                       disabled={downloadingSerial === c.serial}
                     >
-                      {downloadingSerial === c.serial ? 'Mengunduh…' : 'Unduh Sertifikat (PNG)'}
+                      {downloadingSerial === c.serial ? 'Mengunduh…' : c.type === 'academy' ? 'Unduh Sertifikat Kelulusan (PDF 2 halaman)' : 'Unduh Sertifikat (PNG)'}
                     </button>
                   </p>
                 )}

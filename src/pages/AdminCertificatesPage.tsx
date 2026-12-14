@@ -30,7 +30,8 @@ import {
   fetchCourseEligibility,
   fetchIssuedCourseCertificates,
   fetchSmpCompletionEligibility,
-  issueAcademyCertificate,
+  fetchGraduationRequests,
+  type GraduationRequest,
   issueCourseCertificate,
   issueEventCertificate,
   issueMentorCertificate,
@@ -669,14 +670,9 @@ export default function AdminCertificatesPage() {
   const [mgmtPage, setMgmtPage] = useState(1)
   const [mgmtHasMore, setMgmtHasMore] = useState(false)
   const [mgmtLoadingMore, setMgmtLoadingMore] = useState(false)
-  // Sertifikat Kelulusan Academy (migrasi 024).
+  // Sertifikat Kelulusan Sineas Muda (migrasi 123): antrean Founder.
   const [studentIds, setStudentIds] = useState<string[]>([])
-  const [academyStudentId, setAcademyStudentId] = useState('')
-  const [academyCount, setAcademyCount] = useState<number | null>(null)
-  const [academyChecking, setAcademyChecking] = useState(false)
-  const [academyIssuing, setAcademyIssuing] = useState(false)
-  const [academyResult, setAcademyResult] = useState<{ serial: string; alreadyIssued: boolean } | null>(null)
-  const [academyError, setAcademyError] = useState<string | null>(null)
+  const [graduationRequests, setGraduationRequests] = useState<GraduationRequest[]>([])
   // Academy Sineas Muda hanya mensyaratkan kursus SMA/SMK (migrasi 122),
   // bukan kursus SMP Sineas Cilik.
   const academyCourses = courses.filter((c) => (c.jenjang ?? []).some((j) => j === 'sma' || j === 'smk'))
@@ -748,7 +744,6 @@ export default function AdminCertificatesPage() {
         setStudentIds(userIds)
         setEventOptions(evtRows)
         if (userIds.length > 0) {
-          setAcademyStudentId(userIds[0])
           setEventStudentId(userIds[0])
         }
         if (evtRows.length > 0) setEventId(evtRows[0].id)
@@ -941,65 +936,17 @@ export default function AdminCertificatesPage() {
     }
   }
 
-  // --- Sertifikat Kelulusan Academy (024) ----------------------------------
+  // --- Sertifikat Kelulusan Sineas Muda (123): antrean Founder --------
   useEffect(() => {
-    if (!academyStudentId) {
-      setAcademyCount(null)
-      return
-    }
     let cancelled = false
-    async function check() {
-      setAcademyChecking(true)
-      try {
-        // B7: hitung HANYA sertifikat course yang masih VALID — yang
-        // dicabut tidak boleh menggenapi syarat kelulusan Academy.
-        const { data } = await supabase
-          .from('certificates')
-          .select('course_id')
-          .eq('user_id', academyStudentId)
-          .eq('type', 'course')
-          .eq('status', 'valid')
-        const academyIds = new Set(courses.filter((c) => (c.jenjang ?? []).some((j) => j === 'sma' || j === 'smk')).map((c) => c.id))
-        const distinct = new Set(((data ?? []) as { course_id: string }[]).map((r) => r.course_id).filter((id) => academyIds.has(id)))
-        if (!cancelled) setAcademyCount(distinct.size)
-      } catch {
-        if (!cancelled) setAcademyCount(null)
-      } finally {
-        if (!cancelled) setAcademyChecking(false)
-      }
-    }
-    void check()
-    return () => {
-      cancelled = true
-    }
-  }, [academyStudentId, certificates, courses])
+    fetchGraduationRequests()
+      .then((rows) => { if (!cancelled) setGraduationRequests(rows) })
+      .catch(() => undefined)
+    return () => { cancelled = true }
+  }, [certificates])
 
-  async function handleIssueAcademy() {
-    if (!academyStudentId) return
-    setAcademyError(null)
-    setAcademyResult(null)
-    setAcademyIssuing(true)
-    try {
-      const result = await issueAcademyCertificate(academyStudentId)
-      setAcademyResult(result)
-      // Fase 2 — beri tahu siswa, hanya bila baru terbit.
-      if (!result.alreadyIssued) {
-        void notifyIfAllowed(
-          academyStudentId,
-          'nilai',
-          'certificate',
-          'Sertifikat kelulusan Akademi terbit',
-          `Selamat! Sertifikat kelulusan Akademi sudah terbit: ${result.serial}.`,
-          { certificate_serial: result.serial, certificate_type: 'academy' },
-        ).catch(() => undefined)
-      }
-      await refreshCertificates()
-    } catch (err) {
-      setAcademyError(friendlyError(err, 'Gagal menerbitkan sertifikat Akademi.'))
-    } finally {
-      setAcademyIssuing(false)
-    }
-  }
+  // Sertifikat kelulusan tidak diterbitkan admin: pengajuan otomatis
+  // masuk antrean Founder (menu Persetujuan) untuk review + tanda tangan.
 
   // --- Sertifikat Event (024) ----------------------------------------------
   async function handleIssueEvent() {
@@ -1495,50 +1442,19 @@ export default function AdminCertificatesPage() {
       </section>
 
       <section className="section">
-        <div className="dash-section-head"><h2>Sertifikat Kelulusan Akademi</h2></div>
+        <div className="dash-section-head"><h2>Sertifikat Kelulusan Sineas Muda</h2></div>
         <p className="muted">
-          Terbitkan sertifikat kelulusan Akademi (SVS-ACD) untuk siswa yang sudah memegang
-          sertifikat kursus untuk ke-{academyCourses.length} kursus SMA/SMK. Satu siswa hanya punya satu sertifikat Akademi;
-          bila sudah pernah diterbitkan, nomor serial yang sudah ada akan ditampilkan.
+          Siswa yang memegang sertifikat kursus untuk ke-{academyCourses.length} kursus SMA/SMK
+          otomatis masuk antrean <strong>Sertifikat Kelulusan</strong> di menu Persetujuan Founder
+          untuk review nilai dan tanda tangan digital (estimasi terbit 2–3 hari).
+          Admin tidak menerbitkan sertifikat kelulusan melewati Founder.
         </p>
-        <label>
-          Siswa
-          <select
-            value={academyStudentId}
-            onChange={(e) => {
-              setAcademyStudentId(e.target.value)
-              setAcademyResult(null)
-              setAcademyError(null)
-            }}
-            style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}
-          >
-            {studentIds.map((id) => <option key={id} value={id}>{names.get(id) ?? id}</option>)}
-          </select>
-        </label>
         <p className="muted">
-          Sertifikat kursus yang dipegang:{' '}
-          {academyChecking ? 'memeriksa…' : academyCount === null ? '—' : <strong>{academyCount} dari {academyCourses.length} kursus</strong>}
+          Menunggu review Founder: <strong>{graduationRequests.filter((r) => r.status === 'pending').length} pengajuan</strong>
+          {graduationRequests.filter((r) => r.status === 'pending').length > 0
+            ? ` (${graduationRequests.filter((r) => r.status === 'pending').map((r) => names.get(r.user_id) ?? r.user_id).join(', ')})`
+            : ''}
         </p>
-        <p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => void handleIssueAcademy()}
-            disabled={academyIssuing || !academyStudentId || academyCount === null || academyCourses.length === 0 || academyCount < academyCourses.length}
-          >
-            {academyIssuing ? 'Menerbitkan…' : 'Terbitkan Sertifikat Akademi'}
-          </button>
-        </p>
-        {academyCount !== null && academyCount < academyCourses.length && (
-          <p className="muted">Siswa belum memenuhi syarat: baru {academyCount} dari {academyCourses.length} sertifikat kursus.</p>
-        )}
-        {academyResult && (
-          <p className="notice-box">
-            Sertifikat Akademi terbit: {academyResult.serial}
-            {academyResult.alreadyIssued ? ' (sudah pernah diterbitkan sebelumnya).' : '.'}
-          </p>
-        )}
-        {academyError && <p className="error-box">{academyError}</p>}
       </section>
 
       <section className="section">

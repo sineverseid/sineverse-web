@@ -472,6 +472,29 @@ export interface Certificate {
   event_id: string | null
   project_id: string | null
   pdf_storage_path: string | null
+  // 123: sertifikat kelulusan Sineas Muda — snapshot transkrip nilai,
+  // rata-rata akhir, dan tanda tangan digital Founder.
+  graduation_transcript?: GraduationTranscript | null
+  final_average?: number | null
+  founder_signed_by?: string | null
+  founder_signed_at?: string | null
+}
+
+export interface GraduationTranscriptRow {
+  course: string
+  mentor: string
+  grade: number | null
+  status: string
+  certificate_serial?: string | null
+}
+
+export interface GraduationTranscript {
+  rows: GraduationTranscriptRow[]
+  required: number
+  completed: number
+  final_average: number | null
+  distinction: boolean
+  generated_at?: string
 }
 
 /** 024: satu baris riwayat perubahan status sertifikat (audit log). */
