@@ -1939,7 +1939,7 @@ function drawLogoLockup(
 
 // Stempel resmi SINEVERSE di blok tanda tangan Founder (14 Des 2026
 // malam, permintaan Founder): bulat tinta navy-teal, teks melingkar
-// SINEVERSE / FOUNDER, ikon asli di tengah, miring -8 derajat dan
+// SINEVERSE / PLATFORM BELAJAR FILM, ikon asli di tengah, miring -8 derajat dan
 // menimpa sebagian coretan seperti stempel dokumen resmi. Nama di
 // bawah garis tidak tertutup (dasar stempel berhenti di atas garis).
 function drawFounderStamp(
@@ -1997,7 +1997,7 @@ function drawFounderStamp(
     ctx.restore()
   }
   arcText('SINEVERSE', R - 21, 25, 0, false, 3)
-  arcText('FOUNDER', R - 21, 21, 180, true, 4)
+  arcText('PLATFORM BELAJAR FILM', R - 21, 16, 180, true, 2)
 
   // Bintang pemisah kiri-kanan.
   for (const sx of [-(R - 21), R - 21]) {
@@ -2015,12 +2015,38 @@ function drawFounderStamp(
   }
 
   if (iconImg && iconImg.naturalWidth > 0) {
-    const size = 92
-    ctx.save()
-    roundRectPath(ctx, -size / 2, -size / 2, size, size, 20)
-    ctx.clip()
-    ctx.drawImage(iconImg, -size / 2, -size / 2, size, size)
-    ctx.restore()
+    // Ikon versi stempel: siluet satu warna tinta navy-teal diturunkan
+    // piksel demi piksel dari logo asli (bentuk tidak diubah, tanpa
+    // gradasi/warna penuh, tanpa kotak latar) seperti cap tinta resmi.
+    const S = 320
+    const off = document.createElement('canvas')
+    off.width = S
+    off.height = S
+    const octx = off.getContext('2d')
+    if (octx) {
+      octx.drawImage(iconImg, 0, 0, S, S)
+      const data = octx.getImageData(0, 0, S, S)
+      const px = data.data
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const i = (y * S + x) * 4
+          const r = px[i]
+          const g = px[i + 1]
+          const b = px[i + 2]
+          const mx = Math.max(r, g, b)
+          const emblem =
+            x >= 18 && x < S - 18 && y >= 18 && y < S - 18 &&
+            ((g > 90 && g > r + 15) || mx > 170)
+          px[i] = 20
+          px[i + 1] = 66
+          px[i + 2] = 79
+          px[i + 3] = emblem ? 235 : 0
+        }
+      }
+      octx.putImageData(data, 0, 0)
+      const size = 156
+      ctx.drawImage(off, -size / 2 - 5, -size / 2 + 2, size, size)
+    }
   }
   ctx.restore()
 }
