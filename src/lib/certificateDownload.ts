@@ -1508,13 +1508,22 @@ function drawSmpCertificate(
   ownerName: string,
   courseTitle: string | null,
   qrImg: HTMLImageElement | null,
-  badgeImg: HTMLImageElement | null,
+  bgImg: HTMLImageElement | null,
 ): void {
   const cx = CERT_WIDTH / 2
-  drawSmpFrame(ctx)
+  // Latar premium hasil generate AI (gelombang teal-mint, filmstrip,
+  // bintang, badge perisai emerald berlaurel kanan atas) ditanam
+  // sebagai SVG berisi JPEG base64. Teks dinamis digambar di atasnya.
+  // Bila latar gagal dimuat: fallback bingkai canvas + segel manual,
+  // sertifikat tetap utuh dan terbaca.
+  if (bgImg) {
+    ctx.drawImage(bgImg, 0, 0, CERT_WIDTH, CERT_HEIGHT)
+  } else {
+    drawSmpFrame(ctx)
+    drawSmpSeal(ctx, null)
+  }
   drawSmpBrand(ctx)
   drawSmpCertNo(ctx, cert.serial)
-  drawSmpSeal(ctx, badgeImg)
 
   ctx.textAlign = 'center'
   ctx.fillStyle = NAVY
@@ -1621,10 +1630,10 @@ function drawSmpCertificate(
   ctx.strokeStyle = TEAL_LIGHT
   ctx.lineWidth = 2.5
   ctx.beginPath()
-  ctx.moveTo(330, 1130)
-  ctx.lineTo(470, 1130)
-  ctx.moveTo(1284, 1130)
-  ctx.lineTo(1424, 1130)
+  ctx.moveTo(330, 1108)
+  ctx.lineTo(470, 1108)
+  ctx.moveTo(1284, 1108)
+  ctx.lineTo(1424, 1108)
   ctx.stroke()
 }
 
@@ -1716,18 +1725,18 @@ export async function renderCertificate(
     }
   }
 
-  // Segel Sineas Cilik: badge premium resmi "Film Pertamaku Selesai"
-  // (SVG berisi gambar tertanam, sama dengan yang tampil di grid badge).
-  // Kegagalan memuat tidak menggagalkan sertifikat: drawSmpSeal memakai
-  // perisai cadangan.
-  let badgeImg: HTMLImageElement | null = null
+  // Latar Sineas Cilik: gambar premium hasil generate AI (SVG berisi
+  // JPEG base64, pola yang sama dengan sampul kursus SMP). Kegagalan
+  // memuat tidak menggagalkan sertifikat: drawSmpCertificate memakai
+  // bingkai canvas cadangan.
+  let smpBgImg: HTMLImageElement | null = null
   if (isSmp) {
     try {
-      badgeImg = await loadImage(
-        `${import.meta.env.BASE_URL}illustrations/badges/film-pertamaku-selesai.svg`,
+      smpBgImg = await loadImage(
+        `${import.meta.env.BASE_URL}illustrations/sertifikat-sineas-cilik-latar.svg`,
       )
     } catch {
-      badgeImg = null
+      smpBgImg = null
     }
   }
 
@@ -1739,7 +1748,7 @@ export async function renderCertificate(
 
   const cx = CERT_WIDTH / 2
   if (isSmp) {
-    drawSmpCertificate(ctx, cert, ownerName, courseTitle, qrImg, badgeImg)
+    drawSmpCertificate(ctx, cert, ownerName, courseTitle, qrImg, smpBgImg)
   } else {
   // Latar + bingkai + merek + nomor + segel (desain SMA/SMK + mentor).
   ctx.fillStyle = '#FDFEFF'
