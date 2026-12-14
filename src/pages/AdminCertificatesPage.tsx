@@ -677,6 +677,9 @@ export default function AdminCertificatesPage() {
   const [academyIssuing, setAcademyIssuing] = useState(false)
   const [academyResult, setAcademyResult] = useState<{ serial: string; alreadyIssued: boolean } | null>(null)
   const [academyError, setAcademyError] = useState<string | null>(null)
+  // Academy Sineas Muda hanya mensyaratkan kursus SMA/SMK (migrasi 122),
+  // bukan kursus SMP Sineas Cilik.
+  const academyCourses = courses.filter((c) => (c.jenjang ?? []).some((j) => j === 'sma' || j === 'smk'))
   // Sertifikat Event (migrasi 024).
   const [eventOptions, setEventOptions] = useState<EventOption[]>([])
   const [eventId, setEventId] = useState('')
@@ -956,7 +959,8 @@ export default function AdminCertificatesPage() {
           .eq('user_id', academyStudentId)
           .eq('type', 'course')
           .eq('status', 'valid')
-        const distinct = new Set(((data ?? []) as { course_id: string }[]).map((r) => r.course_id))
+        const academyIds = new Set(courses.filter((c) => (c.jenjang ?? []).some((j) => j === 'sma' || j === 'smk')).map((c) => c.id))
+        const distinct = new Set(((data ?? []) as { course_id: string }[]).map((r) => r.course_id).filter((id) => academyIds.has(id)))
         if (!cancelled) setAcademyCount(distinct.size)
       } catch {
         if (!cancelled) setAcademyCount(null)
@@ -968,7 +972,7 @@ export default function AdminCertificatesPage() {
     return () => {
       cancelled = true
     }
-  }, [academyStudentId, certificates])
+  }, [academyStudentId, certificates, courses])
 
   async function handleIssueAcademy() {
     if (!academyStudentId) return
@@ -1494,7 +1498,7 @@ export default function AdminCertificatesPage() {
         <div className="dash-section-head"><h2>Sertifikat Kelulusan Akademi</h2></div>
         <p className="muted">
           Terbitkan sertifikat kelulusan Akademi (SVS-ACD) untuk siswa yang sudah memegang
-          sertifikat kursus untuk ke-{courses.length} kursus. Satu siswa hanya punya satu sertifikat Akademi;
+          sertifikat kursus untuk ke-{academyCourses.length} kursus SMA/SMK. Satu siswa hanya punya satu sertifikat Akademi;
           bila sudah pernah diterbitkan, nomor serial yang sudah ada akan ditampilkan.
         </p>
         <label>
@@ -1513,20 +1517,20 @@ export default function AdminCertificatesPage() {
         </label>
         <p className="muted">
           Sertifikat kursus yang dipegang:{' '}
-          {academyChecking ? 'memeriksa…' : academyCount === null ? '—' : <strong>{academyCount} dari {courses.length} kursus</strong>}
+          {academyChecking ? 'memeriksa…' : academyCount === null ? '—' : <strong>{academyCount} dari {academyCourses.length} kursus</strong>}
         </p>
         <p>
           <button
             type="button"
             className="btn btn-primary"
             onClick={() => void handleIssueAcademy()}
-            disabled={academyIssuing || !academyStudentId || academyCount === null || courses.length === 0 || academyCount < courses.length}
+            disabled={academyIssuing || !academyStudentId || academyCount === null || academyCourses.length === 0 || academyCount < academyCourses.length}
           >
             {academyIssuing ? 'Menerbitkan…' : 'Terbitkan Sertifikat Akademi'}
           </button>
         </p>
-        {academyCount !== null && academyCount < courses.length && (
-          <p className="muted">Siswa belum memenuhi syarat: baru {academyCount} dari {courses.length} sertifikat kursus.</p>
+        {academyCount !== null && academyCount < academyCourses.length && (
+          <p className="muted">Siswa belum memenuhi syarat: baru {academyCount} dari {academyCourses.length} sertifikat kursus.</p>
         )}
         {academyResult && (
           <p className="notice-box">
