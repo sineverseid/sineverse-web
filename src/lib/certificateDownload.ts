@@ -28,8 +28,11 @@
 //    SINEVERSE "LEARN. CREATE. COLLABORATE." di area kosong bawah
 //    tengah (antara slogan dan footer verifikasi, perintah Founder
 //    14 Des 2026); teks dinamis digambar di atasnya. Panel mint berisi 4
-//    pencapaian dengan pil nama kursus di atasnya. Jenis sertifikat
-//    lain tetap desain lama.
+//    pencapaian. Desain ini sertifikat penyelesaian SEMUA kursus:
+//    tipe 'academy' (kelulusan Akademi) pilnya "All SINEVERSE
+//    Courses" + kalimat "all courses"; tipe 'course' per kursus
+//    pilnya nama kursus + kalimat menyebut kursus itu. Jenis
+//    sertifikat lain tetap desain lama.
 // Teks dokumen SMA/SMK berbahasa Inggris persis seperti referensi; yang berubah
 // hanya datanya (nama, course, serial SVS-CRS-... / SVS-MNT-...,
 // tanggal terbit, tempat Tangerang pada sertifikat mentor).
@@ -1692,10 +1695,12 @@ function drawSineasMudaBoxes(ctx: CanvasRenderingContext2D, y: number, boxH: num
   ctx.restore()
 }
 
-/** Sertifikat penyelesaian kursus Sineas Muda (SMA/SMK) di atas latar
- *  premium hasil generate AI + logo wordmark Founder. Badge perisai
- *  SINEAS MUDA sudah ada di latar. Hanya dipanggil bila latar DAN logo
- *  berhasil dimuat; selain itu desain lama yang dipakai. */
+/** Sertifikat Sineas Muda (SMA/SMK) di atas latar premium hasil
+ *  generate AI + logo wordmark Founder: tipe 'academy' = penyelesaian
+ *  semua kursus (pil "All SINEVERSE Courses"), tipe 'course' = per
+ *  kursus (pil + kalimat nama kursus). Badge perisai sudah ada di
+ *  latar. Hanya dipanggil bila latar DAN logo berhasil dimuat; selain
+ *  itu desain lama yang dipakai. */
 function drawSineasMudaCertificate(
   ctx: CanvasRenderingContext2D,
   cert: Certificate,
@@ -1805,18 +1810,42 @@ function drawSineasMudaCertificate(
   ctx.fill()
   ctx.restore()
 
+  // Wording jujur per jenis (perintah Founder 14 Des 2026): desain ini
+  // adalah sertifikat penyelesaian SEMUA kursus = tipe 'academy'
+  // (kelulusan Akademi, syaratnya sertifikat kursus untuk seluruh
+  // kursus). Sertifikat per kursus (tipe 'course') memakai desain yang
+  // sama tetapi kalimatnya menyebut kursus tersebut, bukan "all
+  // courses".
+  const isAcademy = cert.type === 'academy'
   ctx.fillStyle = NAVY
-  drawRichLine(
-    ctx,
-    [
-      { text: 'for successfully completing all courses in the ', bold: false },
-      { text: 'SINEVERSE', bold: true },
-      { text: ' program', bold: false },
-    ],
-    cx,
-    554 + shift,
-    31,
-  )
+  if (isAcademy) {
+    drawRichLine(
+      ctx,
+      [
+        { text: 'for successfully completing all courses in the ', bold: false },
+        { text: 'SINEVERSE', bold: true },
+        { text: ' program', bold: false },
+      ],
+      cx,
+      554 + shift,
+      31,
+    )
+  } else {
+    const segments = [
+      { text: 'for successfully completing the ', bold: false },
+      { text: courseTitle ?? 'SINEVERSE', bold: true },
+      { text: ' course in the SINEVERSE program', bold: false },
+    ]
+    // Kecilkan font bila nama kursus panjang agar baris tetap muat.
+    let size = 31
+    const widthAt = (s: number) =>
+      segments.reduce((a, seg) => {
+        ctx.font = `${seg.bold ? 700 : 400} ${s}px ${FONT}`
+        return a + ctx.measureText(seg.text).width
+      }, 0)
+    while (size > 23 && widthAt(size) > 1400) size -= 1
+    drawRichLine(ctx, segments, cx, 554 + shift, size)
+  }
   ctx.font = `400 31px ${FONT}`
   ctx.fillText(
     'and demonstrating dedication, creativity, and outstanding performance.',
@@ -1828,8 +1857,10 @@ function drawSineasMudaCertificate(
   const panelH = tight ? 142 : 158
   drawSineasMudaBoxes(ctx, panelY, panelH)
 
-  // Pil hijau tua di atas panel selebar ±37% canvas: nama kursus dinamis.
-  const pillText = courseTitle ?? 'All SINEVERSE Courses'
+  // Pil hijau tua di atas panel selebar ±37% canvas: penyelesaian
+  // semua kursus (academy) selalu "All SINEVERSE Courses"; per kursus
+  // berisi nama kursus tersebut.
+  const pillText = isAcademy ? 'All SINEVERSE Courses' : (courseTitle ?? 'SINEVERSE Course')
   ctx.font = `700 34px ${FONT}`
   const pillW = Math.min(
     Math.max(ctx.measureText(pillText).width + 110, 520),
@@ -1998,10 +2029,12 @@ export async function renderCertificate(
     }
   }
 
-  // Latar premium + logo wordmark Sineas Muda: hanya sertifikat
-  // penyelesaian kursus SMA/SMK. Bila salah satu gagal dimuat, desain
-  // lama dipakai utuh (fallback).
-  const isSineasMuda = !isMentor && !isSmp && cert.type === 'course'
+  // Latar premium + logo wordmark Sineas Muda: sertifikat penyelesaian
+  // semua kursus (tipe 'academy' = kelulusan Akademi) dan sertifikat
+  // per kursus SMA/SMK (tipe 'course', wording menyesuaikan kursus).
+  // Bila salah satu gagal dimuat, desain lama dipakai utuh (fallback).
+  const isSineasMuda =
+    !isMentor && !isSmp && (cert.type === 'course' || cert.type === 'academy')
   let mudaBgImg: HTMLImageElement | null = null
   let mudaLogoImg: HTMLImageElement | null = null
   if (isSineasMuda) {
