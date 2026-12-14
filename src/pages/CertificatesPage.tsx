@@ -20,6 +20,7 @@ import { fmtDate } from '../lib/guarded'
 import { fetchCourses, fetchMyCertificates, fetchProfileNames } from '../lib/supabase'
 import {
   getMyCourseCertificateQueue,
+  getGraduationCertificateSignature,
   getMyGraduationStatus,
   verificationLinkForCert,
   verifyBySerial,
@@ -107,9 +108,17 @@ function CertificatePreview({
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
-    void renderCertificate(canvas, { cert, ownerName, courseTitle, mentorName, jenjang }).catch(() => {
+    let cancelled = false
+    void (async () => {
+      const founderSignatureImage = cert.type === 'academy'
+        ? await getGraduationCertificateSignature(cert.serial)
+        : null
+      if (cancelled) return
+      await renderCertificate(canvas, { cert, ownerName, courseTitle, mentorName, jenjang, founderSignatureImage })
+    })().catch(() => {
       // Pratinjau gagal digambar: kartu tetap menampilkan info teks.
     })
+    return () => { cancelled = true }
   }, [cert, ownerName, courseTitle, mentorName, jenjang])
   return (
     <canvas
@@ -257,7 +266,8 @@ export function CertificatesPage() {
               status: courseCert ? 'Passed' : 'Not completed',
             }
           })
-        await downloadGraduationPdf({ cert, ownerName, courseTitle, mentorName, jenjang, graduationRows: rows })
+        const founderSignatureImage = await getGraduationCertificateSignature(cert.serial)
+        await downloadGraduationPdf({ cert, ownerName, courseTitle, mentorName, jenjang, graduationRows: rows, founderSignatureImage })
       } else {
         await downloadCertificatePng({ cert, ownerName, courseTitle, mentorName, jenjang })
       }

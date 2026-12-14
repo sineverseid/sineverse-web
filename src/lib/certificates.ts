@@ -594,6 +594,25 @@ export async function founderReviewGraduation(
   return data as { ok: boolean; status: string; serial?: string; already_issued?: boolean }
 }
 
+/** Coretan tanda tangan Founder tersimpan (migrasi 125). Hanya Founder. */
+export async function getMyFounderSignature(): Promise<{ image_data: string | null; updated_at: string | null }> {
+  const { data, error } = await supabase.rpc('get_my_founder_signature')
+  if (error) throw error
+  return data as { image_data: string | null; updated_at: string | null }
+}
+
+export async function saveFounderSignature(imageData: string): Promise<void> {
+  const { error } = await supabase.rpc('save_founder_signature', { p_image_data: imageData })
+  if (error) throw error
+}
+
+/** Snapshot coretan pada sertifikat kelulusan terbit (pemilik/Founder). */
+export async function getGraduationCertificateSignature(serial: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('get_graduation_certificate_signature', { p_serial: serial })
+  if (error) return null
+  return (data as string | null) ?? null
+}
+
 /** Terbitkan sertifikat partisipasi event via RPC (migrasi 024). */
 export async function issueEventCertificate(
   userId: string,

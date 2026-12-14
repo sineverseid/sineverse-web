@@ -27,6 +27,8 @@ import { fetchProfileNames, supabase } from '../lib/supabase'
 import {
   fetchGraduationRequests,
   founderReviewGraduation,
+  getMyFounderSignature,
+  saveFounderSignature,
   type GraduationRequest,
 } from '../lib/certificates'
 
@@ -220,11 +222,176 @@ const QUEUES: { key: string; kind: FounderQueueKind; label: string }[] = [
 
 /* ---------- Sertifikat Kelulusan (antrean otomatis ke Founder) ---------- */
 
+
+/* ---------- Kolom coretan tanda tangan Founder (125) ---------- */
+
+function trimSignature(source: HTMLCanvasElement): string | null {
+  const ctx = source.getContext('2d')
+  if (!ctx) return null
+  const { width, height } = source
+  const img = ctx.getImageData(0, 0, width, height)
+  const d = img.data
+  // Putih nyaris penuh (hasil unggah JPG) jadi transparan.
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i] > 242 && d[i + 1] > 242 && d[i + 2] > 242) d[i + 3] = 0
+  }
+  let minX = width, minY = height, maxX = -1, maxY = -1
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (d[(y * width + x) * 4 + 3] > 12) {
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
+      }
+    }
+  }
+  if (maxX < 0) return null
+  ctx.putImageData(img, 0, 0)
+  const padPx = 14
+  minX = Math.max(0, minX - padPx); minY = Math.max(0, minY - padPx)
+  maxX = Math.min(width - 1, maxX + padPx); maxY = Math.min(height - 1, maxY + padPx)
+  const out = document.createElement('canvas')
+  out.width = maxX - minX + 1
+  out.height = maxY - minY + 1
+  out.getContext('2d')?.drawImage(source, minX, minY, out.width, out.height, 0, 0, out.width, out.height)
+  return out.toDataURL('image/png')
+}
+
+function FounderSignaturePad({ onSavedChange }: { onSavedChange: (has: boolean) => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const drawing = useRef(false)
+  const last = useRef<{ x: number; y: number } | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    void getMyFounderSignature()
+      .then((r) => { setSaved(r.image_data); onSavedChange(Boolean(r.image_data)) })
+      .catch(() => { /* panel tetap bisa dipakai menggambar */ })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function pos(e: React.PointerEvent<HTMLCanvasElement>) {
+    const rect = e.currentTarget.getBoundingClientRect()
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * e.currentTarget.width,
+      y: ((e.clientY - rect.top) / rect.height) * e.currentTarget.height,
+    }
+  }
+  function start(e: React.PointerEvent<HTMLCanvasElement>) {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drawing.current = true
+    last.current = pos(e)
+  }
+  function move(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (!drawing.current || !last.current) return
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    const p = pos(e)
+    ctx.strokeStyle = '#172438'
+    ctx.lineWidth = 4
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.beginPath()
+    ctx.moveTo(last.current.x, last.current.y)
+    ctx.lineTo(p.x, p.y)
+    ctx.stroke()
+    last.current = p
+    setDirty(true)
+  }
+  function end() { drawing.current = false; last.current = null }
+  function clear() {
+    const canvas = canvasRef.current
+    canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height)
+    setDirty(false)
+  }
+  async function save() {
+    const canvas = canvasRef.current
+    if (!canvas || busy) return
+    const data = trimSignature(canvas)
+    if (!data) { setMsg('Coret dulu tanda tanganmu di kolom ini, atau unggah gambarnya.'); return }
+    setBusy(true); setMsg(null)
+    try {
+      await saveFounderSignature(data)
+      setSaved(data); setDirty(false); onSavedChange(true)
+      setMsg('Tanda tangan tersimpan. Coretan ini otomatis menempel di setiap sertifikat kelulusan yang kamu setujui.')
+    } catch (err) {
+      setMsg(friendlyError(err, 'Tanda tangan gagal disimpan.'))
+    } finally { setBusy(false) }
+  }
+  function upload(file: File | undefined) {
+    if (!file) return
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      const canvas = canvasRef.current
+      const ctx = canvas?.getContext('2d')
+      if (canvas && ctx) {
+        clear()
+        const scale = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight)
+        const w = img.naturalWidth * scale
+        const h = img.naturalHeight * scale
+        ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h)
+        setDirty(true)
+        setMsg('Gambar dimuat. Tekan Simpan Tanda Tangan untuk menyimpannya.')
+      }
+      URL.revokeObjectURL(url)
+    }
+    img.src = url
+  }
+
+  return (
+    <div id="kolom-tanda-tangan-founder" style={{ border: '1px dashed var(--light-grey, #cbd5e1)', borderRadius: 12, padding: '0.9rem', marginBottom: '1rem' }}>
+      <strong>Tanda Tangan Coretan Founder</strong>
+      <p className="fd-note" style={{ margin: '0.35rem 0 0.7rem' }}>
+        Coret dengan jari/mouse atau unggah gambar tanda tangan, lalu simpan sekali.
+        Coretan tersimpan otomatis menempel di sertifikat kelulusan saat kamu menekan
+        Setujui &amp; Tanda Tangani. Hanya kamu yang bisa melihat dan mengubahnya.
+      </p>
+      {saved && !dirty ? (
+        <div style={{ marginBottom: '0.7rem' }}>
+          <span className="muted">Tanda tangan tersimpan:</span><br />
+          <img src={saved} alt="Tanda tangan Founder tersimpan" style={{ maxWidth: 320, maxHeight: 110, width: 'auto' }} />
+        </div>
+      ) : null}
+      <canvas
+        ref={canvasRef}
+        width={720}
+        height={240}
+        aria-label="Kolom coretan tanda tangan Founder"
+        style={{ width: '100%', maxWidth: 560, height: 'auto', aspectRatio: '3 / 1', background: '#fff', border: '1px solid var(--light-grey, #cbd5e1)', borderRadius: 8, touchAction: 'none', display: 'block' }}
+        onPointerDown={start}
+        onPointerMove={move}
+        onPointerUp={end}
+        onPointerCancel={end}
+        onPointerLeave={end}
+      />
+      <div className="fm-form-actions" style={{ marginTop: '0.7rem' }}>
+        <button type="button" className="btn btn-primary btn-small" disabled={busy} onClick={() => void save()}>
+          {busy ? 'Menyimpan…' : 'Simpan Tanda Tangan'}
+        </button>
+        <button type="button" className="btn btn-ghost btn-small" onClick={clear}>Hapus Coretan</button>
+        <label className="btn btn-ghost btn-small" style={{ cursor: 'pointer' }}>
+          Unggah Gambar
+          <input type="file" accept="image/png,image/jpeg" hidden
+            onChange={(e) => upload(e.target.files?.[0])} />
+        </label>
+      </div>
+      {msg ? <p className="fm-msg" role="status">{msg}</p> : null}
+    </div>
+  )
+}
+
 function SertifikatKelulusanQueue() {
   const [rows, setRows] = useState<GraduationRequest[]>([])
   const [names, setNames] = useState<Map<string, string>>(new Map())
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const [hasSignature, setHasSignature] = useState(false)
   const load = useCallback(async () => {
     try {
       const data = await fetchGraduationRequests()
@@ -240,7 +407,12 @@ function SertifikatKelulusanQueue() {
     const nama = names.get(row.user_id) ?? 'siswa ini'
     let reason: string | null = null
     if (action === 'approve') {
-      if (!window.confirm(`Setujui dan tanda tangani digital sertifikat kelulusan ${nama}? Sertifikat langsung terbit resmi.`)) return
+      if (!hasSignature) {
+        setMsg('Isi kolom Tanda Tangan Coretan Founder dulu, lalu tekan Simpan Tanda Tangan. Sertifikat kelulusan tidak terbit tanpa coretanmu.')
+        document.getElementById('kolom-tanda-tangan-founder')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        return
+      }
+      if (!window.confirm(`Setujui dan tanda tangani sertifikat kelulusan ${nama}? Coretan tanda tanganmu otomatis menempel dan sertifikat langsung terbit resmi.`)) return
     } else {
       reason = window.prompt(`Alasan menolak sertifikat kelulusan ${nama}:`)
       if (!reason?.trim()) return
@@ -268,6 +440,7 @@ function SertifikatKelulusanQueue() {
         Review nilai transkripnya, lalu Setujui &amp; Tanda Tangani agar sertifikat terbit resmi
         (estimasi yang dijanjikan ke siswa: 2–3 hari).
       </p>
+      <FounderSignaturePad onSavedChange={setHasSignature} />
       {msg ? <p className="fm-msg" role="status">{msg}</p> : null}
       {pending.length === 0 ? <p className="muted">Beres, tidak ada pengajuan kelulusan yang menunggu.</p> : (
         <ul className="fm-records">

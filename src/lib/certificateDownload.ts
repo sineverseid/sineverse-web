@@ -75,6 +75,8 @@ export interface RenderCertificateArgs {
   /** Baris transkrip halaman belakang sertifikat kelulusan (academy).
    *  Bila kosong, snapshot di baris sertifikat yang dipakai. */
   graduationRows?: GraduationTranscriptRow[]
+  /** Snapshot coretan tanda tangan Founder (data URL) untuk academy. */
+  founderSignatureImage?: string | null
 }
 
 function verificationLink(cert: Certificate): string {
@@ -1867,6 +1869,7 @@ function drawGraduationFront(
   bgImg: HTMLImageElement,
   logoImg: HTMLImageElement,
   iconImg: HTMLImageElement | null,
+  signatureImg: HTMLImageElement | null = null,
 ): void {
   const cx = 877
   ctx.drawImage(bgImg, 0, 0, CERT_WIDTH, CERT_HEIGHT)
@@ -1945,6 +1948,15 @@ function drawGraduationFront(
   ctx.fillText(`Given on ${formatDateEn(cert.issued_at)}`, cx, 713)
 
   // Tanda tangan Founder lega, sejajar barcode/QR, tanpa segel.
+  // Coretan tersimpan menempel otomatis di atas garis nama.
+  if (signatureImg && signatureImg.naturalWidth > 0) {
+    const maxW = 440
+    const maxH = 132
+    const scale = Math.min(maxW / signatureImg.naturalWidth, maxH / signatureImg.naturalHeight)
+    const w = signatureImg.naturalWidth * scale
+    const h = signatureImg.naturalHeight * scale
+    ctx.drawImage(signatureImg, cx - w / 2, 900 - h, w, h)
+  }
   ctx.strokeStyle = NAVY
   ctx.lineWidth = 2
   ctx.beginPath()
@@ -2312,6 +2324,11 @@ export async function renderCertificate(
     }
   }
 
+  let signatureImg: HTMLImageElement | null = null
+  if (cert.type === 'academy' && args.founderSignatureImage) {
+    try { signatureImg = await loadImage(args.founderSignatureImage) } catch { signatureImg = null }
+  }
+
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Canvas tidak didukung di browser ini.')
   const s = canvas.width / CERT_WIDTH
@@ -2323,7 +2340,7 @@ export async function renderCertificate(
     drawSmpCertificate(ctx, cert, ownerName, courseTitle, qrImg, smpBgImg, smpLogoImg, smpIconImg)
   } else if (cert.type === 'academy' && mudaBgImg && mudaLogoImg) {
     // Kelulusan v6 dua halaman: renderCertificate = halaman depan.
-    drawGraduationFront(ctx, cert, ownerName, qrImg, mudaBgImg, mudaLogoImg, mudaIconImg)
+    drawGraduationFront(ctx, cert, ownerName, qrImg, mudaBgImg, mudaLogoImg, mudaIconImg, signatureImg)
   } else if (cert.type === 'course' && !isMentor && !isSmp) {
     // Sineas Muda per kursus: alternatif B (14 Des 2026).
     drawSineasMudaCourseAltB(ctx, cert, ownerName, courseTitle, qrImg, mudaIconImg)
