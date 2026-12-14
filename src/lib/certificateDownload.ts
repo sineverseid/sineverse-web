@@ -2016,7 +2016,7 @@ function drawGraduationFront(
 
   ctx.fillStyle = TEAL_DARK
   ctx.font = `800 44px ${FONT}`
-  ctx.fillText('Sineas Muda Graduate', cx, 548)
+  ctx.fillText('Sineas Muda Graduate', cx, 528)
   ctx.fillStyle = NAVY
   ctx.font = `700 29px ${FONT}`
   // Audit 14 Des 2026: jumlah kursus dinamis dari transkrip (baris
@@ -2040,43 +2040,47 @@ function drawGraduationFront(
       ? 'for completing all courses of the SINEVERSE filmmaking program'
       : `for completing all ${englishCount(courseCount)} courses of the SINEVERSE filmmaking program`,
     cx,
-    607,
+    580,
   )
   ctx.fillText(
     distinction
       ? 'with dedication, creativity, and outstanding performance.'
       : 'with dedication and creativity.',
     cx,
-    645,
+    616,
   )
   ctx.font = `700 31px ${FONT}`
-  ctx.fillText(`Given on ${formatDateEn(cert.issued_at)}`, cx, 713)
+  ctx.fillText(`Given on ${formatDateEn(cert.issued_at)}`, cx, 668)
 
   // Tanda tangan Founder lega, sejajar barcode/QR, tanpa segel.
   // Coretan tersimpan menempel otomatis di atas garis nama.
   if (signatureImg && signatureImg.naturalWidth > 0) {
-    const maxW = 440
-    const maxH = 132
+    // 14 Des 2026 malam: Founder minta coretan diperbesar ±1,8x
+    // (sebelumnya tinggi maks 132, tampil sempit karena gambarnya
+    // nyaris persegi). Blok teks di atas digeser naik dan garis
+    // nama sedikit turun supaya coretan besar tidak menabrak teks.
+    const maxW = 560
+    const maxH = 238
     const scale = Math.min(maxW / signatureImg.naturalWidth, maxH / signatureImg.naturalHeight)
     const w = signatureImg.naturalWidth * scale
     const h = signatureImg.naturalHeight * scale
-    ctx.drawImage(signatureImg, cx - w / 2, 900 - h, w, h)
+    ctx.drawImage(signatureImg, cx - w / 2, 912 - h, w, h)
   }
   ctx.strokeStyle = NAVY
   ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.moveTo(cx - 290, 904)
-  ctx.lineTo(cx + 290, 904)
+  ctx.moveTo(cx - 290, 916)
+  ctx.lineTo(cx + 290, 916)
   ctx.stroke()
   ctx.fillStyle = NAVY
   ctx.font = `800 30px ${FONT}`
-  ctx.fillText('Arif Hidayat', cx, 949)
+  ctx.fillText('Arif Hidayat', cx, 958)
   ctx.fillStyle = MUTED
   ctx.font = `400 23px ${FONT}`
-  ctx.fillText('Founder, SINEVERSE', cx, 978)
+  ctx.fillText('Founder, SINEVERSE', cx, 986)
   if (cert.founder_signed_at) {
     ctx.font = `400 20px ${FONT}`
-    ctx.fillText(`Digitally signed on ${formatDateEn(cert.founder_signed_at)}`, cx, 1006)
+    ctx.fillText(`Digitally signed on ${formatDateEn(cert.founder_signed_at)}`, cx, 1012)
   }
 
   drawBarcode(ctx, cert.serial, 312, 970, 82)
