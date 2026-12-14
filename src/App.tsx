@@ -206,6 +206,7 @@ export default function App() {
             {/* Webinar umum berbayar (migrasi 133) — publik tanpa akun. */}
             <Route path="webinar" element={<WebinarsPage />} />
             <Route path="webinar/:id" element={<WebinarsPage />} />
+            <Route path="webinar/:id/daftar" element={<WebinarsPage />} />
             <Route path="acara/:id" element={<EventDetailPage />} />
             <Route path="growth" element={<Protected><FounderViewOnly><GrowthPage /></FounderViewOnly></Protected>} />
             {/* Kompetisi & Sertifikat kini tab di dalam halaman Events (/acara);

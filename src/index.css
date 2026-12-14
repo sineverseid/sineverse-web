@@ -8033,3 +8033,46 @@ button.fd-table-row { min-height: 48px; }
   border-bottom: 1px solid var(--light-grey);
   overflow-wrap: anywhere;
 }
+
+/* Webinar & Seminar ATM daftar acara (full online) */
+.webinar-tabs{display:flex;gap:1.5rem;border-bottom:2px solid var(--light-grey);margin:1rem 0}
+.webinar-tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:.7rem .2rem;font:inherit;font-weight:700;letter-spacing:.04em;color:var(--muted);cursor:pointer;min-height:44px}
+.webinar-tabs button.is-active{color:var(--film-green);border-bottom-color:var(--film-green)}
+.webinar-filter{padding:1.1rem 1.25rem;margin-bottom:1rem}
+.webinar-filter h2{margin:0 0 .7rem;font-size:1.15rem}
+.webinar-filter label{display:grid;gap:.35rem;font-weight:600}
+.webinar-filter input,.webinar-register input,.webinar-register textarea{width:100%;padding:.7rem .8rem;border:1px solid var(--light-grey);border-radius:10px;font:inherit;background:#fff}
+.webinar-grid{display:grid;gap:1rem}
+@media(min-width:760px){.webinar-grid{grid-template-columns:1fr 1fr}}
+.webinar-card{overflow:hidden;padding:0}
+.webinar-poster{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
+.webinar-poster--large{aspect-ratio:16/10;border-radius:16px;margin-bottom:.8rem}
+.webinar-poster--fallback{display:flex;flex-direction:column;justify-content:center;gap:.6rem;padding:1.5rem;color:#fff;background:linear-gradient(150deg,var(--navy) 55%,var(--film-green));text-align:center}
+.webinar-poster-brand{font-weight:900;letter-spacing:.18em;color:var(--mint)}
+.webinar-poster-kind{font-size:.75rem;font-weight:800;letter-spacing:.14em}
+.webinar-poster-title{font-size:1.5rem;font-weight:900;line-height:1.25}
+.webinar-poster-meta{color:var(--mint);font-weight:700}
+.webinar-card-body{padding:1.1rem 1.25rem 1.25rem}
+.webinar-card-body h2{margin:0 0 .7rem;text-transform:uppercase}
+.webinar-date-pill{display:inline-block;border:1.5px solid var(--film-green);color:var(--film-green);border-radius:999px;padding:.3rem .8rem;font-weight:700;margin-bottom:.7rem}
+.webinar-card-body p{margin:.35rem 0}
+.webinar-card-body .btn{margin-top:.8rem;min-height:48px}
+.webinar-table-wrap{overflow-x:auto;padding:.5rem}
+.webinar-table{width:100%;border-collapse:collapse;min-width:560px}
+.webinar-table th,.webinar-table td{text-align:left;padding:.7rem;border-bottom:1px solid var(--light-grey);vertical-align:top}
+.webinar-empty{padding:1.25rem}
+.webinar-note{margin-top:1.25rem}
+.webinar-back{display:inline-block;margin-bottom:.8rem;font-weight:700;color:var(--film-green)}
+.webinar-organizer{margin:.2rem 0 0;color:var(--muted)}
+.webinar-detail-card{padding:1.1rem 1.25rem;margin-bottom:1rem}
+.webinar-detail-card h2{margin:.4rem 0 .6rem;font-size:1.05rem}
+.webinar-detail-title{font-size:1.2rem;font-weight:800;margin:.2rem 0 .8rem}
+.webinar-quota-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem}
+.webinar-quota-grid div{background:var(--soft-white);border:1px solid var(--light-grey);border-radius:12px;padding:.8rem;text-align:center}
+.webinar-quota-grid span{display:block;color:var(--muted);font-size:.8rem;font-weight:700}
+.webinar-quota-grid strong{font-size:1.3rem;color:var(--navy)}
+.webinar-price{font-size:1.6rem;font-weight:900;color:var(--film-green)}
+.webinar-register{display:grid;gap:1rem}
+.webinar-register>label{display:grid;gap:.35rem;font-weight:600}
+.webinar-terms{padding-left:1.3rem;line-height:1.55}
+.webinar-kirim{min-height:52px;letter-spacing:.08em;justify-self:start;padding-inline:2.2rem}
