@@ -27,6 +27,7 @@ import {
 import { fetchCourses, fetchProfileNames, logAudit, notifyIfAllowed, supabase } from '../lib/supabase'
 import {
   fetchCertificateAuditLog,
+  fetchCourseCertificateQueue,
   fetchCourseEligibility,
   fetchIssuedCourseCertificates,
   fetchSmpCompletionEligibility,
@@ -39,7 +40,11 @@ import {
   reactivateCertificate,
   revokeCertificate,
 } from '../lib/certificates'
-import type { EligibilityRow as CourseEligibilityRow, SmpCompletionRow } from '../lib/certificates'
+import type {
+  CourseCertificateQueueItem,
+  EligibilityRow as CourseEligibilityRow,
+  SmpCompletionRow,
+} from '../lib/certificates'
 import { isSmpCourse } from '../lib/jenjang'
 import type {
   Assignment,
@@ -253,8 +258,24 @@ function IssueCourseCertificateTab() {
   const [issuingUserId, setIssuingUserId] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // SLA 1 hari (migrasi 124): antrean siap diterbitkan lintas kursus.
+  const [queue, setQueue] = useState<CourseCertificateQueueItem[]>([])
+  const [issuingQueueId, setIssuingQueueId] = useState<string | null>(null)
 
   const isAllowed = profile?.role === 'admin' || profile?.role === 'mentor'
+
+  useEffect(() => {
+    if (!isAllowed) return
+    let cancelled = false
+    fetchCourseCertificateQueue()
+      .then((rows) => {
+        if (!cancelled) setQueue(rows)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [isAllowed])
 
   useEffect(() => {
     if (!isAllowed || !profile) return
@@ -380,24 +401,13 @@ function IssueCourseCertificateTab() {
         course_id: selectedCourseId,
         user_id: row.userId,
       })
-      // Fase 2 — beri tahu pemilik sertifikat, hanya bila baru terbit
-      // (alreadyIssued = serial lama, jangan kirim ulang).
-      if (!result.alreadyIssued) {
-        const courseTitle = courses.find((c) => c.id === selectedCourseId)?.title ?? 'Kursus'
-        void notifyIfAllowed(
-          row.userId,
-          'nilai',
-          'certificate',
-          `Sertifikat kursus terbit: "${courseTitle}"`,
-          `Sertifikat ${result.serial} sudah terbit dengan nilai ${result.score}. Lihat dan unduh di halaman Sertifikat.`,
-          { certificate_serial: result.serial, certificate_type: 'course', course_id: selectedCourseId },
-        ).catch(() => undefined)
-      }
+      // Notifikasi siswa dibuat server saat sertifikat terbit (migrasi 124).
       setNotice(
         result.alreadyIssued
           ? `Sertifikat sudah pernah terbit: ${result.serial}, nilai ${result.score}.`
           : `Sertifikat terbit: ${result.serial}, nilai ${result.score}.`,
       )
+      setQueue((prev) => prev.filter((q) => !(q.user_id === row.userId && q.course_id === selectedCourseId)))
       setEligibility((prev) => (prev ?? []).filter((r) => r.userId !== row.userId))
       const refreshed = await fetchIssuedCourseCertificates(selectedCourseId)
       setIssued(refreshed)
@@ -405,6 +415,38 @@ function IssueCourseCertificateTab() {
       setError(friendlyError(err, 'Gagal menerbitkan sertifikat.'))
     } finally {
       setIssuingUserId(null)
+    }
+  }
+
+  // Terbitkan dari antrean SLA (mentor kursus, atau admin ambil alih
+  // bila lewat 1 hari — admin juga boleh kapan pun sebagai cadangan).
+  async function handleIssueQueue(item: CourseCertificateQueueItem) {
+    if (issuingQueueId) return
+    setIssuingQueueId(item.id)
+    setNotice(null)
+    setError(null)
+    try {
+      const result = await issueCourseCertificate(item.course_id, item.user_id)
+      void logAudit('certificate.issued', 'certificates', result.serial, {
+        course_id: item.course_id,
+        user_id: item.user_id,
+        jalur: item.overdue ? 'antrean-sla-ambil-alih' : 'antrean-sla',
+      })
+      setNotice(
+        result.alreadyIssued
+          ? `Sertifikat sudah pernah terbit: ${result.serial}, nilai ${result.score}.`
+          : `Sertifikat terbit: ${result.serial}, nilai ${result.score}.`,
+      )
+      setQueue((prev) => prev.filter((q) => q.id !== item.id))
+      if (item.course_id === selectedCourseId) {
+        setEligibility((prev) => (prev ?? []).filter((r) => r.userId !== item.user_id))
+        const refreshed = await fetchIssuedCourseCertificates(selectedCourseId)
+        setIssued(refreshed)
+      }
+    } catch (err) {
+      setError(friendlyError(err, 'Gagal menerbitkan sertifikat dari antrean.'))
+    } finally {
+      setIssuingQueueId(null)
     }
   }
 
@@ -464,6 +506,64 @@ function IssueCourseCertificateTab() {
           ? 'Terbitkan sertifikat penyelesaian kursus SMP untuk siswa yang semua tugasnya sudah terkumpul, termasuk film akhir dan jurnal proses. Sineas Cilik dinilai dengan rubrik kualitatif dan badge — tidak ada nilai persentase.'
           : 'Terbitkan sertifikat kursus untuk siswa yang sudah lulus. Nilai akhir dihitung dari lima komponen dan dicek ulang di server sebelum sertifikat terbit.'}
       </p>
+      {queue.length > 0 && (
+        <section className="section">
+          <h2>
+            Antrean Sertifikat Kursus — SLA 1 Hari ({queue.length}
+            {queue.some((q) => q.overdue) ? `, ${queue.filter((q) => q.overdue).length} lewat batas` : ''})
+          </h2>
+          <p className="muted">
+            Siswa berikut sudah lulus dan siap diterbitkan sertifikatnya. Mentor kursus
+            menerbitkan paling lama 1 hari sejak siap; yang bertanda lewat batas diambil
+            alih admin. Admin juga boleh menerbitkan kapan pun sebagai cadangan.
+          </p>
+          <div className="grade-table-wrap">
+            <table className="grade-table">
+              <thead>
+                <tr>
+                  <th>Siswa</th>
+                  <th>Kursus</th>
+                  <th>Mentor</th>
+                  <th>Nilai Akhir</th>
+                  <th>Siap Sejak</th>
+                  <th>Batas</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {queue.map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.student_name}</td>
+                    <td>{item.course_title}</td>
+                    <td>{item.mentor_name}</td>
+                    <td>{item.final_grade === null ? '—' : Number(item.final_grade).toFixed(1)}</td>
+                    <td>{formatDate(item.ready_at)}</td>
+                    <td>{formatDate(item.deadline_at)}</td>
+                    <td>
+                      {item.overdue ? (
+                        <strong style={{ color: '#b42318' }}>Lewat 1 hari — ambil alih admin</strong>
+                      ) : (
+                        'Menunggu mentor'
+                      )}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-small"
+                        disabled={issuingQueueId === item.id}
+                        onClick={() => void handleIssueQueue(item)}
+                      >
+                        {issuingQueueId === item.id ? 'Menerbitkan…' : 'Terbitkan'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       {courses.length === 0 ? (
         <p className="empty">
           {profile?.role === 'mentor'

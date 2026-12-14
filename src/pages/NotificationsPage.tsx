@@ -71,6 +71,7 @@ const KIND_LABELS: Record<string, string> = {
   film: 'Film',
   waitlist: 'Daftar Tunggu',
   founder_antrean: 'Antrean Founder',
+  certificate_queue: 'Antrean Sertifikat',
 }
 
 function kindLabel(kind: string): string {
@@ -91,6 +92,13 @@ function kindLabel(kind: string): string {
 function notificationLink(n: AppNotification): { href: string; label: string } | null {
   if (n.kind === 'founder_antrean') {
     return { href: '/founder/menu/persetujuan', label: 'Buka antrean Persetujuan →' }
+  }
+  if (n.kind === 'certificate_queue') {
+    const link = n.data && typeof n.data.link === 'string' ? n.data.link : '/sertifikat'
+    return {
+      href: link,
+      label: link.startsWith('/admin') ? 'Buka antrean sertifikat →' : 'Lihat status sertifikat →',
+    }
   }
   if (n.kind === 'announcement_published') {
     const announcementId =

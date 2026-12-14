@@ -613,3 +613,39 @@ export async function issueEventCertificate(
   if (!row) throw new Error('Sertifikat acara belum terbit: server tidak mengembalikan data. Coba lagi.')
   return { serial: row.serial, alreadyIssued: row.already_issued }
 }
+
+// ---------------------------------------------------------------------------
+// SLA sertifikat per kursus Sineas Muda (migrasi 124): paling lama 1 hari
+// sejak siswa siap (lulus gradebook). Mentor menerbitkan; lewat 24 jam
+// admin ambil alih dari antrean. Penerbitan tetap oleh manusia.
+// ---------------------------------------------------------------------------
+
+export interface MyCourseCertificateQueueItem {
+  id: string
+  course_id: string
+  course_title: string
+  final_grade: number | null
+  ready_at: string
+  deadline_at: string
+  overdue: boolean
+}
+
+export async function getMyCourseCertificateQueue(): Promise<MyCourseCertificateQueueItem[]> {
+  const { data, error } = await supabase.rpc('get_my_course_certificate_queue')
+  if (error) throw error
+  return (data ?? []) as MyCourseCertificateQueueItem[]
+}
+
+export interface CourseCertificateQueueItem extends MyCourseCertificateQueueItem {
+  user_id: string
+  student_name: string
+  mentor_name: string
+  escalated_at: string | null
+}
+
+/** Antrean sertifikat kursus: admin semua, mentor hanya kursusnya. */
+export async function fetchCourseCertificateQueue(): Promise<CourseCertificateQueueItem[]> {
+  const { data, error } = await supabase.rpc('get_course_certificate_queue')
+  if (error) throw error
+  return (data ?? []) as CourseCertificateQueueItem[]
+}

@@ -19,11 +19,13 @@ import { downloadCertificatePng, downloadGraduationPdf, renderCertificate } from
 import { fmtDate } from '../lib/guarded'
 import { fetchCourses, fetchMyCertificates, fetchProfileNames } from '../lib/supabase'
 import {
+  getMyCourseCertificateQueue,
   getMyGraduationStatus,
   verificationLinkForCert,
   verifyBySerial,
   verifyByToken,
   type GraduationStatus,
+  type MyCourseCertificateQueueItem,
 } from '../lib/certificates'
 import type { Certificate, Course, VerificationResult } from '../lib/types'
 import PageHeader from '../components/PageHeader'
@@ -169,6 +171,7 @@ export function CertificatesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [graduation, setGraduation] = useState<GraduationStatus | null>(null)
+  const [courseQueue, setCourseQueue] = useState<MyCourseCertificateQueueItem[]>([])
 
   useEffect(() => {
     if (!user) return
@@ -197,6 +200,13 @@ export function CertificatesPage() {
           if (!cancelled) setGraduation(status)
         } catch {
           // Status kelulusan opsional di halaman ini.
+        }
+        // SLA sertifikat per kursus: status menunggu mentor/admin.
+        try {
+          const queue = await getMyCourseCertificateQueue()
+          if (!cancelled) setCourseQueue(queue)
+        } catch {
+          // Status antrean kursus opsional di halaman ini.
         }
       } catch (err) {
         if (!cancelled) setError(friendlyError(err, 'Gagal memuat sertifikat.'))
@@ -274,6 +284,28 @@ export function CertificatesPage() {
           </>
         }
       />
+      {profile?.role === 'siswa' && courseQueue.length > 0 ? (
+        <div className="discussion-item" style={{ borderLeft: '4px solid var(--green, #16865e)', background: '#fff', marginBottom: '1rem' }}>
+          <h3>Sertifikat Kursus Sedang Disiapkan</h3>
+          {courseQueue.map((item) => (
+            <p key={item.id}>
+              Kamu sudah lulus kursus <strong>{item.course_title}</strong>. Sertifikatmu{' '}
+              {item.overdue ? (
+                <>
+                  <strong>sedang diambil alih admin</strong> karena belum diterbitkan mentor
+                  lewat 1 hari — akan segera terbit.
+                </>
+              ) : (
+                <>
+                  <strong>menunggu diterbitkan mentor, paling lama 1 hari</strong> sejak kamu
+                  lulus. Bila lewat dari itu, admin yang menerbitkannya.
+                </>
+              )}{' '}
+              Kamu akan menerima notifikasi begitu terbit dan bisa langsung mengunduhnya di sini.
+            </p>
+          ))}
+        </div>
+      ) : null}
       {profile?.role === 'siswa' && profile?.jenjang !== 'smp' && graduation && !graduation.academy_serial ? (
         <div className="discussion-item" style={{ borderLeft: '4px solid var(--navy)', background: '#fff', marginBottom: '1rem' }}>
           <h3>Sertifikat Kelulusan Sineas Muda</h3>
