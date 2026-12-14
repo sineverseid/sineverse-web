@@ -1234,18 +1234,18 @@ function drawSmpCertNo(ctx: CanvasRenderingContext2D, serial: string): void {
   ctx.save()
   ctx.textAlign = 'right'
   ctx.fillStyle = NAVY
-  ctx.font = `700 22px ${FONT}`
+  ctx.font = `700 21px ${FONT}`
   const serialW = ctx.measureText(serial).width
-  ctx.font = `400 22px ${FONT}`
+  ctx.font = `400 21px ${FONT}`
   const labelW = ctx.measureText('No. Sertifikat ').width
-  ctx.fillText('No. Sertifikat ', 1406 - serialW, 84)
-  ctx.font = `700 22px ${FONT}`
-  ctx.fillText(serial, 1406, 84)
+  ctx.fillText('No. Sertifikat ', 1656 - serialW, 73)
+  ctx.font = `700 21px ${FONT}`
+  ctx.fillText(serial, 1656, 73)
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.moveTo(1406 - labelW - serialW, 100)
-  ctx.lineTo(1406, 100)
+  ctx.moveTo(1656 - labelW - serialW, 88)
+  ctx.lineTo(1656, 88)
   ctx.stroke()
   ctx.restore()
 }
@@ -1480,8 +1480,8 @@ function drawSmpBoxes(ctx: CanvasRenderingContext2D, y: number, boxH: number): v
     { label: 'Jurnal Proses', sub: 'Lengkap', icon: drawIconSmpJournal },
     { label: 'Film Pertama', sub: 'Terkumpul', icon: drawIconSmpFilm },
   ]
-  const boxW = 308
-  const gap = 32
+  const boxW = 288
+  const gap = 30
   const x0 = (CERT_WIDTH - (boxes.length * boxW + (boxes.length - 1) * gap)) / 2
   boxes.forEach((b, i) => {
     const x = x0 + i * (boxW + gap)
@@ -1499,14 +1499,14 @@ function drawSmpBoxes(ctx: CanvasRenderingContext2D, y: number, boxH: number): v
     ctx.shadowColor = 'transparent'
     ctx.shadowBlur = 0
     ctx.shadowOffsetY = 0
-    b.icon(ctx, cx, y + boxH * 0.34)
+    b.icon(ctx, cx, y + boxH * 0.32)
     ctx.fillStyle = NAVY
     ctx.textAlign = 'center'
-    ctx.font = `700 28px ${FONT}`
-    ctx.fillText(b.label, cx, y + boxH * 0.74)
+    ctx.font = `700 27px ${FONT}`
+    ctx.fillText(b.label, cx, y + boxH * 0.72)
     ctx.fillStyle = TEAL
-    ctx.font = `700 23px ${FONT}`
-    ctx.fillText(b.sub, cx, y + boxH * 0.91)
+    ctx.font = `700 22px ${FONT}`
+    ctx.fillText(b.sub, cx, y + boxH * 0.89)
     ctx.restore()
   })
 }
@@ -1541,10 +1541,10 @@ function drawSmpCertificate(
   // (perintah Founder 14 Des 2026); bila gagal dimuat, merek lama.
   if (logoImg) {
     // Ikon filmstrip-play (ubin navy membulat) + wordmark sejajar.
-    if (iconImg) ctx.drawImage(iconImg, 84, 96, 84, 84)
-    const logoW = 330
+    if (iconImg) ctx.drawImage(iconImg, 78, 101, 76, 76)
+    const logoW = 308
     const logoH = (logoW * logoImg.naturalHeight) / logoImg.naturalWidth
-    ctx.drawImage(logoImg, iconImg ? 182 : 90, 106, logoW, logoH)
+    ctx.drawImage(logoImg, iconImg ? 170 : 84, 139 - logoH / 2, logoW, logoH)
   } else {
     drawSmpBrand(ctx)
   }
@@ -1552,44 +1552,44 @@ function drawSmpCertificate(
 
   ctx.textAlign = 'center'
   ctx.fillStyle = NAVY
-  ctx.font = `700 96px ${FONT}`
-  ctx.fillText('SERTIFIKAT', cx, 196)
+  ctx.font = `700 94px ${FONT}`
+  ctx.fillText('SERTIFIKAT', cx, 232)
 
   // Garis hijau + bintang tengah di bawah judul.
   ctx.strokeStyle = TEAL_LIGHT
   ctx.lineWidth = 3
   ctx.beginPath()
-  ctx.moveTo(cx - 470, 228)
-  ctx.lineTo(cx - 36, 228)
-  ctx.moveTo(cx + 36, 228)
-  ctx.lineTo(cx + 470, 228)
+  ctx.moveTo(cx - 485, 262)
+  ctx.lineTo(cx - 36, 262)
+  ctx.moveTo(cx + 36, 262)
+  ctx.lineTo(cx + 485, 262)
   ctx.stroke()
-  drawStar(ctx, cx, 228, 16, TEAL_LIGHT)
+  drawStar(ctx, cx, 262, 15, TEAL_LIGHT)
 
   ctx.fillStyle = SMP_TEAL_DEEP
-  ctx.font = `700 42px ${FONT}`
-  drawTracked(ctx, 'PENYELESAIAN • SINEAS CILIK', cx, 284, 9, 'center')
+  ctx.font = `700 39px ${FONT}`
+  drawTracked(ctx, 'PENYELESAIAN • SINEAS CILIK', cx, 302, 8, 'center')
   ctx.fillStyle = NAVY
 
-  ctx.font = `400 37px ${FONT}`
-  ctx.fillText('Diberikan dengan bangga kepada', cx, 348)
+  ctx.font = `400 35px ${FONT}`
+  ctx.fillText('Diberikan dengan bangga kepada', cx, 386)
 
-  const nameBase = drawRecipientName(ctx, ownerName, 438)
+  const nameBase = drawRecipientName(ctx, ownerName, 472)
   // Nama dua baris menggeser isi ke bawah; rapatkan jarak sesudahnya
   // supaya blok bawah (barcode/QR/verifikasi) tidak tertabrak.
-  const tight = nameBase > 470
-  const ruleY = nameBase + (tight ? 36 : 48)
+  const tight = nameBase > 520
+  const ruleY = nameBase + (tight ? 30 : 42)
   ctx.strokeStyle = TEAL_LIGHT
   ctx.lineWidth = 3
   ctx.beginPath()
-  ctx.moveTo(cx - 420, ruleY)
+  ctx.moveTo(cx - 430, ruleY)
   ctx.lineTo(cx - 36, ruleY)
   ctx.moveTo(cx + 36, ruleY)
-  ctx.lineTo(cx + 420, ruleY)
+  ctx.lineTo(cx + 430, ruleY)
   ctx.stroke()
-  drawStar(ctx, cx, ruleY, 17, TEAL_LIGHT)
+  drawStar(ctx, cx, ruleY, 16, TEAL_LIGHT)
 
-  const bodyY = ruleY + (tight ? 44 : 58)
+  const bodyY = ruleY + (tight ? 38 : 50)
   ctx.fillStyle = NAVY
   drawRichLine(
     ctx,
@@ -1600,65 +1600,65 @@ function drawSmpCertificate(
     ],
     cx,
     bodyY,
-    31,
+    30,
   )
 
-  const boxesY = bodyY + 36
-  const boxH = tight ? 138 : 162
+  const boxesY = bodyY + (tight ? 22 : 30)
+  const boxH = tight ? 132 : 158
   drawSmpBoxes(ctx, boxesY, boxH)
 
   // Pil nama kursus: mint muda gradasi, teks navy tebal (referensi baru).
   const pillText = courseTitle ?? 'Membuat Film Pertamaku'
-  ctx.font = `700 39px ${FONT}`
-  const pillW = Math.max(ctx.measureText(pillText).width + 130, 500)
-  const pillY = boxesY + boxH + (tight ? 18 : 26)
-  const pillGrad = ctx.createLinearGradient(cx - pillW / 2, pillY, cx + pillW / 2, pillY + 70)
+  ctx.font = `700 38px ${FONT}`
+  const pillW = Math.max(ctx.measureText(pillText).width + 120, 540)
+  const pillY = boxesY + boxH + (tight ? 14 : 24)
+  const pillGrad = ctx.createLinearGradient(cx - pillW / 2, pillY, cx + pillW / 2, pillY + 64)
   pillGrad.addColorStop(0, '#D8F6E7')
   pillGrad.addColorStop(0.55, MINT_PILL)
   pillGrad.addColorStop(1, '#9FE3C6')
   ctx.fillStyle = pillGrad
-  roundRectPath(ctx, cx - pillW / 2, pillY, pillW, 70, 35)
+  roundRectPath(ctx, cx - pillW / 2, pillY, pillW, 64, 32)
   ctx.fill()
   ctx.strokeStyle = MINT_FRAME
   ctx.lineWidth = 2.5
-  roundRectPath(ctx, cx - pillW / 2, pillY, pillW, 70, 35)
+  roundRectPath(ctx, cx - pillW / 2, pillY, pillW, 64, 32)
   ctx.stroke()
   ctx.fillStyle = NAVY
-  ctx.fillText(pillText, cx, pillY + 48)
+  ctx.fillText(pillText, cx, pillY + 44)
 
-  const givenY = pillY + 70 + 52
+  const givenY = pillY + 64 + 74
   ctx.fillStyle = NAVY
   ctx.font = `700 31px ${FONT}`
   ctx.fillText(`Diterbitkan pada ${formatDateId(cert.issued_at)}`, cx, givenY)
 
   ctx.font = `700 27px ${FONT}`
-  drawTracked(ctx, 'TERUS BELAJAR, TERUS BERKARYA!', cx, givenY + 66, 5, 'center')
+  drawTracked(ctx, 'TERUS BELAJAR, TERUS BERKARYA!', cx, givenY + 72, 5, 'center')
 
   // Bawah: barcode kiri, QR kanan (bahasa Indonesia), posisi seperti
   // referensi (di atas gelombang sudut bawah).
-  drawBarcode(ctx, cert.serial, 268, 946, 68, 'Kode Verifikasi')
+  drawBarcode(ctx, cert.serial, 258, 904, 60, 'Kode Verifikasi')
 
-  if (qrImg) ctx.drawImage(qrImg, 1468, 818, 142, 142)
+  if (qrImg) ctx.drawImage(qrImg, 1462, 878, 146, 146)
   ctx.fillStyle = NAVY
   ctx.font = `700 21px ${FONT}`
-  ctx.fillText('Pindai untuk Verifikasi', 1539, 990)
+  ctx.fillText('Pindai untuk Verifikasi', 1535, 1053)
   ctx.font = `700 20px ${FONT}`
-  ctx.fillText(cert.serial, 1539, 1020)
+  ctx.fillText(cert.serial, 1535, 1080)
 
   // Kalimat verifikasi kecil tengah bawah + garis hijau pengapit.
   drawVerifyInstruction(
     ctx,
     'Untuk memastikan sertifikat ini asli, pindai kode QR atau masukkan Kode Verifikasi di halaman Verifikasi Sertifikat SINEVERSE.',
-    780,
-    1144,
+    760,
+    1128,
   )
   ctx.strokeStyle = TEAL_LIGHT
   ctx.lineWidth = 2.5
   ctx.beginPath()
-  ctx.moveTo(330, 1108)
-  ctx.lineTo(470, 1108)
-  ctx.moveTo(1284, 1108)
-  ctx.lineTo(1424, 1108)
+  ctx.moveTo(330, 1100)
+  ctx.lineTo(470, 1100)
+  ctx.moveTo(1284, 1100)
+  ctx.lineTo(1424, 1100)
   ctx.stroke()
 }
 
