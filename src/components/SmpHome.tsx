@@ -19,6 +19,8 @@ import type { SmpCourseProgress, SmpHomeData } from '../lib/smpStudent'
 import type { Announcement, Profile } from '../lib/types'
 import type { SmpBadge } from '../lib/smpBadges'
 import {
+  badgeNoteAuthorLabel,
+  fetchBadgeNoteAuthors,
   fetchMySmpBadgeMentorNotes,
   syncSmpBadgeAwards,
   type SmpBadgeAward,
@@ -100,6 +102,7 @@ export default function SmpHome({
   const [selectedBadge, setSelectedBadge] = useState<SmpBadge | null>(null)
   const [badgeAwards, setBadgeAwards] = useState<SmpBadgeAward[]>([])
   const [badgeNotes, setBadgeNotes] = useState<SmpBadgeMentorNote[]>([])
+  const [noteAuthors, setNoteAuthors] = useState<Map<string, { name: string; role: string }>>(new Map())
 
   useEffect(() => {
     let cancelled = false
@@ -139,6 +142,9 @@ export default function SmpHome({
         if (cancelled) return
         setBadgeAwards(awardRows)
         setBadgeNotes(noteRows)
+        fetchBadgeNoteAuthors(noteRows.map((n) => n.mentor_id))
+          .then((authors) => { if (!cancelled) setNoteAuthors(authors) })
+          .catch(() => undefined)
       })
       .catch(() => {
         // Detail badge tetap tampil tanpa tanggal/catatan mentor.
@@ -594,6 +600,13 @@ export default function SmpHome({
             mentorNote: selectedBadge.key
               ? (badgeNotes.find((n) => n.badge_key === selectedBadge.key)
                   ?.note ?? null)
+              : null,
+            mentorNoteAuthor: selectedBadge.key
+              ? badgeNoteAuthorLabel(
+                  noteAuthors.get(
+                    badgeNotes.find((n) => n.badge_key === selectedBadge.key)?.mentor_id ?? '',
+                  ),
+                )
               : null,
           }}
           onClose={() => setSelectedBadge(null)}

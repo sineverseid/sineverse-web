@@ -3,11 +3,12 @@
 // semua profil, bisa memfilter per role dan mencari nama/email, dan
 // mengubah peran pengguna dari tabel (K18). Setiap perubahan peran
 // dicatat lewat logAudit; admin tidak bisa mengubah perannya sendiri.
-// Admin juga bisa MENGHAPUS pengguna siswa/mentor dari tabel (tombol
-// Hapus di kolom Aksi) — baris profiles terhapus dan semua data terkait
-// ikut terhapus lewat FK ON DELETE CASCADE (pendaftaran, tugas, dsb.),
-// sementara courses.mentor_id jadi NULL. Akun sendiri dan akun admin
-// lain TIDAK bisa dihapus. Penghapusan dicatat lewat logAudit
+// Admin hanya MENGHAPUS pengguna siswa dari tabel (tombol Hapus di
+// kolom Aksi) — baris profiles terhapus dan semua data terkait ikut
+// terhapus lewat FK ON DELETE CASCADE. Menghapus mentor/admin/Founder
+// dan mengangkat/menurunkan admin/Founder hanya Founder (migrasi 128);
+// admin mengelola siswa <-> mentor, jenjang, dan pendaftaran.
+// Penghapusan dicatat lewat logAudit
 // ('user.deleted'). Catatan: akun login di Auth (auth.users) TIDAK ikut
 // terhapus dari sini — lihat DEPLOY.md hapus-pengguna-2026-12-10.
 // Peran mentor juga tetap berubah otomatis lewat trigger database saat
@@ -135,8 +136,8 @@ export default function AdminUsersPage() {
   }
 
   async function handleDeleteUser(p: Profile) {
-    // Pengaman: akun sendiri dan semua akun admin tidak bisa dihapus.
-    if (!user || p.id === user.id || p.role === 'admin' || busyId) return
+    // Pengaman: admin hanya menghapus siswa (mentor/admin/Founder urusan Founder).
+    if (!user || p.id === user.id || p.role !== 'siswa' || busyId) return
     if (
       !window.confirm(
         `Hapus pengguna ${p.name ?? p.email ?? ''} (${p.email ?? 'tanpa email'}) secara permanen? Pendaftaran kursus, tugas, dan semua data terkait pengguna ini ikut terhapus dan tidak bisa dibatalkan.`,
@@ -278,7 +279,7 @@ export default function AdminUsersPage() {
         subtitle="Semua akun terdaftar. Perubahan peran dan penghapusan tercatat di log audit."
       />
       {notice && <p className="notice-box">{notice}</p>}
-      <p className="muted">Peranmu sendiri tidak bisa diubah dari halaman ini. Peran mentor juga berubah otomatis saat lamaran disetujui. Akunmu sendiri dan akun admin lain tidak bisa dihapus.</p>
+      <p className="muted">Admin mengelola peran siswa ↔ mentor dan jenjang. Mengangkat/menurunkan admin &amp; Founder, serta menghapus mentor/admin/Founder, hanya Founder. Peran mentor juga berubah otomatis saat lamaran disetujui.</p>
       {loading && <p className="muted">Memuat pengguna…</p>}
       {error && <p className="error-box">{error}</p>}
       {!loading && !error && profiles !== null && (
@@ -301,7 +302,7 @@ export default function AdminUsersPage() {
           ) : (
             <p className="notice-box">Penanda jenjang belum aktif di server (migrasi 090 belum diterapkan) — filter dan kolom jenjang akan muncul setelah migrasi dijalankan.</p>
           )}
-          <p className="muted">Pilih peran baru di kolom Peran untuk mengubahnya (konfirmasi dulu). Baris akunmu sendiri terkunci. Tombol Hapus di kolom Aksi hanya aktif untuk siswa/mentor — penghapusan bersifat permanen dan data terkait ikut terhapus.</p>
+          <p className="muted">Pilih peran baru di kolom Peran untuk siswa/mentor (konfirmasi dulu). Baris Founder, admin, dan akunmu sendiri terkunci. Tombol Hapus hanya untuk siswa — penghapusan bersifat permanen dan data terkait ikut terhapus.</p>
           <div className="form" style={{ marginBottom: '1rem' }}>
             <label>
               Cari nama / username / email / kota
@@ -359,6 +360,8 @@ export default function AdminUsersPage() {
                       <td>
                         {p.id === user?.id ? (
                           <span className="chip">{ROLE_LABEL[p.role]} (kamu)</span>
+                        ) : p.role === 'founder' || p.role === 'admin' ? (
+                          <span className="chip" title="Peran ini hanya diubah Founder">{ROLE_LABEL[p.role]} 🔒</span>
                         ) : (
                           <select
                             value={p.role}
@@ -369,12 +372,11 @@ export default function AdminUsersPage() {
                           >
                             <option value="siswa">Siswa</option>
                             <option value="mentor">Mentor</option>
-                            <option value="admin">Admin</option>
                           </select>
                         )}
                       </td>
                       <td>
-                        {!jenjangReady || p.role === 'admin' ? (
+                        {!jenjangReady || p.role === 'admin' || p.role === 'founder' ? (
                           <span className="muted">—</span>
                         ) : p.role === 'siswa' ? (
                           <select
@@ -435,8 +437,8 @@ export default function AdminUsersPage() {
                         })}
                       </td>
                       <td>
-                        {p.id === user?.id || p.role === 'admin' ? (
-                          <span className="muted">—</span>
+                        {p.id === user?.id || p.role !== 'siswa' ? (
+                          <span className="muted" title={p.role === 'siswa' ? undefined : 'Hanya Founder yang menghapus mentor/admin/Founder'}>—</span>
                         ) : (
                           <button
                             type="button"

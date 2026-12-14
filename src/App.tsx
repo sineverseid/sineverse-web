@@ -113,6 +113,7 @@ const SmpPublicPage = lazy(() => import('./pages/SmpPublicPage'))
 const FounderToolPage = lazy(() => import('./pages/FounderToolPage'))
 const FounderMenuPage = lazy(() => import('./pages/FounderMenuPage'))
 const AdminSchoolInterestsPage = lazy(() => import('./pages/AdminSchoolInterestsPage'))
+const AdminRecordsPage = lazy(() => import('./pages/AdminRecordsPage'))
 
 function NotFoundPage() {
   return (
@@ -399,6 +400,14 @@ export default function App() {
               }
             />
             <Route
+              path="admin/catatan-operasional"
+              element={
+                <RoleRoute roles={['admin']}>
+                  <AdminRecordsPage />
+                </RoleRoute>
+              }
+            />
+            <Route
               path="admin/tiket"
               element={
                 <RoleRoute roles={['admin']}>
@@ -417,7 +426,7 @@ export default function App() {
             <Route
               path="admin/rps"
               element={
-                <RoleRoute roles={['admin']}>
+                <RoleRoute roles={['admin', 'founder']}>
                   <RpsEditorPage />
                 </RoleRoute>
               }

@@ -224,7 +224,7 @@ export async function updateProfile(
 // Kolom katalog kursus yang aman dikirim ke client — TANPA
 // enrollment_key (kode akses, migrasi 121 mencabut hak bacanya).
 export const COURSE_COLUMNS =
-  'id,title,description,category,level,mentor_id,cover_url,created_at,passing_grade,access_mode,jenjang'
+  'id,title,description,category,level,mentor_id,cover_url,created_at,passing_grade,access_mode,jenjang,is_published'
 
 export async function fetchCourses(): Promise<Course[]> {
   // Katalog terlihat berbeda per pengguna (jenjang/kursus yang diampu),

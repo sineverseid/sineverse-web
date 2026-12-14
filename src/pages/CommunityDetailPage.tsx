@@ -380,6 +380,7 @@ export default function CommunityDetailPage() {
   // Fase 6 (070): saklar can_pin mentor (tanpa baris = tidak boleh pin
   // community, perilaku Fase 2).
   const [pinAllowed, setPinAllowed] = useState<boolean | null>(null)
+  const [smpModerator, setSmpModerator] = useState(false)
   // Editor avatar (pembuat/admin): preset atau foto yang diunggah, saling
   // meniadakan. Diisi dari community.cover_url saat komunitas dimuat.
   const [editPreset, setEditPreset] = useState<string | null>(null)
@@ -574,7 +575,10 @@ export default function CommunityDetailPage() {
   useEffect(() => {
     if (!user || profile?.role !== 'mentor') return
     fetchMyModerationPermission()
-      .then((perm) => setPinAllowed(perm ? perm.can_pin : false))
+      .then((perm) => {
+        setPinAllowed(perm ? perm.can_pin : false)
+        setSmpModerator(perm?.can_moderate_smp === true)
+      })
       .catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, profile?.role])
@@ -1169,7 +1173,7 @@ export default function CommunityDetailPage() {
                     </button>
                   ))}
                 {reply.moderation_status === 'menunggu' &&
-                  (profile?.role === 'mentor' || profile?.role === 'admin') && (
+                  (profile?.role === 'admin' || (profile?.role === 'mentor' && smpModerator)) && (
                     <>
                       <button
                         type="button"
@@ -1334,7 +1338,7 @@ export default function CommunityDetailPage() {
                   </button>
                 ))}
               {p.moderation_status === 'menunggu' &&
-                (profile?.role === 'mentor' || profile?.role === 'admin') && (
+                (profile?.role === 'admin' || (profile?.role === 'mentor' && smpModerator)) && (
                   <>
                     <button
                       type="button"

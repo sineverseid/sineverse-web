@@ -2,7 +2,9 @@
 // Ketentuan. Satu komponen dengan prop section; dipakai footer dan tombol
 // "Selengkapnya" di Beranda. Isi ditulis dari Master Prompt dan fakta
 // platform — tanpa klaim palsu.
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { getFounderContent } from '../lib/founder'
 
 export type AboutSection = 'tentang' | 'privasi' | 'syarat'
 
@@ -13,6 +15,28 @@ const TABS: { id: AboutSection; label: string; to: string }[] = [
 ]
 
 export default function AboutPage({ section }: { section: AboutSection }) {
+  // Versi terbit Founder (migrasi 128): bila Founder sudah menerbitkan
+  // Syarat/Privasi, teks itu yang berlaku; belum ada = teks bawaan di
+  // bawah. Draf Founder tidak pernah tampil di sini.
+  const [published, setPublished] = useState<{ text: string; published_at?: string } | null>(null)
+  const [dpo, setDpo] = useState<{ nama?: string; kontak?: string } | null>(null)
+  useEffect(() => {
+    let alive = true
+    const key = section === 'privasi' ? 'privasi_terbit' : section === 'syarat' ? 'syarat_terbit' : null
+    if (key) {
+      getFounderContent(key)
+        .then((v: any) => {
+          if (alive && v && typeof v.text === 'string' && v.text.trim()) setPublished(v)
+        })
+        .catch(() => undefined)
+    }
+    if (section === 'privasi') {
+      getFounderContent('dpo')
+        .then((v: any) => { if (alive && v && (v.nama || v.kontak)) setDpo(v) })
+        .catch(() => undefined)
+    }
+    return () => { alive = false }
+  }, [section])
   return (
     <div className="page">
       <p className="hero-eyebrow" style={{ color: 'var(--film-green)' }}>
@@ -87,7 +111,32 @@ export default function AboutPage({ section }: { section: AboutSection }) {
         </div>
       )}
 
-      {section === 'privasi' && (
+      {published && (section === 'privasi' || section === 'syarat') && (
+        <div className="about-body">
+          {published.published_at && (
+            <p className="muted">
+              Versi diterbitkan Founder pada{' '}
+              {new Date(published.published_at).toLocaleDateString('id-ID', {
+                day: 'numeric', month: 'long', year: 'numeric',
+              })}.
+            </p>
+          )}
+          {published.text.split(/\n{2,}/).map((para, i) => (
+            <p key={i} style={{ whiteSpace: 'pre-wrap' }}>{para}</p>
+          ))}
+          {section === 'privasi' && dpo && (
+            <>
+              <h2>Penanggung Jawab Data (DPO)</h2>
+              <p>
+                {dpo.nama ? `${dpo.nama}. ` : ''}
+                {dpo.kontak ? <>Kontak: <a href={`mailto:${dpo.kontak}`}>{dpo.kontak}</a>.</> : null}
+              </p>
+            </>
+          )}
+        </div>
+      )}
+
+      {section === 'privasi' && !published && (
         <div className="about-body">
           <p>
             Kebijakan ini menjelaskan data apa yang dikumpulkan SINEVERSE, untuk apa data itu
@@ -126,6 +175,15 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             Profil bisa diperbarui sendiri. Minta ubah/hapus akun dan data: email
             admin@sineverse.online.
           </p>
+          {dpo && (
+            <>
+              <h2>Penanggung Jawab Data (DPO)</h2>
+              <p>
+                {dpo.nama ? `${dpo.nama}. ` : ''}
+                {dpo.kontak ? <>Kontak: <a href={`mailto:${dpo.kontak}`}>{dpo.kontak}</a>.</> : null}
+              </p>
+            </>
+          )}
           <h2>Keamanan</h2>
           <p>
             Password disimpan sebagai hash, tidak pernah tampil sebagai teks biasa. Akses data
@@ -134,7 +192,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
         </div>
       )}
 
-      {section === 'syarat' && (
+      {section === 'syarat' && !published && (
         <div className="about-body">
           <p>
             Dengan membuat akun dan menggunakan SINEVERSE, anggota menyetujui ketentuan berikut.

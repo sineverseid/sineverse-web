@@ -17,10 +17,11 @@ import type {
 } from '../lib/types'
 import { friendlyError } from '../lib/friendlyError'
 
+// Status pilot kemitraan sekolah hanya dipasang Founder (migrasi 128);
+// admin menghubungi dan mencatat tindak lanjut.
 const STATUS_OPTIONS: SchoolPartnerInterestStatus[] = [
   'baru',
   'dihubungi',
-  'pilot',
   'selesai',
   'tidak_lanjut',
 ]
@@ -134,6 +135,11 @@ export default function AdminSchoolInterestsPage() {
                   />
                 </label>
                 <div className="smp-interest-actions">
+                  {i.status === 'pilot' ? (
+                    <span className="chip" title="Status pilot hanya diubah Founder">
+                      Pilot (keputusan Founder) 🔒
+                    </span>
+                  ) : (
                   <label>
                     Status
                     <select
@@ -154,6 +160,7 @@ export default function AdminSchoolInterestsPage() {
                       ))}
                     </select>
                   </label>
+                  )}
                   <button
                     type="submit"
                     className="btn btn-primary btn-small"

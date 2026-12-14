@@ -1,6 +1,7 @@
 // SINEVERSE — Panel Admin Keamanan SMP (model terbuka nasional):
-// status persetujuan orang tua per siswa SMP, kirim ulang / tautan
-// manual / tarik persetujuan, antrean pra-moderasi, laporan terbuka.
+// status persetujuan orang tua per siswa SMP, kirim ulang email / tarik
+// persetujuan (keputusan hanya orang tua/wali; token tidak pernah ke
+// admin), antrean pra-moderasi, permintaan data, laporan terbuka.
 // Bagian mentor moderator sekolah dampingan dicabut dari UI
 // (keputusan Founder 12 Des 2026); tabel lama tetap di DB.
 import { useCallback, useEffect, useState } from 'react'
@@ -9,12 +10,12 @@ import PageHeader from '../components/PageHeader'
 import { useAuth } from '../context/AuthContext'
 import { fmtDate } from '../lib/guarded'
 import {
-  adminConsentLink,
   adminRevokeConsent,
   consentStatusLabel,
   fetchAllConsents,
   fetchOpenReports,
   fetchParentDataRequests,
+  submitDataDeletionForFounder,
   updateParentDataRequest,
   fetchPendingModeration,
   moderateSmpContent,
@@ -22,6 +23,7 @@ import {
   sendConsentEmail,
 } from '../lib/childSafety'
 import type {
+  DataDeletionChecklist,
   ParentConsent,
   ParentDataRequest,
   PendingModerationItem,
@@ -40,6 +42,8 @@ export default function AdminSmpSafetyPage() {
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [checklists, setChecklists] = useState<Record<string, DataDeletionChecklist>>({})
+  const [deletionNotes, setDeletionNotes] = useState<Record<string, string>>({})
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -100,6 +104,7 @@ export default function AdminSmpSafetyPage() {
             <>
               <section className="section">
                 <h2>Persetujuan Orang Tua/Wali ({consents?.length ?? 0})</h2>
+                <p className="muted">Keputusan hanya oleh orang tua/wali lewat tautan di email mereka. Admin hanya mengirim ulang email atau menarik persetujuan demi keselamatan — token tidak pernah ditampilkan ke admin.</p>
                 {(consents ?? []).length === 0 ? (
                   <p className="empty">Belum ada permintaan persetujuan.</p>
                 ) : (
@@ -134,20 +139,6 @@ export default function AdminSmpSafetyPage() {
                                 }
                               >
                                 Kirim Ulang Email
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-small"
-                                disabled={busyId === c.id}
-                                onClick={() =>
-                                  void act(c.id, async () => {
-                                    const link = await adminConsentLink(c.id)
-                                    await navigator.clipboard.writeText(link).catch(() => undefined)
-                                    return `Tautan manual dibuat dan disalin: ${link}`
-                                  })
-                                }
-                              >
-                                Buat Tautan Manual
                               </button>
                             </>
                           )}
@@ -251,35 +242,101 @@ export default function AdminSmpSafetyPage() {
                           · {r.student_name} · {fmtDate(r.created_at)} · status {r.status}
                         </p>
                         {r.note && <p>{r.note}</p>}
-                        {user && r.status !== 'selesai' && (
-                          <p style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                            <button
-                              type="button"
-                              className="btn btn-ghost btn-small"
-                              disabled={busyId === r.id}
-                              onClick={() =>
-                                void act(r.id, async () => {
-                                  await updateParentDataRequest(r.id, 'diproses', user.id)
-                                  return 'Permintaan ditandai diproses.'
-                                })
+                        {r.request_type === 'hapus_akun_data' && r.status === 'menunggu_persetujuan_founder' && (
+                          <p className="notice-box">Checklist eksekusi lengkap — menunggu persetujuan akhir Founder/DPO. Belum boleh dinyatakan selesai.</p>
+                        )}
+                        {user && r.status !== 'selesai' && r.status !== 'menunggu_persetujuan_founder' && (
+                          <>
+                            <p style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-small"
+                                disabled={busyId === r.id}
+                                onClick={() =>
+                                  void act(r.id, async () => {
+                                    await updateParentDataRequest(r.id, 'diproses', user.id)
+                                    return 'Permintaan ditandai diproses.'
+                                  })
+                                }
+                              >
+                                Diproses
+                              </button>
+                              {r.request_type !== 'hapus_akun_data' && (
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-small"
+                                  disabled={busyId === r.id}
+                                  onClick={() =>
+                                    void act(r.id, async () => {
+                                      await updateParentDataRequest(r.id, 'selesai', user.id)
+                                      return 'Permintaan ditandai selesai.'
+                                    })
+                                  }
+                                >
+                                  Selesai
+                                </button>
+                              )}
+                            </p>
+                            {r.request_type === 'hapus_akun_data' && (() => {
+                              const cl = checklists[r.id] ?? {
+                                profil_dihapus: false,
+                                akun_auth_dihapus: false,
+                                storage_dibersihkan: false,
+                                sertifikat_ditangani: false,
                               }
-                            >
-                              Diproses
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-ghost btn-small"
-                              disabled={busyId === r.id}
-                              onClick={() =>
-                                void act(r.id, async () => {
-                                  await updateParentDataRequest(r.id, 'selesai', user.id)
-                                  return 'Permintaan ditandai selesai.'
-                                })
-                              }
-                            >
-                              Selesai
-                            </button>
-                          </p>
+                              const items: [keyof DataDeletionChecklist, string][] = [
+                                ['profil_dihapus', 'Profil siswa sudah dihapus'],
+                                ['akun_auth_dihapus', 'Akun login (Auth) sudah dihapus'],
+                                ['storage_dibersihkan', 'File/storage anak sudah dibersihkan'],
+                                ['sertifikat_ditangani', 'Sertifikat sudah ditangani (dicabut/dinonaktifkan)'],
+                              ]
+                              const complete = items.every(([k]) => cl[k])
+                              return (
+                                <div className="form">
+                                  <p className="muted">Hapus akun/data tidak bisa ditandai selesai oleh admin. Selesaikan eksekusi, centang buktinya, lalu ajukan ke Founder/DPO.</p>
+                                  {items.map(([k, label]) => (
+                                    <label key={k} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                      <input
+                                        type="checkbox"
+                                        checked={cl[k]}
+                                        onChange={(e) =>
+                                          setChecklists((prev) => ({
+                                            ...prev,
+                                            [r.id]: { ...cl, [k]: e.target.checked },
+                                          }))
+                                        }
+                                      />
+                                      {label}
+                                    </label>
+                                  ))}
+                                  <label>
+                                    Catatan eksekusi
+                                    <textarea
+                                      rows={2}
+                                      value={deletionNotes[r.id] ?? ''}
+                                      onChange={(e) =>
+                                        setDeletionNotes((prev) => ({ ...prev, [r.id]: e.target.value }))
+                                      }
+                                      placeholder="Mis. profil dihapus 14 Des, akun Auth dihapus dari dashboard, file karya dibersihkan."
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary btn-small"
+                                    disabled={busyId === r.id || !complete}
+                                    onClick={() =>
+                                      void act(r.id, async () => {
+                                        await submitDataDeletionForFounder(r.id, user.id, cl, deletionNotes[r.id] ?? '')
+                                        return 'Diajukan ke Founder/DPO untuk persetujuan akhir.'
+                                      })
+                                    }
+                                  >
+                                    Ajukan Persetujuan Founder/DPO
+                                  </button>
+                                </div>
+                              )
+                            })()}
+                          </>
                         )}
                       </li>
                     ))}

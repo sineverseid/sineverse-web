@@ -1375,8 +1375,8 @@ export default function AdminCertificatesPage() {
                       <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleShowAudit(c.id)}>
                         Riwayat
                       </button>{' '}
-                      {c.type === 'mentor' ? (
-                        <span className="muted">Founder</span>
+                      {c.type === 'mentor' || c.type === 'academy' ? (
+                        <span className="muted" title="Cabut/aktifkan kembali hanya Founder; admin mengajukan dengan alasan">Founder</span>
                       ) : c.status === 'revoked' ? (
                         <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleReactivate(c.id)} disabled={mgmtBusy}>
                           Aktifkan lagi

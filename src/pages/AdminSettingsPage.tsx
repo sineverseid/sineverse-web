@@ -74,12 +74,12 @@ export default function AdminSettingsPage() {
         <div className="dash-section-head"><h2>Catatan Keamanan</h2></div>
         <p
           className="muted"
-          title="Hak akses ditegakkan di sisi server, bukan hanya di tampilan. Peran mentor berubah otomatis saat lamaran disetujui. Admin tidak mengubah peran langsung dari aplikasi. Kata sandi pengguna tidak pernah ditampilkan atau disimpan sebagai teks biasa."
+          title="Hak akses ditegakkan di sisi server, bukan hanya di tampilan. Peran mentor berubah otomatis saat lamaran disetujui. Admin hanya mengubah peran siswa/mentor; mengangkat admin/Founder hanya Founder. Kata sandi pengguna tidak pernah ditampilkan atau disimpan sebagai teks biasa."
           style={{ overflowWrap: 'break-word' }}
         >
           Hak akses ditegakkan di sisi server, bukan hanya di tampilan. Peran mentor berubah
-          otomatis saat lamaran disetujui. Admin tidak mengubah peran langsung dari
-          aplikasi. Kata sandi pengguna tidak pernah ditampilkan atau disimpan sebagai teks biasa.
+          otomatis saat lamaran disetujui. Admin hanya mengubah peran siswa/mentor;
+          mengangkat admin/Founder hanya Founder. Kata sandi pengguna tidak pernah ditampilkan atau disimpan sebagai teks biasa.
         </p>
       </section>
     </div>

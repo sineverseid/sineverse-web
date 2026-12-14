@@ -20,6 +20,10 @@ export interface AiSetting {
   value: unknown
   updated_at: string
   updated_by: string | null
+  /** Migrasi 128: 'menunggu_persetujuan_founder' bila perubahan
+   *  provider/model admin baru berupa usulan, belum berlaku. */
+  status?: string
+  proposal_id?: string
 }
 
 export class SettingsError extends Error {
@@ -95,6 +99,8 @@ function parseSettingRow(row: Record<string, unknown>): AiSetting {
     value: row.value ?? null,
     updated_at: asString(row.updated_at),
     updated_by: asStringOrNull(row.updated_by),
+    status: asStringOrNull(row.status) ?? undefined,
+    proposal_id: asStringOrNull(row.proposal_id) ?? undefined,
   }
 }
 

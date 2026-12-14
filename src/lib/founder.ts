@@ -1,7 +1,7 @@
 // SINEVERSE — Fitur Founder (migrasi 115).
 //
-// Semua keputusan antrean lewat RPC founder_decide() (security definer,
-// gerbang is_founder() di server, efek samping meniru alur admin).
+// Antrean operasional diputuskan admin; Founder memantau lewat dashboard
+// (migrasi 128 menutup founder_decide untuk antrean operasional).
 // Konten publik Founder (catatan badge, quote harian) di
 // tabel founder_content: baca publik, tulis hanya Founder (RLS).
 // Pilihan karya di founder_picks. Pengumuman Founder memakai mekanisme
@@ -14,54 +14,6 @@ import { isMissingTableError } from './guarded'
 import { SMP_BADGE_FOUNDER_NOTES, type SmpBadgeKey } from './smpBadges'
 import { supabase } from './supabase'
 import type { Announcement } from './types'
-
-/* ------------------------------------------------------------------ */
-/* Keputusan antrean                                                   */
-/* ------------------------------------------------------------------ */
-
-export type FounderQueueKind =
-  | 'mentor_application'
-  | 'course_claim'
-  | 'film'
-  | 'community_proposal'
-  | 'moderation_post'
-  | 'safety_report'
-  | 'parent_consent'
-  | 'parent_data_request'
-
-export type FounderAction = 'approve' | 'reject'
-
-export interface FounderDecideResult {
-  ok: boolean
-  kind: FounderQueueKind
-  id: string
-  /** Status akhir baris, mis. 'approved', 'published', 'disetujui'. */
-  status: string
-  /** Hanya untuk community_proposal yang disetujui. */
-  community_id?: string
-}
-
-/**
- * Putuskan satu item antrean. Hanya baris yang masih menunggu yang bisa
- * diputuskan; item yang sudah diputuskan ditolak server. `note` opsional
- * tersimpan sebagai alasan/catatan keputusan (decision_note/review_note/
- * moderation_note) sesuai jenis antreannya.
- */
-export async function founderDecide(
-  kind: FounderQueueKind,
-  id: string,
-  action: FounderAction,
-  note?: string | null,
-): Promise<FounderDecideResult> {
-  const { data, error } = await supabase.rpc('founder_decide', {
-    p_kind: kind,
-    p_id: id,
-    p_action: action,
-    p_note: note?.trim() || null,
-  })
-  if (error) throw new Error(friendlyError(error, 'Keputusan gagal disimpan.'))
-  return data as FounderDecideResult
-}
 
 /* ------------------------------------------------------------------ */
 /* Konten Founder (founder_content)                                    */

@@ -14,6 +14,8 @@ export interface SmpBadgeDetailData {
   earnedAt: string | null
   /** Catatan mentor untuk siswa ini; null bila belum ditulis. */
   mentorNote: string | null
+  /** Label penulis sesuai peran (mentor/admin), mis. "Admin, Sari". */
+  mentorNoteAuthor?: string | null
 }
 
 export default function SmpBadgeDetail({
@@ -23,7 +25,7 @@ export default function SmpBadgeDetail({
   data: SmpBadgeDetailData
   onClose: () => void
 }) {
-  const { badge, earnedAt, mentorNote } = data
+  const { badge, earnedAt, mentorNote, mentorNoteAuthor } = data
   // Catatan Founder terbaru dari founder_content; teks bawaan jadi
   // cadangan. Hanya dimuat/ditampilkan setelah badge diraih.
   const [remoteNote, setRemoteNote] = useState<string | null>(null)
@@ -119,7 +121,7 @@ export default function SmpBadgeDetail({
 
         {badge.earned && mentorNote && (
           <figure className="smp-badge-mentor-note">
-            <figcaption>Catatan dari Mentormu</figcaption>
+            <figcaption>Catatan dari {mentorNoteAuthor ?? 'Mentormu'}</figcaption>
             <blockquote>{mentorNote}</blockquote>
           </figure>
         )}

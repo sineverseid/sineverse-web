@@ -203,7 +203,7 @@ export async function sendConsentEmail(
       return {
         ok: false,
         error:
-          'Email persetujuan belum terkirim (layanan email belum aktif). Admin bisa mengirim tautan manual dari panel Keamanan SMP.',
+          'Email persetujuan belum terkirim (layanan email belum aktif). Admin bisa mengirim ulang email dari panel Keamanan SMP; token tidak pernah diserahkan ke admin.',
       }
     }
     return { ok: false, error: 'Email persetujuan belum terkirim. Coba kirim ulang nanti.' }
@@ -279,10 +279,10 @@ export async function fetchAllConsents(): Promise<ParentConsent[] | null> {
     throw error
   }
   const rows = (data ?? []) as ParentConsent[]
-  const names = await fetchProfileNames(rows.map((r) => r.student_id)).catch(
+  const names = await fetchProfileNames(rows.map((r) => r.student_id).filter((id): id is string => Boolean(id))).catch(
     () => new Map<string, string>(),
   )
-  return rows.map((r) => ({ ...r, student_name: names.get(r.student_id) ?? r.student_id }))
+  return rows.map((r) => ({ ...r, student_name: r.student_id ? names.get(r.student_id) ?? r.student_id : '(profil sudah dihapus)' }))
 }
 
 export async function adminRevokeConsent(consentId: string): Promise<void> {
@@ -290,17 +290,6 @@ export async function adminRevokeConsent(consentId: string): Promise<void> {
     p_consent_id: consentId,
   })
   if (error) throw error
-}
-
-/** Tautan manual admin (token mentah sekali tampil, untuk dikirim
- *  admin sendiri bila email gagal). */
-export async function adminConsentLink(consentId: string): Promise<string> {
-  const { data, error } = await supabase.rpc('admin_rotate_consent_token', {
-    p_consent_id: consentId,
-  })
-  if (error) throw error
-  const token = data as string
-  return `${window.location.origin}${window.location.pathname}#/persetujuan-orang-tua/${token}`
 }
 
 export async function fetchGuardianTeachers(): Promise<GuardianTeacher[] | null> {
@@ -611,13 +600,23 @@ export async function requestParentDataAction(
   return data as string
 }
 
+export interface DataDeletionChecklist {
+  profil_dihapus: boolean
+  akun_auth_dihapus: boolean
+  storage_dibersihkan: boolean
+  sertifikat_ditangani: boolean
+}
+
 export interface ParentDataRequest {
   id: string
-  student_id: string
+  student_id: string | null
   student_name?: string
   request_type: string
   note: string | null
   status: string
+  execution_checklist?: Partial<DataDeletionChecklist> | null
+  execution_note?: string | null
+  founder_approved_at?: string | null
   created_at: string
 }
 
@@ -632,10 +631,15 @@ export async function fetchParentDataRequests(): Promise<ParentDataRequest[] | n
     throw error
   }
   const rows = (data ?? []) as ParentDataRequest[]
-  const names = await fetchProfileNames(rows.map((r) => r.student_id)).catch(
-    () => new Map<string, string>(),
-  )
-  return rows.map((r) => ({ ...r, student_name: names.get(r.student_id) ?? r.student_id }))
+  const names = await fetchProfileNames(
+    rows.map((r) => r.student_id).filter((id): id is string => Boolean(id)),
+  ).catch(() => new Map<string, string>())
+  return rows.map((r) => ({
+    ...r,
+    student_name: r.student_id
+      ? names.get(r.student_id) ?? r.student_id
+      : '(profil sudah dihapus)',
+  }))
 }
 
 export async function updateParentDataRequest(
@@ -646,6 +650,30 @@ export async function updateParentDataRequest(
   const { error } = await supabase
     .from('parent_data_requests')
     .update({ status, handled_by: adminId, handled_at: new Date().toISOString() })
+    .eq('id', id)
+  if (error) throw error
+}
+
+/**
+ * Ajukan penyelesaian hapus akun/data ke Founder/DPO (migrasi 128):
+ * admin mengisi checklist eksekusi; status selesai hanya dipasang
+ * Founder lewat founder_decide_data_deletion setelah bukti lengkap.
+ */
+export async function submitDataDeletionForFounder(
+  id: string,
+  adminId: string,
+  checklist: DataDeletionChecklist,
+  note: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('parent_data_requests')
+    .update({
+      status: 'menunggu_persetujuan_founder',
+      execution_checklist: checklist,
+      execution_note: note.trim() || null,
+      handled_by: adminId,
+      handled_at: new Date().toISOString(),
+    })
     .eq('id', id)
   if (error) throw error
 }

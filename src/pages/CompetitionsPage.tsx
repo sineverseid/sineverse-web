@@ -531,6 +531,47 @@ export function CompetitionDetailPage() {
     setNotice('Juri dihapus.')
   }
 
+  // Penetapan pemenang dari skor juri (admin, migrasi 128): peringkat
+  // dari total skor tertinggi; tercatat di audit log oleh trigger DB.
+  const rankedSubs = subs
+    .map((sub) => ({ sub, total: totalFor(sub.id), scored: scores.some((s) => s.submission_id === sub.id) }))
+    .filter((x) => x.scored)
+    .sort((a, b) => b.total - a.total)
+
+  async function handleSetWinnersFromScores() {
+    if (!isAdmin || busy || rankedSubs.length === 0) return
+    const top = rankedSubs.slice(0, 3)
+    const summary = top
+      .map((x, i) => `${i + 1}. ${names.get(x.sub.user_id) ?? 'Peserta'} (skor ${x.total})`)
+      .join('\n')
+    if (!window.confirm(`Tetapkan pemenang dari skor juri?\n${summary}\n\nDaftar pemenang lama digantikan dan penetapan ini tercatat di log audit.`)) return
+    setBusy(true)
+    try {
+      const { error: delErr } = await supabase
+        .from('competition_winners')
+        .delete()
+        .eq('competition_id', currentComp.id)
+      if (delErr) throw delErr
+      const { data, error: insErr } = await supabase
+        .from('competition_winners')
+        .insert(top.map((x, i) => ({
+          competition_id: currentComp.id,
+          submission_id: x.sub.id,
+          category: x.sub.category ?? null,
+          rank: i + 1,
+        })))
+        .select('*')
+        .order('rank')
+      if (insErr) throw insErr
+      setWinners((data ?? []) as CompetitionWinner[])
+      setNotice('Pemenang ditetapkan dari skor juri dan tercatat di log audit. Founder hanya melihat hasil.')
+    } catch (err) {
+      setNotice(friendlyError(err, 'Gagal menetapkan pemenang.', { context: true }))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function handleIssueWinnerCerts() {
     if (!isAdmin || winners.length === 0) return
     const issued: string[] = []
@@ -742,6 +783,26 @@ export function CompetitionDetailPage() {
               Panel juri hanya dikelola admin. Juri saat ini:{' '}
               {judges.length === 0 ? 'belum ada.' : judges.map((j) => names.get(j.judge_id) ?? 'Juri').join(', ')}
             </p>
+          )}
+        </section>
+      )}
+
+      {isAdmin && (
+        <section className="section">
+          <h2>Tetapkan Pemenang dari Skor Juri (Admin)</h2>
+          {rankedSubs.length === 0 ? (
+            <p className="muted">Belum ada skor juri. Pemenang ditetapkan admin dari total skor tertinggi (maksimal 3) dan tercatat di log audit.</p>
+          ) : (
+            <>
+              <ol>
+                {rankedSubs.slice(0, 3).map((x) => (
+                  <li key={x.sub.id}>{names.get(x.sub.user_id) ?? 'Peserta'} — total skor {x.total}</li>
+                ))}
+              </ol>
+              <button type="button" className="btn btn-primary btn-small" disabled={busy} onClick={() => void handleSetWinnersFromScores()}>
+                Tetapkan Pemenang dari Skor
+              </button>
+            </>
           )}
         </section>
       )}

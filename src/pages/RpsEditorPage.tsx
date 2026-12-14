@@ -1,4 +1,5 @@
-// SINEVERSE — Editor RPS (admin only, 003): bobot pretest/posttest/
+// SINEVERSE — Editor RPS: bobot/ambang global Founder final (migrasi
+// 128) — admin mengusulkan, Founder memberlakukan. Bobot pretest/posttest/
 // tugas mingguan/tugas praktik akhir/diskusi (Tahap 3, migrasi 015),
 // passing grade, judul, deskripsi. Daftar minggu (20 minggu) ditampilkan
 // read-only — pengeditan minggu per minggu belum disediakan agar JSON
@@ -32,6 +33,7 @@ export default function RpsEditorPage() {
   // P78: busy guard — klik ganda tidak boleh menyimpan dua kali (duplikat
   // entri audit log rps.updated).
   const [saving, setSaving] = useState(false)
+  const [proposals, setProposals] = useState<any[]>([])
   // LB14: textarea Deskripsi auto-grow (tinggi mengikuti isi, bukan
   // 3 baris yang memotong teks di balik scrollbar).
   const descRef = useRef<HTMLTextAreaElement | null>(null)
@@ -87,11 +89,24 @@ export default function RpsEditorPage() {
     }
   }, [])
 
-  if (profile?.role !== 'admin') {
+  const isFounder = profile?.role === 'founder'
+  useEffect(() => {
+    if (!isFounder) return
+    let cancelled = false
+    supabase
+      .from('rps_change_proposals')
+      .select('*')
+      .eq('status', 'menunggu')
+      .order('created_at')
+      .then(({ data }) => { if (!cancelled) setProposals((data ?? []) as any[]) })
+    return () => { cancelled = true }
+  }, [isFounder])
+
+  if (profile?.role !== 'admin' && !isFounder) {
     return (
       <div className="page">
         <h1>Editor RPS</h1>
-        <p className="empty">Halaman ini hanya untuk admin. Mentor bisa melihat RPS di <Link to="/rps">halaman RPS</Link> (hanya baca).</p>
+        <p className="empty">Halaman ini untuk admin (mengusulkan) dan Founder (memberlakukan). Mentor bisa melihat RPS di <Link to="/rps">halaman RPS</Link> (hanya baca).</p>
       </div>
     )
   }
@@ -123,6 +138,24 @@ export default function RpsEditorPage() {
     }
     setSaving(true)
     try {
+      if (!isFounder) {
+        // Admin mengusulkan; bobot/ambang berlaku hanya setelah Founder
+        // menyetujui (menu Persetujuan Founder).
+        const { error: insErr } = await supabase.from('rps_change_proposals').insert({
+          code: BRAND.rpsCode,
+          title: title.trim(),
+          description: desc.trim() || null,
+          weights: newWeights,
+          passing_grade: passing,
+          proposed_by: user?.id ?? null,
+        })
+        if (insErr) setNotice(friendlyError(insErr, 'Gagal mengirim usulan RPS.', { context: true }))
+        else {
+          await logAudit('rps.proposal_created', 'rps', null, { weights: newWeights, passing_grade: passing })
+          setNotice('Usulan RPS terkirim ke Founder. Bobot/ambang yang berlaku belum berubah sampai Founder menyetujui.')
+        }
+        return
+      }
       const { error: updErr } = await supabase
         .from('rps')
         .update({
@@ -135,8 +168,8 @@ export default function RpsEditorPage() {
         .eq('code', BRAND.rpsCode)
       if (updErr) setNotice(friendlyError(updErr, 'Gagal menyimpan RPS.', { context: true }))
       else {
-        await logAudit('rps.updated', 'rps', BRAND.rpsCode, { weights: newWeights, passing_grade: passing })
-        setNotice('RPS diperbarui.')
+        await logAudit('rps.updated', 'rps', null, { weights: newWeights, passing_grade: passing })
+        setNotice('RPS diperbarui dan berlaku.')
       }
     } finally {
       setSaving(false)
@@ -150,7 +183,33 @@ export default function RpsEditorPage() {
     // di .form-grid supaya tetap enak dibaca di lebar penuh.
     <div className="page page-wide">
       <h1>Editor RPS — {BRAND.rpsCode}</h1>
-      <p className="muted">Hanya admin yang bisa mengubah RPS. Mentor melihat versi hanya baca.</p>
+      <p className="muted">{isFounder
+        ? 'Founder memberlakukan bobot dan ambang lulus RPS global. Usulan admin menunggu di bawah dan di menu Persetujuan.'
+        : 'Admin mengusulkan perubahan bobot/ambang; yang berlaku hanya berubah setelah Founder menyetujui. Mentor melihat versi hanya baca.'}</p>
+      {isFounder && proposals.length > 0 && (
+        <section className="section">
+          <h2>Usulan admin menunggu keputusan ({proposals.length})</h2>
+          <ul className="list">
+            {proposals.map((r) => (
+              <li key={r.id}>
+                {r.title ?? r.code} — bobot {JSON.stringify(r.weights)}, nilai lulus {r.passing_grade}{' '}
+                <button type="button" className="btn btn-primary btn-small" disabled={saving}
+                  onClick={() => void (async () => {
+                    const { error } = await supabase.rpc('founder_decide_rps_proposal', { p_proposal_id: r.id, p_action: 'approve' })
+                    if (error) setNotice(friendlyError(error, 'Gagal menyetujui usulan.', { context: true }))
+                    else { setProposals((prev) => prev.filter((x) => x.id !== r.id)); setNotice('Usulan RPS disetujui dan berlaku. Muat ulang untuk melihat nilai terbaru.') }
+                  })()}>Setujui &amp; Berlakukan</button>{' '}
+                <button type="button" className="btn btn-ghost btn-small" disabled={saving}
+                  onClick={() => void (async () => {
+                    const { error } = await supabase.rpc('founder_decide_rps_proposal', { p_proposal_id: r.id, p_action: 'reject' })
+                    if (error) setNotice(friendlyError(error, 'Gagal menolak usulan.', { context: true }))
+                    else { setProposals((prev) => prev.filter((x) => x.id !== r.id)); setNotice('Usulan RPS ditolak.') }
+                  })()}>Tolak</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {notice && <p className="notice-box">{notice}</p>}
       <form className="form" onSubmit={handleSave}>
         <label>Judul<input value={title} onChange={(e) => setTitle(e.target.value)} required /></label>
@@ -164,7 +223,7 @@ export default function RpsEditorPage() {
           <label>Nilai lulus<input type="number" min={0} max={100} value={passing} onChange={(e) => setPassing(Number(e.target.value))} required /></label>
         </div>
         <p className="muted">Total bobot saat ini: {wPretest + wPosttest + wTugasMingguan + wTugasAkhir + wDiskusi}% (harus 100%).</p>
-        <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Menyimpan…' : 'Simpan RPS'}</button>
+        <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Menyimpan…' : isFounder ? 'Simpan & Berlakukan RPS' : 'Kirim Usulan ke Founder'}</button>
       </form>
       <section className="section">
         <h2>Minggu (hanya baca di editor ini)</h2>

@@ -8,7 +8,7 @@ import FounderNav from '../components/FounderNav'
 import MentorKpiPanel from '../components/MentorKpiPanel'
 import FounderTools from '../components/FounderTools'
 import Icon from '../components/icons'
-import { founderDecide, getFounderContent, saveFounderContent, type FounderQueueKind } from '../lib/founder'
+import { getFounderContent, saveFounderContent } from '../lib/founder'
 import {
   FOUNDER_MENU_FLAT,
   deleteFounderRecord,
@@ -209,17 +209,17 @@ function RecordCrud({ category, title, emptyText, fields, statuses, titleLabel }
 
 /* ---------- Persetujuan ---------- */
 
-const QUEUES: { key: string; kind: FounderQueueKind; label: string }[] = [
-  { key: 'lamaran_mentor', kind: 'mentor_application', label: 'Lamaran mentor' },
-  { key: 'klaim_kursus', kind: 'course_claim', label: 'Klaim mengampu kursus' },
-  { key: 'karya_menunggu', kind: 'film', label: 'Karya menunggu tayang' },
-  { key: 'usulan_komunitas', kind: 'community_proposal', label: 'Usulan komunitas' },
-  { key: 'postingan_moderasi', kind: 'moderation_post', label: 'Postingan menunggu moderasi' },
-  { key: 'laporan_keamanan', kind: 'safety_report', label: 'Laporan keamanan' },
-  { key: 'persetujuan_orang_tua', kind: 'parent_consent', label: 'Persetujuan orang tua' },
-  { key: 'permintaan_data_orang_tua', kind: 'parent_data_request', label: 'Permintaan data orang tua' },
+// Antrean operasional: admin memutuskan, Founder memantau (migrasi 128).
+const QUEUES: { key: string; label: string; owner: string }[] = [
+  { key: 'lamaran_mentor', label: 'Lamaran mentor', owner: 'admin' },
+  { key: 'klaim_kursus', label: 'Klaim mengampu kursus', owner: 'admin' },
+  { key: 'karya_menunggu', label: 'Karya menunggu tayang', owner: 'admin' },
+  { key: 'usulan_komunitas', label: 'Usulan komunitas', owner: 'admin' },
+  { key: 'postingan_moderasi', label: 'Postingan menunggu moderasi', owner: 'admin / mentor moderator SMP' },
+  { key: 'laporan_keamanan', label: 'Laporan keamanan', owner: 'admin' },
+  { key: 'persetujuan_orang_tua', label: 'Persetujuan orang tua', owner: 'orang tua/wali' },
+  { key: 'permintaan_data_orang_tua', label: 'Permintaan data orang tua', owner: 'admin (hapus data: persetujuan akhir Founder/DPO di bawah)' },
 ]
-
 
 /* ---------- Sertifikat Kelulusan (antrean otomatis ke Founder) ---------- */
 
@@ -519,7 +519,6 @@ function Persetujuan() {
   const [antrean, setAntrean] = useState<Record<string, any[]>>({})
   const [keputusan, setKeputusan] = useState<Record<string, number>>({})
   const [totalLain, setTotalLain] = useState<Record<string, number>>({})
-  const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('get_founder_dashboard')
@@ -533,26 +532,24 @@ function Persetujuan() {
   }, [])
   useEffect(() => { void load() }, [load])
 
-  async function decide(kind: FounderQueueKind, id: string, action: 'approve' | 'reject') {
-    if (!window.confirm(action === 'approve' ? 'Setujui item ini?' : 'Tolak item ini?')) return
-    setBusy(id); setMsg(null)
-    try { await founderDecide(kind, id, action); await load(); setMsg('Keputusan tersimpan.') }
-    catch (e) { setMsg(friendlyError(e, 'Keputusan gagal disimpan.')) }
-    finally { setBusy(null) }
-  }
-
   return (
     <>
       <SertifikatKelulusanQueue />
+      <FounderFinalPanels />
       {msg ? <p className="fm-msg" role="status">{msg}</p> : null}
+      <Panel title="Antrean operasional — pantauan Founder">
+        <p className="fd-note">
+          Antrean di bawah diputuskan admin (persetujuan orang tua oleh orang tua/wali).
+          Founder memantau jumlah dan menerima eskalasi kasus berat dari admin — bukan
+          memutuskan buta dari sini.
+        </p>
+      </Panel>
       {QUEUES.map((q) => {
         const items = antrean[q.key] ?? []
         const total = keputusan[q.key] ?? totalLain[q.key] ?? items.length
         return (
           <Panel key={q.key} title={`${q.label} (${fmt(total)} menunggu)`}>
-            {q.key === 'persetujuan_orang_tua' ? (
-              <p className="fd-note">Keputusan hanya oleh orang tua/wali lewat tautan persetujuan — Founder memantau saja, tidak menyetujui atas nama orang tua.</p>
-            ) : null}
+            <p className="fd-note">Penanggung jawab keputusan: {q.owner}. Founder memantau saja.</p>
             {items.length === 0 ? <p className="muted">Beres, tidak ada yang menunggu.</p> : (
               <>
               <ul className="fm-records">
@@ -565,14 +562,6 @@ function Persetujuan() {
                         <Link to={`/showcase/${it.id}`} className="fd-inline-btn">Tonton/pratinjau karya dulu</Link>
                       ) : null}
                     </div>
-                    {it.id && q.key !== 'persetujuan_orang_tua' ? (
-                      <div className="fm-record-actions">
-                        <button type="button" className="btn btn-primary btn-small" disabled={busy === it.id}
-                          onClick={() => void decide(q.kind, it.id, 'approve')}>Setujui</button>
-                        <button type="button" className="btn btn-ghost btn-small" disabled={busy === it.id}
-                          onClick={() => void decide(q.kind, it.id, 'reject')}>Tolak</button>
-                      </div>
-                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -584,6 +573,118 @@ function Persetujuan() {
           </Panel>
         )
       })}
+    </>
+  )
+}
+
+/* Keputusan akhir Founder: usulan RPS, usulan provider SINEBOT, dan
+   penyelesaian hapus akun/data anak (migrasi 128). */
+function FounderFinalPanels() {
+  const [rpsProps, setRpsProps] = useState<any[]>([])
+  const [settingProps, setSettingProps] = useState<any[]>([])
+  const [deletions, setDeletions] = useState<any[]>([])
+  const [busy, setBusy] = useState<string | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const load = useCallback(async () => {
+    const [a, b, c] = await Promise.all([
+      supabase.from('rps_change_proposals').select('*').eq('status', 'menunggu').order('created_at'),
+      supabase.from('sinebot_setting_proposals').select('*').eq('status', 'menunggu').order('created_at'),
+      supabase.rpc('founder_list_data_deletion_requests'),
+    ])
+    setRpsProps((a.data ?? []) as any[])
+    setSettingProps((b.data ?? []) as any[])
+    setDeletions((c.data ?? []) as any[])
+  }, [])
+  useEffect(() => { void load() }, [load])
+
+  async function decide(rpc: string, id: string, action: 'approve' | 'reject', label: string) {
+    if (!window.confirm(`${action === 'approve' ? 'Setujui' : 'Tolak'} ${label}?`)) return
+    setBusy(id); setMsg(null)
+    try {
+      const { error } = await supabase.rpc(rpc, rpc === 'founder_decide_data_deletion'
+        ? { p_request_id: id, p_action: action }
+        : { p_proposal_id: id, p_action: action })
+      if (error) throw error
+      await load()
+      setMsg('Keputusan Founder tersimpan.')
+    } catch (e) { setMsg(friendlyError(e, 'Keputusan gagal disimpan.')) }
+    finally { setBusy(null) }
+  }
+
+  const checklistLabel = (cl: any) => [
+    ['profil_dihapus', 'profil'], ['akun_auth_dihapus', 'akun Auth'],
+    ['storage_dibersihkan', 'storage'], ['sertifikat_ditangani', 'sertifikat'],
+  ].map(([k, label]) => `${label}: ${cl?.[k] ? 'sudah' : 'BELUM'}`).join(' · ')
+
+  return (
+    <>
+      {msg ? <p className="fm-msg" role="status">{msg}</p> : null}
+      <Panel title={`Usulan RPS global dari admin (${fmt(rpsProps.length)} menunggu)`}>
+        {rpsProps.length === 0 ? <p className="muted">Tidak ada usulan bobot/ambang RPS. Admin mengusulkan dari Editor RPS; hanya Founder yang memberlakukan.</p> : (
+          <ul className="fm-records">
+            {rpsProps.map((r) => (
+              <li key={r.id}>
+                <div className="fm-record-main">
+                  <strong>{r.title ?? r.code}</strong>
+                  <small>
+                    Bobot {JSON.stringify(r.weights)} · nilai lulus {r.passing_grade} · diajukan {tgl(r.created_at)}
+                    {r.note ? ` · ${r.note}` : ''}
+                  </small>
+                </div>
+                <div className="fm-record-actions">
+                  <button type="button" className="btn btn-primary btn-small" disabled={busy === r.id}
+                    onClick={() => void decide('founder_decide_rps_proposal', r.id, 'approve', 'usulan RPS ini')}>Setujui &amp; Berlakukan</button>
+                  <button type="button" className="btn btn-ghost btn-small" disabled={busy === r.id}
+                    onClick={() => void decide('founder_decide_rps_proposal', r.id, 'reject', 'usulan RPS ini')}>Tolak</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+      <Panel title={`Usulan provider/model SINEBOT dari admin (${fmt(settingProps.length)} menunggu)`}>
+        {settingProps.length === 0 ? <p className="muted">Tidak ada usulan provider/model. Parameter teknis lain tetap diatur admin.</p> : (
+          <ul className="fm-records">
+            {settingProps.map((r) => (
+              <li key={r.id}>
+                <div className="fm-record-main">
+                  <strong>{r.key}</strong>
+                  <small>{JSON.stringify(r.value)} · diajukan {tgl(r.created_at)} · belum berlaku</small>
+                </div>
+                <div className="fm-record-actions">
+                  <button type="button" className="btn btn-primary btn-small" disabled={busy === r.id}
+                    onClick={() => void decide('founder_decide_setting_proposal', r.id, 'approve', 'usulan provider SINEBOT ini')}>Setujui &amp; Berlakukan</button>
+                  <button type="button" className="btn btn-ghost btn-small" disabled={busy === r.id}
+                    onClick={() => void decide('founder_decide_setting_proposal', r.id, 'reject', 'usulan provider SINEBOT ini')}>Tolak</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+      <Panel title={`Hapus akun/data anak — persetujuan akhir Founder/DPO (${fmt(deletions.length)} menunggu)`}>
+        {deletions.length === 0 ? <p className="muted">Tidak ada penghapusan menunggu persetujuan. Admin mengeksekusi + mengisi checklist dulu; tanpa itu status tidak bisa selesai.</p> : (
+          <ul className="fm-records">
+            {deletions.map((r) => (
+              <li key={r.id}>
+                <div className="fm-record-main">
+                  <strong>Hapus akun &amp; data anak</strong>
+                  <small>
+                    {checklistLabel(r.execution_checklist)} · profil masih ada: {r.profil_masih_ada ? 'YA — belum terbukti terhapus' : 'tidak'} · diminta {tgl(r.created_at)}
+                    {r.execution_note ? ` · ${r.execution_note}` : ''}
+                  </small>
+                </div>
+                <div className="fm-record-actions">
+                  <button type="button" className="btn btn-primary btn-small" disabled={busy === r.id || r.profil_masih_ada}
+                    onClick={() => void decide('founder_decide_data_deletion', r.id, 'approve', 'penyelesaian hapus data ini')}>Setujui Selesai</button>
+                  <button type="button" className="btn btn-ghost btn-small" disabled={busy === r.id}
+                    onClick={() => void decide('founder_decide_data_deletion', r.id, 'reject', 'penyelesaian hapus data ini')}>Kembalikan ke Admin</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
     </>
   )
 }
@@ -631,28 +732,87 @@ function Tim({ ov, reload }: { ov: FounderOverview; reload: () => void }) {
 
 /* ---------- Pengaturan dokumen ---------- */
 
-function DokumenEditor({ contentKey, label }: { contentKey: string; label: string }) {
+function DokumenEditor({ contentKey, label, publishKey }: { contentKey: string; label: string; publishKey: string }) {
   const [text, setText] = useState('')
+  const [published, setPublished] = useState<{ text: string; published_at?: string } | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   useEffect(() => {
-    getFounderContent(contentKey)
-      .then((v: any) => { setText(typeof v?.text === 'string' ? v.text : ''); setLoaded(true) })
+    Promise.all([getFounderContent(contentKey), getFounderContent(publishKey)])
+      .then(([draft, pub]: any[]) => {
+        setText(typeof draft?.text === 'string' ? draft.text : '')
+        setPublished(pub && typeof pub.text === 'string' && pub.text.trim() ? pub : null)
+        setLoaded(true)
+      })
       .catch(() => setMsg('Dokumen gagal dimuat — jangan simpan dulu, muat ulang halaman.'))
-  }, [contentKey])
+  }, [contentKey, publishKey])
   async function save() {
     if (!loaded) return
-    try { await saveFounderContent(contentKey, { text }); setMsg('Tersimpan.') }
+    try { await saveFounderContent(contentKey, { text }); setMsg('Draf tersimpan (belum berlaku di halaman publik).') }
     catch (e) { setMsg(friendlyError(e, 'Gagal menyimpan.')) }
+  }
+  async function publish() {
+    if (!loaded || !text.trim()) { setMsg('Isi draf dulu sebelum menerbitkan.'); return }
+    if (!window.confirm(`Terbitkan ${label} ini ke halaman publik? Versi terbit sebelumnya digantikan.`)) return
+    try {
+      const value = { text, published_at: new Date().toISOString() }
+      await saveFounderContent(contentKey, { text })
+      await saveFounderContent(publishKey, value)
+      setPublished(value)
+      setMsg(`${label} terbit ke halaman publik.`)
+    } catch (e) { setMsg(friendlyError(e, 'Gagal menerbitkan.')) }
   }
   return (
     <div className="fm-form">
-      <label>{label}
+      <label>{label} (draf Founder)
         <textarea rows={6} value={text} disabled={!loaded} onChange={(e) => setText(e.target.value)}
-          placeholder="Belum diisi. Tulis di sini, simpan, langsung tersimpan sebagai dokumen Founder." />
+          placeholder="Belum diisi. Tulis draf di sini, simpan, lalu Terbitkan bila sudah final." />
+      </label>
+      <p className="fd-note">
+        {published
+          ? `Versi berlaku di halaman publik diterbitkan ${published.published_at ? tgl(published.published_at) : ''} (${published.text.length} karakter).`
+          : 'Belum ada versi terbit dari Founder — halaman publik memakai teks bawaan.'}
+      </p>
+      <div className="fm-form-actions">
+        <button type="button" className="btn btn-ghost" disabled={!loaded} onClick={() => void save()}>Simpan Draf</button>
+        <button type="button" className="btn btn-primary" disabled={!loaded} onClick={() => void publish()}>Terbitkan ke Halaman Publik</button>
+        {msg ? <span className="fm-msg" role="status">{msg}</span> : null}
+      </div>
+    </div>
+  )
+}
+
+function DpoEditor() {
+  const [nama, setNama] = useState('')
+  const [kontak, setKontak] = useState('')
+  const [loaded, setLoaded] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  useEffect(() => {
+    getFounderContent('dpo')
+      .then((v: any) => {
+        setNama(typeof v?.nama === 'string' ? v.nama : '')
+        setKontak(typeof v?.kontak === 'string' ? v.kontak : '')
+        setLoaded(true)
+      })
+      .catch(() => setMsg('Data DPO gagal dimuat.'))
+  }, [])
+  async function save() {
+    if (!loaded) return
+    try {
+      await saveFounderContent('dpo', { nama: nama.trim(), kontak: kontak.trim() })
+      setMsg('Identitas DPO tersimpan dan tampil di /privasi.')
+    } catch (e) { setMsg(friendlyError(e, 'Gagal menyimpan.')) }
+  }
+  return (
+    <div className="fm-form">
+      <label>Nama DPO / penanggung jawab data
+        <input value={nama} disabled={!loaded} onChange={(e) => setNama(e.target.value)} placeholder="Nama yang ditunjuk Founder" />
+      </label>
+      <label>Kontak DPO (email)
+        <input value={kontak} disabled={!loaded} onChange={(e) => setKontak(e.target.value)} placeholder="mis. admin@sineverse.online" />
       </label>
       <div className="fm-form-actions">
-        <button type="button" className="btn btn-primary" disabled={!loaded} onClick={() => void save()}>Simpan {label}</button>
+        <button type="button" className="btn btn-primary" disabled={!loaded} onClick={() => void save()}>Simpan DPO</button>
         {msg ? <span className="fm-msg" role="status">{msg}</span> : null}
       </div>
     </div>
@@ -969,7 +1129,7 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
           ['Postingan disembunyikan', fmt(m.postingan_disembunyikan)],
           ['Diskusi menunggu', fmt(m.diskusi_menunggu)],
         ]} />
-        <p className="fd-note">Putuskan laporan & postingan di menu <Link to="/founder/menu/persetujuan">Persetujuan</Link>.</p>
+        <p className="fd-note">Laporan &amp; postingan diputuskan admin / mentor moderator SMP; Founder memantau angka di sini dan antreannya di menu <Link to="/founder/menu/persetujuan">Persetujuan</Link>.</p>
       </Panel>
       <RecordCrud category="akun_flag" title="Akun ter-flag (catatan Founder)"
         emptyText="Belum ada akun ter-flag tercatat."
@@ -987,13 +1147,14 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
     </>)
     case 'pengaturan': return (<>
       <Panel title="Dokumen resmi Founder">
-        <DokumenEditor contentKey="syarat_ketentuan" label="Syarat & Ketentuan" />
-        <DokumenEditor contentKey="kebijakan_privasi" label="Kebijakan Privasi" />
-        <DokumenEditor contentKey="hak_cipta" label="Hak Cipta Konten" />
+        <DokumenEditor contentKey="syarat_ketentuan" label="Syarat & Ketentuan" publishKey="syarat_terbit" />
+        <DokumenEditor contentKey="kebijakan_privasi" label="Kebijakan Privasi" publishKey="privasi_terbit" />
+        <DokumenEditor contentKey="hak_cipta" label="Hak Cipta Konten" publishKey="hak_cipta_terbit" />
+        <DpoEditor />
         <p className="fd-note">
           Halaman publik yang berlaku sekarang: <Link to="/syarat">/syarat</Link> ·{' '}
           <Link to="/privasi">/privasi</Link> · <Link to="/kebijakan-perlindungan-anak">perlindungan anak</Link>.
-          Teks di atas adalah draf resmi Founder; minta aku memasangnya ke halaman publik bila sudah final.
+          Draf hanya berlaku setelah Founder menekan Terbitkan; halaman publik membaca versi terbit (fallback teks bawaan bila belum ada). Admin tidak punya akses tulis dokumen ini.
         </p>
       </Panel>
       <Panel title="Audit log (riwayat perubahan penting)">

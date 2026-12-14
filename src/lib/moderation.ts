@@ -48,6 +48,8 @@ export interface MentorModerationPermission {
   can_pin: boolean;
   can_hide: boolean;
   can_warn: boolean;
+  /** Migrasi 128: mentor moderator SMP yang ditunjuk admin. */
+  can_moderate_smp?: boolean;
   updated_by: string | null;
   updated_at: string;
   mentor_name?: string;
@@ -275,7 +277,7 @@ export async function forceDeleteContent(
 export async function fetchMentorPermissions(): Promise<MentorModerationPermission[]> {
   const { data, error } = await supabase
     .from('moderation_permissions')
-    .select('mentor_id, can_pin, can_hide, can_warn, updated_by, updated_at')
+    .select('mentor_id, can_pin, can_hide, can_warn, can_moderate_smp, updated_by, updated_at')
     .order('updated_at', { ascending: false });
   if (error) throw error;
   const rows = (data ?? []) as MentorModerationPermission[];
@@ -287,7 +289,7 @@ export async function fetchMyModerationPermission(): Promise<MentorModerationPer
   const userId = await currentUserId();
   const { data, error } = await supabase
     .from('moderation_permissions')
-    .select('mentor_id, can_pin, can_hide, can_warn, updated_by, updated_at')
+    .select('mentor_id, can_pin, can_hide, can_warn, can_moderate_smp, updated_by, updated_at')
     .eq('mentor_id', userId)
     .maybeSingle();
   if (error) throw error;
@@ -296,15 +298,24 @@ export async function fetchMyModerationPermission(): Promise<MentorModerationPer
 
 export async function setMentorPermission(
   mentorId: string,
-  patch: Partial<Pick<MentorModerationPermission, 'can_pin' | 'can_hide' | 'can_warn'>>,
+  patch: Partial<Pick<MentorModerationPermission, 'can_pin' | 'can_hide' | 'can_warn' | 'can_moderate_smp'>>,
 ): Promise<void> {
   const adminId = await currentUserId();
+  // Gabung dengan baris lama supaya mengubah satu saklar tidak
+  // mengosongkan saklar lain (termasuk moderator SMP).
+  const { data: existing } = await supabase
+    .from('moderation_permissions')
+    .select('can_pin, can_hide, can_warn, can_moderate_smp')
+    .eq('mentor_id', mentorId)
+    .maybeSingle();
+  const cur = (existing ?? {}) as Partial<MentorModerationPermission>;
   const { error } = await supabase.from('moderation_permissions').upsert(
     {
       mentor_id: mentorId,
-      can_pin: patch.can_pin ?? true,
-      can_hide: patch.can_hide ?? false,
-      can_warn: patch.can_warn ?? false,
+      can_pin: patch.can_pin ?? cur.can_pin ?? true,
+      can_hide: patch.can_hide ?? cur.can_hide ?? false,
+      can_warn: patch.can_warn ?? cur.can_warn ?? false,
+      can_moderate_smp: patch.can_moderate_smp ?? cur.can_moderate_smp ?? false,
       updated_by: adminId,
       updated_at: new Date().toISOString(),
     },

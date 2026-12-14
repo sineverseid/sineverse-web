@@ -1318,6 +1318,53 @@ export default function AdminPage() {
     }
   }
 
+  // Pengumuman hanya diubah penulisnya (migrasi 128). Admin boleh
+  // menurunkan pengumuman siapa pun demi keselamatan; tercatat audit.
+  async function handleUnpublishAnnouncement(a: Announcement) {
+    const key = `ann-${a.id}`
+    if (busyKey) return
+    if (!window.confirm(`Turunkan pengumuman "${a.title}" demi keselamatan? Isinya tidak diubah dan tindakan ini tercatat.`)) return
+    setBusyKey(key)
+    try {
+      const { error } = await supabase
+        .from('announcements')
+        .update({ status: 'draft' })
+        .eq('id', a.id)
+      if (error) throw error
+      setNotice('Pengumuman diturunkan (draf). Penulisnya yang dapat menerbitkan kembali.')
+      await load()
+    } catch (err) {
+      setNotice(friendlyError(err, 'Gagal menurunkan pengumuman.'))
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
+  // Admin menerbitkan/menurunkan kursus (draf mentor, migrasi 128).
+  async function handleToggleCoursePublished(c: Course) {
+    const key = `course-pub-${c.id}`
+    if (busyKey) return
+    const next = c.is_published === false
+    if (!window.confirm(next
+      ? `Terbitkan kursus "${c.title}"? Kursus akan terlihat siswa jenjangnya.`
+      : `Turunkan kursus "${c.title}" dari tayang?`)) return
+    setBusyKey(key)
+    try {
+      const { error } = await supabase
+        .from('courses')
+        .update({ is_published: next })
+        .eq('id', c.id)
+      if (error) throw error
+      invalidateCatalogCache()
+      setNotice(next ? `Kursus "${c.title}" diterbitkan.` : `Kursus "${c.title}" diturunkan.`)
+      await load()
+    } catch (err) {
+      setNotice(friendlyError(err, 'Gagal mengubah status tayang kursus.'))
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
   async function handleOpenAnnouncementAttachment(a: Announcement) {
     if (!a.attachment_path) return
     try {
@@ -1739,6 +1786,31 @@ export default function AdminPage() {
         </form>
       </details>
 
+      <details className="bagian builder-details" id="terbit-kursus">
+        <summary>Terbitkan Kursus ({courses.filter((c) => c.is_published === false).length} draf)</summary>
+        <p className="muted">
+          Draf kursus mentor belum terlihat siswa. Admin menerbitkan setelah memeriksa
+          mutu dan jenjang; kursus jalur/jenjang baru hanya diterbitkan Founder.
+        </p>
+        <ul className="list">
+          {courses.map((c) => (
+            <li key={c.id}>
+              {c.title} ({jenjangListLabel(courseJenjang(c))})
+              {c.mentor_id ? ` · mentor: ${names.get(c.mentor_id) ?? ''}` : ' · tanpa mentor'}
+              {' · '}{c.is_published === false ? 'DRAF' : 'Tayang'}{' '}
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                disabled={busyKey === `course-pub-${c.id}`}
+                onClick={() => void handleToggleCoursePublished(c)}
+              >
+                {c.is_published === false ? 'Terbitkan' : 'Turunkan'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </details>
+
       <details className="bagian builder-details" id="buat-course">
         <summary>Buat Kursus</summary>
         <form className="form" onSubmit={handleCreateCourse}>
@@ -2037,8 +2109,21 @@ export default function AdminPage() {
                   <button type="button" className="btn btn-ghost btn-small" onClick={() => void handleOpenAnnouncementAttachment(a)}>📎 {a.attachment_name}</button>{' '}
                 </>
               )}
-              <button type="button" className="btn btn-ghost btn-small" onClick={() => handleEditAnnouncement(a)}>Edit</button>{' '}
-              <button type="button" className="btn btn-ghost btn-small" disabled={busyKey === `ann-${a.id}`} onClick={() => void handleDeleteAnnouncement(a.id)}>{busyKey === `ann-${a.id}` ? 'Menghapus…' : 'Hapus'}</button>
+              {a.created_by === user?.id ? (
+                <>
+                  <button type="button" className="btn btn-ghost btn-small" onClick={() => handleEditAnnouncement(a)}>Edit</button>{' '}
+                  <button type="button" className="btn btn-ghost btn-small" disabled={busyKey === `ann-${a.id}`} onClick={() => void handleDeleteAnnouncement(a.id)}>{busyKey === `ann-${a.id}` ? 'Menghapus…' : 'Hapus'}</button>
+                </>
+              ) : (
+                <>
+                  <span className="muted">Pengumuman penulis lain (Founder/admin lain) — hanya penulisnya yang mengubah. </span>
+                  {a.status !== 'draft' && (
+                    <button type="button" className="btn btn-ghost btn-small" disabled={busyKey === `ann-${a.id}`} onClick={() => void handleUnpublishAnnouncement(a)}>
+                      {busyKey === `ann-${a.id}` ? 'Menurunkan…' : 'Turunkan demi Keselamatan'}
+                    </button>
+                  )}
+                </>
+              )}
             </li>
           ))}
         </ul>

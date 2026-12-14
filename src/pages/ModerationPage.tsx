@@ -733,7 +733,7 @@ export default function ModerationPage() {
   /** Fase 6 (070): ubah satu saklar hak moderasi mentor. */
   async function handleTogglePermission(
     mentorId: string,
-    field: 'can_pin' | 'can_hide' | 'can_warn',
+    field: 'can_pin' | 'can_hide' | 'can_warn' | 'can_moderate_smp',
     value: boolean,
   ) {
     const key = `perm-${mentorId}-${field}`
@@ -925,8 +925,9 @@ export default function ModerationPage() {
         <p className="muted">
           Atur apa yang boleh dilakukan tiap mentor. Tanpa baris di sini, mentor tetap bisa
           menyematkan di chat proyek (perilaku lama), tapi tidak bisa menyematkan di komunitas
-          dan tidak bisa menyembunyikan konten atau memberi peringatan. Pin grup mentor tetap
-          admin-only.
+          dan tidak bisa menyembunyikan konten atau memberi peringatan. Pra-moderasi konten
+          SMP hanya admin dan mentor yang ditunjuk sebagai Moderator SMP di sini. Pin grup
+          mentor tetap admin-only.
         </p>
         {permissions === null || mentors === null ? <MigrationNotice migration="070" /> : mentors.length === 0 ? (
           <p className="empty">Belum ada mentor.</p>
@@ -937,6 +938,7 @@ export default function ModerationPage() {
               const canPin = perm?.can_pin ?? true
               const canHide = perm?.can_hide ?? false
               const canWarn = perm?.can_warn ?? false
+              const canModerateSmp = perm?.can_moderate_smp ?? false
               return (
                 <li key={m.id} className="discussion-item">
                   <p>{m.name ?? m.id}</p>
@@ -967,6 +969,15 @@ export default function ModerationPage() {
                         onChange={() => void handleTogglePermission(m.id, 'can_warn', !canWarn)}
                       />
                       Peringatan
+                    </label>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <input
+                        type="checkbox"
+                        checked={canModerateSmp}
+                        disabled={busyKey !== null}
+                        onChange={() => void handleTogglePermission(m.id, 'can_moderate_smp', !canModerateSmp)}
+                      />
+                      Moderator SMP
                     </label>
                   </div>
                 </li>

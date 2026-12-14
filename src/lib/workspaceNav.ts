@@ -83,6 +83,7 @@ export const ADMIN_NAV_GROUPS: WorkspaceNavGroup[] = [
   {
     title: 'Laporan & Pengaturan',
     entries: [
+      { to: '/admin/catatan-operasional', label: 'Catatan Operasional', icon: 'fileText' },
       { to: '/admin/analitik', label: 'Analitik', icon: 'chart' },
       { to: '/admin/pengaturan', label: 'Pengaturan', icon: 'settings' },
     ],

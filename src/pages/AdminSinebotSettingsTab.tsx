@@ -260,6 +260,10 @@ export default function AdminSinebotSettingsTab() {
     setRowNotice(key, null)
     try {
       const updated = await setSetting(key, value)
+      if (updated.status === 'menunggu_persetujuan_founder') {
+        setRowNotice(key, 'Usulan terkirim ke Founder — provider/model belum berubah sampai Founder menyetujui.')
+        return
+      }
       setSettings((prev) => {
         if (!prev) return [updated]
         const exists = prev.some((s) => s.key === key)
@@ -304,14 +308,15 @@ export default function AdminSinebotSettingsTab() {
         server (Supabase Secrets).
       </p>
       <p className="muted">
-        Perubahan di sini langsung memengaruhi jawaban SINEBOT berikutnya. Simpan per baris;
-        tiap baris menampilkan siapa yang terakhir mengubahnya dan kapan.
+        Parameter teknis langsung memengaruhi jawaban SINEBOT berikutnya. Provider/model
+        utama dan cadangan adalah keputusan Founder: simpan di sini mengirim usulan,
+        berlaku setelah Founder menyetujui. Simpan per baris.
       </p>
 
       <section className="section" aria-label="Pengaturan AI">
         <SettingRow
           label="Provider utama"
-          hint="Provider dan model yang dipakai pertama untuk menjawab."
+          hint="Provider dan model yang dipakai pertama untuk menjawab. Perubahan = usulan ke Founder (keputusan akhir Founder)."
           setting={byKey('provider_primary')}
           busy={busy}
           saving={busyKey === 'provider_primary'}

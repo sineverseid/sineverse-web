@@ -72,6 +72,9 @@ export interface Course {
    *  belum ada (migrasi belum diterapkan) = undefined, diperlakukan
    *  sebagai {sma,smk} — perilaku lama persis. */
   jenjang?: Jenjang[] | null
+  /** Migrasi 128: draf mentor belum tayang (false) sampai admin
+   *  menerbitkan; kursus lama true. */
+  is_published?: boolean | null
 }
 
 export interface Module {
