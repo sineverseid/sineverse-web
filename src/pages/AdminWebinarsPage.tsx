@@ -3,8 +3,11 @@
 // ekspor CSV, instruksi pembayaran.
 import { useCallback, useEffect, useState } from 'react'
 import PageHeader from '../components/PageHeader'
+import { useAuth } from '../context/AuthContext'
 import {
   adminConfirmWebinarPayment,
+  adminDeleteWebinar,
+  adminUploadWebinarPoster,
   adminIssueWebinarCertificate,
   adminListWebinarRegistrations,
   adminListWebinars,
@@ -54,6 +57,7 @@ function downloadCsv(filename: string, rows: string[][]) {
 }
 
 export default function AdminWebinarsPage() {
+  const { user } = useAuth()
   const [webinars, setWebinars] = useState<AdminWebinar[]>([])
   const [form, setForm] = useState<WebinarFormInput>(EMPTY_FORM)
   const [instructions, setInstructions] = useState('')
@@ -62,6 +66,9 @@ export default function AdminWebinarsPage() {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [posterFile, setPosterFile] = useState<File | null>(null)
+  const [posterPreview, setPosterPreview] = useState('')
+  const [posterRemoved, setPosterRemoved] = useState(false)
 
   const load = useCallback(async () => {
     const [rows, setting] = await Promise.all([adminListWebinars(), adminWebinarSettings()])
@@ -113,6 +120,9 @@ export default function AdminWebinarsPage() {
       join_url: w.join_url ?? '',
       status: w.status,
     })
+    setPosterFile(null)
+    setPosterPreview('')
+    setPosterRemoved(false)
     setSelectedId(w.id)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -136,11 +146,21 @@ export default function AdminWebinarsPage() {
           onSubmit={(event) => {
             event.preventDefault()
             void run('save', async () => {
+              let posterUrl = posterRemoved ? '' : form.poster_url
+              if (posterFile) {
+                if (!user) throw new Error('Sesi admin tidak ditemukan. Masuk lagi lalu coba.')
+                posterUrl = await adminUploadWebinarPoster(user.id, posterFile)
+              }
               const id = await adminUpsertWebinar({
                 ...form,
+                poster_url: posterUrl,
                 starts_at: new Date(form.starts_at).toISOString(),
                 ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : '',
               })
+              setForm((current) => ({ ...current, id, poster_url: posterUrl }))
+              setPosterFile(null)
+              setPosterPreview('')
+              setPosterRemoved(false)
               setSelectedId(id)
               return form.status === 'published'
                 ? 'Webinar tersimpan dan terbit di halaman publik /webinar.'
@@ -200,10 +220,53 @@ export default function AdminWebinarsPage() {
               onChange={(e) => setForm({ ...form, quota: e.target.value })}
             />
           </label>
-          <label>
-            URL poster (boleh kosong)
-            <input value={form.poster_url} onChange={(e) => setForm({ ...form, poster_url: e.target.value })} />
-          </label>
+          <div>
+            <span style={{ display: 'block', fontWeight: 600, marginBottom: '0.35rem' }}>
+              Poster webinar
+            </span>
+            {(posterPreview || (!posterRemoved && form.poster_url)) && (
+              <img
+                src={posterPreview || form.poster_url}
+                alt="Pratinjau poster webinar"
+                style={{
+                  display: 'block', width: '100%', maxWidth: 420, maxHeight: 320,
+                  objectFit: 'contain', borderRadius: 12, border: '1px solid #dfe6ee',
+                  marginBottom: '0.6rem', background: '#f5f7fa',
+                }}
+              />
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              aria-label="Upload gambar poster webinar"
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null
+                if (posterPreview) URL.revokeObjectURL(posterPreview)
+                setPosterFile(file)
+                setPosterPreview(file ? URL.createObjectURL(file) : '')
+                setPosterRemoved(false)
+              }}
+            />
+            <p className="muted" style={{ margin: '0.35rem 0' }}>
+              Upload gambar langsung dari perangkat, tanpa batas MB. Gambar besar
+              dikompres dan diperkecil otomatis sebelum disimpan.
+              {posterFile ? ` Dipilih: ${posterFile.name}.` : ''}
+            </p>
+            {(posterFile || (!posterRemoved && form.poster_url)) && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-small"
+                onClick={() => {
+                  if (posterPreview) URL.revokeObjectURL(posterPreview)
+                  setPosterFile(null)
+                  setPosterPreview('')
+                  setPosterRemoved(true)
+                }}
+              >
+                Hapus Poster
+              </button>
+            )}
+          </div>
           <label>
             Tautan masuk (rahasia, hanya dikirim ke peserta terkonfirmasi)
             <input value={form.join_url} onChange={(e) => setForm({ ...form, join_url: e.target.value })} />
@@ -225,7 +288,12 @@ export default function AdminWebinarsPage() {
               {busy === 'save' ? 'Menyimpan…' : 'Simpan Webinar'}
             </button>
             {form.id && (
-              <button type="button" className="btn btn-secondary" onClick={() => setForm(EMPTY_FORM)}>
+              <button type="button" className="btn btn-secondary" onClick={() => {
+                  setForm(EMPTY_FORM)
+                  setPosterFile(null)
+                  setPosterPreview('')
+                  setPosterRemoved(false)
+                }}>
                 Buat Baru
               </button>
             )}
@@ -265,6 +333,11 @@ export default function AdminWebinarsPage() {
 
       <section className="card" style={{ padding: '1.25rem', marginBottom: '1rem' }}>
         <h2 style={{ marginTop: 0 }}>Daftar Webinar</h2>
+        <p className="muted">
+          Webinar dapat dihapus permanen selama belum ada peserta terkonfirmasi
+          atau sertifikat terkait. Bila sudah ada, gunakan status Dibatalkan
+          agar riwayat pembayaran dan sertifikat tetap tersimpan.
+        </p>
         {webinars.length === 0 && <p className="muted">Belum ada webinar.</p>}
         <div style={{ display: 'grid', gap: '0.75rem' }}>
           {webinars.map((w) => (
@@ -287,6 +360,28 @@ export default function AdminWebinarsPage() {
                   onClick={() => setSelectedId(w.id)}
                 >
                   Lihat Peserta
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-small"
+                  disabled={busy !== ''}
+                  onClick={() => {
+                    const ok = window.confirm(
+                      `Hapus webinar "${w.title}" secara permanen? Pendaftar yang belum terkonfirmasi juga akan terhapus. Tindakan ini tidak dapat dibatalkan.`,
+                    )
+                    if (!ok) return
+                    void run(`delete-${w.id}`, async () => {
+                      const title = await adminDeleteWebinar(w.id)
+                      if (selectedId === w.id) {
+                        setSelectedId(null)
+                        setRegistrations([])
+                      }
+                      if (form.id === w.id) setForm(EMPTY_FORM)
+                      return `Webinar "${title}" sudah dihapus.`
+                    })
+                  }}
+                >
+                  Hapus Webinar
                 </button>
               </div>
             </article>

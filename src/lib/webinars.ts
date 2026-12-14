@@ -159,6 +159,66 @@ export async function adminUpsertWebinar(input: WebinarFormInput): Promise<strin
   return String(data)
 }
 
+export const WEBINAR_POSTER_BUCKET = 'webinar-posters'
+
+/**
+ * Kompres poster di browser tanpa batas ukuran file asal.
+ * Gambar sebesar apa pun diperkecil ke sisi terpanjang 1600px dan
+ * kualitas diturunkan bertahap sampai ringan untuk diunggah.
+ */
+export async function compressWebinarPoster(file: File): Promise<File> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Poster harus berupa gambar.')
+  }
+  const bitmap = await createImageBitmap(file)
+  const maxSide = 1600
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
+  const width = Math.max(1, Math.round(bitmap.width * scale))
+  const height = Math.max(1, Math.round(bitmap.height * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Browser tidak dapat memproses gambar poster.')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, width, height)
+  ctx.drawImage(bitmap, 0, 0, width, height)
+  bitmap.close()
+
+  let blob: Blob | null = null
+  for (const quality of [0.86, 0.78, 0.7, 0.62, 0.54]) {
+    blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', quality))
+    if (blob && blob.size <= 900_000) break
+  }
+  if (!blob) throw new Error('Gambar poster gagal dikompres.')
+  return new File([blob], 'poster-webinar.jpg', { type: 'image/jpeg' })
+}
+
+export async function adminUploadWebinarPoster(
+  userId: string,
+  file: File,
+): Promise<string> {
+  const compressed = await compressWebinarPoster(file)
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`
+  const { error } = await supabase.storage
+    .from(WEBINAR_POSTER_BUCKET)
+    .upload(path, compressed, { upsert: false, contentType: 'image/jpeg' })
+  if (error) {
+    throw new Error(friendlyError(error, 'Poster gagal diunggah. Coba lagi.'))
+  }
+  return supabase.storage.from(WEBINAR_POSTER_BUCKET).getPublicUrl(path).data.publicUrl
+}
+
+export async function adminDeleteWebinar(id: string): Promise<string> {
+  const { data, error } = await supabase.rpc('admin_delete_webinar', {
+    p_webinar_id: id,
+  })
+  if (error) throw new Error(friendlyError(error, 'Webinar gagal dihapus.'))
+  const row = (data ?? {}) as { title?: string }
+  return row.title ?? 'Webinar'
+}
+
 export async function adminWebinarSettings(instructions?: string): Promise<string> {
   const { data, error } = await supabase.rpc('admin_webinar_settings', {
     p_instructions: instructions ?? null,
