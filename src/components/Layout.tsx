@@ -139,6 +139,7 @@ export default function Layout() {
   const [unread, setUnread] = useState<number | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
   const [topMoreOpen, setTopMoreOpen] = useState(false)
+  const [guestMenuOpen, setGuestMenuOpen] = useState(false)
   const topMoreButtonRef = useRef<HTMLButtonElement | null>(null)
   const topMorePanelRef = useRef<HTMLDivElement | null>(null)
 
@@ -157,6 +158,7 @@ export default function Layout() {
   // Hanya pathname yang dipantau — pindah hash (#...) di halaman yang
   // sama (mis. anchor Admin Panel) tidak ikut digulir ke atas.
   useEffect(() => {
+    setGuestMenuOpen(false)
     window.scrollTo(0, 0)
   }, [location.pathname])
 
@@ -540,14 +542,46 @@ export default function Layout() {
             )}
           </>
         ) : (
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <NavLink to="/webinar" className="nav-cta" style={{ background: 'transparent', border: '1px solid #a3e6c4', color: '#a3e6c4' }}>
-              Webinar
-            </NavLink>
-            <NavLink to="/login" className="nav-cta">
-              Masuk
-            </NavLink>
-          </div>
+          <>
+            <div className="guest-header-actions">
+              <NavLink to="/webinar" className="guest-webinar-link">
+                Webinar &amp; Seminar
+              </NavLink>
+              <NavLink to="/login" className="guest-login-link">
+                Masuk
+              </NavLink>
+              <button
+                type="button"
+                className="guest-menu-button"
+                aria-label={guestMenuOpen ? 'Tutup menu' : 'Buka menu'}
+                aria-expanded={guestMenuOpen}
+                aria-controls="guest-menu-panel"
+                onClick={() => setGuestMenuOpen((v) => !v)}
+              >
+                <span aria-hidden="true" className="guest-menu-lines"><span /><span /><span /></span>
+                <span>Menu</span>
+              </button>
+            </div>
+            {guestMenuOpen && (
+              <nav id="guest-menu-panel" className="guest-menu-panel" aria-label="Menu publik">
+                {[
+                  { to: '/', label: 'Beranda' },
+                  { to: '/webinar', label: 'Webinar & Seminar' },
+                  { to: '/akademi/perkenalan', label: 'Akademi & Kursus' },
+                  { to: '/smp', label: 'Sineas Cilik (SMP)' },
+                  { to: '/showcase/perkenalan', label: 'Etalase Karya' },
+                  { to: '/acara', label: 'Acara' },
+                  { to: '/bantuan', label: 'Bantuan' },
+                  { to: '/login', label: 'Masuk' },
+                  { to: '/register', label: 'Daftar' },
+                ].map((item) => (
+                  <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={() => setGuestMenuOpen(false)}>
+                    {item.label}
+                  </NavLink>
+                ))}
+              </nav>
+            )}
+          </>
         )}
       </header>
 

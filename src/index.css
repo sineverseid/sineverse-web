@@ -8076,3 +8076,16 @@ button.fd-table-row { min-height: 48px; }
 .webinar-register>label{display:grid;gap:.35rem;font-weight:600}
 .webinar-terms{padding-left:1.3rem;line-height:1.55}
 .webinar-kirim{min-height:52px;letter-spacing:.08em;justify-self:start;padding-inline:2.2rem}
+
+
+/* Header publik mobile: tombol Menu hamburger selalu terlihat (15 Des 2026). */
+.guest-header-actions{display:flex;gap:.5rem;align-items:center;margin-left:auto}
+.guest-webinar-link{border:1px solid #a3e6c4;color:#a3e6c4;padding:.55rem .8rem;border-radius:8px;font-weight:700;white-space:nowrap}
+.guest-login-link{background:var(--film-green);color:#fff;padding:.55rem .9rem;border-radius:8px;font-weight:700;white-space:nowrap}
+.guest-menu-button{display:inline-flex;align-items:center;gap:.45rem;min-width:48px;min-height:48px;padding:.55rem .75rem;border-radius:10px;border:1px solid #a3e6c4;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.guest-menu-lines{display:inline-flex;flex-direction:column;gap:4px}
+.guest-menu-lines span{display:block;width:20px;height:2.5px;border-radius:2px;background:#fff}
+.guest-menu-panel{position:absolute;top:calc(100% + .5rem);right:1rem;z-index:40;min-width:min(280px,calc(100vw - 2rem));padding:.5rem;border-radius:14px;background:#F5F7FA;box-shadow:0 16px 40px rgba(23,36,56,.32);display:flex;flex-direction:column;gap:.15rem}
+.guest-menu-panel a{display:flex;align-items:center;min-height:48px;padding:.65rem .8rem;border-radius:10px;color:#172438;font-weight:700;text-decoration:none}
+.guest-menu-panel a.active{background:#16865E;color:#fff}
+@media (max-width:640px){.guest-webinar-link{display:none}.brand-tagline{display:none}}
