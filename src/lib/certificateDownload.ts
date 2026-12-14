@@ -20,6 +20,12 @@
 //    kursus mint muda. Tanpa Exam Passed, tanpa nilai, tanpa persen;
 //    emas hanya aksen kecil bintang/badge. Dipilih lewat
 //    args.jenjang === 'smp' (fallback: judul kursus SMP).
+//  - Sineas Muda (14 Des 2026, referensi Founder): sertifikat
+//    penyelesaian kursus SMA/SMK memakai latar premium hasil generate
+//    AI (gelombang teal geometris, filmstrip, badge aperture SINEAS
+//    MUDA kanan atas) + logo wordmark SINEVERSE "LEARN. CREATE.
+//    COLLABORATE." kiri atas; teks dinamis digambar di atasnya.
+//    Jenis sertifikat lain tetap desain lama.
 // Teks dokumen SMA/SMK berbahasa Inggris persis seperti referensi; yang berubah
 // hanya datanya (nama, course, serial SVS-CRS-... / SVS-MNT-...,
 // tanggal terbit, tempat Tangerang pada sertifikat mentor).
@@ -1637,6 +1643,200 @@ function drawSmpCertificate(
   ctx.stroke()
 }
 
+
+/** Empat kotak syarat Sineas Muda di atas latar premium (lebih lebar
+ *  mengikuti referensi Founder 14 Des 2026). */
+function drawSineasMudaBoxes(ctx: CanvasRenderingContext2D, y: number, boxH: number): void {
+  const boxes = [
+    { label: 'Course', sub: 'Completed', icon: drawIconCourse },
+    { label: 'Exam', sub: 'Passed', icon: drawIconExam },
+    { label: 'Practice', sub: 'Completed', icon: drawIconPractice },
+    { label: 'Project', sub: 'Submitted', icon: drawIconProject },
+  ]
+  const boxW = 285
+  const gap = 28
+  const x0 = (CERT_WIDTH - (boxes.length * boxW + (boxes.length - 1) * gap)) / 2
+  boxes.forEach((b, i) => {
+    const x = x0 + i * (boxW + gap)
+    const cx = x + boxW / 2
+    ctx.save()
+    ctx.fillStyle = 'rgba(223, 245, 234, 0.92)'
+    ctx.strokeStyle = '#9FDCC0'
+    ctx.lineWidth = 2
+    roundRectPath(ctx, x, y, boxW, boxH, 24)
+    ctx.fill()
+    ctx.stroke()
+    b.icon(ctx, cx, y + boxH * 0.34, 1.15)
+    ctx.fillStyle = NAVY
+    ctx.textAlign = 'center'
+    ctx.font = `700 27px ${FONT}`
+    ctx.fillText(b.label, cx, y + boxH * 0.74)
+    ctx.fillStyle = MUTED
+    ctx.font = `400 22px ${FONT}`
+    ctx.fillText(b.sub, cx, y + boxH * 0.91)
+    ctx.restore()
+  })
+  ctx.save()
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 2
+  for (let i = 1; i < boxes.length; i++) {
+    const x = x0 + i * (boxW + gap) - gap / 2
+    ctx.beginPath()
+    ctx.moveTo(x, y + 28)
+    ctx.lineTo(x, y + boxH - 28)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+/** Sertifikat penyelesaian kursus Sineas Muda (SMA/SMK) di atas latar
+ *  premium hasil generate AI + logo wordmark Founder. Badge aperture
+ *  SINEAS MUDA sudah ada di latar. Hanya dipanggil bila latar DAN logo
+ *  berhasil dimuat; selain itu desain lama yang dipakai. */
+function drawSineasMudaCertificate(
+  ctx: CanvasRenderingContext2D,
+  cert: Certificate,
+  ownerName: string,
+  courseTitle: string | null,
+  qrImg: HTMLImageElement | null,
+  bgImg: HTMLImageElement,
+  logoImg: HTMLImageElement,
+): void {
+  const cx = CERT_WIDTH / 2
+  ctx.drawImage(bgImg, 0, 0, CERT_WIDTH, CERT_HEIGHT)
+
+  // Logo wordmark kiri atas (aset Founder, latar transparan).
+  const logoW = 348
+  const logoH = (logoW * logoImg.naturalHeight) / logoImg.naturalWidth
+  ctx.drawImage(logoImg, 112, 78, logoW, logoH)
+
+  // Nomor sertifikat kanan atas, di atas badge latar.
+  ctx.save()
+  ctx.fillStyle = NAVY
+  ctx.textAlign = 'right'
+  ctx.font = `700 23px ${FONT}`
+  const certNo = `Certificate No. ${cert.serial}`
+  ctx.fillText(certNo, 1662, 74)
+  const certNoW = ctx.measureText(certNo).width
+  ctx.strokeStyle = NAVY
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(1662 - certNoW, 86)
+  ctx.lineTo(1662, 86)
+  ctx.stroke()
+  ctx.restore()
+
+  ctx.textAlign = 'center'
+  ctx.fillStyle = NAVY
+  ctx.font = `700 104px ${FONT}`
+  ctx.fillText('CERTIFICATE', cx, 218)
+
+  ctx.font = `700 38px ${FONT}`
+  drawTracked(ctx, 'OF COMPLETION', cx, 276, 15, 'center')
+  const subW = trackedWidth(ctx, 'OF COMPLETION', 15)
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(cx - subW / 2 - 235, 263)
+  ctx.lineTo(cx - subW / 2 - 34, 263)
+  ctx.moveTo(cx + subW / 2 + 34, 263)
+  ctx.lineTo(cx + subW / 2 + 235, 263)
+  ctx.stroke()
+
+  ctx.fillStyle = NAVY
+  ctx.font = `400 34px ${FONT}`
+  ctx.fillText('This certificate is proudly presented to', cx, 348)
+
+  const nameBase = drawRecipientName(ctx, ownerName, 448)
+  const tight = nameBase > 500
+  const ruleY = nameBase + (tight ? 38 : 46)
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(cx - 500, ruleY)
+  ctx.lineTo(cx - 34, ruleY)
+  ctx.moveTo(cx + 34, ruleY)
+  ctx.lineTo(cx + 500, ruleY)
+  ctx.stroke()
+  drawSparkle(ctx, cx, ruleY, 17, TEAL_LIGHT)
+
+  const reqY = ruleY + (tight ? 48 : 58)
+  ctx.fillStyle = NAVY
+  drawRichLine(
+    ctx,
+    [
+      { text: 'for successfully completing the ', bold: false },
+      { text: 'SINEVERSE', bold: true },
+      { text: ' program as a member, by fulfilling all requirements:', bold: false },
+    ],
+    cx,
+    reqY,
+    29,
+  )
+
+  const boxesY = reqY + (tight ? 28 : 36)
+  const boxH = tight ? 140 : 158
+  drawSineasMudaBoxes(ctx, boxesY, boxH)
+
+  // Pil nama kursus: gradasi hijau, teks putih (referensi Founder).
+  const pillText = courseTitle ?? 'SINEVERSE'
+  ctx.font = `700 37px ${FONT}`
+  const pillW = Math.max(ctx.measureText(pillText).width + 130, 560)
+  const pillY = boxesY + boxH + (tight ? 20 : 28)
+  const pillGrad = ctx.createLinearGradient(cx - pillW / 2, pillY, cx + pillW / 2, pillY + 72)
+  pillGrad.addColorStop(0, TEAL_LIGHT)
+  pillGrad.addColorStop(0.55, TEAL)
+  pillGrad.addColorStop(1, '#0B5C46')
+  ctx.save()
+  ctx.shadowColor = 'rgba(11, 92, 70, 0.35)'
+  ctx.shadowBlur = 16
+  ctx.shadowOffsetY = 6
+  ctx.fillStyle = pillGrad
+  roundRectPath(ctx, cx - pillW / 2, pillY, pillW, 72, 36)
+  ctx.fill()
+  ctx.restore()
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)'
+  ctx.lineWidth = 2
+  roundRectPath(ctx, cx - pillW / 2 + 4, pillY + 4, pillW - 8, 64, 32)
+  ctx.stroke()
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fillText(pillText, cx, pillY + 48)
+
+  const givenY = pillY + 72 + 50
+  ctx.fillStyle = NAVY
+  ctx.font = `700 31px ${FONT}`
+  ctx.fillText(`Given on ${formatDateEn(cert.issued_at)}`, cx, givenY)
+
+  const keepY = givenY + 70
+  ctx.font = `700 25px ${FONT}`
+  drawTracked(ctx, 'KEEP LEARNING. KEEP CREATING.', cx, keepY, 6, 'center')
+  const keepW = trackedWidth(ctx, 'KEEP LEARNING. KEEP CREATING.', 6)
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 2.5
+  ctx.beginPath()
+  ctx.moveTo(cx - keepW / 2 - 120, keepY - 8)
+  ctx.lineTo(cx - keepW / 2 - 28, keepY - 8)
+  ctx.moveTo(cx + keepW / 2 + 28, keepY - 8)
+  ctx.lineTo(cx + keepW / 2 + 120, keepY - 8)
+  ctx.stroke()
+
+  // Bawah: barcode kiri, QR kanan, di atas gelombang sudut latar.
+  drawBarcode(ctx, cert.serial, 270, 902, 62)
+  if (qrImg) ctx.drawImage(qrImg, 1452, 828, 148, 148)
+  ctx.fillStyle = NAVY
+  ctx.font = `700 21px ${FONT}`
+  ctx.fillText('Verify Certificate', 1526, 1008)
+  ctx.font = `700 20px ${FONT}`
+  ctx.fillText(cert.serial, 1526, 1038)
+
+  drawVerifyInstruction(
+    ctx,
+    'To verify this certificate is genuine, scan the QR code or enter the Verification Code on the SINEVERSE Certificate Verification page.',
+    820,
+    1164,
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Render utama
 // ---------------------------------------------------------------------------
@@ -1740,6 +1940,24 @@ export async function renderCertificate(
     }
   }
 
+  // Latar premium + logo wordmark Sineas Muda: hanya sertifikat
+  // penyelesaian kursus SMA/SMK. Bila salah satu gagal dimuat, desain
+  // lama dipakai utuh (fallback).
+  const isSineasMuda = !isMentor && !isSmp && cert.type === 'course'
+  let mudaBgImg: HTMLImageElement | null = null
+  let mudaLogoImg: HTMLImageElement | null = null
+  if (isSineasMuda) {
+    try {
+      ;[mudaBgImg, mudaLogoImg] = await Promise.all([
+        loadImage(`${import.meta.env.BASE_URL}illustrations/sertifikat-sineas-muda-latar.svg`),
+        loadImage(`${import.meta.env.BASE_URL}illustrations/logo-sineverse-wordmark.svg`),
+      ])
+    } catch {
+      mudaBgImg = null
+      mudaLogoImg = null
+    }
+  }
+
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Canvas tidak didukung di browser ini.')
   const s = canvas.width / CERT_WIDTH
@@ -1749,6 +1967,8 @@ export async function renderCertificate(
   const cx = CERT_WIDTH / 2
   if (isSmp) {
     drawSmpCertificate(ctx, cert, ownerName, courseTitle, qrImg, smpBgImg)
+  } else if (isSineasMuda && mudaBgImg && mudaLogoImg) {
+    drawSineasMudaCertificate(ctx, cert, ownerName, courseTitle, qrImg, mudaBgImg, mudaLogoImg)
   } else {
   // Latar + bingkai + merek + nomor + segel (desain SMA/SMK + mentor).
   ctx.fillStyle = '#FDFEFF'
