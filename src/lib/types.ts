@@ -483,6 +483,9 @@ export interface Certificate {
   event_id: string | null
   project_id: string | null
   pdf_storage_path: string | null
+  // Ujian kompetensi / kompetisi asal sertifikat (batas lulus, kategori).
+  exam_id?: string | null
+  competition_id?: string | null
   // 123: sertifikat kelulusan Sineas Muda — snapshot transkrip nilai,
   // rata-rata akhir, dan tanda tangan digital Founder.
   graduation_transcript?: GraduationTranscript | null

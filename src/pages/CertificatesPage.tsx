@@ -19,9 +19,9 @@ import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import QrCode from '../components/QrCode'
-import { downloadCertificatePng, downloadGraduationPdf, renderCertificate } from '../lib/certificateDownload'
+import { downloadCertificatePdf, downloadCertificatePng, downloadGraduationPdf, renderCertificate, type RenderCertificateArgs } from '../lib/certificateDownload'
 import { fmtDate } from '../lib/guarded'
-import { fetchCourses, fetchMyCertificates, fetchProfileNames } from '../lib/supabase'
+import { fetchCompetencyExams, fetchCourses, fetchMyCertificates, fetchProfileNames, supabase } from '../lib/supabase'
 import {
   getMyCourseCertificateQueue,
   getGraduationCertificateSignature,
@@ -108,18 +108,27 @@ const STATUS_BANNER: Record<VerificationResult['status'], { label: string; text:
 
 /** Pratinjau sertifikat sesuai desain referensi (ATM): gambar yang sama
  *  dengan PNG unduhan, diskalakan ke lebar kartu. */
+/** Detail dinamis empat tipe final: batas lulus ujian, tanggal/lokasi
+ *  acara, judul karya — diambil dari data nyata, bukan karangan. */
+type CertDetail = Pick<
+  RenderCertificateArgs,
+  'examPassingScore' | 'eventStartsAt' | 'eventEndsAt' | 'eventLocation' | 'workTitle'
+>
+
 function CertificatePreview({
   cert,
   ownerName,
   courseTitle,
   mentorName,
   jenjang,
+  detail,
 }: {
   cert: Certificate
   ownerName: string
   courseTitle: string | null
   mentorName: string | null
   jenjang?: 'smp' | 'sma' | 'smk' | null
+  detail?: CertDetail
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -131,12 +140,12 @@ function CertificatePreview({
         ? await getGraduationCertificateSignature(cert.serial)
         : null
       if (cancelled) return
-      await renderCertificate(canvas, { cert, ownerName, courseTitle, mentorName, jenjang, founderSignatureImage })
+      await renderCertificate(canvas, { cert, ownerName, courseTitle, mentorName, jenjang, founderSignatureImage, ...detail })
     })().catch(() => {
       // Pratinjau gagal digambar: kartu tetap menampilkan info teks.
     })
     return () => { cancelled = true }
-  }, [cert, ownerName, courseTitle, mentorName, jenjang])
+  }, [cert, ownerName, courseTitle, mentorName, jenjang, detail])
   return (
     <canvas
       ref={ref}
@@ -198,6 +207,7 @@ export function CertificatesPage() {
   const [error, setError] = useState<string | null>(null)
   const [graduation, setGraduation] = useState<GraduationStatus | null>(null)
   const [courseQueue, setCourseQueue] = useState<MyCourseCertificateQueueItem[]>([])
+  const [certDetails, setCertDetails] = useState<Map<string, CertDetail>>(new Map())
 
   useEffect(() => {
     if (!user) return
@@ -218,6 +228,58 @@ export function CertificatesPage() {
           setCerts(rows)
           setCoursesById(courseMap)
           setMentorNames(namesMap)
+        }
+        // Detail empat tipe final dari data nyata (best-effort: gagal
+        // mengambil detail tidak menggagalkan daftar sertifikat).
+        try {
+          const details = new Map<string, CertDetail>()
+          const examIds = rows.filter((c) => c.type === 'exam' && c.exam_id).map((c) => c.exam_id as string)
+          if (examIds.length > 0) {
+            const exams = (await fetchCompetencyExams()) ?? []
+            const byId = new Map(exams.map((e) => [e.id, e]))
+            for (const c of rows) {
+              if (c.type === 'exam' && c.exam_id && byId.has(c.exam_id)) {
+                details.set(c.id, { examPassingScore: byId.get(c.exam_id)?.passing_score ?? null })
+              }
+            }
+          }
+          const eventIds = rows.filter((c) => c.type === 'event' && c.event_id).map((c) => c.event_id as string)
+          if (eventIds.length > 0) {
+            const { data } = await supabase
+              .from('events')
+              .select('id,starts_at,ends_at,location')
+              .in('id', eventIds)
+            const byId = new Map(
+              ((data ?? []) as { id: string; starts_at: string | null; ends_at: string | null; location: string | null }[]).map(
+                (e) => [e.id, e],
+              ),
+            )
+            for (const c of rows) {
+              const ev = c.event_id ? byId.get(c.event_id) : undefined
+              if (c.type === 'event' && ev) {
+                details.set(c.id, {
+                  eventStartsAt: ev.starts_at,
+                  eventEndsAt: ev.ends_at,
+                  eventLocation: ev.location,
+                })
+              }
+            }
+          }
+          const projectIds = rows.filter((c) => c.type === 'work' && c.project_id).map((c) => c.project_id as string)
+          if (projectIds.length > 0) {
+            const { data } = await supabase.from('final_projects').select('id,title').in('id', projectIds)
+            const byId = new Map(
+              ((data ?? []) as { id: string; title: string }[]).map((fp) => [fp.id, fp.title]),
+            )
+            for (const c of rows) {
+              if (c.type === 'work' && c.project_id && byId.has(c.project_id)) {
+                details.set(c.id, { workTitle: byId.get(c.project_id) ?? null })
+              }
+            }
+          }
+          if (!cancelled && details.size > 0) setCertDetails(details)
+        } catch {
+          // Detail opsional: sertifikat tetap tampil dari snapshot server.
         }
         // Pengajuan kelulusan otomatis: memuat status sekaligus
         // mendeteksi siswa yang sudah memenuhi syarat seluruh kursus.
@@ -263,7 +325,7 @@ export function CertificatesPage() {
   const ownerName =
     profile?.name?.trim() || user?.email?.split('@')[0] || 'Siswa'
 
-  async function handleDownload(cert: Certificate, courseTitle: string | null, mentorName: string | null, jenjang?: 'smp' | 'sma' | 'smk' | null) {
+  async function handleDownload(cert: Certificate, courseTitle: string | null, mentorName: string | null, jenjang?: 'smp' | 'sma' | 'smk' | null, format: 'png' | 'pdf' = 'png') {
     setDownloadError(null)
     setDownloadingSerial(cert.serial)
     try {
@@ -286,8 +348,10 @@ export function CertificatesPage() {
           })
         const founderSignatureImage = await getGraduationCertificateSignature(cert.serial)
         await downloadGraduationPdf({ cert, ownerName, courseTitle, mentorName, jenjang, graduationRows: rows, founderSignatureImage })
+      } else if (format === 'pdf') {
+        await downloadCertificatePdf({ cert, ownerName, courseTitle, mentorName, jenjang, ...certDetails.get(cert.id) })
       } else {
-        await downloadCertificatePng({ cert, ownerName, courseTitle, mentorName, jenjang })
+        await downloadCertificatePng({ cert, ownerName, courseTitle, mentorName, jenjang, ...certDetails.get(cert.id) })
       }
     } catch (err) {
       setDownloadError(friendlyError(err, 'Gagal mengunduh sertifikat.'))
@@ -403,7 +467,7 @@ export function CertificatesPage() {
             const programTitle = course?.title ?? c.program_name ?? null
             return (
               <li key={c.id} className="discussion-item" style={TYPE_STYLE[c.type]}>
-                <CertificatePreview cert={c} ownerName={ownerName} courseTitle={programTitle} mentorName={mentorName ?? null} jenjang={certJenjang(course)} />
+                <CertificatePreview cert={c} ownerName={ownerName} courseTitle={programTitle} mentorName={mentorName ?? null} jenjang={certJenjang(course)} detail={certDetails.get(c.id)} />
                 <p className="discussion-meta">{TYPE_LABEL[c.type]} · Diterbitkan {fmtDate(c.issued_at)}</p>
                 <h3>{c.serial}</h3>
                 {programTitle && <p><strong>{programTitle}</strong></p>}
@@ -443,6 +507,17 @@ export function CertificatesPage() {
                     >
                       {downloadingSerial === c.serial ? 'Mengunduh…' : c.type === 'academy' ? 'Unduh Sertifikat Kelulusan (PDF 2 halaman)' : 'Unduh Sertifikat (PNG)'}
                     </button>
+                    {c.type === 'mentor' || c.type === 'exam' || c.type === 'event' || c.type === 'work' ? (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-small"
+                        style={{ marginLeft: '0.5rem' }}
+                        onClick={() => void handleDownload(c, programTitle, mentorName ?? null, certJenjang(course), 'pdf')}
+                        disabled={downloadingSerial === c.serial}
+                      >
+                        Unduh Sertifikat (PDF)
+                      </button>
+                    ) : null}
                   </p>
                 )}
               </li>
@@ -603,8 +678,7 @@ export function VerifyCertificatePage() {
     <div className="page page-narrow">
       <h1>Verifikasi Sertifikat</h1>
       <p className="muted">
-        Pindai kode QR pada sertifikat (dokumen mentor tidak memuat QR — pakai nomor
-        serialnya), atau masukkan nomor serial (mis. SVS-CRS-2026-0001) untuk memeriksa
+        Pindai kode QR pada sertifikat, atau masukkan nomor serial (mis. SVS-CRS-2026-0001) untuk memeriksa
         keasliannya. Verifikasi tidak memerlukan akun.
       </p>
       <form className="form" onSubmit={handleVerify}>

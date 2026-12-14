@@ -82,6 +82,14 @@ export interface RenderCertificateArgs {
   graduationRows?: GraduationTranscriptRow[]
   /** Snapshot coretan tanda tangan Founder (data URL) untuk academy. */
   founderSignatureImage?: string | null
+  /** Batas lulus ujian kompetensi (competency_exams.passing_score). */
+  examPassingScore?: number | null
+  /** Tanggal + lokasi acara (events) untuk sertifikat acara. */
+  eventStartsAt?: string | null
+  eventEndsAt?: string | null
+  eventLocation?: string | null
+  /** Judul karya pemenang (final_projects.title) untuk sertifikat karya. */
+  workTitle?: string | null
 }
 
 function verificationLink(cert: Certificate): string {
@@ -2261,6 +2269,734 @@ function drawGraduationBack(
 }
 
 // ---------------------------------------------------------------------------
+// Empat tipe final (14 Des 2026, disetujui Founder): mentor, ujian
+// kompetensi, acara, karya. Ornamen v2 presisi mengikuti pratinjau
+// sertifikat-*-final.png: kanvas 1754x1240, tengah 877, pusat barcode
+// 362 dan pusat QR 1392 (tepat ±515 dari tengah), Date of Issue tepat
+// tengah. Semua koordinat teks di bawah adalah posisi ATAS teks
+// (textBaseline 'top'), sama seperti skrip pratinjau PIL.
+// Data selalu nyata: nama penerima, snapshot program/achievement/note
+// dari server, skor + batas lulus ujian, tanggal + lokasi acara, judul
+// karya + kategori/peringkat, serial + barcode Code 39 + QR verifikasi
+// token. Logo memakai berkas asli public/illustrations (tidak digambar
+// ulang). Tipe lain (Sineas Cilik, per kursus alternatif B, kelulusan
+// 2 halaman) tidak berubah.
+// ---------------------------------------------------------------------------
+
+const FINAL_LIGHT = '#F5F8FA'
+const FINAL_TEAL = '#0D5C54'
+const FINAL_GOLD = '#D4AF37'
+const FINAL_INK = '#1E2A3C'
+const FINAL_GRAY = '#606E80'
+const SERIF_FONT = 'Georgia, "Times New Roman", serif'
+const MONO_FONT = 'ui-monospace, "DejaVu Sans Mono", monospace'
+
+interface FinalAssets {
+  iconImg: HTMLImageElement | null
+  wordmarkImg: HTMLImageElement | null
+}
+
+/** RNG deterministik (confetti/bintang simetris sama di tiap render). */
+function seededRandom(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function finalGradient(
+  ctx: CanvasRenderingContext2D,
+  top: string,
+  bottom: string,
+): void {
+  const grad = ctx.createLinearGradient(0, 0, 0, CERT_HEIGHT)
+  grad.addColorStop(0, top)
+  grad.addColorStop(1, bottom)
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, CERT_WIDTH, CERT_HEIGHT)
+}
+
+function finalDotGrid(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  cols: number,
+  rows: number,
+  color: string,
+): void {
+  ctx.fillStyle = color
+  for (let i = 0; i < cols; i++) {
+    for (let j = 0; j < rows; j++) {
+      ctx.beginPath()
+      ctx.arc(x0 + i * 34, y0 + j * 34, 4, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+}
+
+/** Gelombang sinus berlapis samar (ornamen v2), diburamkan bila bisa. */
+function finalWaves(
+  ctx: CanvasRenderingContext2D,
+  baseY: number,
+  amp: number,
+  layers: number,
+  rgb: string,
+  alpha: number,
+): void {
+  ctx.save()
+  try {
+    ctx.filter = 'blur(6px)'
+  } catch {
+    // Browser tanpa canvas filter: gelombang tetap digambar tajam samar.
+  }
+  ctx.lineCap = 'round'
+  for (let k = 0; k < layers; k++) {
+    ctx.strokeStyle = `rgba(${rgb}, ${Math.max(18, alpha - k * 12) / 255})`
+    ctx.lineWidth = 34 - k * 5
+    ctx.beginPath()
+    for (let x = 0; x <= CERT_WIDTH; x += 8) {
+      const y = baseY - k * 46 - amp * Math.sin((x / CERT_WIDTH) * Math.PI * 1.4 + k * 0.9)
+      if (x === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+function finalDiamond(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.moveTo(x, y - r)
+  ctx.lineTo(x + r, y)
+  ctx.lineTo(x, y + r)
+  ctx.lineTo(x - r, y)
+  ctx.closePath()
+  ctx.fill()
+}
+
+/** Garis aksen kiri-kanan subjudul + belah ketupat di ujung luar. */
+function finalAccentLines(
+  ctx: CanvasRenderingContext2D,
+  y: number,
+  half: number,
+  gap: number,
+  color: string,
+): void {
+  const cx = CERT_WIDTH / 2
+  ctx.strokeStyle = color
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  for (const sgn of [-1, 1]) {
+    ctx.moveTo(cx + sgn * gap, y)
+    ctx.lineTo(cx + sgn * half, y)
+  }
+  ctx.stroke()
+  for (const sgn of [-1, 1]) finalDiamond(ctx, cx + sgn * (half + 22), y, 8, color)
+}
+
+interface FinalTextOpts {
+  weight?: number
+  style?: 'normal' | 'italic'
+  family?: string
+  tracking?: number
+  maxWidth?: number
+  minSize?: number
+}
+
+/** Teks rata tengah di cx=877, `top` = atas teks; menyusut agar muat. */
+function finalText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  top: number,
+  size: number,
+  color: string,
+  opts: FinalTextOpts = {},
+): void {
+  const weight = opts.weight ?? 400
+  const style = opts.style ?? 'normal'
+  const family = opts.family ?? FONT
+  const tracking = opts.tracking ?? 0
+  const maxWidth = opts.maxWidth ?? 1400
+  const minSize = opts.minSize ?? 18
+  let s = size
+  ctx.font = `${style} ${weight} ${s}px ${family}`
+  while (s > minSize && trackedWidth(ctx, text, tracking) > maxWidth) {
+    s -= 2
+    ctx.font = `${style} ${weight} ${s}px ${family}`
+  }
+  ctx.fillStyle = color
+  ctx.textAlign = 'center'
+  if (tracking > 0) drawTracked(ctx, text, CERT_WIDTH / 2, top, tracking, 'center')
+  else ctx.fillText(text, CERT_WIDTH / 2, top)
+}
+
+/** Barcode Code 39 selebar tepat `width` (pusat 362 pada blok bawah). */
+function finalBarcodeBars(
+  ctx: CanvasRenderingContext2D,
+  serial: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  color: string,
+): void {
+  const encoded = serial.toUpperCase()
+  for (const ch of encoded) {
+    if (!CODE39[ch]) {
+      throw new Error(
+        `Nomor serial sertifikat mengandung karakter yang tidak didukung barcode Code 39: "${ch}".`,
+      )
+    }
+  }
+  const data = `*${encoded}*`
+  let total = 0
+  for (const ch of data) {
+    const pat = CODE39[ch]
+    for (let i = 0; i < 9; i++) total += pat[i] === '1' ? 3 : 1
+    total += 1
+  }
+  total -= 1
+  const unit = width / total
+  ctx.fillStyle = color
+  let cur = x
+  for (const ch of data) {
+    const pat = CODE39[ch]
+    for (let i = 0; i < 9; i++) {
+      const w = (pat[i] === '1' ? 3 : 1) * unit
+      if (i % 2 === 0) ctx.fillRect(cur, y, Math.max(w - 0.6, 0.6), height)
+      cur += w
+    }
+    cur += unit
+  }
+}
+
+/**
+ * Blok bawah presisi: CERTIFICATE NO. + barcode (pusat 362), DATE OF
+ * ISSUE tepat tengah (877), SCAN TO VERIFY + QR (pusat 1392).
+ * `y` = atas label. Varian gelap memakai tinta terang di atas navy.
+ */
+function finalBottom(
+  ctx: CanvasRenderingContext2D,
+  cert: Certificate,
+  qrImg: HTMLImageElement | null,
+  y: number,
+  dark: boolean,
+): void {
+  const cx = CERT_WIDTH / 2
+  const fg = dark ? '#EBF4F0' : NAVY
+  const sub = dark ? '#EBF4F0' : FINAL_GRAY
+  ctx.textAlign = 'center'
+  ctx.font = `700 19px ${FONT}`
+  ctx.fillStyle = sub
+  drawTracked(ctx, 'CERTIFICATE NO.', cx - 515, y, 5, 'center')
+  finalBarcodeBars(ctx, cert.serial, cx - 515 - 152, y + 44, 304, 62, fg)
+  ctx.font = `400 24px ${MONO_FONT}`
+  ctx.fillStyle = fg
+  drawTracked(ctx, cert.serial.toUpperCase(), cx - 515, y + 122, 2, 'center')
+
+  ctx.font = `700 19px ${FONT}`
+  ctx.fillStyle = sub
+  drawTracked(ctx, 'DATE OF ISSUE', cx, y, 5, 'center')
+  ctx.font = `600 34px ${FONT}`
+  ctx.fillStyle = fg
+  ctx.fillText(formatDateEn(cert.issued_at), cx, y + 62)
+
+  ctx.font = `700 19px ${FONT}`
+  ctx.fillStyle = sub
+  drawTracked(ctx, 'SCAN TO VERIFY', cx + 515, y, 4, 'center')
+  if (qrImg) {
+    // QR digambar 152px (termasuk quiet zone margin) supaya area modul
+    // ±140px seperti pratinjau, pusat tetap tepat 1392.
+    ctx.drawImage(qrImg, cx + 515 - 76, y + 30, 152, 152)
+  }
+}
+
+/** Ikon logo asli (berkas public/illustrations, tidak digambar ulang). */
+function finalIcon(
+  ctx: CanvasRenderingContext2D,
+  assets: FinalAssets,
+  x: number,
+  y: number,
+  size: number,
+): void {
+  if (assets.iconImg) ctx.drawImage(assets.iconImg, x, y, size, size)
+}
+
+function drawMentorFinal(
+  ctx: CanvasRenderingContext2D,
+  args: RenderCertificateArgs,
+  qrImg: HTMLImageElement | null,
+  assets: FinalAssets,
+): void {
+  const { cert, ownerName, courseTitle } = args
+  const cx = CERT_WIDTH / 2
+  ctx.textBaseline = 'top'
+  finalGradient(ctx, '#1B2C44', '#0D1626')
+  finalWaves(ctx, CERT_HEIGHT + 110, 70, 6, '22,134,94', 80)
+  finalWaves(ctx, 150, 40, 3, '13,92,84', 55)
+  finalDotGrid(ctx, 110, 120, 6, 4, 'rgba(163,230,196,0.31)')
+  finalDotGrid(ctx, CERT_WIDTH - 110 - 5 * 34, 120, 6, 4, 'rgba(163,230,196,0.31)')
+  ctx.fillStyle = 'rgba(163,230,196,0.16)'
+  for (let yy = 300; yy < 830; yy += 86) {
+    for (const x of [86, CERT_WIDTH - 86 - 30]) {
+      roundRectPath(ctx, x, yy, 30, 44, 7)
+      ctx.fill()
+    }
+  }
+  ctx.strokeStyle = MINT
+  ctx.lineWidth = 3
+  ctx.strokeRect(40, 40, CERT_WIDTH - 80, CERT_HEIGHT - 80)
+  ctx.strokeStyle = '#46786E'
+  ctx.lineWidth = 1
+  ctx.strokeRect(58, 58, CERT_WIDTH - 116, CERT_HEIGHT - 116)
+  for (const [x, y] of [[40, 40], [CERT_WIDTH - 40, 40], [40, CERT_HEIGHT - 40], [CERT_WIDTH - 40, CERT_HEIGHT - 40]] as const) {
+    finalDiamond(ctx, x, y, 13, MINT)
+    finalDiamond(ctx, x, y, 6, NAVY)
+  }
+  finalIcon(ctx, assets, cx - 64, 92, 128)
+  ctx.strokeStyle = MINT
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.arc(cx, 156, 82, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.strokeStyle = '#468C78'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.arc(cx, 156, 94, 0, Math.PI * 2)
+  ctx.stroke()
+
+  finalText(ctx, 'CERTIFICATE OF MENTORSHIP', 252, 54, FINAL_LIGHT, { weight: 800, tracking: 6, maxWidth: 1300 })
+  finalAccentLines(ctx, 344, 560, 400, MINT)
+  finalText(ctx, 'MENTOR SINEAS  •  SINEVERSE', 330, 26, MINT, { weight: 700, tracking: 7 })
+  finalText(ctx, 'Proudly presented to', 410, 38, '#BECDD7', { style: 'italic', family: SERIF_FONT })
+  finalText(ctx, ownerName, 466, 88, FINAL_LIGHT, { weight: 800, maxWidth: 1280, minSize: 40 })
+  ctx.strokeStyle = MINT
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(cx - 280, 592)
+  ctx.lineTo(cx + 280, 592)
+  ctx.stroke()
+  finalDiamond(ctx, cx - 312, 592, 8, MINT)
+  finalDiamond(ctx, cx + 312, 592, 8, MINT)
+  finalText(ctx, 'in appreciation of dedicated mentorship in the course', 626, 33, '#D7E2E9')
+  const course = cleanText(cert.program_name) ?? cleanText(courseTitle) ?? 'SINEVERSE'
+  finalText(ctx, course, 682, 44, MINT, { weight: 800, maxWidth: 1250, minSize: 26 })
+  const issueYear = new Date(cert.issued_at).toLocaleDateString('en-GB', {
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  })
+  finalText(ctx, `Period: January – December ${issueYear}`, 750, 31, '#D7E2E9', { weight: 500 })
+  // Tanpa coretan tanda tangan: baris penyaji teks saja.
+  finalText(ctx, 'Presented by Arif Hidayat, Founder of SINEVERSE', 812, 28, '#AABEC8')
+  const note = cleanText(cert.note)
+  if (note) {
+    finalText(ctx, note.slice(0, 140), 856, 24, '#8FA6B5', {
+      style: 'italic',
+      maxWidth: 1150,
+      minSize: 18,
+    })
+  }
+  finalBottom(ctx, cert, qrImg, 920, true)
+}
+
+function drawExamFinal(
+  ctx: CanvasRenderingContext2D,
+  args: RenderCertificateArgs,
+  qrImg: HTMLImageElement | null,
+  assets: FinalAssets,
+): void {
+  const { cert, ownerName, courseTitle } = args
+  const cx = CERT_WIDTH / 2
+  ctx.textBaseline = 'top'
+  finalGradient(ctx, '#FAFCFB', '#E8F4EF')
+  // Pita gelombang sisi kiri-kanan.
+  ctx.save()
+  try {
+    ctx.filter = 'blur(3px)'
+  } catch {
+    // Tanpa filter: pita tetap samar.
+  }
+  ctx.lineCap = 'round'
+  for (const [sgn, x0] of [[-1, 0], [1, CERT_WIDTH]] as const) {
+    for (let k = 0; k < 4; k++) {
+      ctx.strokeStyle = `rgba(22,134,94,${(66 - k * 13) / 255})`
+      ctx.lineWidth = 22 - k * 4
+      ctx.beginPath()
+      for (let y = 0; y <= CERT_HEIGHT; y += 10) {
+        const x = x0 + sgn * (30 + k * 36 + 46 * Math.sin((y / CERT_HEIGHT) * Math.PI * 2 + k))
+        if (y === 0) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      }
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
+  finalDotGrid(ctx, 170, 752, 6, 4, 'rgba(22,134,94,0.22)')
+  finalDotGrid(ctx, CERT_WIDTH - 170 - 5 * 34, 752, 6, 4, 'rgba(22,134,94,0.22)')
+  ctx.fillStyle = TEAL
+  ctx.fillRect(0, 0, CERT_WIDTH, 18)
+  ctx.fillStyle = MINT
+  ctx.fillRect(0, 18, CERT_WIDTH, 6)
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 4
+  for (const [x, y, sx, sy] of [
+    [52, 64, 1, 1],
+    [CERT_WIDTH - 52, 64, -1, 1],
+    [52, CERT_HEIGHT - 52, 1, -1],
+    [CERT_WIDTH - 52, CERT_HEIGHT - 52, -1, -1],
+  ] as const) {
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x + sx * 90, y)
+    ctx.moveTo(x, y)
+    ctx.lineTo(x, y + sy * 90)
+    ctx.stroke()
+  }
+  // Logo asli kiri atas: ikon + wordmark.
+  finalIcon(ctx, assets, 130, 84, 104)
+  if (assets.wordmarkImg) {
+    const wm = assets.wordmarkImg
+    const wmH = Math.round((340 * wm.naturalHeight) / wm.naturalWidth)
+    ctx.drawImage(wm, 256, 84 + (104 - wmH) / 2, 340, wmH)
+  } else {
+    ctx.textAlign = 'left'
+    ctx.fillStyle = NAVY
+    ctx.font = `800 44px ${FONT}`
+    ctx.fillText('SINEVERSE', 256, 104)
+  }
+  ctx.textAlign = 'center'
+  ctx.fillStyle = TEAL
+  ctx.font = `700 26px ${FONT}`
+  drawTracked(ctx, args.jenjang === 'smp' ? 'SINEAS CILIK' : 'SINEAS MUDA', 1490, 104, 6, 'center')
+
+  finalText(ctx, 'CERTIFICATE OF COMPETENCY', 238, 58, NAVY, { weight: 800, tracking: 4, maxWidth: 1350 })
+  finalAccentLines(ctx, 336, 620, 470, TEAL)
+  finalText(ctx, 'COMPETENCY EXAMINATION  •  SINEVERSE', 322, 25, TEAL, { weight: 700, tracking: 6 })
+  finalText(ctx, 'This is to certify that', 404, 38, FINAL_GRAY, { style: 'italic', family: SERIF_FONT })
+  finalText(ctx, ownerName, 458, 88, NAVY, { weight: 800, maxWidth: 1250, minSize: 40 })
+  ctx.strokeStyle = MINT
+  ctx.lineWidth = 4
+  ctx.beginPath()
+  ctx.moveTo(cx - 200, 574)
+  ctx.lineTo(cx + 200, 574)
+  ctx.stroke()
+  finalText(ctx, 'has passed the competency examination', 596, 33, FINAL_INK)
+  finalText(ctx, examTitleFor(cert, courseTitle), 642, 40, FINAL_TEAL, {
+    weight: 800,
+    maxWidth: 1280,
+    minSize: 24,
+  })
+  // Lingkaran skor.
+  const ccy = 796
+  const r = 66
+  ctx.strokeStyle = MINT
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.arc(cx, ccy, r + 14, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2
+    ctx.moveTo(cx + (r + 20) * Math.cos(a), ccy + (r + 20) * Math.sin(a))
+    ctx.lineTo(cx + (r + 30) * Math.cos(a), ccy + (r + 30) * Math.sin(a))
+  }
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.arc(cx, ccy, r, 0, Math.PI * 2)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fill()
+  ctx.strokeStyle = TEAL
+  ctx.lineWidth = 5
+  ctx.stroke()
+  finalText(ctx, 'SCORE', ccy - 46, 20, FINAL_GRAY, { weight: 700, tracking: 5 })
+  const score = certScore(cert)
+  const scoreText = score === null ? '—' : Number.isInteger(score) ? String(score) : score.toFixed(1)
+  finalText(ctx, scoreText, ccy - 16, 62, NAVY, { weight: 800, maxWidth: 118, minSize: 34 })
+  const detailParts: string[] = []
+  if (args.examPassingScore !== null && args.examPassingScore !== undefined) {
+    detailParts.push(`Passing score: ${args.examPassingScore}`)
+  }
+  const course = cleanText(courseTitle)
+  if (course) detailParts.push(`Course: ${course}`)
+  if (detailParts.length > 0) {
+    finalText(ctx, detailParts.join('  •  '), 908, 27, FINAL_GRAY, { weight: 500, maxWidth: 1250, minSize: 20 })
+  }
+  finalBottom(ctx, cert, qrImg, 970, false)
+}
+
+/** Rentang tanggal acara Inggris (WIB): "12–14 December 2026". */
+function formatEventRange(startsAt: string, endsAt: string | null | undefined): string {
+  const fmt = (v: string, opts: Intl.DateTimeFormatOptions) =>
+    new Date(v).toLocaleDateString('en-GB', { ...opts, timeZone: 'Asia/Jakarta' })
+  const startDay = fmt(startsAt, { day: 'numeric' })
+  const startMonthYear = fmt(startsAt, { month: 'long', year: 'numeric' })
+  if (!endsAt) return `${startDay} ${startMonthYear}`
+  const endDay = fmt(endsAt, { day: 'numeric' })
+  const endMonthYear = fmt(endsAt, { month: 'long', year: 'numeric' })
+  if (startDay === endDay && startMonthYear === endMonthYear) return `${startDay} ${startMonthYear}`
+  if (startMonthYear === endMonthYear) return `${startDay}–${endDay} ${startMonthYear}`
+  return `${startDay} ${startMonthYear} – ${endDay} ${endMonthYear}`
+}
+
+function drawEventFinal(
+  ctx: CanvasRenderingContext2D,
+  args: RenderCertificateArgs,
+  qrImg: HTMLImageElement | null,
+  assets: FinalAssets,
+): void {
+  const { cert, ownerName, courseTitle } = args
+  const cx = CERT_WIDTH / 2
+  ctx.textBaseline = 'top'
+  finalGradient(ctx, '#FAFCFB', '#EAF6F1')
+  // Pita teal bergelombang di atas.
+  ctx.fillStyle = FINAL_TEAL
+  ctx.beginPath()
+  ctx.moveTo(0, 0)
+  ctx.lineTo(CERT_WIDTH, 0)
+  for (let x = CERT_WIDTH; x >= 0; x -= 8) {
+    ctx.lineTo(x, 250 + 46 * Math.sin((x / CERT_WIDTH) * Math.PI * 2))
+  }
+  ctx.closePath()
+  ctx.fill()
+  const waveLine = (base: number, amp: number, phase: number, color: string, width: number) => {
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    ctx.beginPath()
+    for (let x = 0; x <= CERT_WIDTH; x += 8) {
+      const y = base + amp * Math.sin((x / CERT_WIDTH) * Math.PI * 2 + phase)
+      if (x === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+    ctx.stroke()
+  }
+  waveLine(268, 46, 0, 'rgba(163,230,196,0.86)', 10)
+  waveLine(292, 40, 0.5, 'rgba(22,134,94,0.47)', 5)
+  // Confetti + bintang emas simetris cermin kiri-kanan.
+  const rand = seededRandom(7)
+  ctx.fillStyle = 'rgba(22,134,94,0.31)'
+  for (let i = 0; i < 46; i++) {
+    const x = 90 + rand() * 240
+    const y = 360 + rand() * 490
+    const r = 3 + rand() * 4
+    for (const xx of [x, CERT_WIDTH - x]) {
+      ctx.beginPath()
+      ctx.arc(xx, y, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.fillStyle = 'rgba(212,175,55,0.78)'
+  for (const [x, y] of [[180, 440], [CERT_WIDTH - 180, 440], [240, 780], [CERT_WIDTH - 240, 780], [150, 620], [CERT_WIDTH - 150, 620]] as const) {
+    ctx.beginPath()
+    const pts: [number, number][] = [
+      [x, y - 16], [x + 5, y - 5], [x + 16, y], [x + 5, y + 5],
+      [x, y + 16], [x - 5, y + 5], [x - 16, y], [x - 5, y - 5],
+    ]
+    pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)))
+    ctx.closePath()
+    ctx.fill()
+  }
+  // Perforasi tiket sisi.
+  ctx.fillStyle = 'rgba(13,92,84,0.27)'
+  for (let yy = 360; yy < 850; yy += 64) {
+    for (const x of [44, CERT_WIDTH - 44]) {
+      ctx.beginPath()
+      ctx.arc(x, yy, 13, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  finalIcon(ctx, assets, cx - 56, 52, 112)
+  finalText(ctx, 'SINEVERSE', 182, 34, FINAL_LIGHT, { weight: 800, tracking: 10 })
+  finalAccentLines(ctx, 396, 700, 590, TEAL)
+  finalText(ctx, 'CERTIFICATE OF PARTICIPATION', 368, 56, NAVY, { weight: 800, tracking: 3, maxWidth: 1320 })
+  finalText(ctx, 'Proudly presented to', 466, 38, FINAL_GRAY, { style: 'italic', family: SERIF_FONT })
+  finalText(ctx, ownerName, 524, 84, NAVY, { weight: 800, maxWidth: 1200, minSize: 40 })
+  ctx.strokeStyle = MINT
+  ctx.lineWidth = 4
+  ctx.beginPath()
+  ctx.moveTo(cx - 260, 636)
+  ctx.lineTo(cx + 260, 636)
+  ctx.stroke()
+  finalText(ctx, 'for participating in', 656, 33, FINAL_INK)
+  const eventName = cleanText(cert.program_name) ?? cleanText(courseTitle) ?? 'SINEVERSE Event'
+  // Nama acara panjang: menyusut, lalu dua baris bila tetap tidak muat.
+  let eventSize = 46
+  ctx.font = `800 ${eventSize}px ${FONT}`
+  while (eventSize > 34 && ctx.measureText(eventName).width > 1250) {
+    eventSize -= 2
+    ctx.font = `800 ${eventSize}px ${FONT}`
+  }
+  let heldTop = 788
+  if (ctx.measureText(eventName).width <= 1250) {
+    finalText(ctx, eventName, 710, eventSize, FINAL_TEAL, { weight: 800, maxWidth: 1250, minSize: 34 })
+  } else {
+    ctx.font = `800 36px ${FONT}`
+    const lines = wrapText(ctx, eventName, 1200).slice(0, 2)
+    lines.forEach((line, i) =>
+      finalText(ctx, line, 700 + i * 46, 36, FINAL_TEAL, { weight: 800, maxWidth: 1200, minSize: 28 }),
+    )
+    heldTop = 700 + lines.length * 46 + 14
+  }
+  const heldParts: string[] = []
+  if (args.eventStartsAt) {
+    heldParts.push(`Held on ${formatEventRange(args.eventStartsAt, args.eventEndsAt)}`)
+  }
+  const location = cleanText(args.eventLocation)
+  if (location) heldParts.push(location)
+  if (heldParts.length > 0) {
+    finalText(ctx, heldParts.join('  •  '), heldTop, 30, FINAL_GRAY, { weight: 500, maxWidth: 1250, minSize: 20 })
+  }
+  finalBottom(ctx, cert, qrImg, 918, false)
+}
+
+function drawWorkFinal(
+  ctx: CanvasRenderingContext2D,
+  args: RenderCertificateArgs,
+  qrImg: HTMLImageElement | null,
+  assets: FinalAssets,
+): void {
+  const { cert, ownerName, courseTitle } = args
+  const cx = CERT_WIDTH / 2
+  ctx.textBaseline = 'top'
+  finalGradient(ctx, '#162236', '#0A101C')
+  // Bintang halus simetris cermin + titik emas.
+  const rand = seededRandom(11)
+  ctx.fillStyle = 'rgba(245,248,250,0.27)'
+  for (let i = 0; i < 60; i++) {
+    const x = 60 + rand() * (CERT_WIDTH / 2 - 60)
+    const y = 140 + rand() * (CERT_HEIGHT - 300)
+    const r = 2 + rand() * 2
+    for (const xx of [x, CERT_WIDTH - x]) {
+      ctx.beginPath()
+      ctx.arc(xx, y, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  finalDotGrid(ctx, 150, 300, 5, 3, 'rgba(212,175,55,0.31)')
+  finalDotGrid(ctx, CERT_WIDTH - 150 - 4 * 34, 300, 5, 3, 'rgba(212,175,55,0.31)')
+  finalWaves(ctx, CERT_HEIGHT + 70, 55, 4, '13,92,84', 75)
+  // Filmstrip atas-bawah terpusat (21 lubang, x0=95..1659).
+  const n = 21
+  const fw = 44
+  const gap = 32
+  const x0 = (CERT_WIDTH - (n * fw + (n - 1) * gap)) / 2
+  ctx.fillStyle = 'rgba(163,230,196,0.43)'
+  for (const yy of [54, CERT_HEIGHT - 54 - 30]) {
+    for (let i = 0; i < n; i++) {
+      roundRectPath(ctx, x0 + i * (fw + gap), yy, fw, 30, 7)
+      ctx.fill()
+    }
+  }
+  ctx.strokeStyle = FINAL_GOLD
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(x0, 112)
+  ctx.lineTo(CERT_WIDTH - x0, 112)
+  ctx.moveTo(x0, CERT_HEIGHT - 112)
+  ctx.lineTo(CERT_WIDTH - x0, CERT_HEIGHT - 112)
+  ctx.stroke()
+  // Logo asli kiri atas + nama + tagline.
+  finalIcon(ctx, assets, 130, 130, 96)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = FINAL_LIGHT
+  ctx.font = `800 40px ${FONT}`
+  ctx.fillText('SINEVERSE', 248, 140)
+  ctx.fillStyle = MINT
+  ctx.font = `700 17px ${FONT}`
+  drawTracked(ctx, 'LEARN. CREATE. COLLABORATE.', 250, 190, 3, 'left')
+  ctx.textAlign = 'center'
+  ctx.font = `700 25px ${FONT}`
+  drawTracked(ctx, 'SINEVERSE AWARDS', 1450, 158, 6, 'center')
+
+  finalText(ctx, 'CERTIFICATE OF ACHIEVEMENT', 300, 56, FINAL_LIGHT, { weight: 800, tracking: 4, maxWidth: 1320 })
+  finalAccentLines(ctx, 388, 560, 430, FINAL_GOLD)
+  // Laurel emas kiri-kanan nama.
+  for (const sgn of [-1, 1] as const) {
+    const arcCx = cx + sgn * 600
+    ctx.strokeStyle = FINAL_GOLD
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.ellipse(
+      arcCx,
+      555,
+      110,
+      125,
+      0,
+      sgn < 0 ? (105 * Math.PI) / 180 : (-75 * Math.PI) / 180,
+      sgn < 0 ? (255 * Math.PI) / 180 : (75 * Math.PI) / 180,
+    )
+    ctx.stroke()
+    ctx.fillStyle = FINAL_GOLD
+    for (let i = 0; i < 6; i++) {
+      const t = ((sgn < 0 ? 125 + i * 22 : 55 - i * 22) * Math.PI) / 180
+      const x = arcCx + 110 * Math.cos(t)
+      const y = 555 + 125 * Math.sin(t)
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(t + Math.PI / 2)
+      ctx.beginPath()
+      ctx.ellipse(0, 0, 16, 6.5, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    }
+  }
+  finalText(ctx, 'Proudly presented to', 404, 38, '#BECDD7', { style: 'italic', family: SERIF_FONT })
+  finalText(ctx, ownerName, 462, 80, FINAL_LIGHT, { weight: 800, maxWidth: 980, minSize: 38 })
+  finalText(ctx, 'for the award-winning work', 592, 33, '#D7E2E9')
+  const program = cleanText(cert.program_name) ?? cleanText(courseTitle) ?? 'SINEVERSE Competition'
+  const workTitle = cleanText(args.workTitle)
+  finalText(ctx, `“${workTitle ?? program}”`, 648, 52, MINT, {
+    style: 'italic',
+    family: SERIF_FONT,
+    maxWidth: 1050,
+    minSize: 30,
+  })
+  // Piala kecil emas.
+  const tx = cx
+  const ty = 724
+  ctx.fillStyle = FINAL_GOLD
+  ctx.beginPath()
+  ctx.moveTo(tx - 26, ty)
+  ctx.lineTo(tx + 26, ty)
+  ctx.lineTo(tx + 18, ty + 34)
+  ctx.lineTo(tx - 18, ty + 34)
+  ctx.closePath()
+  ctx.fill()
+  ctx.strokeStyle = FINAL_GOLD
+  ctx.lineWidth = 5
+  ctx.beginPath()
+  ctx.ellipse(tx - 29, ty + 14, 15, 16, 0, Math.PI / 2, Math.PI * 1.5)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.ellipse(tx + 29, ty + 14, 15, 16, 0, -Math.PI / 2, Math.PI / 2)
+  ctx.stroke()
+  ctx.fillRect(tx - 5, ty + 34, 10, 14)
+  ctx.fillRect(tx - 20, ty + 48, 40, 8)
+  // Kategori/peringkat dari snapshot achievement server + festival.
+  const achievement = cleanText(cert.achievement_description) ?? ''
+  const rank = achievement.match(/peringkat\s+(\d+)/i)?.[1]
+  const category = achievement.match(/kategori\s+(.+)$/i)?.[1]?.trim()
+  const bottomParts: string[] = []
+  if (rank) bottomParts.push(`Rank ${rank}`)
+  if (category) bottomParts.push(category)
+  if (workTitle) bottomParts.push(program)
+  if (bottomParts.length === 0) bottomParts.push('Winner')
+  finalText(ctx, bottomParts.join('  •  '), 800, 32, FINAL_LIGHT, {
+    weight: 700,
+    tracking: 2,
+    maxWidth: 1250,
+    minSize: 20,
+  })
+  finalBottom(ctx, cert, qrImg, 880, true)
+}
+
+// ---------------------------------------------------------------------------
 // Render utama
 // ---------------------------------------------------------------------------
 
@@ -2345,10 +3081,13 @@ export async function renderCertificate(
       const dataUrl = await QRCode.toDataURL(verificationLink(cert), {
         width: 360,
         margin: 1,
-        // Sertifikat kelulusan: modul terang transparan, tanpa plakat putih.
-        ...(cert.type === 'academy'
+        // Kelulusan + empat tipe final: tanpa plakat putih. Mentor/karya
+        // berlatar navy memakai modul terang seperti pratinjau final.
+        ...(cert.type === 'academy' || cert.type === 'exam' || cert.type === 'event'
           ? { color: { dark: '#172438', light: '#00000000' } }
-          : {}),
+          : cert.type === 'mentor' || cert.type === 'work'
+            ? { color: { dark: '#EBF4F0', light: '#00000000' } }
+            : {}),
       })
       qrImg = await loadImage(dataUrl)
     } catch {
@@ -2424,6 +3163,27 @@ export async function renderCertificate(
     }
   }
 
+  // Empat tipe final memakai logo asli (ikon semua tipe, wordmark ujian).
+  const isFinalFour =
+    cert.type === 'mentor' || cert.type === 'exam' || cert.type === 'event' || cert.type === 'work'
+  const finalAssets: FinalAssets = { iconImg: null, wordmarkImg: null }
+  if (isFinalFour) {
+    try {
+      finalAssets.iconImg = await loadImage(
+        `${import.meta.env.BASE_URL}illustrations/logo-sineverse-ikon.svg`,
+      )
+    } catch {
+      finalAssets.iconImg = null
+    }
+    try {
+      finalAssets.wordmarkImg = await loadImage(
+        `${import.meta.env.BASE_URL}illustrations/logo-sineverse-wordmark.svg`,
+      )
+    } catch {
+      finalAssets.wordmarkImg = null
+    }
+  }
+
   let signatureImg: HTMLImageElement | null = null
   if (cert.type === 'academy' && args.founderSignatureImage) {
     try { signatureImg = await loadImage(args.founderSignatureImage) } catch { signatureImg = null }
@@ -2436,7 +3196,15 @@ export async function renderCertificate(
   ctx.scale(s, s)
 
   const cx = CERT_WIDTH / 2
-  if (isSmp) {
+  if (cert.type === 'mentor') {
+    drawMentorFinal(ctx, args, qrImg, finalAssets)
+  } else if (cert.type === 'exam') {
+    drawExamFinal(ctx, args, qrImg, finalAssets)
+  } else if (cert.type === 'event') {
+    drawEventFinal(ctx, args, qrImg, finalAssets)
+  } else if (cert.type === 'work') {
+    drawWorkFinal(ctx, args, qrImg, finalAssets)
+  } else if (isSmp) {
     drawSmpCertificate(ctx, cert, ownerName, courseTitle, qrImg, smpBgImg, smpLogoImg, smpIconImg)
   } else if (cert.type === 'academy' && mudaBgImg && mudaLogoImg) {
     // Kelulusan v6 dua halaman: renderCertificate = halaman depan.
@@ -2465,11 +3233,13 @@ export async function renderCertificate(
     // Academy, exam = lulus ujian kompetensi, event = partisipasi,
     // work = prestasi produksi film di kompetisi.
     const program = cleanText(cert.program_name) ?? cleanText(courseTitle) ?? 'SINEVERSE'
+    // Empat tipe final sudah dirutekan ke desain baru di atas; cabang
+    // lama ini kini hanya cadangan course/academy.
     const isCourse = cert.type === 'course'
     const isAcademy = cert.type === 'academy'
-    const isEvent = cert.type === 'event'
-    const isWork = cert.type === 'work'
-    const isExam = cert.type === 'exam'
+    const isEvent = false
+    const isWork = false
+    const isExam = false
     // Ujian: pil mencetak NAMA UJIAN (bukan nama kursus) + baris detail
     // kursus/skor di bawah pil, supaya beberapa ujian di kursus yang
     // sama tampak beda (audit 14 Des 2026).
@@ -2854,19 +3624,8 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
   return bytes
 }
 
-/** PDF dua halaman (depan + transkrip) tanpa dependensi baru:
- *  tiap halaman gambar JPEG penuh A4 landscape. */
-export async function downloadGraduationPdf(args: RenderCertificateArgs): Promise<void> {
-  const front = document.createElement('canvas')
-  front.width = CERT_WIDTH
-  front.height = CERT_HEIGHT
-  await renderCertificate(front, args)
-  const back = document.createElement('canvas')
-  back.width = CERT_WIDTH
-  back.height = CERT_HEIGHT
-  await renderGraduationBack(back, args)
-  const images = [front, back].map((c) => dataUrlToBytes(c.toDataURL('image/jpeg', 0.92)))
-
+/** PDF dari gambar JPEG penuh A4 landscape, tanpa dependensi baru. */
+function buildCertificatePdf(images: Uint8Array[]): Blob {
   const pageW = 841.89
   const pageH = 595.28
   const objects: (string | Uint8Array)[][] = []
@@ -2917,13 +3676,40 @@ export async function downloadGraduationPdf(args: RenderCertificateArgs): Promis
   offsets.forEach((offset) => push(`${String(offset).padStart(10, '0')} 00000 n \n`))
   push(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF`)
 
-  const blob = new Blob(chunks as BlobPart[], { type: 'application/pdf' })
+  return new Blob(chunks as BlobPart[], { type: 'application/pdf' })
+}
+
+function saveBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `Sertifikat-Kelulusan-${args.cert.serial}.pdf`
+  a.download = filename
   document.body.appendChild(a)
   a.click()
   a.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Unduh sertifikat satu halaman sebagai PDF (mentor/ujian/acara/karya). */
+export async function downloadCertificatePdf(args: RenderCertificateArgs): Promise<void> {
+  const canvas = document.createElement('canvas')
+  canvas.width = CERT_WIDTH
+  canvas.height = CERT_HEIGHT
+  await renderCertificate(canvas, args)
+  const images = [dataUrlToBytes(canvas.toDataURL('image/jpeg', 0.92))]
+  saveBlob(buildCertificatePdf(images), `Sertifikat-${args.cert.serial}.pdf`)
+}
+
+/** PDF dua halaman (depan + transkrip) sertifikat kelulusan. */
+export async function downloadGraduationPdf(args: RenderCertificateArgs): Promise<void> {
+  const front = document.createElement('canvas')
+  front.width = CERT_WIDTH
+  front.height = CERT_HEIGHT
+  await renderCertificate(front, args)
+  const back = document.createElement('canvas')
+  back.width = CERT_WIDTH
+  back.height = CERT_HEIGHT
+  await renderGraduationBack(back, args)
+  const images = [front, back].map((c) => dataUrlToBytes(c.toDataURL('image/jpeg', 0.92)))
+  saveBlob(buildCertificatePdf(images), `Sertifikat-Kelulusan-${args.cert.serial}.pdf`)
 }
