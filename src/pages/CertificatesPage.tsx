@@ -12,8 +12,8 @@
 // Setiap sertifikat yang masih valid bisa diunduh: PNG, kecuali
 // kelulusan Sineas Muda yang PDF 2 halaman (lib/certificateDownload.ts);
 // yang dicabut/tidak aktif tidak bisa diunduh lagi (B6) dan
-// pratinjaunya menampilkan pita DICABUT. Dokumen PNG mentor tidak
-// memuat QR — QR verifikasi mentor ada di kartu halaman ini.
+// pratinjaunya menampilkan pita DICABUT. Dokumen PNG mentor kini
+// memuat QR verifikasi juga.
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -425,7 +425,7 @@ export function CertificatesPage() {
                 </button>
                 <p className="muted" style={{ marginTop: '0.5rem' }}>
                   {c.type === 'mentor'
-                    ? 'Kode QR verifikasi (dokumen PNG mentor tidak memuat QR; verifikasi juga bisa lewat nomor serial):'
+                    ? 'Kode QR verifikasi (juga tercetak di dokumen; verifikasi bisa lewat nomor serial):'
                     : 'Pindai kode QR untuk verifikasi:'}
                 </p>
                 <QrCode value={verificationLinkForCert(c)} />
@@ -660,7 +660,7 @@ export function VerifyCertificatePage() {
           </button>
           <p className="muted" style={{ marginTop: '0.5rem' }}>
             {result.type === 'mentor'
-              ? 'Kode QR verifikasi (dokumen PNG mentor tidak memuat QR; verifikasi juga bisa lewat nomor serial):'
+              ? 'Kode QR verifikasi (juga tercetak di dokumen; verifikasi bisa lewat nomor serial):'
               : 'Pindai kode QR untuk verifikasi:'}
           </p>
           <QrCode value={verificationLinkForCert(certificateFromVerification(result))} />

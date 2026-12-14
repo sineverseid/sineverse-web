@@ -1366,8 +1366,7 @@ export default function AdminCertificatesPage() {
           Cari berdasarkan nama penerima atau nomor serial, filter berdasarkan jenis, status, dan
           tanggal terbit. Pencabutan membutuhkan konfirmasi + alasan, dan setiap perubahan status
           tercatat di riwayat (log audit). Tautan/QR verifikasi sertifikat yang dicabut tetap
-          mengarah ke halaman verifikasi yang menampilkan status REVOKED (dokumen PNG mentor
-          tidak memuat QR — verifikasinya lewat nomor serial/tautan).
+          mengarah ke halaman verifikasi yang menampilkan status REVOKED.
         </p>
         <div className="pill-tabs" role="tablist" aria-label="Filter status sertifikat">
           <button type="button" className={mgmtStatus === 'all' ? 'pill-tab active' : 'pill-tab'} onClick={() => setMgmtStatus('all')}>Semua ({certificates.length})</button>
