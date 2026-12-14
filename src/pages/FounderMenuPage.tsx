@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import FounderNav from '../components/FounderNav'
+import MentorKpiPanel from '../components/MentorKpiPanel'
 import FounderTools from '../components/FounderTools'
 import Icon from '../components/icons'
 import { founderDecide, getFounderContent, saveFounderContent, type FounderQueueKind } from '../lib/founder'
@@ -788,6 +789,9 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
           }))} unit="siswa" />
           <p className="fd-note">Mentor tanpa aktivitas penilaian tampil dengan tanggal terakhir kosong — itu sinyal jarang aktif.</p>
         </Panel>
+        <Panel title="Sertifikat Mentor Berbasis KPI">
+          <MentorKpiPanel mode="founder" />
+        </Panel>
         <Panel title="Pipeline rekrutmen mentor">
           <Stats items={[
             ['Menunggu', fmt(pipe.menunggu)], ['Disetujui', fmt(pipe.disetujui)],
@@ -797,7 +801,7 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
         </Panel>
         <RecordCrud category="mentor_rating" title="Rating mentor (catatan Founder)"
           titleLabel="Nama mentor (persis seperti di daftar di atas, agar masuk laporan)"
-          emptyText="Rating mentor belum terkumpul otomatis. Catat penilaianmu di sini; judul harus nama mentor persis agar terbaca laporan bulanan."
+          emptyText="Rating siswa kini terkumpul otomatis dan tampil di panel KPI sertifikat mentor di atas. Catatan ini hanya penilaian pribadimu untuk laporan bulanan; judul harus nama mentor persis agar terbaca laporan."
           fields={[{ key: 'rating', label: 'Rating 1–5', type: 'number', min: 1, max: 5, step: '0.1' },
             { key: 'periode', label: 'Periode' }, { key: 'catatan', label: 'Catatan kualitas', type: 'textarea' }]} />
       </>)

@@ -7,8 +7,10 @@
 // posttest, tugas mingguan, tugas praktik akhir, diskusi) dengan bobot
 // + ambang dari RPS SVS-SEM1. Komponen kosong = "Belum lengkap".
 // Mentor/admin tetap bisa mencabut sertifikat.
-// Ditambah 22 Nov 2026: penerbitan Sertifikat Apresiasi Mentor (SVS-MNT)
-// dilakukan DI halaman ini oleh admin (migrasi 023).
+// Sertifikat mentor (migrasi 127): berbasis KPI dan diterbitkan Founder
+// dari menu Founder → Mentor & Kualitas. Di halaman ini admin hanya
+// MEMANTAU panel KPI mentor (baca-saja); server menolak penerbitan dan
+// pencabutan sertifikat mentor oleh admin.
 // Tab penerbitan (10 Des 2026, refactor panel Admin): progres +
 // penerbitan cadangan sertifikat course dan sertifikat SMP, memakai
 // helper lib/certificates.ts. Route lama /admin/sertifikat/terbitkan
@@ -36,7 +38,6 @@ import {
   issueCourseCertificate,
   issueEventCertificate,
   markEventAttendance,
-  issueMentorCertificate,
   issueSmpCompletionCertificate,
   reactivateCertificate,
   revokeCertificate,
@@ -46,6 +47,7 @@ import type {
   EligibilityRow as CourseEligibilityRow,
   SmpCompletionRow,
 } from '../lib/certificates'
+import MentorKpiPanel from '../components/MentorKpiPanel'
 import { isSmpCourse } from '../lib/jenjang'
 import type {
   Assignment,
@@ -709,13 +711,6 @@ export default function AdminCertificatesPage() {
   const [loading, setLoading] = useState(true)
   const [loadingEligibility, setLoadingEligibility] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Sertifikat apresiasi mentor (migrasi 023).
-  const [mentorCourseId, setMentorCourseId] = useState('')
-  const [mentorName, setMentorName] = useState<string | null>(null)
-  const [mentorNote, setMentorNote] = useState('')
-  const [issuingMentor, setIssuingMentor] = useState(false)
-  const [mentorResult, setMentorResult] = useState<{ serial: string; alreadyIssued: boolean } | null>(null)
-  const [mentorError, setMentorError] = useState<string | null>(null)
   // Manajemen Sertifikat (migrasi 024): cari/filter + cabut/aktifkan + riwayat.
   const [mgmtSearch, setMgmtSearch] = useState('')
   const [mgmtType, setMgmtType] = useState<'all' | Certificate['type']>('all')
@@ -816,7 +811,6 @@ export default function AdminCertificatesPage() {
         if (evtRows.length > 0) setEventId(evtRows[0].id)
         if (courseList.length > 0) {
           setSelectedCourseId(courseList[0].id)
-          setMentorCourseId(courseList[0].id)
         }
       } catch (err) {
         if (!cancelled) setError(friendlyError(err, 'Gagal memuat sertifikat.'))
@@ -829,31 +823,6 @@ export default function AdminCertificatesPage() {
       cancelled = true
     }
   }, [])
-
-  // Nama mentor dari course yang dipilih di bagian apresiasi mentor.
-  useEffect(() => {
-    if (!mentorCourseId) {
-      setMentorName(null)
-      return
-    }
-    const course = courses.find((c) => c.id === mentorCourseId)
-    const mentorId = course?.mentor_id ?? null
-    if (!mentorId) {
-      setMentorName(null)
-      return
-    }
-    let cancelled = false
-    fetchProfileNames([mentorId])
-      .then((m) => {
-        if (!cancelled) setMentorName(m.get(mentorId) ?? null)
-      })
-      .catch(() => {
-        if (!cancelled) setMentorName(null)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [mentorCourseId, courses])
 
   async function refreshCertificates() {
     // Muat ulang jendela yang sudah dimuat (halaman 1..mgmtPage).
@@ -882,38 +851,6 @@ export default function AdminCertificatesPage() {
     if (userIds.length > 0) {
       const m = await fetchProfileNames(userIds)
       setNames((prev) => new Map([...prev, ...m]))
-    }
-  }
-
-  async function handleIssueMentor() {
-    const course = courses.find((c) => c.id === mentorCourseId)
-    const mentorId = course?.mentor_id ?? null
-    if (!mentorId) {
-      setMentorError('Kursus ini belum punya mentor.')
-      return
-    }
-    setMentorError(null)
-    setMentorResult(null)
-    setIssuingMentor(true)
-    try {
-      const result = await issueMentorCertificate(mentorId, mentorCourseId, mentorNote.trim() || null)
-      setMentorResult(result)
-      // Fase 2 — beri tahu mentor, hanya bila baru terbit.
-      if (!result.alreadyIssued) {
-        void notifyIfAllowed(
-          mentorId,
-          'nilai',
-          'certificate',
-          'Sertifikat apresiasi mentor terbit',
-          `Sertifikat apresiasi sebagai mentor kursus "${course?.title ?? ''}" sudah terbit: ${result.serial}.`,
-          { certificate_serial: result.serial, certificate_type: 'mentor', course_id: mentorCourseId },
-        ).catch(() => undefined)
-      }
-      await refreshCertificates()
-    } catch (err) {
-      setMentorError(friendlyError(err, 'Gagal menerbitkan sertifikat mentor.'))
-    } finally {
-      setIssuingMentor(false)
     }
   }
 
@@ -1438,7 +1375,9 @@ export default function AdminCertificatesPage() {
                       <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleShowAudit(c.id)}>
                         Riwayat
                       </button>{' '}
-                      {c.status === 'revoked' ? (
+                      {c.type === 'mentor' ? (
+                        <span className="muted">Founder</span>
+                      ) : c.status === 'revoked' ? (
                         <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleReactivate(c.id)} disabled={mgmtBusy}>
                           Aktifkan lagi
                         </button>
@@ -1529,57 +1468,8 @@ export default function AdminCertificatesPage() {
       </section>
 
       <section className="section">
-        <div className="dash-section-head"><h2>Sertifikat Apresiasi Mentor</h2></div>
-        <p className="muted">
-          Terbitkan sertifikat apresiasi (SVS-MNT) untuk mentor yang mengampu sebuah kursus.
-          Satu mentor hanya punya satu sertifikat apresiasi per kursus; bila sudah pernah
-          diterbitkan, nomor serial yang sudah ada akan ditampilkan.
-        </p>
-        <label>
-          Kursus
-          <select
-            value={mentorCourseId}
-            onChange={(e) => {
-              setMentorCourseId(e.target.value)
-              setMentorResult(null)
-              setMentorError(null)
-            }}
-            style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}
-          >
-            {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-          </select>
-        </label>
-        <p className="muted">
-          Mentor kursus ini: {mentorName ? <strong>{mentorName}</strong> : 'belum ada mentor'}
-        </p>
-        <label>
-          Alasan apresiasi
-          <textarea
-            value={mentorNote}
-            onChange={(e) => setMentorNote(e.target.value)}
-            rows={3}
-            maxLength={140}
-            placeholder="Mis. membimbing 10 siswa sampai lulus (maks. 140 karakter)"
-            style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)', width: '100%', boxSizing: 'border-box' }}
-          />
-        </label>
-        <p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => void handleIssueMentor()}
-            disabled={issuingMentor || !mentorCourseId || !mentorName}
-          >
-            {issuingMentor ? 'Menerbitkan…' : 'Terbitkan Sertifikat Mentor'}
-          </button>
-        </p>
-        {mentorResult && (
-          <p className="notice-box">
-            Sertifikat mentor terbit: {mentorResult.serial}
-            {mentorResult.alreadyIssued ? ' (sudah pernah diterbitkan sebelumnya untuk kursus ini).' : '.'}
-          </p>
-        )}
-        {mentorError && <p className="error-box">{mentorError}</p>}
+        <div className="dash-section-head"><h2>Sertifikat Mentor — Pemantauan KPI</h2></div>
+        <MentorKpiPanel mode="admin" />
       </section>
 
       <section className="section">

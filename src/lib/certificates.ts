@@ -356,10 +356,11 @@ export async function issueSmpCompletionCertificate(
   return { serial: row.serial, alreadyIssued: row.already_issued }
 }
 
-/** Terbitkan sertifikat apresiasi mentor via RPC (migrasi 023). Hanya admin;
- *  RPC menolak bila penerima bukan mentor atau bukan pengampu course itu.
- *  Bila sertifikat mentor sudah ada untuk (mentor, course), RPC
- *  mengembalikan serial yang sudah ada (alreadyIssued). */
+/** Terbitkan sertifikat mentor berbasis KPI via RPC (migrasi 127).
+ *  Hanya Founder; server menolak admin dan menolak bila KPI mentor
+ *  (masa mengampu, siswa aktif, tugas dinilai, rating, pelanggaran)
+ *  belum lolos. Bila sertifikat mentor valid sudah ada untuk
+ *  (mentor, course), RPC mengembalikan serial yang sudah ada. */
 export async function issueMentorCertificate(
   mentorId: string,
   courseId: string,

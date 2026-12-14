@@ -24,7 +24,7 @@ export const FOUNDER_MENU: FounderMenuGroup[] = [
       { slug: 'ringkasan', label: 'Ringkasan', icon: 'chart', desc: 'KPI utama, grafik pertumbuhan, dan alert penting.' },
       { slug: 'pertumbuhan', label: 'Pertumbuhan', icon: 'growth', desc: 'Pendaftar baru, sumber trafik, sebaran wilayah, rasio mulai belajar.' },
       { slug: 'engagement', label: 'Engagement & Retensi', icon: 'star', desc: 'Siswa aktif, penyelesaian kelas, berhenti di tengah, NPS.' },
-      { slug: 'mentor', label: 'Mentor & Kualitas', icon: 'mentor', desc: 'Ranking mentor, kelas & siswa per mentor, pipeline rekrutmen.' },
+      { slug: 'mentor', label: 'Mentor & Kualitas', icon: 'mentor', desc: 'KPI & sertifikat mentor, ranking mentor, kelas & siswa per mentor, pipeline rekrutmen.' },
       { slug: 'kelas', label: 'Kelas & Konten', icon: 'academy', desc: 'Kelas terpopuler dan sepi, permintaan kelas, usulan fitur.' },
     ],
   },

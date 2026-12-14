@@ -27,6 +27,7 @@ import { Fragment, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import CourseIndexDrawer from '../components/CourseIndexDrawer'
+import MentorRatingForm from '../components/MentorRatingForm'
 import Icon from '../components/icons'
 import SmpBadgeGrid from '../components/SmpBadgeGrid'
 import { useAuth } from '../context/AuthContext'
@@ -1267,6 +1268,9 @@ export default function CourseDetailPage() {
       )}
       {enrollBlock}
       {learnList}
+      {enrolled && profile?.role === 'siswa' && user && (
+        <MentorRatingForm courseId={course.id} mainMentorId={course.mentor_id} studentId={user.id} />
+      )}
     </section>
   )
 

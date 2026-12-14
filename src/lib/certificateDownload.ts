@@ -2586,16 +2586,51 @@ function drawMentorFinal(
   finalText(ctx, 'in appreciation of dedicated mentorship in the course', 626, 33, '#D7E2E9')
   const course = cleanText(cert.program_name) ?? cleanText(courseTitle) ?? 'SINEVERSE'
   finalText(ctx, course, 682, 44, MINT, { weight: 800, maxWidth: 1250, minSize: 26 })
-  const issueYear = new Date(cert.issued_at).toLocaleDateString('en-GB', {
-    year: 'numeric',
-    timeZone: 'Asia/Jakarta',
-  })
-  finalText(ctx, `Period: January – December ${issueYear}`, 750, 31, '#D7E2E9', { weight: 500 })
+  // Periode nyata dari data mengampu (migrasi 127), bukan Jan–Des tahun
+  // terbit. Sertifikat lama tanpa periode tercatat tidak mengarang
+  // periode: barisnya diganti tanggal terbit.
+  const fmtPeriodDate = (v: string | null | undefined) =>
+    v
+      ? new Date(`${v.slice(0, 10)}T00:00:00+07:00`).toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'Asia/Jakarta',
+        })
+      : null
+  const periodStart = fmtPeriodDate(cert.period_start)
+  const periodEnd = fmtPeriodDate(cert.period_end)
+  finalText(
+    ctx,
+    periodStart && periodEnd
+      ? `Mentoring period: ${periodStart} – ${periodEnd}`
+      : `Issued: ${fmtPeriodDate(cert.issued_at) ?? ''}`,
+    744,
+    31,
+    '#D7E2E9',
+    { weight: 500, maxWidth: 1250, minSize: 22 },
+  )
+  // Angka KPI nyata saat terbit (snapshot server). Rating kosong tampil
+  // apa adanya, tidak dikarang.
+  const kpi = cert.mentor_kpi
+  if (kpi) {
+    const ratingText = kpi.rating_no_data
+      ? 'Student rating: no data yet'
+      : `Student rating: ${kpi.rating_avg}/5 (${kpi.rating_count} ratings)`
+    finalText(
+      ctx,
+      `${kpi.active_students} active students mentored  •  ${kpi.graded_pct ?? '—'}% of assignments graded  •  ${ratingText}`,
+      788,
+      26,
+      MINT,
+      { weight: 600, maxWidth: 1400, minSize: 18 },
+    )
+  }
   // Tanpa coretan tanda tangan: baris penyaji teks saja.
-  finalText(ctx, 'Presented by Arif Hidayat, Founder of SINEVERSE', 812, 28, '#AABEC8')
+  finalText(ctx, 'Presented by Arif Hidayat, Founder of SINEVERSE', 830, 28, '#AABEC8')
   const note = cleanText(cert.note)
   if (note) {
-    finalText(ctx, note.slice(0, 140), 856, 24, '#8FA6B5', {
+    finalText(ctx, note.slice(0, 140), 868, 24, '#8FA6B5', {
       style: 'italic',
       maxWidth: 1150,
       minSize: 18,

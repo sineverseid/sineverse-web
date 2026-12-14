@@ -437,7 +437,7 @@ export function CertificatesPage() {
               peran — mentor/admin tidak punya nilai akhir sebagai siswa. */}
           {profile?.role === 'mentor' ? (
             <>
-              Belum ada sertifikat. Sertifikat apresiasi mentor diterbitkan admin — sertifikat
+              Belum ada sertifikat. Sertifikat mentor diterbitkan Founder berdasarkan KPI mengampu — sertifikat
               yang kamu terima akan tampil di sini.
             </>
           ) : profile?.role === 'admin' ? (

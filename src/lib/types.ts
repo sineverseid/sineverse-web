@@ -492,6 +492,11 @@ export interface Certificate {
   final_average?: number | null
   founder_signed_by?: string | null
   founder_signed_at?: string | null
+  // 127: sertifikat mentor berbasis KPI — snapshot angka KPI saat terbit
+  // + periode mengampu nyata (bukan Jan–Des tahun terbit).
+  mentor_kpi?: import('./mentorKpi').MentorKpi | null
+  period_start?: string | null
+  period_end?: string | null
 }
 
 export interface GraduationTranscriptRow {
