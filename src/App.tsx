@@ -30,6 +30,8 @@ const AdminSinebotPage = lazy(() => import('./pages/AdminSinebotPage'))
 const AdminTicketsPage = lazy(() => import('./pages/AdminTicketsPage'))
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
 const AdminPresencePage = lazy(() => import('./pages/AdminPresencePage'))
+const AdminWebinarsPage = lazy(() => import('./pages/AdminWebinarsPage'))
+const WebinarsPage = lazy(() => import('./pages/WebinarsPage'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
 const AkademiPage = lazy(() => import('./pages/AkademiPage'))
 const AnnouncementsPage = lazy(() => import('./pages/AnnouncementsPage'))
@@ -201,6 +203,9 @@ export default function App() {
             <Route path="pustaka" element={<LibraryPage />} />
             <Route path="pustaka/:id" element={<LibraryDetailPage />} />
             <Route path="acara" element={<EventsPage />} />
+            {/* Webinar umum berbayar (migrasi 133) — publik tanpa akun. */}
+            <Route path="webinar" element={<WebinarsPage />} />
+            <Route path="webinar/:id" element={<WebinarsPage />} />
             <Route path="acara/:id" element={<EventDetailPage />} />
             <Route path="growth" element={<Protected><FounderViewOnly><GrowthPage /></FounderViewOnly></Protected>} />
             {/* Kompetisi & Sertifikat kini tab di dalam halaman Events (/acara);
@@ -456,6 +461,14 @@ export default function App() {
               element={
                 <RoleRoute roles={['admin']}>
                   <AdminEventsPage />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="admin/webinar"
+              element={
+                <RoleRoute roles={['admin']}>
+                  <AdminWebinarsPage />
                 </RoleRoute>
               }
             />

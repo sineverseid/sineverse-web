@@ -139,6 +139,13 @@ const EXPLORE_MENUS: {
     to: '/proyek/perkenalan',
   },
   {
+    id: 'webinar',
+    icon: 'event',
+    name: 'Webinar Umum',
+    short: 'Belajar langsung, terbuka untuk umum',
+    to: '/webinar',
+  },
+  {
     id: 'showcase',
     icon: 'trophy',
     name: 'Etalase',

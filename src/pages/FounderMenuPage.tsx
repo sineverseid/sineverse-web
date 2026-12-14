@@ -8,6 +8,7 @@ import FounderNav from '../components/FounderNav'
 import MentorKpiPanel from '../components/MentorKpiPanel'
 import PresenceReadOnlyPanel from '../components/PresenceReadOnlyPanel'
 import RegistrationGateToggle from '../components/RegistrationGateToggle'
+import FounderWebinarReport from '../components/FounderWebinarReport'
 import FounderTools from '../components/FounderTools'
 import Icon from '../components/icons'
 import { getFounderContent, saveFounderContent } from '../lib/founder'
@@ -1235,6 +1236,9 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
     </>)
     case 'tim': return <Tim ov={ov} reload={reload} />
     case 'laporan': return (<>
+      <Panel title="Laporan Webinar Umum">
+        <FounderWebinarReport />
+      </Panel>
       <LaporanBulanan />
       <Panel title="Export ringkasan dashboard (arsip cepat)">
         <FounderTools onlyTab="laporan" />

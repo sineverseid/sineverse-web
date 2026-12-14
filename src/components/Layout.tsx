@@ -59,6 +59,7 @@ const NAV_ITEMS: NavEntry[] = [
   { to: '/komunitas/perkenalan', label: 'Komunitas', icon: 'community', activePrefix: '/komunitas' },
   { to: '/showcase/perkenalan', label: 'Etalase', icon: 'showcase', activePrefix: '/showcase', roles: ['siswa', 'founder'] },
   { to: '/acara', label: 'Acara', icon: 'event' },
+  { to: '/webinar', label: 'Webinar', icon: 'event', roles: ['siswa', 'mentor', 'admin'] },
   { to: '/growth', label: 'Pertumbuhan', icon: 'growth', roles: ['siswa'] },
   { to: '/pustaka', label: 'Pustaka', icon: 'library' },
   { to: '/mentors', label: 'Mentor Sineas', icon: 'mentor', roles: ['siswa'] },
@@ -539,9 +540,14 @@ export default function Layout() {
             )}
           </>
         ) : (
-          <NavLink to="/login" className="nav-cta">
-            Masuk
-          </NavLink>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <NavLink to="/webinar" className="nav-cta" style={{ background: 'transparent', border: '1px solid #a3e6c4', color: '#a3e6c4' }}>
+              Webinar
+            </NavLink>
+            <NavLink to="/login" className="nav-cta">
+              Masuk
+            </NavLink>
+          </div>
         )}
       </header>
 
@@ -616,6 +622,7 @@ export default function Layout() {
                   <li><Link to="/showcase/perkenalan">Etalase</Link></li>
                   <li><Link to="/smp">Sineas Cilik</Link></li>
                   <li><Link to="/jurnal">Jurnal</Link></li>
+                  <li><Link to="/webinar">Webinar Umum</Link></li>
                 </ul>
               </nav>
               <nav className="footer-col" aria-label="Bantuan">
