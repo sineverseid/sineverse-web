@@ -435,12 +435,14 @@ function SertifikatKelulusanQueue() {
   const decided = rows.filter((r) => r.status !== 'pending').slice(-5).reverse()
   return (
     <Panel title={`Sertifikat Kelulusan (${fmt(pending.length)} menunggu review)`}>
+      {/* Kotak tanda tangan SELALU tampil, termasuk saat antrean 0,
+          agar Founder bisa mengisi coretan sebelum ada pengajuan. */}
+      <FounderSignaturePad onSavedChange={setHasSignature} />
       <p className="fd-note">
         Siswa yang menyelesaikan seluruh 10 kursus SMA/SMK otomatis masuk antrean ini.
         Review nilai transkripnya, lalu Setujui &amp; Tanda Tangani agar sertifikat terbit resmi
         (estimasi yang dijanjikan ke siswa: 2–3 hari).
       </p>
-      <FounderSignaturePad onSavedChange={setHasSignature} />
       {msg ? <p className="fm-msg" role="status">{msg}</p> : null}
       {pending.length === 0 ? <p className="muted">Beres, tidak ada pengajuan kelulusan yang menunggu.</p> : (
         <ul className="fm-records">
