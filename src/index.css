@@ -1181,6 +1181,49 @@ p {
   margin: 0.75rem 1rem 0;
 }
 
+/* Keterangan pendaftaran tertutup pra-launching (migrasi 130). */
+.registration-closed-card {
+  text-align: center;
+  border-top: 4px solid var(--film-green);
+}
+.registration-closed-card h2 {
+  color: var(--navy);
+  margin-bottom: 0.5rem;
+}
+.registration-closed-badge {
+  display: inline-block;
+  background: var(--mint);
+  color: var(--navy);
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  margin: 0 0 0.75rem;
+}
+.registration-closed-card .btn {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.registration-gate-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.registration-gate-toggle .btn {
+  min-height: 48px;
+}
+.registration-gate-toggle .notice-box,
+.registration-gate-toggle .error-box {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* --- Courses --- */
 .filters {
   display: flex;

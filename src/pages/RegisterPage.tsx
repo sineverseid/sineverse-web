@@ -50,6 +50,7 @@ import type {
   School,
 } from '../lib/types'
 import { friendlyError } from '../lib/friendlyError'
+import { fetchRegistrationOpen } from '../lib/registrationGate'
 
 // Batas tanggal lahir (hari ini) — konstanta modul, bukan hasil render.
 const TODAY = new Date().toISOString().slice(0, 10)
@@ -144,6 +145,16 @@ export default function RegisterPage() {
   const [resendCooldown, setResendCooldown] = useState(0)
   const [resendNotice, setResendNotice] = useState<string | null>(null)
   const completionStarted = useRef(false)
+  // Sakelar pra-launching (migrasi 130): null = memuat, false = tertutup.
+  // Gagal memuat status diperlakukan tertutup agar formulir tidak bocor.
+  const [registrationOpen, setRegistrationOpenState] = useState<boolean | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    fetchRegistrationOpen()
+      .then((value) => { if (!cancelled) setRegistrationOpenState(value) })
+      .catch(() => { if (!cancelled) setRegistrationOpenState(false) })
+    return () => { cancelled = true }
+  }, [])
 
   // Hitung mundur kirim ulang (aturan artefak: jeda 60 detik).
   useEffect(() => {
@@ -674,6 +685,53 @@ export default function RegisterPage() {
                   Kamu akan diarahkan ke Beranda secara otomatis dalam beberapa detik.
                 </p>
               </>
+            )}
+          </div>
+          <p className="muted login-admin-note">
+            Sudah punya akun? <Link to="/login">Masuk di sini</Link>
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // --- Pendaftaran tertutup pra-launching ---
+  if (registrationOpen !== true) {
+    return (
+      <div className="page login-page">
+        <section className="login-hero">
+          <p className="login-eyebrow">YOUR WORLD OF FILMMAKING</p>
+          <h1 className="login-title">SINEVERSE</h1>
+          <p className="login-desc">
+            Platform nasional untuk pelajar Indonesia: belajar film di Akademi, berdiskusi di setiap pelajaran, membuat proyek lintas sekolah, dan memamerkan karya di Etalase.
+          </p>
+          <p className="login-slogan-pill">{BRAND.slogan}</p>
+          <img
+            src="./login-hero-film-crew.webp"
+            alt="Kru film pelajar SINEVERSE: kamera, clapperboard, dan boom mic di taman"
+            className="login-hero-img"
+          />
+        </section>
+        <div className="login-card-wrap">
+          <div className="form registration-closed-card">
+            <p className="registration-closed-badge">Dalam Pengembangan</p>
+            <h2>Pendaftaran Belum Dibuka</h2>
+            <p>
+              Platform masih dalam tahap pengembangan. Mohon maaf, pendaftaran
+              belum dibuka.
+            </p>
+            <p className="muted">
+              Silakan hubungi admin di{' '}
+              <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>.
+            </p>
+            <a
+              href="mailto:admin@sineverse.online?subject=Pendaftaran%20SINEVERSE"
+              className="btn btn-primary btn-block"
+            >
+              Hubungi Admin via Email
+            </a>
+            {registrationOpen === null && (
+              <p className="muted">Memeriksa status pendaftaran…</p>
             )}
           </div>
           <p className="muted login-admin-note">

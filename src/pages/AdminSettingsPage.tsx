@@ -1,7 +1,7 @@
 // SINEVERSE — Admin Panel: Pengaturan.
 // Pengaturan sistem (master prompt §04: System Settings). Menampilkan
 // identitas platform, versi aplikasi, dan pengaturan akun.
-// Tidak ada pengaturan yang mengubah perilaku auth/database dari client.
+// Sakelar pendaftaran publik (migrasi 130) diubah lewat RPC admin/Founder.
 // Tidak ada fungsi backup data, jadi tidak ada item Backup Data.
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -9,6 +9,7 @@ import Icon from '../components/icons'
 import type { IconName } from '../components/icons'
 import { BRAND } from '../lib/brand'
 import PageHeader from '../components/PageHeader'
+import RegistrationGateToggle from '../components/RegistrationGateToggle'
 
 function SettingsLink({ to, icon, label, sub }: { to: string; icon: IconName; label: string; sub?: string }) {
   return (
@@ -68,6 +69,11 @@ export default function AdminSettingsPage() {
             </button>
           </li>
         </ul>
+      </section>
+
+      <section className="section">
+        <div className="dash-section-head"><h2>Pendaftaran</h2></div>
+        <RegistrationGateToggle />
       </section>
 
       <section className="section">

@@ -7,6 +7,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import FounderNav from '../components/FounderNav'
 import MentorKpiPanel from '../components/MentorKpiPanel'
 import PresenceReadOnlyPanel from '../components/PresenceReadOnlyPanel'
+import RegistrationGateToggle from '../components/RegistrationGateToggle'
 import FounderTools from '../components/FounderTools'
 import Icon from '../components/icons'
 import { getFounderContent, saveFounderContent } from '../lib/founder'
@@ -1241,6 +1242,10 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
       </Panel>
     </>)
     case 'pengaturan': return (<>
+      <Panel title="Pendaftaran publik">
+        <RegistrationGateToggle />
+        <p className="fd-note">Pra-launching pendaftaran ditutup di tampilan dan server. Buka sakelar ini saat launching agar siswa dan mentor baru bisa mendaftar.</p>
+      </Panel>
       <Panel title="Dokumen resmi Founder">
         <DokumenEditor contentKey="syarat_ketentuan" label="Syarat & Ketentuan" publishKey="syarat_terbit" />
         <DokumenEditor contentKey="kebijakan_privasi" label="Kebijakan Privasi" publishKey="privasi_terbit" />

@@ -161,8 +161,8 @@ function mapKnownError(haystack: string, code: string, status: number | null): s
   if (has('unable to validate email address', 'invalid email', 'email address is invalid', 'invalid format') && has('email')) {
     return 'Alamat email tidak valid. Periksa kembali penulisannya.'
   }
-  if (has('signups not allowed', 'signup_disabled', 'email signups are disabled', 'signups are disabled')) {
-    return 'Pendaftaran sedang ditutup sementara. Coba lagi nanti atau hubungi admin lewat Pusat Bantuan.'
+  if (has('signups not allowed', 'signup_disabled', 'email signups are disabled', 'signups are disabled', 'registration_closed')) {
+    return 'Platform masih dalam tahap pengembangan. Mohon maaf, pendaftaran belum dibuka. Silakan hubungi admin di admin@sineverse.online.'
   }
   if (has('captcha')) {
     return 'Verifikasi keamanan belum lolos. Selesaikan verifikasinya lalu coba lagi.'
