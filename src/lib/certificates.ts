@@ -614,7 +614,10 @@ export async function saveFounderSignature(imageData: string): Promise<void> {
   if (error) throw error
 }
 
-/** Snapshot coretan pada sertifikat kelulusan terbit (pemilik/Founder). */
+/** Coretan Founder untuk render sertifikat kelulusan (migrasi 132):
+ *  snapshot per sertifikat, atau coretan Founder saat ini bila
+ *  sertifikat terbit sebelum coretan disimpan. Publik hanya untuk
+ *  sertifikat kelulusan valid, terikat nomor serial persis. */
 export async function getGraduationCertificateSignature(serial: string): Promise<string | null> {
   const { data, error } = await supabase.rpc('get_graduation_certificate_signature', { p_serial: serial })
   if (error) return null

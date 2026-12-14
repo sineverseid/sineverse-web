@@ -658,12 +658,16 @@ export function VerifyCertificatePage() {
     setDownloadError(null)
     setDownloading(true)
     try {
+      const founderSignatureImage = result.type === 'academy'
+        ? await getGraduationCertificateSignature(result.serial)
+        : null
       await downloadCertificatePng({
         cert: certificateFromVerification(result),
         ownerName: result.recipient_name ?? 'Penerima',
         courseTitle,
         mentorName,
         jenjang: certCourseJenjang,
+        founderSignatureImage,
       })
     } catch (err) {
       setDownloadError(friendlyError(err, 'Gagal mengunduh sertifikat.'))
