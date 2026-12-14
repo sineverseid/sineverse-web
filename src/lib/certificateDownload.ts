@@ -1888,8 +1888,8 @@ function drawSineasMudaCertificate(
   ctx.fillText(`Given on ${formatDateEn(cert.issued_at)}`, cx, 900 + shift)
 
   ctx.font = `700 27px ${FONT}`
-  drawTracked(ctx, 'TERUS BELAJAR, TERUS BERKARYA!', cx, 988 + shift, 6, 'center')
-  const sloganW = trackedWidth(ctx, 'TERUS BELAJAR, TERUS BERKARYA!', 6)
+  drawTracked(ctx, 'KEEP LEARNING, KEEP CREATING!', cx, 988 + shift, 6, 'center')
+  const sloganW = trackedWidth(ctx, 'KEEP LEARNING, KEEP CREATING!', 6)
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 2.5
   ctx.beginPath()
