@@ -1656,7 +1656,7 @@ function drawSineasMudaBoxes(ctx: CanvasRenderingContext2D, y: number, boxH: num
     { label: 'Practice', sub: 'Completed', icon: drawIconPractice },
     { label: 'Project', sub: 'Submitted', icon: drawIconProject },
   ]
-  const panelW = 1240
+  const panelW = 1122
   const x0 = (CERT_WIDTH - panelW) / 2
   const cellW = panelW / boxes.length
   ctx.save()
@@ -1680,13 +1680,13 @@ function drawSineasMudaBoxes(ctx: CanvasRenderingContext2D, y: number, boxH: num
   }
   boxes.forEach((b, i) => {
     const cx = x0 + i * cellW + cellW / 2
-    b.icon(ctx, cx, y + boxH * 0.45, 0.95)
+    b.icon(ctx, cx, y + boxH * 0.40, 0.80)
     ctx.fillStyle = NAVY
     ctx.textAlign = 'center'
-    ctx.font = `700 27px ${FONT}`
-    ctx.fillText(b.label, cx, y + boxH * 0.79)
-    ctx.font = `400 23px ${FONT}`
-    ctx.fillText(b.sub, cx, y + boxH * 0.94)
+    ctx.font = `700 28px ${FONT}`
+    ctx.fillText(b.label, cx, y + boxH * 0.75)
+    ctx.font = `400 24px ${FONT}`
+    ctx.fillText(b.sub, cx, y + boxH * 0.92)
   })
   ctx.restore()
 }
@@ -1707,65 +1707,96 @@ function drawSineasMudaCertificate(
   const cx = CERT_WIDTH / 2
   ctx.drawImage(bgImg, 0, 0, CERT_WIDTH, CERT_HEIGHT)
 
-  // Logo wordmark kiri atas di area terang tepat di bawah gelombang
-  // gelap sudut kiri atas (wordmark navy tidak terbaca di atas gelap;
-  // warna logo tidak diubah, tidak digambar ulang).
-  const logoW = 310
+  // Posisi/ukuran elemen mengikuti proporsi referensi Founder
+  // (1491x1055, rasio sama dengan canvas 1754x1240), diukur sebagai
+  // persen lebar/tinggi gambar lalu diterapkan ke canvas.
+  // Logo wordmark kiri atas selebar ±20% canvas, sedekat mungkin ke
+  // pojok referensi; digeser seminimal mungkin ke area terang karena
+  // gelombang gelap latar menutupi pojok kiri atas (wordmark navy
+  // tidak terbaca di atas gelap; warna logo tidak diubah).
+  const logoW = 335
   const logoH = (logoW * logoImg.naturalHeight) / logoImg.naturalWidth
-  ctx.drawImage(logoImg, 128, 208, logoW, logoH)
+  ctx.drawImage(logoImg, 125, 205, logoW, logoH)
 
-  // Nomor sertifikat kanan atas, di atas badge latar.
+  // Nomor sertifikat kanan atas (referensi: rata kanan 96,6% lebar,
+  // baseline 5,2% tinggi), di atas gelombang gelap: putih + bayangan.
   ctx.save()
-  // Nomor di atas gelombang gelap sudut kanan atas: putih seperti
-  // referensi, dengan bayangan halus supaya tetap terbaca.
   ctx.fillStyle = '#FFFFFF'
   ctx.shadowColor = 'rgba(8, 59, 48, 0.55)'
   ctx.shadowBlur = 6
   ctx.shadowOffsetY = 1
   ctx.textAlign = 'right'
-  ctx.font = `700 23px ${FONT}`
+  ctx.font = `700 24px ${FONT}`
   const certNo = `Certificate No. ${cert.serial}`
-  ctx.fillText(certNo, 1680, 60)
+  ctx.fillText(certNo, 1692, 64)
   const certNoW = ctx.measureText(certNo).width
   ctx.strokeStyle = '#FFFFFF'
   ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.moveTo(1680 - certNoW, 72)
-  ctx.lineTo(1680, 72)
+  ctx.moveTo(1692 - certNoW, 76)
+  ctx.lineTo(1692, 76)
   ctx.stroke()
   ctx.restore()
 
   ctx.textAlign = 'center'
   ctx.fillStyle = NAVY
+  // Judul selebar ±44% canvas seperti referensi, baseline 18,7% tinggi.
   ctx.font = `700 100px ${FONT}`
-  ctx.fillText('CERTIFICATE', cx, 238)
+  const titleScale = 780 / ctx.measureText('CERTIFICATE').width
+  ctx.font = `700 ${Math.round(100 * titleScale)}px ${FONT}`
+  ctx.fillText('CERTIFICATE', cx, 232)
 
-  ctx.font = `700 37px ${FONT}`
-  drawTracked(ctx, 'OF COMPLETION', cx, 298, 15, 'center')
-  const subW = trackedWidth(ctx, 'OF COMPLETION', 15)
+  ctx.font = `700 38px ${FONT}`
+  drawTracked(ctx, 'OF COMPLETION', cx, 284, 16, 'center')
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 3
   ctx.beginPath()
-  ctx.moveTo(cx - subW / 2 - 220, 285)
-  ctx.lineTo(cx - subW / 2 - 34, 285)
-  ctx.moveTo(cx + subW / 2 + 34, 285)
-  ctx.lineTo(cx + subW / 2 + 220, 285)
+  ctx.moveTo(448, 271)
+  ctx.lineTo(618, 271)
+  ctx.moveTo(1136, 271)
+  ctx.lineTo(1306, 271)
   ctx.stroke()
 
   ctx.fillStyle = NAVY
   ctx.font = `400 34px ${FONT}`
-  ctx.fillText('This certificate is proudly presented to', cx, 366)
+  ctx.fillText('This certificate is proudly presented to', cx, 344)
 
-  const nameBase = drawRecipientName(ctx, ownerName, 458)
-  const tight = nameBase > 510
-  const ruleY = nameBase + (tight ? 36 : 44)
+  // Nama selebar ±50% canvas seperti referensi (mengecil bila panjang).
+  ctx.save()
+  ctx.fillStyle = NAVY
+  ctx.textAlign = 'center'
+  let nameSize = 112
+  let nameLines: string[] = [ownerName]
+  for (const s of [112, 98, 84, 72, 60]) {
+    ctx.font = `700 ${s}px ${FONT}`
+    nameLines = wrapText(ctx, ownerName, 1180)
+    nameSize = s
+    if (nameLines.length <= 2 && ctx.measureText(nameLines[0]).width <= 1180) break
+  }
+  if (nameLines.length === 1) {
+    const w = ctx.measureText(nameLines[0]).width
+    if (w > 880) {
+      nameSize = Math.max(56, Math.floor((nameSize * 880) / w))
+      ctx.font = `700 ${nameSize}px ${FONT}`
+    }
+  }
+  let nameY = 468
+  for (const line of nameLines) {
+    ctx.fillText(line, cx - inkCenterOffset(ctx, line), nameY)
+    nameY += nameSize + 8
+  }
+  ctx.restore()
+  const tight = nameLines.length > 1
+  const shift = tight ? 44 : 0
+
+  const ruleY = 502 + shift
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 3
   ctx.beginPath()
-  ctx.moveTo(cx - 500, ruleY)
-  ctx.lineTo(cx - 36, ruleY)
-  ctx.moveTo(cx + 36, ruleY)
-  ctx.lineTo(cx + 500, ruleY)
+  ctx.moveTo(377, ruleY)
+  ctx.lineTo(816, ruleY)
+  ctx.moveTo(938, ruleY)
+  ctx.lineTo(1377, ruleY)
   ctx.stroke()
   // Ikon play hijau kecil di tengah garis bawah nama.
   ctx.save()
@@ -1778,7 +1809,6 @@ function drawSineasMudaCertificate(
   ctx.fill()
   ctx.restore()
 
-  const line1Y = ruleY + (tight ? 46 : 56)
   ctx.fillStyle = NAVY
   drawRichLine(
     ctx,
@@ -1788,28 +1818,28 @@ function drawSineasMudaCertificate(
       { text: ' program', bold: false },
     ],
     cx,
-    line1Y,
-    30,
+    554 + shift,
+    31,
   )
-  ctx.font = `400 30px ${FONT}`
+  ctx.font = `400 31px ${FONT}`
   ctx.fillText(
     'and demonstrating dedication, creativity, and outstanding performance.',
     cx,
-    line1Y + 42,
+    596 + shift,
   )
 
-  const panelY = line1Y + (tight ? 66 : 78)
-  const panelH = tight ? 138 : 150
+  const panelY = 668 + shift
+  const panelH = tight ? 142 : 158
   drawSineasMudaBoxes(ctx, panelY, panelH)
 
-  // Pil hijau tua di atas panel: nama kursus dinamis.
+  // Pil hijau tua di atas panel selebar ±37% canvas: nama kursus dinamis.
   const pillText = courseTitle ?? 'All SINEVERSE Courses'
   ctx.font = `700 34px ${FONT}`
   const pillW = Math.min(
-    Math.max(ctx.measureText(pillText).width + 120, 520),
-    1100,
+    Math.max(ctx.measureText(pillText).width + 110, 520),
+    1000,
   )
-  const pillH = 58
+  const pillH = 57
   const pillY = panelY - pillH / 2
   const pillGrad = ctx.createLinearGradient(cx - pillW / 2, pillY, cx + pillW / 2, pillY + pillH)
   pillGrad.addColorStop(0, '#0B4A3A')
@@ -1824,40 +1854,39 @@ function drawSineasMudaCertificate(
   ctx.fill()
   ctx.restore()
   ctx.fillStyle = '#FFFFFF'
-  ctx.fillText(pillText, cx, pillY + 40)
+  ctx.fillText(pillText, cx, pillY + 39)
 
-  const givenY = panelY + panelH + 56
   ctx.fillStyle = NAVY
-  ctx.font = `700 32px ${FONT}`
-  ctx.fillText(`Given on ${formatDateEn(cert.issued_at)}`, cx, givenY)
+  ctx.font = `700 34px ${FONT}`
+  ctx.fillText(`Given on ${formatDateEn(cert.issued_at)}`, cx, 900 + shift)
 
-  const sloganY = givenY + 74
-  ctx.font = `700 26px ${FONT}`
-  drawTracked(ctx, 'TERUS BELAJAR, TERUS BERKARYA!', cx, sloganY, 5, 'center')
-  const sloganW = trackedWidth(ctx, 'TERUS BELAJAR, TERUS BERKARYA!', 5)
+  ctx.font = `700 27px ${FONT}`
+  drawTracked(ctx, 'TERUS BELAJAR, TERUS BERKARYA!', cx, 988 + shift, 6, 'center')
+  const sloganW = trackedWidth(ctx, 'TERUS BELAJAR, TERUS BERKARYA!', 6)
   ctx.strokeStyle = TEAL
   ctx.lineWidth = 2.5
   ctx.beginPath()
-  ctx.moveTo(cx - sloganW / 2 - 130, sloganY - 9)
-  ctx.lineTo(cx - sloganW / 2 - 30, sloganY - 9)
-  ctx.moveTo(cx + sloganW / 2 + 30, sloganY - 9)
-  ctx.lineTo(cx + sloganW / 2 + 130, sloganY - 9)
+  ctx.moveTo(cx - sloganW / 2 - 100, 979 + shift)
+  ctx.lineTo(cx - sloganW / 2 - 28, 979 + shift)
+  ctx.moveTo(cx + sloganW / 2 + 28, 979 + shift)
+  ctx.lineTo(cx + sloganW / 2 + 100, 979 + shift)
   ctx.stroke()
 
-  // Bawah: barcode kiri, QR kanan, di atas gelombang sudut latar.
-  drawBarcode(ctx, cert.serial, 262, sloganY - 66, 62)
-  if (qrImg) ctx.drawImage(qrImg, 1458, sloganY - 118, 148, 148)
+  // Bawah mengikuti referensi: barcode lebar kiri (label rata tengah
+  // di atas bar), QR lebih kecil di kanan bawah, footer dua baris.
+  drawBarcode(ctx, cert.serial, 276, 912 + shift, 64)
+  if (qrImg) ctx.drawImage(qrImg, 1436, 908 + shift, 138, 138)
   ctx.fillStyle = NAVY
+  ctx.font = `700 22px ${FONT}`
+  ctx.fillText('Verify Certificate', 1505, 1078 + shift)
   ctx.font = `700 21px ${FONT}`
-  ctx.fillText('Verify Certificate', 1532, sloganY + 58)
-  ctx.font = `700 20px ${FONT}`
-  ctx.fillText(cert.serial, 1532, sloganY + 88)
+  ctx.fillText(cert.serial, 1505, 1108 + shift)
 
   drawVerifyInstruction(
     ctx,
     'To verify this certificate is genuine, scan the QR code or enter the Verification Code on the SINEVERSE Certificate Verification page.',
     820,
-    1168,
+    1180 + shift,
   )
 }
 
