@@ -17,6 +17,11 @@ import {
   loadPendingRegistration,
 } from '../lib/registration'
 import { friendlyError } from '../lib/friendlyError'
+import {
+  endPresenceNow,
+  startPresenceTracking,
+  updatePresenceToken,
+} from '../lib/presence'
 
 export interface SignUpInput {
   name: string
@@ -176,6 +181,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [loadProfile, runPendingCompletion])
 
+  // Pencatat kehadiran (migrasi 129): hanya mentor & siswa, tidak pernah
+  // admin/Founder. Berjalan selama user+profil peran itu aktif; cleanup
+  // mengakhiri sesi (logout, sesi kedaluwarsa, peran berubah). Token
+  // diperbarui terpisah supaya refresh token tidak memulai sesi baru.
+  const presenceUserId = user?.id ?? null
+  const presenceRole =
+    profile && profile.id === presenceUserId ? profile.role : null
+  useEffect(() => {
+    if (!presenceUserId || (presenceRole !== 'mentor' && presenceRole !== 'siswa')) {
+      return
+    }
+    return startPresenceTracking(
+      presenceUserId,
+      presenceRole,
+      session?.access_token ?? null,
+    )
+    // session.access_token sengaja bukan dependensi — lihat efek di bawah.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presenceUserId, presenceRole])
+
+  useEffect(() => {
+    updatePresenceToken(session?.access_token ?? null)
+  }, [session?.access_token])
+
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return { error: error ? translateAuthError(error.message) : null }
@@ -240,6 +269,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const dismissRegistrationNotice = useCallback(() => setRegistrationNotice(null), [])
 
   const signOut = useCallback(async () => {
+    // Akhiri sesi kehadiran dulu selagi token masih sah (best-effort,
+    // dibatasi waktu di dalam endPresenceNow — logout tidak menggantung).
+    await endPresenceNow('logout')
     await supabase.auth.signOut()
     setUser(null)
     setSession(null)

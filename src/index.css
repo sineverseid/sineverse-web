@@ -7825,3 +7825,120 @@ button.fd-table-row { min-height: 48px; }
     justify-content: center;
   }
 }
+
+/* Keaktifan & Teguran (migrasi 129): halaman admin + panel baca-saja
+   Founder. Tabel memakai .grade-table; di HP scroll horizontal di dalam
+   .grade-table-wrap, halaman tidak meluber. */
+.presence-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+.presence-chip {
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: 999px;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.presence-chip strong {
+  color: var(--navy);
+}
+.presence-table {
+  min-width: 760px;
+}
+.presence-table td {
+  white-space: nowrap;
+}
+.presence-table td:first-child {
+  white-space: normal;
+  min-width: 150px;
+}
+.presence-sub {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.presence-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.presence-status.is-online {
+  color: var(--film-green);
+}
+.presence-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #b7c2cf;
+  flex: none;
+}
+.presence-status.is-online .presence-dot {
+  background: var(--film-green);
+  box-shadow: 0 0 0 3px var(--mint-soft);
+}
+.presence-row-clickable {
+  cursor: pointer;
+}
+.presence-row-clickable:hover td {
+  background: var(--soft-white);
+}
+.presence-row-selected td {
+  background: var(--mint-soft);
+}
+.presence-detail {
+  margin-top: 1.5rem;
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.1rem 1.25rem;
+}
+.presence-detail h3,
+.presence-subhead {
+  color: var(--navy);
+  margin: 1.25rem 0 0.6rem;
+}
+.presence-detail-meta {
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+}
+.presence-form .btn-primary {
+  width: 100%;
+  min-height: 50px;
+}
+.presence-warning-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.presence-warning {
+  border: 1px solid var(--light-grey);
+  border-left: 4px solid var(--danger);
+  border-radius: var(--radius);
+  padding: 0.75rem 0.9rem;
+  background: #fff;
+}
+.presence-warning-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  color: var(--navy);
+}
+.presence-warning-body {
+  margin: 0.35rem 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 760px) {
+  .presence-form .btn-primary {
+    width: auto;
+  }
+}

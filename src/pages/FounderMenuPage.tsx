@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { Link, Navigate, useParams } from 'react-router-dom'
 import FounderNav from '../components/FounderNav'
 import MentorKpiPanel from '../components/MentorKpiPanel'
+import PresenceReadOnlyPanel from '../components/PresenceReadOnlyPanel'
 import FounderTools from '../components/FounderTools'
 import Icon from '../components/icons'
 import { getFounderContent, saveFounderContent } from '../lib/founder'
@@ -1039,6 +1040,11 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
         </Panel>
         <Panel title="Sertifikat Mentor Berbasis KPI">
           <MentorKpiPanel mode="founder" />
+        </Panel>
+        {/* Keaktifan & teguran (migrasi 129): Founder baca saja, tanpa
+            form teguran — mengirim teguran tugas admin. */}
+        <Panel title="Keaktifan & Teguran (baca saja)">
+          <PresenceReadOnlyPanel />
         </Panel>
         <Panel title="Pipeline rekrutmen mentor">
           <Stats items={[

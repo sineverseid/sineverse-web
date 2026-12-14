@@ -29,6 +29,7 @@ const AdminSettingsPage = lazy(() => import('./pages/AdminSettingsPage'))
 const AdminSinebotPage = lazy(() => import('./pages/AdminSinebotPage'))
 const AdminTicketsPage = lazy(() => import('./pages/AdminTicketsPage'))
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
+const AdminPresencePage = lazy(() => import('./pages/AdminPresencePage'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
 const AkademiPage = lazy(() => import('./pages/AkademiPage'))
 const AnnouncementsPage = lazy(() => import('./pages/AnnouncementsPage'))
@@ -436,6 +437,17 @@ export default function App() {
               element={
                 <RoleRoute roles={['admin']}>
                   <AdminUsersPage />
+                </RoleRoute>
+              }
+            />
+            {/* Keaktifan & Teguran (migrasi 129): kehadiran mentor/siswa
+                + teguran admin. Founder membaca versi baca-saja di menu
+                Mentor & Kualitas, bukan di sini. */}
+            <Route
+              path="admin/keaktifan"
+              element={
+                <RoleRoute roles={['admin']}>
+                  <AdminPresencePage />
                 </RoleRoute>
               }
             />
