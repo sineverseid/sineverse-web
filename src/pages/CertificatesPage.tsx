@@ -149,6 +149,17 @@ function certificateFromVerification(result: VerificationResult): Certificate {
 
 /** Jenjang desain sertifikat dari kursusnya: kursus khusus SMP memakai
  *  desain SMP; selain itu desain lama. */
+/** Desain sertifikat Sineas Muda per kursus ditahan sementara (14 Des
+ *  2026, keputusan Founder: terlalu mirip sertifikat kelulusan, desain
+ *  baru menyusul). Sertifikat tetap terbit & terverifikasi; hanya
+ *  pratinjau/unduhan desainnya yang diganti keterangan. Sineas Cilik
+ *  (kursus SMP) dan kelulusan tidak terpengaruh. */
+function isHeldCourseDesign(type: Certificate['type'], jenjang: 'smp' | 'sma' | 'smk' | null | undefined, courseTitle: string | null): boolean {
+  return type === 'course' && jenjang !== 'smp' && courseTitle !== 'Membuat Film Pertamaku'
+}
+
+const HELD_DESIGN_NOTE = 'Desain sertifikat sedang diperbarui. Sertifikatmu tetap sah dan terverifikasi — unduhan akan dibuka lagi setelah desain baru terpasang.'
+
 function certJenjang(course: Course | undefined): 'smp' | 'sma' | 'smk' | null {
   const j = course?.jenjang ?? null
   if (!j || j.length === 0) return null
@@ -333,7 +344,11 @@ export function CertificatesPage() {
             const programTitle = course?.title ?? c.program_name ?? null
             return (
               <li key={c.id} className="discussion-item" style={TYPE_STYLE[c.type]}>
-                <CertificatePreview cert={c} ownerName={ownerName} courseTitle={programTitle} mentorName={mentorName ?? null} jenjang={certJenjang(course)} />
+                {isHeldCourseDesign(c.type, certJenjang(course), programTitle) ? (
+                  <p className="muted" style={{ border: '1px dashed var(--light-grey)', borderRadius: 8, padding: '1rem' }}>{HELD_DESIGN_NOTE}</p>
+                ) : (
+                  <CertificatePreview cert={c} ownerName={ownerName} courseTitle={programTitle} mentorName={mentorName ?? null} jenjang={certJenjang(course)} />
+                )}
                 <p className="discussion-meta">{TYPE_LABEL[c.type]} · Diterbitkan {fmtDate(c.issued_at)}</p>
                 <h3>{c.serial}</h3>
                 {programTitle && <p><strong>{programTitle}</strong></p>}
@@ -359,6 +374,8 @@ export function CertificatesPage() {
                   <p className="muted" style={{ marginTop: '0.5rem' }}>
                     Sertifikat ini {c.status === 'revoked' ? 'sudah dicabut' : 'tidak aktif'} — unduhan PNG dinonaktifkan.
                   </p>
+                ) : isHeldCourseDesign(c.type, certJenjang(course), programTitle) ? (
+                  <p className="muted" style={{ marginTop: '0.5rem' }}>{HELD_DESIGN_NOTE}</p>
                 ) : (
                   <p style={{ marginTop: '0.5rem' }}>
                     <button
@@ -562,13 +579,17 @@ export function VerifyCertificatePage() {
               <p style={{ margin: '0.25rem 0 0' }}>Alasan: {result.revocation_reason}</p>
             )}
           </div>
-          <CertificatePreview
-            cert={certificateFromVerification(result)}
-            ownerName={result.recipient_name ?? 'Penerima'}
-            courseTitle={courseTitle}
-            mentorName={mentorName}
-            jenjang={certCourseJenjang}
-          />
+          {isHeldCourseDesign(result.type, certCourseJenjang, courseTitle) ? (
+            <p className="muted" style={{ border: '1px dashed var(--light-grey)', borderRadius: 8, padding: '1rem' }}>{HELD_DESIGN_NOTE}</p>
+          ) : (
+            <CertificatePreview
+              cert={certificateFromVerification(result)}
+              ownerName={result.recipient_name ?? 'Penerima'}
+              courseTitle={courseTitle}
+              mentorName={mentorName}
+              jenjang={certCourseJenjang}
+            />
+          )}
           <p><strong>{TYPE_LABEL[result.type]}</strong></p>
           <p>Penerima: {result.recipient_name ?? '—'}</p>
           {courseTitle && <p>Kursus/Program: {courseTitle}</p>}
@@ -589,6 +610,8 @@ export function VerifyCertificatePage() {
             <p className="muted" style={{ marginTop: '0.5rem' }}>
               Sertifikat ini {result.status === 'revoked' ? 'sudah dicabut' : 'tidak aktif'} — unduhan PNG dinonaktifkan.
             </p>
+          ) : isHeldCourseDesign(result.type, certCourseJenjang, courseTitle) ? (
+            <p className="muted" style={{ marginTop: '0.5rem' }}>{HELD_DESIGN_NOTE}</p>
           ) : (
             <p style={{ marginTop: '0.5rem' }}>
               <button type="button" className="btn btn-secondary btn-small" onClick={() => void handleDownloadVerified()} disabled={downloading}>

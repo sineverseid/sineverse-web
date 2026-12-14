@@ -2766,6 +2766,16 @@ export async function renderCertificate(
 
 /** Unduh sertifikat sebagai PNG resolusi penuh (1754x1240). */
 export async function downloadCertificatePng(args: RenderCertificateArgs): Promise<void> {
+  // Desain Sineas Muda per kursus ditahan sementara (14 Des 2026):
+  // sertifikat tetap sah/terverifikasi, unduhan desain lama ditutup
+  // sampai desain baru Founder terpasang. Cilik & kelulusan aman.
+  if (
+    args.cert.type === 'course' &&
+    args.jenjang !== 'smp' &&
+    args.courseTitle !== 'Membuat Film Pertamaku'
+  ) {
+    throw new Error('Desain sertifikat sedang diperbarui.')
+  }
   const canvas = document.createElement('canvas')
   canvas.width = CERT_WIDTH
   canvas.height = CERT_HEIGHT
