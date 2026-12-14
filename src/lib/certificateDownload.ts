@@ -1777,12 +1777,12 @@ function drawSineasMudaCourseAltB(
   ctx.font = `700 20px ${FONT}`
   drawTracked(ctx, 'CERTIFICATE NO.', 362, y + 16, 5, 'center')
   drawTracked(ctx, 'DATE OF ISSUE', cx, y + 16, 5, 'center')
-  drawTracked(ctx, 'SCAN TO VERIFY', 1470, y + 16, 4, 'center')
+  drawTracked(ctx, 'SCAN TO VERIFY', 1392, y + 16, 4, 'center')
   drawBarcode(ctx, cert.serial, 362, y + 20, 66, '')
   ctx.fillStyle = NAVY
   ctx.font = `600 36px ${FONT}`
   ctx.fillText(formatDateEn(cert.issued_at), cx, y + 101)
-  if (qrImg) ctx.drawImage(qrImg, 1396, y + 40, 148, 148)
+  if (qrImg) ctx.drawImage(qrImg, 1318, y + 40, 148, 148)
 
   ctx.fillStyle = TEAL
   ctx.font = `800 26px ${FONT}`
