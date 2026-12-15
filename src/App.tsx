@@ -115,6 +115,7 @@ const GuardianTeacherPage = lazy(() => import('./pages/GuardianTeacherPage'))
 const SmpPublicPage = lazy(() => import('./pages/SmpPublicPage'))
 const FounderToolPage = lazy(() => import('./pages/FounderToolPage'))
 const FounderMenuPage = lazy(() => import('./pages/FounderMenuPage'))
+const DokumenPage = lazy(() => import('./pages/DokumenPage'))
 const AdminSchoolInterestsPage = lazy(() => import('./pages/AdminSchoolInterestsPage'))
 const AdminRecordsPage = lazy(() => import('./pages/AdminRecordsPage'))
 
@@ -158,6 +159,8 @@ export default function App() {
             {/* Menu Founder lengkap 18 menu A–E (13 Des 2026). */}
             <Route path="founder/menu" element={<RoleRoute roles={['founder']}><FounderMenuPage /></RoleRoute>} />
             <Route path="founder/menu/:slug" element={<RoleRoute roles={['founder']}><FounderMenuPage /></RoleRoute>} />
+            <Route path="founder/dokumen" element={<RoleRoute roles={['founder']}><DokumenPage role="founder" /></RoleRoute>} />
+            <Route path="admin/dokumen" element={<RoleRoute roles={['admin']}><DokumenPage role="admin" /></RoleRoute>} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
             <Route path="tentang" element={<AboutPage section="tentang" />} />

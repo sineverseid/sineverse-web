@@ -69,6 +69,7 @@ const NAV_ITEMS: NavEntry[] = [
   { to: '/mentor', label: 'Ruang Kerja', icon: 'mentor', roles: ['mentor'] },
   // Admin hanya admin.
   { to: '/admin', label: 'Admin', icon: 'admin', roles: ['admin'] },
+  { to: '/admin/dokumen', label: 'Dokumen Admin', icon: 'fileText', roles: ['admin'] },
   // Founder hanya founder (13 Des 2026): Beranda ringkasan platform.
   { to: '/founder', label: 'Founder', icon: 'trophy', roles: ['founder'] },
   { to: '/founder/menu', label: 'Menu Founder', icon: 'admin', activePrefix: '/founder/menu', roles: ['founder'] },
@@ -81,6 +82,7 @@ const NAV_ITEMS: NavEntry[] = [
 const FOUNDER_NAV_ITEMS: NavEntry[] = [
   { to: '/founder', label: 'Dashboard', icon: 'chart', end: true },
   { to: '/founder/menu', label: 'Menu Founder', shortLabel: 'Menu', icon: 'admin', activePrefix: '/founder/menu' },
+  { to: '/founder/dokumen', label: 'Dokumen Founder', shortLabel: 'Dokumen', icon: 'fileText' },
   { to: '/founder/pengumuman', label: 'Pengumuman', shortLabel: 'Umumkan', icon: 'announcement' },
   { to: '/founder/catatan', label: 'Catatan', icon: 'fileText' },
   { to: '/showcase', label: 'Etalase', icon: 'showcase', activePrefix: '/showcase' },
