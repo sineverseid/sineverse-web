@@ -420,7 +420,7 @@ export default function AkademiPage() {
               ? `Kursus yang kamu ampu, ${myCourses.length} kursus.`
               : profile?.jenjang
                 ? `Kursus jenjang ${jenjangLabel(profile.jenjang)}, ${visibleCourses.length} kursus.`
-                : `10 Kursus Dasar Perfilman, ${visibleCourses.length} kursus.`
+                : '10 Kursus Dasar Perfilman'
         }
       />
 
