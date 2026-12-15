@@ -66,7 +66,7 @@ export default function SmpBadgeMentorNotes({
         setAwards(awardRows)
         if (options.length > 0) setStudentId(options[0].id)
       } catch {
-        if (!cancelled) setError('Daftar siswa belum bisa dimuat. Coba muat ulang halaman ini.')
+        if (!cancelled) setError('Siswa gagal dimuat. Muat ulang halaman.')
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -117,9 +117,9 @@ export default function SmpBadgeMentorNotes({
       })
       const noteRows = await fetchCourseSmpBadgeMentorNotes(courseId)
       setNotes(noteRows)
-      setMessage('Catatan tersimpan. Siswa akan melihatnya di detail badge-nya.')
+      setMessage('Tersimpan. Siswa bisa melihatnya.')
     } catch (err) {
-      setError(friendlyError(err, 'Catatan belum bisa disimpan. Coba lagi.'))
+      setError(friendlyError(err, 'Gagal simpan. Coba lagi.'))
     } finally {
       setBusy(false)
     }
@@ -138,7 +138,7 @@ export default function SmpBadgeMentorNotes({
       setDraft('')
       setMessage('Catatan dihapus.')
     } catch (err) {
-      setError(friendlyError(err, 'Catatan belum bisa dihapus. Coba lagi.'))
+      setError(friendlyError(err, 'Gagal hapus. Coba lagi.'))
     } finally {
       setBusy(false)
     }
@@ -152,17 +152,14 @@ export default function SmpBadgeMentorNotes({
   return (
     <section className="section" aria-label="Catatan Badge SMP">
       <div className="dash-section-head">
-        <h2>Catatan Badge untuk Sineas Cilik</h2>
+        <h2>Catatan Badge</h2>
       </div>
       <p className="muted">
-        Tulis pesan penyemangat untuk siswa di kursus {courseTitle}. Catatan hanya
-        bisa ditulis untuk badge yang sudah diraih siswa, dan tampil di detail
-        badge-nya saat ia mengetuk badge itu.
+        Tulis pesan semangat untuk siswa {courseTitle}. Hanya untuk badge yang sudah didapat. Siswa melihatnya di badge.
       </p>
       {earnedBadges.length === 0 && (
         <p className="muted">
-          Siswa ini belum meraih badge apa pun, jadi catatan badge belum bisa ditulis.
-          Badge yang masih terkunci tidak bisa diberi catatan.
+          Siswa ini belum dapat badge. Belum bisa diberi catatan.
         </p>
       )}
       <div className="smp-badge-note-form">
@@ -177,14 +174,14 @@ export default function SmpBadgeMentorNotes({
           </select>
         </label>
         <label>
-          Badge yang sudah diraih
+          Badge
           <select
             value={badgeKey}
             onChange={(e) => setBadgeKey(e.target.value as SmpBadgeKey)}
             disabled={earnedBadges.length === 0}
           >
             {earnedBadges.length === 0 ? (
-              <option value={badgeKey}>Belum ada badge yang diraih</option>
+              <option value={badgeKey}>Belum ada badge</option>
             ) : (
               earnedBadges.map((b) => (
                 <option key={b.key} value={b.key}>
@@ -202,13 +199,13 @@ export default function SmpBadgeMentorNotes({
           />
         )}
         <label className="smp-badge-note-text">
-          Catatan untuk siswa (maksimal 1000 karakter)
+          Catatan (maks. 1000 huruf)
           <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             maxLength={1000}
             rows={4}
-            placeholder="Contoh: Hebat, kamu sudah berani menyelesaikan modul ini. Terus berkarya ya!"
+            placeholder="Contoh: Hebat! Kamu berani selesai. Terus berkarya ya!"
           />
         </label>
         <div className="smp-badge-note-actions">
@@ -218,7 +215,7 @@ export default function SmpBadgeMentorNotes({
             disabled={busy || draft.trim().length === 0 || earnedBadges.length === 0}
             onClick={() => void handleSave()}
           >
-            {existing ? 'Perbarui Catatan' : 'Simpan Catatan'}
+            {existing ? 'Ubah Catatan' : 'Simpan'}
           </button>
           {existing && (
             <button
@@ -227,7 +224,7 @@ export default function SmpBadgeMentorNotes({
               disabled={busy}
               onClick={() => void handleDelete()}
             >
-              Hapus Catatan
+              Hapus
             </button>
           )}
         </div>

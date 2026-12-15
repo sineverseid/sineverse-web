@@ -114,7 +114,7 @@ export default function SmpBadgeGrid({
               type="button"
               className={`smp-badge-card${b.earned ? ' earned' : ''}`}
               onClick={() => setSelectedId(b.id)}
-              aria-label={`Lihat detail badge ${b.label}`}
+              aria-label={`Badge ${b.label}`}
             >
               {b.earned && b.image ? (
                 <img className="smp-badge-img" src={b.image} alt={`Badge ${b.label}`} />
@@ -126,10 +126,10 @@ export default function SmpBadgeGrid({
               <h3>{b.label}</h3>
               <p>{b.description}</p>
               <p className="smp-badge-progress">
-                {b.earned ? 'Sudah kamu raih. ' : ''}
+                {b.earned ? 'Sudah dapat. ' : ''}
                 {b.progressText}
               </p>
-              <p className="smp-badge-tap-hint">Ketuk untuk melihat detail</p>
+              <p className="smp-badge-tap-hint">Ketuk untuk lihat</p>
             </button>
           </li>
         ))}
@@ -162,7 +162,7 @@ export default function SmpBadgeGrid({
           className="smp-badge-celebrate-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label={`Selamat, kamu meraih badge ${celebrating.label}`}
+          aria-label={`Selamat, kamu dapat badge ${celebrating.label}`}
         >
           <div className="smp-badge-celebrate">
             <div className="smp-badge-confetti" aria-hidden="true">
@@ -177,10 +177,9 @@ export default function SmpBadgeGrid({
                 alt={`Badge ${celebrating.label}`}
               />
             )}
-            <h3>Selamat! Badge Baru</h3>
+            <h3>Selamat!</h3>
             <p>
-              Kamu meraih badge <strong>{celebrating.label}</strong>. Kerja
-              bagus, terus berkarya!
+              Kamu dapat badge <strong>{celebrating.label}</strong>. Hebat!
             </p>
             <div className="smp-badge-celebrate-actions">
               <button

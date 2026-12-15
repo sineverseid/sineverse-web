@@ -29,9 +29,9 @@ import type { SmpCourseProgress } from '../lib/smpStudent'
 import { fetchProfileNames } from '../lib/supabase'
 
 const STAGE_HINT: Record<number, string> = {
-  10: 'Merencanakan: ide, naskah sederhana, pembagian tugas, jadwal syuting, jurnal dimulai.',
-  11: 'Syuting: bekerja sama di lokasi, izin dan keselamatan dijaga, kendala ditulis di jurnal.',
-  12: 'Berbagi karya: edit final, kumpul film + jurnal lengkap + refleksi, lalu rayakan di Etalase SMP.',
+  10: 'Ide, naskah, bagi tugas, jadwal.',
+  11: 'Syuting bersama. Jaga izin & keselamatan.',
+  12: 'Edit final. Kumpul film + jurnal.',
 }
 
 function stageStatus(submitted: boolean, locked: boolean): string {
@@ -104,7 +104,7 @@ export default function SmpProyekPage() {
       <div className="page">
         <PageHeader icon="project" title="Proyek Siswa SMP" />
         <p className="notice-box">
-          Halaman ini khusus siswa jenjang SMP. Proyek umum ada di halaman Proyek.
+          Khusus siswa SMP.
         </p>
         <p>
           <Link to="/proyek" className="btn btn-primary">
@@ -134,7 +134,7 @@ export default function SmpProyekPage() {
       <PageHeader
         icon="project"
         title="Proyek Kelompok"
-        subtitle="Film pendek 1–3 menit bersama kelompokmu (4–6 siswa), hanya dengan HP."
+        subtitle="Film pendek 1–3 menit, kelompok 4–6 siswa, pakai HP."
       />
       {error && <p className="error-box">{error}</p>}
       {!loaded && !error ? <p className="muted">Memuat proyekmu…</p> : null}
@@ -144,17 +144,12 @@ export default function SmpProyekPage() {
         {projects.length === 0 ? (
           <>
             <p>
-              Kelompokmu belum tercatat di sini. Bentuk kelompok 4 sampai 6 pelajar SMP —
-              boleh lintas sekolah dan daerah. Cari teman lewat{' '}
-              <Link to="/kru">Pencari Kru</Link> atau berkenalan di{' '}
-              <Link to="/komunitas">komunitas pelajar SMP Indonesia</Link>, lalu pembagian
-              tugasnya (sutradara, juru kamera, pemain, penyunting, pencatat jurnal) ditulis
-              di jurnal proses Pertemuan 10.
+              Belum ada kelompok. Bentuk kelompok 4–6 siswa lewat{' '}
+              <Link to="/kru">Pencari Kru</Link> atau{' '}
+              <Link to="/komunitas">komunitas SMP</Link>.
             </p>
             <p className="muted">
-              Berdiskusi dengan kelompokmu di halaman proyek dan di{' '}
-              <Link to="/komunitas">komunitas pelajar SMP</Link>. Siswa SMP tidak memakai
-              pesan pribadi 1-1, supaya semua percakapan aman dan terbaca mentor moderator.
+              Diskusi di <Link to="/komunitas">komunitas SMP</Link>. Tanpa DM 1-1.
             </p>
           </>
         ) : (
@@ -163,7 +158,7 @@ export default function SmpProyekPage() {
               <h3>{p.title}</h3>
               {p.description?.trim() ? <p>{p.description.trim()}</p> : null}
               <p>
-                <strong>Anggota kelompok:</strong>
+                <strong>Anggota:</strong>
               </p>
               <ul className="smp-member-list">
                 <li>
@@ -183,7 +178,7 @@ export default function SmpProyekPage() {
               {(tasks.get(p.id) ?? []).length > 0 && (
                 <>
                   <p>
-                    <strong>Daftar kerja kelompok:</strong>
+                    <strong>Daftar kerja:</strong>
                   </p>
                   <ul className="smp-task-list">
                     {(tasks.get(p.id) ?? []).map((t) => (
@@ -206,12 +201,9 @@ export default function SmpProyekPage() {
       <section className="smp-card" aria-label="Tahapan Modul 5">
         <h2>Tahapan Produksi (Modul 5)</h2>
         {!progress ? (
-          <p>
-            Kamu belum mengambil kursus SMP. Tahapan proyek muncul di sini setelah kamu mulai
-            belajar.
-          </p>
+          <p>Mulai kursus SMP dulu.</p>
         ) : module5.length === 0 ? (
-          <p>Tahapan Modul 5 belum tersedia di kursusmu. Tanyakan ke mentor moderator, ya.</p>
+          <p>Belum tersedia. Tanya mentor.</p>
         ) : (
           <ol className="smp-stage-list">
             {module5.map((stage) => (
@@ -248,16 +240,9 @@ export default function SmpProyekPage() {
 
       <section className="smp-card" aria-label="Jurnal proses">
         <h2>Jurnal Proses</h2>
-        <p>
-          Jurnal adalah catatan perjalanan kelompokmu: rencana di Pertemuan 10, kendala dan
-          solusinya di Pertemuan 11, lalu jurnal lengkap dan refleksi di Pertemuan 12. Tulis
-          juga bantuan AI yang dipakai dan sumber musik film kalian — jujur itu keren.
-        </p>
+        <p>Catatan proses: rencana, kendala, refleksi. Cantumkan bantuan AI &amp; sumber musik.</p>
         {journalSubmissions.length === 0 ? (
-          <p className="muted">
-            Belum ada jurnal yang terkumpul. Jurnal pertama dikumpulkan bersama tugas
-            Pertemuan 10.
-          </p>
+          <p className="muted">Belum ada jurnal terkumpul.</p>
         ) : (
           <ul className="smp-journal-list">
             {journalSubmissions.map((s) => {
@@ -291,10 +276,7 @@ export default function SmpProyekPage() {
       <section className="smp-card" aria-label="Tenggat proyek">
         <h2>Tenggat</h2>
         {deadlines.length === 0 ? (
-          <p className="muted">
-            Belum ada tenggat tercatat untuk tahapan proyek. Jadwal syuting kelompokmu
-            disepakati bersama kelompok dan ditulis di jurnal.
-          </p>
+          <p className="muted">Belum ada tenggat.</p>
         ) : (
           <ul className="smp-task-list">
             {deadlines.map(({ stage, assignment }) => (

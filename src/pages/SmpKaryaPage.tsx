@@ -196,7 +196,7 @@ export default function SmpKaryaPage() {
     e.preventDefault()
     if (!user || !title.trim() || saving) return
     if (!posterFile) {
-      setPosterError('Unggah poster karyamu sendiri (gambar). Poster wajib diisi.')
+      setPosterError('Poster wajib diisi.')
       return
     }
     if (!posterFile.type.startsWith('image/')) {
@@ -212,7 +212,7 @@ export default function SmpKaryaPage() {
         posterFile,
       )
       if (!posterUrl) {
-        setPosterError('Poster belum terunggah. Coba lagi nanti atau tanyakan ke mentor moderator.')
+        setPosterError('Poster belum terunggah. Coba lagi.')
         return
       }
       // Karya SMP selalu mulai privat dan tanpa nama sekolah (Fase 2).
@@ -228,11 +228,11 @@ export default function SmpKaryaPage() {
         status: 'draft',
       })
       if (insErr) {
-        setNotice('Karya belum tersimpan. Coba lagi, atau tanyakan ke mentor moderator.')
+        setNotice('Karya belum tersimpan. Coba lagi.')
         return
       }
       setNotice(
-        'Karya tersimpan privat. Untuk tampil di Etalase SMP, buka karya ini lalu minta izin tampil orang tua/wali khusus karya tersebut.',
+        'Karya tersimpan privat. Buka karya untuk minta izin tampil.',
       )
       setTitle('')
       setDesc('')
@@ -249,7 +249,7 @@ export default function SmpKaryaPage() {
       <div className="page">
         <PageHeader icon="showcase" title="Karya Siswa SMP" />
         <p className="notice-box">
-          Halaman ini khusus siswa jenjang SMP. Etalase umum ada di halaman Etalase.
+          Khusus siswa SMP.
         </p>
         <p>
           <Link to="/showcase" className="btn btn-primary">
@@ -265,7 +265,7 @@ export default function SmpKaryaPage() {
       <PageHeader
         icon="showcase"
         title="Karya"
-        subtitle="Karyamu tersimpan aman dan privat. Tampil publik hanya dengan izin orang tua/wali dan kurasi."
+        subtitle="Privat dulu. Tampil publik perlu izin orang tua/wali + kurasi."
       />
       {error && <p className="error-box">{error}</p>}
       {notice && <p className="notice-box">{notice}</p>}
@@ -296,7 +296,7 @@ export default function SmpKaryaPage() {
           {mine === null && !error ? (
             <p className="muted">Memuat karyamu…</p>
           ) : mine && mine.length === 0 ? (
-            <EmptyState message="Belum ada karya. Film pendek kelompokmu di akhir kursus akan jadi karya pertamamu. Kamu juga bisa menyimpan karya latihanmu lewat formulir di bawah." />
+            <EmptyState message="Belum ada karya. Simpan karya latihanmu di bawah." />
           ) : (
             <div className="smp-film-grid">
               {(mine ?? []).map(({ film, groupTitle, consent }) => {
@@ -319,10 +319,7 @@ export default function SmpKaryaPage() {
           <section className="smp-card" aria-label="Simpan karya baru">
             <h2>Simpan Karya Baru</h2>
             <p>
-              Karya baru selalu tersimpan <strong>privat</strong> dulu. Setelah tersimpan,
-              buka karyanya untuk meminta izin tampil publik ke orang tua/wali — izin itu
-              khusus untuk karya tersebut, dan semua anak yang muncul atau terdengar di film
-              harus sudah berizin.
+              Karya baru <strong>privat</strong>. Izin tampil diminta per karya.
             </p>
             <form className="form" onSubmit={(e) => void handleSave(e)}>
               <label>
@@ -336,7 +333,7 @@ export default function SmpKaryaPage() {
                 />
               </label>
               <label>
-                Cerita singkat karyamu
+                Cerita singkat
                 <textarea
                   value={desc}
                   onChange={(e) => setDesc(e.target.value)}
@@ -346,7 +343,7 @@ export default function SmpKaryaPage() {
                 />
               </label>
               <label>
-                Tautan film (bila sudah diunggah mentor moderator)
+                Tautan film
                 <input
                   value={filmUrl}
                   onChange={(e) => setFilmUrl(e.target.value)}
@@ -355,7 +352,7 @@ export default function SmpKaryaPage() {
                 />
               </label>
               <label>
-                Poster karya (gambar buatan kelompokmu sendiri)
+                Poster karya
                 <input
                   type="file"
                   accept="image/*"
@@ -371,14 +368,11 @@ export default function SmpKaryaPage() {
         </>
       ) : (
         <>
-          <p className="muted">
-            Etalase ini khusus karya siswa SMP yang izin tampilnya lengkap dan sudah dikurasi.
-            Karya siswa SMA/SMK ada di etalase mereka sendiri.
-          </p>
+          <p className="muted">Karya SMP berizin dan terkurasi.</p>
           {etalase === null && !error ? (
             <p className="muted">Memuat Etalase SMP…</p>
           ) : etalase && etalase.length === 0 ? (
-            <EmptyState message="Etalase SMP masih kosong. Belum ada karya SMP yang tampil publik. Karya pertama bisa jadi milik kelompokmu — selesaikan filmnya, minta izin orang tua/wali, lalu tunggu kurasi." />
+            <EmptyState message="Belum ada karya tampil." />
           ) : (
             <div className="smp-film-grid">
               {(etalase ?? []).map((film) => (

@@ -106,7 +106,7 @@ export default function SmpLessonView({
           : ''}
       </p>
       <h1>{lesson.title}</h1>
-      <ol className="smp-lesson-flow" aria-label="Alur pertemuan ini">
+      <ol className="smp-lesson-flow" aria-label="Langkah">
         <li>Tujuan</li>
         <li>Materi</li>
         <li>Aktivitas</li>
@@ -125,7 +125,7 @@ export default function SmpLessonView({
           <div className="smp-video-frame">
             <iframe
               src={embed.embedUrl}
-              title={`Video pendamping: ${lesson.title}`}
+              title={`Video: ${lesson.title}`}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
             />
@@ -133,26 +133,25 @@ export default function SmpLessonView({
         ) : videoUrl ? (
           <p className="notice-box">
             <a href={videoUrl} target="_blank" rel="noreferrer">
-              Tonton video pendamping pertemuan ini
+              Tonton video
             </a>
           </p>
         ) : (
           <div className="smp-video-slot" role="note">
-            <strong>Video pendamping menyusul</strong>
+            <strong>Video menyusul</strong>
             <p>
-              Video untuk pertemuan ini sedang disiapkan. Kamu tetap bisa belajar dari materi
-              di bawah ini — isinya sama pentingnya.
+              Video sedang dibuat. Belajar dari teks di bawah ya.
             </p>
           </div>
         )}
         {sections.materi ? (
           <Paragraphs text={sections.materi} />
         ) : (
-          <p>Materi pertemuan ini sedang disiapkan mentor moderatormu.</p>
+          <p>Materi sedang dibuat mentor.</p>
         )}
         {otherResources.length > 0 && (
           <>
-            <h3>Materi Tambahan</h3>
+            <h3>Tambahan</h3>
             <ul className="smp-resource-list">
               {otherResources.map((r) => (
                 <li key={r.id}>
@@ -175,8 +174,7 @@ export default function SmpLessonView({
         <StepSection step={nextStep()} title="Aktivitas">
           <Paragraphs text={sections.aktivitas} />
           <p className="muted">
-            Kerjakan dengan HP-mu. Minta izin dulu sebelum memfilmkan atau memotret orang
-            lain, ya.
+            Pakai HP-mu. Minta izin dulu sebelum merekam atau memotret orang.
           </p>
         </StepSection>
       )}
@@ -184,14 +182,14 @@ export default function SmpLessonView({
       <StepSection step={nextStep()} title="Tugas">
         {sections.tugas ? <Paragraphs text={sections.tugas} /> : null}
         {assignments.length === 0 ? (
-          <p>Tidak ada tugas yang dikumpulkan pada pertemuan ini.</p>
+          <p>Tidak ada tugas di sini.</p>
         ) : (
           <ul className="smp-assignment-list">
             {assignments.map((a) => (
               <li key={a.id}>
                 <strong>{a.title}</strong>
                 {a.due_date ? (
-                  <span className="muted"> · Tenggat {fmtDateOnly(a.due_date)}</span>
+                  <span className="muted"> · Batas {fmtDateOnly(a.due_date)}</span>
                 ) : null}
                 {a.description?.trim() ? <p>{a.description.trim()}</p> : null}
               </li>
@@ -199,31 +197,28 @@ export default function SmpLessonView({
           </ul>
         )}
         <p className="muted">
-          Tugasmu dibaca dengan rubrik empat tingkat (Perlu Latihan Lagi, Sudah Bisa, Bagus,
-          Luar Biasa) — bukan angka yang menekan. Yang penting berani mencoba dan jujur
-          menulis prosesmu.
+          Mentor menilai dengan 4 tingkat: Perlu Latihan Lagi, Sudah Bisa, Bagus, Luar Biasa. Berani coba dan jujur ya.
         </p>
       </StepSection>
 
       <StepSection step={nextStep()} title="Kumpulkan">
         {assignments.length === 0 ? (
-          <p>Pertemuan ini selesai dibaca. Lanjut ke pertemuan berikutnya bila sudah terbuka.</p>
+          <p>Selesai. Lanjut ke pertemuan berikut.</p>
         ) : submittedAssignment ? (
           <>
             <p>
-              <strong>Tugas pertemuan ini sudah terkumpul. Kerja bagus!</strong>
+              <strong>Tugas sudah terkumpul. Hebat!</strong>
             </p>
             <p>
               {next
-                ? 'Pertemuan berikutnya sudah terbuka untukmu.'
-                : 'Ini pertemuan terakhir — film kelompokmu siap dibagikan dan dirayakan di Etalase SMP.'}
+                ? 'Pertemuan berikut sudah terbuka.'
+                : 'Ini yang terakhir. Film kelompokmu siap tampil di Etalase SMP.'}
             </p>
           </>
         ) : (
           <>
             <p>
-              Kumpulkan hasil aktivitas dan tugasmu di halaman tugas. Pertemuan berikutnya
-              terbuka setelah tugas ini terkumpul.
+              Kumpulkan tugasmu. Setelah itu, pertemuan berikut terbuka.
             </p>
             <p>
               {assignments.map((a) => (
@@ -235,26 +230,25 @@ export default function SmpLessonView({
           </>
         )}
         <p className="muted">
-          Ada yang ingin ditanyakan? Bertanya dan berdiskusi di{' '}
-          <Link to="/komunitas">komunitas pelajar SMP Indonesia</Link> bersama mentor moderator. Komentar
-          siswa SMP dibaca mentor moderator dulu sebelum tampil, jadi tunggu sebentar ya.
+          Mau bertanya? Tulis di{' '}
+          <Link to="/komunitas">komunitas pelajar SMP Indonesia</Link>. Mentor membaca dulu sebelum tampil. Tunggu sebentar ya.
         </p>
       </StepSection>
 
-      <nav className="smp-lesson-nav" aria-label="Navigasi pertemuan">
+      <nav className="smp-lesson-nav" aria-label="Pindah pertemuan">
         {prev ? (
           <Link to={`/lesson/${prev.id}`} className="btn btn-ghost">
-            ← Pertemuan Sebelumnya
+            ← Sebelumnya
           </Link>
         ) : (
           <span />
         )}
         <Link to={`/course/${courseId}`} className="btn btn-ghost">
-          Semua Pertemuan
+          Semua
         </Link>
         {next ? (
           <Link to={`/lesson/${next.id}`} className="btn btn-secondary">
-            Pertemuan Berikutnya →
+            Berikutnya →
           </Link>
         ) : (
           <span />

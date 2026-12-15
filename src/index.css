@@ -3292,6 +3292,25 @@ p {
   object-position: center;
 }
 
+/* Header SMP: gambar panoramik khusus, subjek di kanan teks.
+   Mobile: fokus subjek kanan. Desktop: hero lebih tinggi (aspek
+   mendekati gambar 3:1) supaya foto tidak terpotong parah. */
+.smp-dash-hero-photo {
+  object-position: 68% 32%;
+}
+
+@media (min-width: 760px) {
+  .smp-dash-hero {
+    min-height: 340px;
+    display: flex;
+    align-items: center;
+  }
+
+  .smp-dash-hero-photo {
+    object-position: 72% 42%;
+  }
+}
+
 .dash-hero-shade {
   position: absolute;
   inset: 0;

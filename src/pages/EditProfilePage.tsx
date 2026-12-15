@@ -339,7 +339,6 @@ export default function EditProfilePage() {
                 value={manualSchoolName}
                 onChange={(e) => setManualSchoolName(e.target.value)}
                 autoComplete="organization"
-                placeholder="Nama sekolah"
               />
             </label>
             <button
@@ -351,7 +350,7 @@ export default function EditProfilePage() {
                 setSchoolTouched(true)
               }}
             >
-              Pilih dari daftar sekolah
+              Pilih dari daftar
             </button>
           </>
         ) : (
@@ -363,7 +362,7 @@ export default function EditProfilePage() {
                 value={schoolQuery}
                 onChange={(e) => handleSchoolQueryChange(e.target.value)}
                 autoComplete="off"
-                placeholder={regencyName ? 'Nama sekolah atau NPSN…' : 'Pilih provinsi & kab/kota dulu'}
+                placeholder={regencyName ? 'Nama sekolah / NPSN…' : 'Pilih kab/kota dulu'}
                 disabled={!regencyName}
               />
               {(schoolSearching || selectedSchool) && (
@@ -403,7 +402,7 @@ export default function EditProfilePage() {
                 setSchoolTouched(true)
               }}
             >
-              Sekolah saya belum terdaftar
+              Isi manual
             </button>
           </>
         )}
@@ -433,17 +432,11 @@ export default function EditProfilePage() {
                 </option>
               ))}
             </select>
-            {profile.jenjang === 'smp' && (
-              <span className="muted" style={{ fontWeight: 400 }}>
-                Jenjang SMP hanya bisa diubah admin.
-              </span>
-            )}
           </label>
         )}
         {profile?.role === 'mentor' && (
           <fieldset>
             <legend>Jenjang yang kamu ampu</legend>
-            <p className="muted">Ditetapkan admin.</p>
             {JENJANG_OPTIONS.map((o) => (
               <label key={o.value} className="checkbox-item">
                 <input
@@ -472,7 +465,7 @@ export default function EditProfilePage() {
             type="text"
             value={interestsText}
             onChange={(e) => setInterestsText(e.target.value)}
-            placeholder="Pisahkan dengan koma, contoh: sinematografi, penyutradaraan"
+            placeholder="Pisahkan dengan koma"
           />
         </label>
         <label>
@@ -513,7 +506,6 @@ export default function EditProfilePage() {
             value={city}
             onChange={(e) => setCity(e.target.value)}
             autoComplete="address-level2"
-            placeholder="Kota tempat tinggal"
           />
         </label>
         )}
@@ -523,7 +515,6 @@ export default function EditProfilePage() {
             value={bio}
             onChange={(e) => setBio(e.target.value)}
             rows={4}
-            placeholder="Tentang kamu dan minat filmmu."
           />
         </label>
         {error && <p className="error-box">{error}</p>}

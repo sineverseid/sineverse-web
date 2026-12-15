@@ -7,6 +7,7 @@
 // balik Terbaru, Tugas & Tenggat, Proyekku & Rekrutmen Kru, Acara
 // Mendatang. Yang disesuaikan hanya gambar (sampul kursus SMP),
 // teks bahasa anak, dan aturan SMP: tanpa persentase, tanpa nilai,
+// Gambar header khusus (home-hero-film-crew), beda dari sampul kursus.
 // tanpa peringkat — kemajuan "x dari 12 pertemuan tuntas" + badge.
 // Data dari lib/smpStudent (kunci berurutan Fase 3).
 import { useEffect, useState } from 'react'
@@ -118,7 +119,7 @@ export default function SmpHome({
         if (!cancelled) setAnnouncements(ann)
       } catch {
         if (!cancelled) {
-          setError('Data beranda belum bisa dimuat. Coba muat ulang halaman ini.')
+          setError('Beranda belum bisa dimuat. Muat ulang, ya.')
         }
       }
     }
@@ -156,7 +157,6 @@ export default function SmpHome({
 
   const primary: SmpCourseProgress | null = data?.progress[0] ?? null
   const available = data?.availableCourses[0] ?? null
-  const heroCourse = primary?.course ?? available
   const total = primary?.lessonStates.length ?? 0
   const done = primary?.submittedLessonCount ?? 0
   const nextLesson = primary?.nextLesson ?? null
@@ -168,8 +168,8 @@ export default function SmpHome({
   if (profile?.kelas) schoolParts.push(`Kelas ${profile.kelas}`)
   const heroSub =
     schoolParts.length > 0
-      ? `${schoolParts.join(' • ')}. Siap membuat film pertamamu hari ini?`
-      : 'Siap membuat film pertamamu? Belajar bercerita dengan gambar, hanya dengan HP, bersama teman dari seluruh Indonesia.'
+      ? `${schoolParts.join(' • ')}. Siap syuting hari ini?`
+      : 'Siap buat film pertamamu pakai HP?'
 
   const latestAnnouncement = announcements[0] ?? null
   const latestExcerpt =
@@ -209,11 +209,11 @@ export default function SmpHome({
 
   return (
     <>
-      <section className="dash-hero">
+      <section className="dash-hero smp-dash-hero">
         <img
-          src={heroCourse?.cover_url ?? './home-hero-cinematic.webp'}
-          alt="Sineas Cilik membuat film dengan HP"
-          className="dash-hero-photo"
+          src="./home-hero-film-crew.webp"
+          alt="Pelajar syuting film bersama"
+          className="dash-hero-photo smp-dash-hero-photo"
         />
         <div className="dash-hero-shade" aria-hidden="true" />
         <div className="dash-hero-accent" aria-hidden="true" />
@@ -228,12 +228,12 @@ export default function SmpHome({
               Lanjut Belajar →
             </Link>
             <Link to="/kru" className="btn btn-outline-light">
-              Cari Proyek &amp; Kru
+              Cari Kru
             </Link>
           </div>
           {!primary && available && (
             <p className="hero-note">
-              Kursus pertamamu sudah siap dan gratis.{' '}
+              Kursus gratis sudah siap.{' '}
               <Link to={`/course/${available.id}`}>Mulai {available.title}</Link>
             </p>
           )}
@@ -254,7 +254,7 @@ export default function SmpHome({
       {error && <p className="error-box">{error}</p>}
 
       {data === null && !error ? (
-        <p className="muted">Memuat berandamu…</p>
+        <p className="muted">Memuat…</p>
       ) : (
         <>
           {primary && (
@@ -277,10 +277,7 @@ export default function SmpHome({
               </div>
               <div className="ring-body">
                 <h3>Progres Belajar</h3>
-                <p>
-                  {done} dari {total} pertemuan tuntas. Satu pertemuan setiap minggu,
-                  tidak perlu terburu-buru.
-                </p>
+                <p>{done} dari {total} pertemuan tuntas.</p>
                 <div
                   className="progress-track"
                   role="img"
@@ -304,6 +301,7 @@ export default function SmpHome({
                 Lihat Semua →
               </Link>
             </div>
+            <p className="muted">Kurikulum masih dikembangkan. Nanti ada pembaruan.</p>
             {primary ? (
               <div style={{ display: 'grid', gap: '0.75rem' }}>
                 <Link to={`/course/${primary.course.id}`} className="dash-course">
@@ -341,26 +339,20 @@ export default function SmpHome({
             ) : available ? (
               <div className="empty-card">
                 <h3>{available.title}</h3>
-                <p>
-                  Kursus pertamamu sudah siap: 12 pertemuan, dari mengenal film sampai
-                  berbagi karya di Etalase SMP bersama kelompokmu.
-                </p>
+                <p>12 pertemuan. Dari kenal film sampai berbagi karya.</p>
                 <p>
                   <Link to={`/course/${available.id}`} className="btn btn-primary">
-                    Lihat Kursus dan Mulai
+                    Mulai Kursus
                   </Link>
                 </p>
               </div>
             ) : (
               <div className="empty-card">
-                <h3>Kursus SMP belum tampil di sini</h3>
-                <p>
-                  Buka menu Belajar untuk melihat kursus SMP yang tersedia. Bila kursus
-                  tetap tidak tampil, pastikan persetujuan orang tua/wali sudah selesai.
-                </p>
+                <h3>Kursus belum tampil</h3>
+                <p>Cek menu Belajar. Pastikan izin orang tua/wali sudah selesai.</p>
                 <p>
                   <Link to="/akademi" className="btn btn-primary">
-                    Buka Menu Belajar
+                    Buka Belajar
                   </Link>
                 </p>
               </div>
@@ -369,16 +361,15 @@ export default function SmpHome({
 
           <section className="section">
             <div className="dash-section-head">
-              <h2>Komunitas Siswa</h2>
+              <h2>Komunitas</h2>
             </div>
             <p>
-              Ruang Sineas Cilik Indonesia: berkenalan dan belajar bersama Sineas Cilik dari SMP
-              dari seluruh Indonesia. Semua postingan diperiksa moderator dulu, dan
-              tidak ada pesan pribadi — aman untuk semua.
+              Ngobrol dan belajar bareng Sineas Cilik se-Indonesia. Aman: semua
+              postingan diperiksa, tanpa pesan pribadi.
             </p>
             <p>
               <Link to="/komunitas" className="btn btn-primary">
-                Buka Komunitas Siswa
+                Buka Komunitas
               </Link>
             </p>
           </section>
@@ -400,7 +391,7 @@ export default function SmpHome({
 
           <section className="section">
             <div className="dash-section-head">
-              <h2>Rekomendasi Untukmu</h2>
+              <h2>Untukmu</h2>
               <Link to="/akademi" className="dash-more">
                 Lihat Semua →
               </Link>
@@ -421,9 +412,7 @@ export default function SmpHome({
                       Pertemuan {nextLesson.meetingNumber} dari {total} ·{' '}
                       {nextLesson.module.title}
                     </p>
-                    <p className="dash-course-meta">
-                      Pertemuan berikutnya untukmu — lanjutkan selangkah lagi.
-                    </p>
+                    <p className="dash-course-meta">Pertemuan berikutnya. Lanjut, ya.</p>
                   </div>
                   <span className="dash-course-play">
                     <Icon name="play" size={20} />
@@ -452,7 +441,7 @@ export default function SmpHome({
               )}
               {earnedBadges.length > 0 && (
                 <div className="smp-earned-badges">
-                  <p className="muted">Badge yang sudah kamu dapat. Hebat!</p>
+                  <p className="muted">Badge kamu. Hebat!</p>
                   <ul className="smp-badge-chips">
                     {earnedBadges.map((b) => (
                       <li key={b.id}>
@@ -474,22 +463,18 @@ export default function SmpHome({
               )}
               {!nextLesson && !nextBadge && (
                 <p className="empty">
-                  Semua pertemuan dan badge sudah tuntas. Rayakan karyamu di{' '}
-                  <Link to="/karya-smp">Etalase SMP</Link>!
+                  Semua tuntas! Lihat karyamu di <Link to="/karya-smp">Etalase SMP</Link>.
                 </p>
               )}
             </div>
           </section>
 
           <section className="section">
-            <h2>Umpan balik Terbaru</h2>
+            <h2>Masukan Mentor</h2>
             {feedback.length === 0 ? (
               <div className="empty-card">
-                <h3>Belum ada umpan balik</h3>
-                <p>
-                  Kata penyemangat dan masukan dari mentor akan muncul di sini setelah
-                  tugasmu dibaca mentor.
-                </p>
+                <h3>Belum ada masukan</h3>
+                <p>Masukan mentor akan tampil di sini.</p>
               </div>
             ) : (
               <ul className="discussion-list">
@@ -513,8 +498,8 @@ export default function SmpHome({
             <h2>Tugas &amp; Tenggat</h2>
             {tasks.length === 0 ? (
               <div className="empty-card">
-                <h3>Tidak ada tugas menunggu</h3>
-                <p>Tugas pertemuan berikutnya akan tampil di sini.</p>
+                <h3>Tidak ada tugas</h3>
+                <p>Tugas berikutnya tampil di sini.</p>
               </div>
             ) : (
               <ul className="discussion-list">
@@ -526,12 +511,12 @@ export default function SmpHome({
                         : ''}
                       {a.due_date
                         ? `Tenggat ${fmtDateOnly(a.due_date)}`
-                        : 'Tanpa tenggat, kerjakan pelan-pelan'}
+                        : 'Tanpa tenggat'}
                     </p>
                     <h3>{a.title}</h3>
                     {a.description && <p>{a.description}</p>}
                     <p>
-                      <Link to={`/tugas/${a.id}`}>Kerjakan tugas →</Link>
+                      <Link to={`/tugas/${a.id}`}>Kerjakan →</Link>
                     </p>
                   </li>
                 ))}
@@ -540,19 +525,19 @@ export default function SmpHome({
           </section>
 
           <section className="section">
-            <h2>Proyekku &amp; Rekrutmen Kru</h2>
+            <h2>Proyek &amp; Kru</h2>
             <ul className="discussion-list">
               <li className="discussion-item">
                 <p className="discussion-meta">Proyek kelompok</p>
                 <h3>Film Pendek Kelompokmu</h3>
                 <p>
                   {module5.length === 0
-                    ? 'Di akhir kursus, kamu dan kelompokmu (4–6 pelajar) membuat film pendek 1–3 menit hanya dengan HP, lalu membagikannya di Etalase SMP dengan izin orang tua/wali.'
+                    ? 'Di akhir kursus: buat film pendek 1–3 menit bareng kelompok (4–6 orang) pakai HP.'
                     : module5Done >= module5.length
-                      ? 'Film kelompok dan jurnal proses sudah terkumpul. Rayakan karyamu di Etalase SMP!'
+                      ? 'Film kelompok selesai. Rayakan di Etalase SMP!'
                       : module5Started
-                        ? `Tahapan produksi sedang berjalan: ${module5Done} dari ${module5.length} tahap Modul 5 terkumpul. Cek anggota kelompok, jurnal proses, dan tenggatnya di halaman Proyek.`
-                        : 'Proyek film kelompok dimulai di Modul 5 (Pertemuan 10–12): merencanakan, syuting, lalu berbagi karya di Etalase SMP. Selesaikan modul sebelumnya dulu, ya.'}
+                        ? `Produksi berjalan: ${module5Done} dari ${module5.length} tahap selesai.`
+                        : 'Mulai di Modul 5 (Pertemuan 10–12). Selesaikan modul sebelumnya dulu.'}
                 </p>
                 <p>
                   <Link to="/proyek-smp">Lihat Proyek →</Link>
@@ -561,10 +546,7 @@ export default function SmpHome({
               <li className="discussion-item">
                 <p className="discussion-meta">Sedang mencari kru</p>
                 <h3>Cari teman kelompokmu</h3>
-                <p>
-                  Kenalan dengan pelajar SMP lain yang juga sedang menyiapkan film
-                  kelompoknya.
-                </p>
+                <p>Temukan teman untuk film kelompokmu.</p>
                 <p>
                   <Link to="/kru">Lihat Pencari Kru →</Link>
                 </p>
@@ -574,18 +556,14 @@ export default function SmpHome({
 
           <section className="section">
             <div className="dash-section-head">
-              <h2>Acara Mendatang</h2>
+              <h2>Acara</h2>
             </div>
-            <p className="empty">
-              Belum ada acara khusus SMP. Festival dan acara SMP akan tampil di sini
-              begitu dibuka.
-            </p>
+            <p className="empty">Belum ada acara SMP. Nanti tampil di sini.</p>
           </section>
 
           <p className="muted smp-home-safety">
-            Ingat selalu: minta izin sebelum memfilmkan orang lain, dan jangan
-            membagikan data pribadi di komentar. Baca{' '}
-            <Link to="/aturan-komunitas-smp">Aturan Komunitas Sineas Cilik</Link>.
+            Minta izin sebelum memfilmkan orang. Jangan bagikan data pribadi.
+            Baca <Link to="/aturan-komunitas-smp">Aturan Komunitas</Link>.
           </p>
         </>
       )}

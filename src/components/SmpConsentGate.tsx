@@ -115,7 +115,7 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
   if (state === null) {
     return (
       <div className="page">
-        <p className="muted">Memuat status persetujuan orang tua…</p>
+        <p className="muted">Memuat…</p>
       </div>
     )
   }
@@ -134,11 +134,9 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
   ) {
     return (
       <div className="page">
-        <h1>Ruang ini tertutup untuk Sineas Cilik</h1>
+        <h1>Halaman ini tertutup</h1>
         <p className="notice-box">
-          Untuk keamananmu, Sineas Cilik (siswa SMP) memakai menu Beranda, Belajar, Komunitas, Proyek,
-          Karya, Pencari Kru, dan Profil. Berdiskusilah di komunitas pelajar SMP Indonesia
-          bersama mentor moderator.
+          Demi keamananmu, pakai menu ini: Beranda, Belajar, Komunitas, Proyek, Karya, Pencari Kru, Profil. Ngobrol di Komunitas. Ada mentor yang menjaga.
         </p>
         <p>
           <Link to="/" className="btn btn-primary">
@@ -151,11 +149,11 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
             Karya
           </Link>{' '}
           <Link to="/komunitas" className="btn btn-secondary">
-            Komunitas Sineas Cilik
+            Komunitas
           </Link>
         </p>
         <p>
-          <Link to="/aturan-komunitas-smp">Baca Aturan Komunitas Sineas Cilik</Link>
+          <Link to="/aturan-komunitas-smp">Aturan Komunitas</Link>
         </p>
       </div>
     )
@@ -176,7 +174,7 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
       guardian.relation.trim().length < 2 ||
       !guardian.email.includes('@')
     ) {
-      setError('Isi nama, hubungan, dan email orang tua/wali dengan benar.')
+      setError('Isi nama, hubungan, dan email orang tua/wali.')
       return
     }
     setBusy(true)
@@ -189,12 +187,12 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
       })
       setNotice(
         result.emailOk
-          ? `Tautan persetujuan terkirim ke ${guardian.email.trim()}. Minta orang tua/walimu membukanya.`
+          ? `Link terkirim ke ${guardian.email.trim()}. Minta orang tua/walimu membukanya.`
           : result.emailError,
       )
       setState(await fetchMyAccountConsent(profile))
     } catch (err) {
-      setError(friendlyError(err, 'Permintaan persetujuan gagal. Coba lagi.'))
+      setError(friendlyError(err, 'Gagal kirim. Coba lagi.'))
     } finally {
       setBusy(false)
     }
@@ -207,7 +205,7 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
     const result = await sendConsentEmail(consent.id)
     setNotice(
       result.ok
-        ? `Tautan persetujuan terkirim ulang ke ${consent.guardian_email}.`
+        ? `Link terkirim lagi ke ${consent.guardian_email}.`
         : result.error,
     )
     setBusy(false)
@@ -215,20 +213,18 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
 
   return (
     <div className="page">
-      <h1>Menunggu Persetujuan Orang Tua/Wali</h1>
+      <h1>Menunggu Izin Orang Tua</h1>
       <p>
-        Akun siswa SMP di SINEVERSE aktif setelah orang tua/walimu menyetujui lewat tautan
-        yang dikirim ke email mereka. Sebelum itu, belajar, komunitas, etalase, dan komentar
-        belum bisa dibuka — ini untuk keamananmu.
+        Akunmu aktif setelah orang tua/wali setuju lewat link di email. Sebelum itu, Belajar dan Komunitas belum bisa dibuka. Ini demi keamananmu.
       </p>
       <p className="notice-box">
-        Status saat ini: <strong>{consentStatusLabel(state.state)}</strong>
+        Status: <strong>{consentStatusLabel(state.state)}</strong>
         {consent ? (
           <>
             {' '}
-            · Tautan dikirim ke {consent.guardian_email}
+            · Link ke {consent.guardian_email}
             {consent.email_status === 'gagal'
-              ? ' · Email terakhir belum terkirim, coba kirim ulang.'
+              ? ' · Email belum terkirim. Kirim ulang ya.'
               : ''}
           </>
         ) : null}
@@ -239,7 +235,7 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
       {consent && state.state === 'menunggu' ? (
         <p>
           <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void handleResend()}>
-            Kirim Ulang Tautan ke Email Orang Tua
+            Kirim Ulang Link
           </button>
         </p>
       ) : (
@@ -288,7 +284,7 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
             />
           </label>
           <label>
-            Nomor HP orang tua/wali (opsional)
+            Nomor HP (boleh kosong)
             <input
               value={guardian.phone}
               onChange={(e) => setGuardian({ ...guardian, phone: e.target.value })}
@@ -296,14 +292,14 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
             />
           </label>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Mengirim…' : 'Kirim Tautan Persetujuan'}
+            {busy ? 'Mengirim…' : 'Kirim Link Izin'}
           </button>
         </form>
       )}
       <p>
         <Link to="/panduan-orang-tua">Panduan Orang Tua</Link> ·{' '}
-        <Link to="/kebijakan-perlindungan-anak">Kebijakan Perlindungan Anak</Link> ·{' '}
-        <Link to="/profil">Profil Saya</Link>
+        <Link to="/kebijakan-perlindungan-anak">Perlindungan Anak</Link> ·{' '}
+        <Link to="/profil">Profil</Link>
       </p>
     </div>
   )

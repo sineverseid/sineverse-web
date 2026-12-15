@@ -14,10 +14,10 @@ const MODULES: { title: string; weeks: string; desc: string }[] = [
 ]
 
 const SAFETY_POINTS: { title: string; desc: string }[] = [
-  { title: 'Persetujuan orang tua/wali', desc: 'Akun aktif setelah orang tua/wali menyetujui.' },
-  { title: 'Komunitas termoderasi', desc: 'Ruang khusus SMP, diawasi moderator.' },
+  { title: 'Persetujuan orang tua/wali', desc: 'Aktif setelah izin orang tua/wali.' },
+  { title: 'Komunitas termoderasi', desc: 'Ruang SMP, diawasi moderator.' },
   { title: 'Tanpa DM', desc: 'Semua obrolan terbuka dan termoderasi.' },
-  { title: 'Karya berizin', desc: 'Karya tampil publik hanya dengan izin orang tua/wali.' },
+  { title: 'Karya berizin', desc: 'Tampil publik hanya berizin.' },
 ]
 
 export default function SmpPublicPage() {
@@ -30,8 +30,8 @@ export default function SmpPublicPage() {
       </p>
       <div className="notice-box">
         <p>
-          <strong>Gratis</strong> untuk usia <strong>12 tahun ke atas</strong>. Daftar langsung,
-          tanpa lewat sekolah. Akun aktif setelah orang tua/wali menyetujui.
+          <strong>Gratis</strong>, usia <strong>12+</strong>. Daftar langsung. Akun aktif
+          setelah izin orang tua/wali.
         </p>
       </div>
       <p>
@@ -52,6 +52,7 @@ export default function SmpPublicPage() {
             </article>
           ))}
         </div>
+        <p className="notice-box">Kurikulum masih dikembangkan. Pembaruan menyusul.</p>
         <p className="muted">Selesai modul dapat badge. Selesai semua dapat sertifikat.</p>
       </section>
 

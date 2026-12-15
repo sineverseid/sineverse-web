@@ -54,7 +54,7 @@ export default function SmpBadgeDetail({
       className="smp-badge-modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={`Detail badge ${badge.label}`}
+      aria-label={`Badge ${badge.label}`}
       onClick={onClose}
     >
       <div className="smp-badge-modal" onClick={(e) => e.stopPropagation()}>
@@ -62,7 +62,7 @@ export default function SmpBadgeDetail({
           type="button"
           className="smp-badge-modal-close"
           onClick={onClose}
-          aria-label="Tutup detail badge"
+          aria-label="Tutup"
         >
           ×
         </button>
@@ -84,19 +84,19 @@ export default function SmpBadgeDetail({
 
         <dl className="smp-badge-modal-facts">
           <div>
-            <dt>Syarat meraih</dt>
+            <dt>Syarat</dt>
             <dd>{badge.requirement}</dd>
           </div>
           <div>
-            <dt>Kemajuanmu</dt>
+            <dt>Progres</dt>
             <dd>
-              {badge.earned ? 'Sudah kamu raih. ' : ''}
+              {badge.earned ? 'Sudah dapat. ' : ''}
               {badge.progressText}
             </dd>
           </div>
           {badge.earned && earnedAt && (
             <div>
-              <dt>Tanggal diraih</dt>
+              <dt>Tanggal dapat</dt>
               <dd>{fmtDateOnly(earnedAt)}</dd>
             </div>
           )}
@@ -104,16 +104,16 @@ export default function SmpBadgeDetail({
 
         {badge.earned && founderNote ? (
           <figure className="smp-badge-founder-note">
-            <figcaption>Catatan dari Founder</figcaption>
+            <figcaption>Dari Founder</figcaption>
             <blockquote>{founderNote}</blockquote>
             <p className="smp-badge-note-sign">— Arif Hidayat, Founder SINEVERSE</p>
           </figure>
         ) : (
           !badge.earned && (
             <figure className="smp-badge-note-locked">
-              <figcaption>Catatan dari Founder</figcaption>
+              <figcaption>Dari Founder</figcaption>
               <blockquote>
-                🔒 Catatan dari Founder terbuka setelah kamu meraih badge ini.
+                🔒 Dapat badge ini dulu. Baru catatan terbuka.
               </blockquote>
             </figure>
           )
@@ -121,7 +121,7 @@ export default function SmpBadgeDetail({
 
         {badge.earned && mentorNote && (
           <figure className="smp-badge-mentor-note">
-            <figcaption>Catatan dari {mentorNoteAuthor ?? 'Mentormu'}</figcaption>
+            <figcaption>Dari {mentorNoteAuthor ?? 'Mentormu'}</figcaption>
             <blockquote>{mentorNote}</blockquote>
           </figure>
         )}
@@ -132,7 +132,7 @@ export default function SmpBadgeDetail({
             href={badge.image}
             download={`badge-${badge.key ?? badge.id}.svg`}
           >
-            Unduh Gambar Badge
+            Unduh Badge
           </a>
         )}
       </div>
