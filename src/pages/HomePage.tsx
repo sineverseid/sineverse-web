@@ -985,14 +985,31 @@ function SiswaHome(props: SiswaHomeProps) {
     [submissions],
   )
 
-  // Tugas & tenggat: tugas dari course yang diikuti, tenggat terdekat dulu.
-  const tasks = useMemo(
-    () =>
-      [...assignments]
-        .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))
-        .slice(0, 5),
-    [assignments],
-  )
+  // Tugas & tenggat: hanya tugas yang sudah terjadwal (punya due_date)
+  // dari kursus yang sudah mulai dipelajari siswa. Enrollment bisa
+  // mencakup semua 10 kursus, jadi "sudah mulai" bukan enrollment:
+  // ada baris progres pelajaran apa pun di kursus itu, atau siswa
+  // sudah pernah mengumpulkan tugas dari kursus itu.
+  const tasks = useMemo(() => {
+    const startedCourseIds = new Set<string>()
+    for (const p of progress) {
+      const courseId = lessonCourse.get(p.lesson_id)
+      if (courseId) startedCourseIds.add(courseId)
+    }
+    for (const s of submissions) {
+      const lessonId = assignmentById.get(s.assignment_id)?.lesson_id
+      const courseId = lessonId ? lessonCourse.get(lessonId) : undefined
+      if (courseId) startedCourseIds.add(courseId)
+    }
+    return assignments
+      .filter((a) => {
+        if (!a.due_date) return false
+        const courseId = lessonCourse.get(a.lesson_id)
+        return courseId !== undefined && startedCourseIds.has(courseId)
+      })
+      .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? ''))
+      .slice(0, 5)
+  }, [assignments, assignmentById, lessonCourse, progress, submissions])
 
   // Proyekku (pemilik/anggota) + panggilan kru terbuka (bukan punyaku).
   const myProjects = useMemo(
@@ -1392,8 +1409,11 @@ function SiswaHome(props: SiswaHomeProps) {
           <p className="muted">Memuat tugas…</p>
         ) : tasks.length === 0 ? (
           <div className="empty-card">
-            <h3>Tidak ada tugas</h3>
-            <p>Tugas dari kursus yang kamu ikuti akan tampil di sini.</p>
+            <h3>Belum ada tugas terjadwal</h3>
+            <p>
+              Tugas yang sudah terjadwal dari kursus yang sudah kamu mulai belajar akan tampil
+              di sini.
+            </p>
           </div>
         ) : (
           <ul className="discussion-list">
@@ -1404,7 +1424,7 @@ function SiswaHome(props: SiswaHomeProps) {
                 <li key={a.id} className="discussion-item">
                   <p className="discussion-meta">
                     {course ? `${course.title} · ` : ''}
-                    {a.due_date ? `Tenggat ${fmtDateOnly(a.due_date)}` : 'Tanpa tenggat'}
+                    {`Tenggat ${fmtDateOnly(a.due_date)}`}
                   </p>
                   <h3>{a.title}</h3>
                   {a.description && <p>{a.description}</p>}

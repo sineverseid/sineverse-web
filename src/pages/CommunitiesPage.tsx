@@ -22,7 +22,7 @@ import MigrationNotice from '../components/MigrationNotice'
 import { useAuth } from '../context/AuthContext'
 import {
   COMMUNITY_AVATAR_PRESETS,
-  communityAvatarLetter,
+  communityAvatarPresetDataUri,
   coverValueFromChoice,
   displayCommunityName,
   resolveCommunityAvatar,
@@ -69,7 +69,7 @@ function friendlyDbError(): string {
   return 'Gagal menyimpan perubahan. Coba lagi nanti.'
 }
 
-/** Avatar bulat komunitas: foto bila cover_url berupa URL, ubin inisial bila preset/kosong. */
+/** Avatar bulat komunitas: gambar (foto unggahan / preset SVG), ubin inisial bila kosong. */
 function CommunityAvatarBadge({
   coverUrl,
   name,
@@ -113,7 +113,7 @@ function CommunityAvatarBadge({
 }
 
 interface CommunityAvatarPickerProps {
-  /** Nama komunitas yang diketik (huruf awalnya tampil di ubin preset). */
+  /** Nama komunitas (tidak lagi dipakai preset bergambar; dipertahankan untuk pemanggil). */
   name: string
   presetId: string | null
   uploadUrl: string | null
@@ -125,12 +125,11 @@ interface CommunityAvatarPickerProps {
 }
 
 /**
- * Picker avatar komunitas: 8 preset ubin inisial + unggah foto sendiri.
+ * Picker avatar komunitas: 12 preset bergambar (ikon film SVG) + unggah foto sendiri.
  * Preset dan foto saling meniadakan (yang terakhir dipilih yang berlaku);
  * "Hapus pilihan avatar" mengembalikan ke ubin inisial baku.
  */
 function CommunityAvatarPicker({
-  name,
   presetId,
   uploadUrl,
   uploading,
@@ -139,7 +138,6 @@ function CommunityAvatarPicker({
   onUploadFile,
   onClear,
 }: CommunityAvatarPickerProps) {
-  const letter = communityAvatarLetter(name)
   // Nama file yang dipilih di input foto (10 Des 2026): input file
   // native menampilkan "Choose File / No file chosen" berbahasa Inggris
   // di browser en-US, jadi inputnya disembunyikan dan diganti tombol
@@ -159,12 +157,6 @@ function CommunityAvatarPicker({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
         {COMMUNITY_AVATAR_PRESETS.map((p) => {
           const selected = presetId === p.id && !uploadUrl
-          // LB2 + 10 Des 2026: bila nama komunitas belum diketik,
-          // communityAvatarLetter mengembalikan '?' — semua tombol tampil
-          // "?" literal. Label warna ditulis penuh di bawah chip — potongan dua huruf
-          // ("Na", "Mi", "Se" vs "Sl") membingungkan. Bila nama komunitas
-          // belum diketik, chip memakai huruf pertama label warna.
-          const shown = letter === '?' ? p.label.charAt(0) : letter
           return (
             <span
               key={p.id}
@@ -183,20 +175,22 @@ function CommunityAvatarPicker({
                 aria-pressed={selected}
                 onClick={() => onSelectPreset(selected ? null : p.id)}
                 style={{
-                  width: 44,
-                  height: 44,
+                  width: 52,
+                  height: 52,
+                  padding: 0,
                   borderRadius: '50%',
                   border: 'none',
-                  background: p.bg,
-                  color: p.fg,
-                  fontWeight: 800,
-                  fontSize: '1rem',
+                  overflow: 'hidden',
                   cursor: 'pointer',
                   outline: selected ? '3px solid #16865E' : '2px solid transparent',
                   outlineOffset: 2,
                 }}
               >
-                {shown}
+                <img
+                  src={communityAvatarPresetDataUri(p)}
+                  alt=""
+                  style={{ width: '100%', height: '100%', display: 'block', objectFit: 'cover' }}
+                />
               </button>
               <span
                 aria-hidden="true"

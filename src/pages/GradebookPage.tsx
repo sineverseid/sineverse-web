@@ -251,14 +251,13 @@ export default function GradebookPage() {
         title="Gradebook"
         subtitle={
           grades.length === 0 && smpCourseTitles.length > 0
-            ? 'Kursus SMP dinilai dengan rubrik dan badge, bukan nilai persentase.'
-            : `Bobot: Pretest 5% · Posttest 15% · Tugas mingguan 30% · Tugas praktik akhir 40% · Diskusi 10% · Nilai lulus: ${PASSING_GRADE} bila semua komponen wajib lengkap. Hanya nilai kamu sendiri yang ditampilkan di sini.`
+            ? 'Kursus SMP dinilai rubrik + badge.'
+            : `Nilai per kursus · Lulus ≥ ${PASSING_GRADE} bila lengkap`
         }
       />
       {smpCourseTitles.length > 0 && (
         <p className="notice-box">
-          Kursus SMP kamu ({smpCourseTitles.join(', ')}) tidak memakai nilai persentase.
-          Kemajuanmu terlihat dari badge modul dan rubrik proyek akhir di halaman kursus dan{' '}
+          {smpCourseTitles.join(', ')}: dinilai rubrik + badge — lihat{' '}
           <Link to="/profil">profilmu</Link>.
         </p>
       )}
@@ -282,15 +281,11 @@ export default function GradebookPage() {
       {grades.length === 0 ? (
         smpCourseTitles.length > 0 ? null : (
           <p className="empty">
-            Kamu belum mengambil kursus apa pun.{' '}
-            <Link to="/akademi">Jelajahi Akademi</Link> untuk memulai.
+            Belum ada kursus. <Link to="/akademi">Jelajahi Akademi</Link>
           </p>
         )
       ) : (
         <>
-          <div className="dash-section-head">
-            <h2>Detail Nilai</h2>
-          </div>
           <div className="grade-table-wrap">
             <table className="grade-table">
               <thead>
@@ -298,12 +293,12 @@ export default function GradebookPage() {
                   {/* LC5: lebar kolom minimum + header tidak membungkus —
                       sebelumnya "Tugas Mingguan (30%)" terpotong baris. */}
                   <th style={{ minWidth: 180 }}>Kursus</th>
-                  <th style={{ whiteSpace: 'nowrap' }}>Pretest (5%)</th>
-                  <th style={{ whiteSpace: 'nowrap' }}>Posttest (15%)</th>
-                  <th style={{ whiteSpace: 'nowrap' }}>Tugas Mingguan (30%)</th>
-                  <th style={{ whiteSpace: 'nowrap' }}>Tugas Akhir (40%)</th>
-                  <th style={{ whiteSpace: 'nowrap' }}>Diskusi (10%)</th>
-                  <th style={{ whiteSpace: 'nowrap' }}>Nilai Akhir</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Pretest</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Posttest</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Tugas</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Praktik Akhir</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Diskusi</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Akhir</th>
                   <th style={{ whiteSpace: 'nowrap' }}>Status</th>
                 </tr>
               </thead>
@@ -330,7 +325,7 @@ export default function GradebookPage() {
                         to={`/course/${g.course.id}/gradebook`}
                         style={{ fontSize: '0.85rem' }}
                       >
-                        Gradebook — rekap per aktivitas
+                        Detail per aktivitas
                       </Link>
                     </td>
                     <td>
@@ -366,7 +361,7 @@ export default function GradebookPage() {
                         <span className="muted">
                           Belum lengkap
                           <br />
-                          <small>Belum dinilai: {missing.join(', ')}</small>
+                          <small>Kurang: {missing.join(', ')}</small>
                         </span>
                       ) : (
                         <span className={g.components.passed ? 'badge-pass' : 'badge-fail'}>
@@ -382,19 +377,8 @@ export default function GradebookPage() {
           </div>
         </>
       )}
-      <div className="grade-motivation">
-        <span className="announce-icon">
-          <Icon name="star" size={24} />
-        </span>
-        <span>Terus semangat belajar untuk hasil yang lebih baik!</span>
-      </div>
-      <p className="muted">
-        Tanda &ldquo;—&rdquo; berarti komponen itu belum ada nilainya (belum ada pretest,
-        posttest, tugas yang dinilai, atau aktivitas diskusi yang disetujui moderasi).
-        Nilai akhir dan status lulus hanya tampil bila semua komponen wajib sudah dinilai;
-        sebelum itu statusnya &ldquo;Belum lengkap&rdquo;. Begitu lengkap dan mencapai nilai
-        lulus, sertifikat kursus terbit otomatis. Ujian kompetensi tidak masuk nilai
-        akhir kursus.
+      <p className="muted" style={{ fontSize: '0.85rem' }}>
+        — = belum dinilai. Sertifikat terbit otomatis bila lengkap &amp; lulus.
       </p>
     </div>
   )

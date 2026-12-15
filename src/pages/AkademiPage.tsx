@@ -1,12 +1,12 @@
-// SINEVERSE, Katalog Akademi: 10 course Semester 1 (data asli Supabase),
-// chip kategori + pencarian. Nilai, tenggat, dan ujian dijangkau dari sini
-// (bukan lagi menu utama), sesuai artefak.
+// SINEVERSE, Katalog Akademi: 10 kursus dasar perfilman (data asli
+// Supabase), chip kategori + pencarian. Nilai, tenggat, dan ujian
+// dijangkau dari sini (bukan lagi menu utama), sesuai artefak.
 //
-// Blok Kurikulum Semester 1 di atas katalog: 10 course wajib sesuai
-// SVS-SEM1 (20 minggu) dalam urutan RPS, lengkap dengan status mentor.
-// Status mentor tampil di barisnya sendiri di bawah judul, judul tidak
-// pernah terpotong di layar HP (tidak seperti artefak yang memadatkan
-// judul + pil status dalam satu baris).
+// Siswa melihat pengantar "10 Kursus Dasar Perfilman" lalu kartu
+// bergambar (Kursus Saya, Rekomendasi, Semua Kursus) — tanpa daftar
+// bernomor 1-10 berisi nama mentor dan tanpa istilah semester/kuliah
+// (15 Des 2026). Daftar bernomor tetap ada untuk admin (Progres
+// Akademi) dan mentor (Pengajuan Mentor).
 //
 // Bagian data (22 Nov 2026): Kursus Saya (Aktif/Selesai dari
 // enrollments + lesson_progress asli), Rekomendasi (course yang belum
@@ -18,7 +18,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CourseCard from '../components/CourseCard'
-import Icon from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { RPS_COURSE_ORDER, rpsWeekLabel } from '../lib/brand'
 import { fetchCourses, fetchProfileNames, supabase } from '../lib/supabase'
@@ -34,13 +33,12 @@ import EmptyState from '../components/EmptyState'
 import { friendlyError } from '../lib/friendlyError'
 
 const KURIKULUM_INTRO =
-  'Sepuluh kursus wajib dalam program 20 minggu, semuanya sudah muncul di kurikulum. Kursus yang belum memiliki mentor belum dapat dimulai, tetapi kamu dapat mengikuti untuk bergabung dan akan diberi tahu begitu mentor ditetapkan.'
+  'Sepuluh kursus dasar perfilman dalam program belajar 20 minggu. Pilih kursus dari kartu di bawah ini untuk mulai belajar. Kursus yang belum memiliki mentor belum dapat dimulai, tetapi kamu dapat mengikutinya dan akan diberi tahu begitu mentor ditetapkan.'
 
 export default function AkademiPage() {
   const { user, profile, loading: authLoading } = useAuth()
   const [courses, setCourses] = useState<Course[]>([])
   const [mentorNames, setMentorNames] = useState<Map<string, string>>(new Map())
-  const [mentorNamesLoaded, setMentorNamesLoaded] = useState(false)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<string>('Semua')
   const [loading, setLoading] = useState(true)
@@ -99,12 +97,7 @@ export default function AkademiPage() {
         const mentorIds = data.map((c) => c.mentor_id).filter((id): id is string => !!id)
         if (mentorIds.length > 0) {
           const names = await fetchProfileNames(mentorIds).catch(() => new Map<string, string>())
-          if (!cancelled) {
-            setMentorNames(names)
-            setMentorNamesLoaded(true)
-          }
-        } else if (!cancelled) {
-          setMentorNamesLoaded(true)
+          if (!cancelled) setMentorNames(names)
         }
       })
       .catch((err: unknown) => {
@@ -314,8 +307,8 @@ export default function AkademiPage() {
     return ['Semua', ...cats]
   }, [visibleCourses])
 
-  // 10 course kurikulum Semester 1, dalam urutan RPS (bukan alfabetis).
-  // Untuk siswa disaring jenjangnya: kurikulum Semester 1 adalah jalur
+  // 10 kursus dasar perfilman, dalam urutan RPS (bukan alfabetis).
+  // Untuk siswa disaring jenjangnya: kesepuluh kursus ini adalah jalur
   // SMA/SMK, jadi siswa SMP tidak melihatnya (bagian kurikulum dan
   // rekomendasi ikut kosong, katalog menampilkan keadaan kosong SMP).
   const kurikulumCourses = useMemo(() => {
@@ -427,7 +420,7 @@ export default function AkademiPage() {
               ? `Kursus yang kamu ampu, ${myCourses.length} kursus.`
               : profile?.jenjang
                 ? `Kursus jenjang ${jenjangLabel(profile.jenjang)}, ${visibleCourses.length} kursus.`
-                : `Kurikulum Semester 1, ${visibleCourses.length} kursus.`
+                : `10 Kursus Dasar Perfilman, ${visibleCourses.length} kursus.`
         }
       />
 
@@ -503,69 +496,15 @@ export default function AkademiPage() {
         </p>
       )}
 
-      {/* Kurikulum hanya untuk siswa/admin: mentor sudah melihat kursusnya
-          sendiri di "Kursus Saya" di bawah — menampilkan daftar yang sama
-          dua kali (plus daftar Beranda jadi tiga kali) hanya duplikasi.
-          Copy intro kurikulum pun ditujukan ke siswa ("ikuti untuk
-          bergabung"). */}
+      {/* Pengantar kursus untuk siswa: daftar bernomor 1-10 beserta nama
+          mentor tidak lagi ditampilkan ke siswa (15 Des 2026) — siswa
+          memilih kursus dari kartu bergambar Kursus Saya / Rekomendasi /
+          Semua Kursus di bawah. Bagian admin (Progres Akademi) dan
+          mentor (Pengajuan Mentor) tetap memakai daftar bernomor. */}
       {!isAdmin && !isMentor && kurikulumCourses.length > 0 && (
-        <section className="bagian kurikulum" aria-label="Kurikulum Semester 1">
-          <h2>Kurikulum Semester 1, Dasar-Dasar Perfilman</h2>
+        <section className="bagian kurikulum" aria-label="10 Kursus Dasar Perfilman">
+          <h2>10 Kursus Dasar Perfilman</h2>
           <p className="muted">{KURIKULUM_INTRO}</p>
-          <ol className="kurikulum-list">
-            {kurikulumCourses.map((c, i) => {
-              const week = rpsWeekLabel(c.id)
-              const mentorName = c.mentor_id ? mentorNames.get(c.mentor_id) : undefined
-              const isMine = isMentor && c.mentor_id === user?.id
-              const status = c.mentor_id
-                ? mentorName
-                  ? `Mentor: ${mentorName}`
-                  : mentorNamesLoaded
-                    ? 'Mentor: tidak diketahui'
-                    : 'Memuat info mentor…'
-                // LC7: untuk mentor, ajakan "ikuti untuk bergabung" tidak
-                // berlaku — teksnya netral per peran.
-                : isMentor
-                  ? 'Belum ada mentor untuk kursus ini'
-                  : 'Belum ada mentor, ikuti untuk bergabung'
-              return (
-                <li key={c.id} className="kurikulum-row">
-                  <span className="kurikulum-num" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  <div className="kurikulum-main">
-                    <p className="kurikulum-title">
-                      {isMentor && !isMine ? (
-                        <span>{c.title}</span>
-                      ) : (
-                        <Link to={`/course/${c.id}`}>{c.title}</Link>
-                      )}
-                      {week && <span className="muted"> · {week}</span>}{' '}
-                      {c.mentor_id ? (
-                        <span className="pill-active">Bisa dimulai</span>
-                      ) : (
-                        <span className="pill-waiting">Menunggu mentor</span>
-                      )}
-                    </p>
-                    <p className="kurikulum-status">{status}</p>
-                    {isMentor && isMine && (
-                      <p className="kurikulum-status">
-                        <strong>Kamu mengampu kursus ini</strong>
-                      </p>
-                    )}
-                    {isMentor && !isMine && (
-                      <p className="kurikulum-status">Bukan kursus kamu</p>
-                    )}
-                  </div>
-                  {!(isMentor && !isMine) && (
-                    <span className="kurikulum-chevron" aria-hidden="true">
-                      <Icon name="chevronRight" size={18} />
-                    </span>
-                  )}
-                </li>
-              )
-            })}
-          </ol>
         </section>
       )}
 
@@ -702,7 +641,7 @@ export default function AkademiPage() {
             <h2>Rekomendasi Untukmu</h2>
           </div>
           <p className="muted">
-            Kursus Semester 1 yang belum kamu ambil, sesuai urutan kurikulum.
+            Kursus dasar perfilman yang belum kamu ambil, sesuai urutan belajar.
           </p>
           <div className="course-list">
             {recommendations.map((c) => (

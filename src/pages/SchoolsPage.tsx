@@ -18,10 +18,16 @@ import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import { friendlyError } from '../lib/friendlyError'
 
+// (Revisi 11, migrasi 135) Ekskul film sekolah berstatus persetujuan:
+// pengajuan siswa/mentor = 'pending' sampai admin menyetujui; baris lama
+// (sebelum migrasi 135, tanpa kolom status) dibaca sebagai 'approved'.
+type FilmClubRow = FilmClub & { status?: 'pending' | 'approved' | 'rejected' | null }
+const clubStatus = (c: FilmClubRow): 'pending' | 'approved' | 'rejected' => c.status ?? 'approved'
+
 export default function SchoolsPage() {
   const { user, profile, refreshProfile } = useAuth()
   const [schools, setSchools] = useState<School[] | null>(null)
-  const [clubs, setClubs] = useState<FilmClub[] | null>(null)
+  const [clubs, setClubs] = useState<FilmClubRow[] | null>(null)
   const [clubMembers, setClubMembers] = useState<Set<string>>(new Set())
   const [activities, setActivities] = useState<ClubActivity[]>([])
   const [mySchools, setMySchools] = useState<Set<string>>(new Set())
@@ -94,7 +100,7 @@ export default function SchoolsPage() {
           ? await supabase.from('film_clubs').select('*').eq('school_id', own.id).order('name')
           : await supabase.from('film_clubs').select('*').is('school_id', null).order('name')
         if (cErr) throw cErr
-        const shownClubs = (cData ?? []) as FilmClub[]
+        const shownClubs = (cData ?? []) as FilmClubRow[]
         setClubs(shownClubs)
         const clubIds = shownClubs.map((c) => c.id)
         const [aRes, memRes, cmRes] = await Promise.all([
@@ -136,7 +142,7 @@ export default function SchoolsPage() {
           ? supabase.from('club_members').select('club_id').eq('user_id', user.id)
           : Promise.resolve({ data: null as { club_id: string }[] | null }),
       ])
-      setClubs((cRes.data ?? []) as FilmClub[])
+      setClubs((cRes.data ?? []) as FilmClubRow[])
       setActivities((aRes.data ?? []) as ClubActivity[])
       if (user) {
         setMySchools(new Set(((memRes.data ?? []) as { school_id: string }[]).map((m) => m.school_id)))
@@ -287,19 +293,49 @@ export default function SchoolsPage() {
       setNotice('Pilih sekolah untuk klub ini.')
       return
     }
+    // (Revisi 11) Pengajuan siswa/mentor TIDAK langsung terbit: status
+    // 'pending' menunggu persetujuan admin (RLS migrasi 135 juga menolak
+    // insert 'approved' dari non-admin). Hanya admin yang membuat klub
+    // langsung 'approved'.
+    const isAdminUser = profile?.role === 'admin'
     const { error } = await supabase.from('film_clubs').insert({
-      // Siswa/mentor membuat klub di sekolahnya sendiri (tanpa pilih
+      // Siswa/mentor mengajukan ekskul di sekolahnya sendiri (tanpa pilih
       // sekolah); admin tetap memilih lewat select di form.
       school_id: scopedToOwnSchool ? (ownSchool?.id ?? null) : (clubSchool || null),
       name: clubName.trim(),
       description: clubDesc.trim() || null,
       created_by: user.id,
+      status: isAdminUser ? 'approved' : 'pending',
     })
-    if (error) setNotice(friendlyError(error, 'Gagal membuat klub.', { context: true }))
-    else {
-      setNotice('Klub film dibuat.')
+    if (error) {
+      // Kolom status belum ada (migrasi 135 belum diterapkan): jangan
+      // diam-diam menerbitkan tanpa persetujuan — beri pesan jujur.
+      const msg = String((error as { message?: string }).message ?? '')
+      if (/status/.test(msg) && /(column|schema|PGRST204)/i.test(msg + String((error as { code?: string }).code ?? ''))) {
+        setNotice('Pengajuan ekskul belum bisa dikirim — sistem persetujuan admin belum aktif. Coba lagi nanti.')
+      } else {
+        setNotice(friendlyError(error, 'Gagal mengajukan ekskul film.', { context: true }))
+      }
+    } else {
+      setNotice(
+        isAdminUser
+          ? 'Klub film dibuat.'
+          : 'Pengajuan ekskul film terkirim — menunggu persetujuan admin. Ekskul tampil untuk semua siswa sekolahmu setelah disetujui.',
+      )
       setClubName('')
       setClubDesc('')
+      await load()
+    }
+  }
+
+  // (Revisi 11) Admin menyetujui/menolak pengajuan ekskul. RLS
+  // film_clubs_admin_all (004) + trigger migrasi 135: hanya admin yang
+  // bisa mengubah status.
+  async function handleDecideClub(id: string, status: 'approved' | 'rejected') {
+    const { error } = await supabase.from('film_clubs').update({ status }).eq('id', id)
+    if (error) setNotice(friendlyError(error, 'Gagal memperbarui status ekskul.', { context: true }))
+    else {
+      setNotice(status === 'approved' ? 'Ekskul film disetujui dan sekarang tampil di sekolahnya.' : 'Pengajuan ekskul film ditolak.')
       await load()
     }
   }
@@ -340,8 +376,22 @@ export default function SchoolsPage() {
   if (schools === null) return <div className="page"><h1>Sekolah & Klub Film</h1><MigrationNotice migration="004" /></div>
 
   const isAdmin = profile?.role === 'admin'
-  // Tambah aktivitas hanya untuk pembuat klub atau admin.
-  const activityClubs = (clubs ?? []).filter((c) => isAdmin || c.created_by === user?.id)
+  // (Revisi 11) Yang tampil: ekskul 'approved' (otomatis untuk sekolah
+  // sendiri), pengajuan sendiri yang masih pending/ditolak, dan — untuk
+  // admin/founder — semua pengajuan. RLS migrasi 135 membatasi yang sama
+  // di server; filter ini menjaga tampilan tetap benar sebelum migrasi.
+  const visibleClubs = (clubs ?? []).filter(
+    (c) => clubStatus(c) === 'approved' || c.created_by === user?.id || isAdmin || isFounder,
+  )
+  const hasApprovedClub = visibleClubs.some((c) => clubStatus(c) === 'approved')
+  const myPendingClub = visibleClubs.some(
+    (c) => clubStatus(c) === 'pending' && c.created_by === user?.id,
+  )
+  // Tambah aktivitas hanya untuk pembuat klub atau admin, dan hanya pada
+  // ekskul yang sudah disetujui.
+  const activityClubs = visibleClubs.filter(
+    (c) => clubStatus(c) === 'approved' && (isAdmin || c.created_by === user?.id),
+  )
 
   return (
     <div className="page">
@@ -548,40 +598,75 @@ export default function SchoolsPage() {
       )}
 
       <section className="section">
-        <h2>{scopedToOwnSchool ? 'Klub Film di Sekolahmu' : 'Klub Film'}</h2>
-        {(clubs ?? []).length === 0 ? (
-          <EmptyState message={scopedToOwnSchool ? 'Belum ada klub film di sekolahmu.' : 'Belum ada klub film.'} />
+        <h2>{scopedToOwnSchool ? 'Ekskul Film di Sekolahmu' : 'Klub Film'}</h2>
+        {visibleClubs.length === 0 ? (
+          <EmptyState
+            message={
+              scopedToOwnSchool
+                ? 'Sekolahmu belum punya ekskul film. Ajukan di bawah — pengajuanmu menunggu persetujuan admin.'
+                : 'Belum ada klub film.'
+            }
+          />
         ) : (
           <ul className="discussion-list">
-            {(clubs ?? []).map((c) => (
-              <li key={c.id} className="discussion-item">
-                <h3>{c.name}</h3>
-                <p>{c.description ?? ''}</p>
-                <p className="muted">
-                  Aktivitas:{' '}
-                  {activities.filter((a) => a.club_id === c.id).length === 0
-                    ? 'belum ada'
-                    : activities.filter((a) => a.club_id === c.id).map((a) => (a.starts_at ? `${a.title} (${fmtDate(a.starts_at)})` : a.title)).join(' · ')}
-                </p>
-                {user && !isFounder && (
+            {visibleClubs.map((c) => {
+              const status = clubStatus(c)
+              return (
+              <li key={c.id} className="discussion-item" style={{ textAlign: 'left' }}>
+                <h3 style={{ margin: '0 0 0.35rem' }}>
+                  {c.name}{' '}
+                  {status === 'pending' && <span className="chip">Menunggu persetujuan admin</span>}
+                  {status === 'rejected' && <span className="chip">Ditolak admin</span>}
+                </h3>
+                {c.description && <p style={{ margin: '0 0 0.5rem' }}>{c.description}</p>}
+                {status === 'approved' && (
+                  <p className="muted">
+                    Aktivitas:{' '}
+                    {activities.filter((a) => a.club_id === c.id).length === 0
+                      ? 'belum ada'
+                      : activities.filter((a) => a.club_id === c.id).map((a) => (a.starts_at ? `${a.title} (${fmtDate(a.starts_at)})` : a.title)).join(' · ')}
+                  </p>
+                )}
+                {status === 'pending' && c.created_by === user?.id && !isAdmin && (
+                  <p className="muted">Pengajuanmu sedang menunggu persetujuan admin — belum tampil untuk siswa lain.</p>
+                )}
+                {user && !isFounder && status === 'approved' && (
                   <button type="button" className="btn btn-secondary btn-small" onClick={() => void toggleClub(c.id, clubMembers.has(c.id))}>
                     {clubMembers.has(c.id) ? 'Keluar Klub' : 'Gabung Klub'}
                   </button>
                 )}
+                {isAdmin && status === 'pending' && (
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <button type="button" className="btn btn-primary btn-small" onClick={() => void handleDecideClub(c.id, 'approved')}>
+                      Setujui Ekskul
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-small" onClick={() => void handleDecideClub(c.id, 'rejected')}>
+                      Tolak
+                    </button>
+                  </div>
+                )}
               </li>
-            ))}
+              )
+            })}
           </ul>
         )}
       </section>
 
-      {user && (
+      {user && !isFounder && (
         <>
           {/* LB4: form "Buat Klub Film" hanya bila pengguna benar-benar
               punya sekolah (siswa/mentor tanpa sekolah tidak bisa membuat
               klub — lihat B52); admin selalu memilih sekolah di form. */}
-          {(!scopedToOwnSchool || ownSchool) ? (
+          {scopedToOwnSchool && ownSchool && hasApprovedClub ? (
+            <p className="muted">Sekolahmu sudah punya ekskul film — tampil otomatis di atas.</p>
+          ) : scopedToOwnSchool && ownSchool && myPendingClub ? (
+            <p className="muted">Pengajuan ekskulmu menunggu persetujuan admin.</p>
+          ) : (!scopedToOwnSchool || ownSchool) ? (
           <section className="section">
-            <h2>Buat Klub Film</h2>
+            <h2>{scopedToOwnSchool ? 'Ajukan Ekskul Film' : 'Buat Klub Film'}</h2>
+            {scopedToOwnSchool && (
+              <p className="muted">Pengajuanmu menunggu persetujuan admin sebelum tampil untuk semua siswa sekolahmu.</p>
+            )}
             <form className="form" onSubmit={handleCreateClub}>
               <label>
                 Nama klub
@@ -604,7 +689,7 @@ export default function SchoolsPage() {
                 Deskripsi
                 <textarea value={clubDesc} onChange={(e) => setClubDesc(e.target.value)} rows={2} />
               </label>
-              <button type="submit" className="btn btn-primary">Buat Klub</button>
+              <button type="submit" className="btn btn-primary">{scopedToOwnSchool ? 'Kirim Pengajuan' : 'Buat Klub'}</button>
             </form>
           </section>
           ) : (

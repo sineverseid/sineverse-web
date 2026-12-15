@@ -449,7 +449,7 @@ export default function QuizPage() {
     return (
       <div
         key={q.id}
-        style={{ border: '1px solid var(--light-grey)', borderRadius: 8, padding: '0.75rem' }}
+        style={{ border: '1px solid var(--light-grey)', borderRadius: 8, padding: '1rem', textAlign: 'left' }}
       >
         <p style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', margin: '0 0 0.5rem' }}>
           <strong>{idx + 1}.</strong>
@@ -462,8 +462,8 @@ export default function QuizPage() {
             )
           )}
         </p>
-        {lessonLabel && <p style={{ margin: '0 0 0.5rem' }}><strong>{meetingLabel ?? lessonLabel}</strong></p>}
-        <p style={{ margin: '0 0 0.75rem' }}><strong>{q.question}</strong></p>
+        {lessonLabel && <p style={{ margin: '0 0 0.5rem', textAlign: 'left' }}><strong>{meetingLabel ?? lessonLabel}</strong></p>}
+        <p style={{ margin: '0 0 0.9rem', textAlign: 'left', lineHeight: 1.55 }}><strong>{q.question}</strong></p>
         {q.kind === 'short' ? (
           interactive ? (
             <input
@@ -471,15 +471,30 @@ export default function QuizPage() {
               onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
               placeholder="Tulis jawaban singkat…"
               disabled={blocked || result !== null}
-              style={{ width: '100%' }}
+              style={{ width: '100%', textAlign: 'left', boxSizing: 'border-box' }}
             />
           ) : (
             <p className="muted">Jawaban singkat (pratinjau).</p>
           )
         ) : interactive ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', textAlign: 'left' }}>
             {opts.map((opt, oi) => (
-              <label key={String(opt)} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', fontWeight: 400 }}>
+              <label
+                key={String(opt)}
+                style={{
+                  display: 'flex',
+                  gap: '0.6rem',
+                  alignItems: 'flex-start',
+                  fontWeight: 400,
+                  textAlign: 'left',
+                  lineHeight: 1.5,
+                  padding: '0.6rem 0.8rem',
+                  border: '1px solid var(--light-grey)',
+                  borderRadius: 8,
+                  cursor: 'pointer',
+                  boxSizing: 'border-box',
+                }}
+              >
                 <input
                   type="radio"
                   name={q.id}
@@ -487,19 +502,21 @@ export default function QuizPage() {
                   checked={answers[q.id] === String(opt)}
                   onChange={() => setAnswers((a) => ({ ...a, [q.id]: String(opt) }))}
                   disabled={blocked || result !== null}
+                  style={{ marginTop: '0.25rem', flexShrink: 0 }}
                 />
-                <strong>{String.fromCharCode(65 + oi)}.</strong> {String(opt)}
+                <strong style={{ flexShrink: 0 }}>{String.fromCharCode(65 + oi)}.</strong>
+                <span style={{ flex: 1, textAlign: 'left' }}>{String(opt)}</span>
               </label>
             ))}
           </div>
         ) : (
-          <ul>
+          <ul style={{ textAlign: 'left', margin: 0, paddingLeft: '1.25rem', lineHeight: 1.6 }}>
             {opts.map((opt, oi) => (
-              <li key={String(opt)}><strong>{String.fromCharCode(65 + oi)}.</strong> {String(opt)}</li>
+              <li key={String(opt)} style={{ textAlign: 'left' }}><strong>{String.fromCharCode(65 + oi)}.</strong> {String(opt)}</li>
             ))}
           </ul>
         )}
-        {(!interactive || result) && q.explanation && <p className="muted">Penjelasan: {q.explanation}</p>}
+        {(!interactive || result) && q.explanation && <p className="muted" style={{ textAlign: 'left', margin: '0.75rem 0 0' }}>Penjelasan: {q.explanation}</p>}
       </div>
     )
   }
@@ -665,7 +682,7 @@ export default function QuizPage() {
           detail + judul Pretest/Posttest + timer kanan atas. Tampilan
           detail di atas tidak lagi memuat soal. */}
       {showQuestions && (
-        <div>
+        <div style={{ textAlign: 'left' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <button type="button" className="btn btn-ghost" onClick={() => setShowQuestions(false)}>
@@ -704,7 +721,7 @@ export default function QuizPage() {
             </p>
             {currentQuestion && (
               <>
-                <p className="muted">Soal {safeIndex + 1} dari {totalQuestions}</p>
+                <p className="muted" style={{ textAlign: 'left', margin: '0 0 0.5rem' }}>Soal {safeIndex + 1} dari {totalQuestions}</p>
                 {renderQuestionCard(currentQuestion, safeIndex, false)}
                 {renderNav(false)}
               </>
@@ -715,10 +732,10 @@ export default function QuizPage() {
             Quiz ini hanya bisa dikerjakan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus, lalu kembali ke sini.
           </p>
         ) : (
-          <form className="form" onSubmit={handleSubmit}>
+          <form className="form" onSubmit={handleSubmit} style={{ textAlign: 'left' }}>
             {currentQuestion && (
               <>
-                <p className="muted" style={{ margin: 0 }}>Soal {safeIndex + 1} dari {totalQuestions}</p>
+                <p className="muted" style={{ margin: 0, textAlign: 'left' }}>Soal {safeIndex + 1} dari {totalQuestions}</p>
                 {renderQuestionCard(currentQuestion, safeIndex, true)}
               </>
             )}

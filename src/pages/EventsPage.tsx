@@ -15,6 +15,12 @@ import EmptyState from '../components/EmptyState'
 import { CompetitionsPage } from './CompetitionsPage'
 import { CertificatesPage } from './CertificatesPage'
 import { friendlyError } from '../lib/friendlyError'
+import {
+  formatRupiah,
+  formatWebinarDate,
+  listPublicWebinars,
+} from '../lib/webinars'
+import type { PublicWebinar } from '../lib/webinars'
 
 /** Perkecil poster di browser lalu unggah ke bucket event-posters.
  *  Mengembalikan URL publik, atau null bila bucket belum tersedia. */
@@ -127,6 +133,11 @@ export function EventsPage() {
   const [posterError, setPosterError] = useState<string | null>(null)
   const [brokenPosters, setBrokenPosters] = useState<Set<string>>(new Set())
   const [tab, setTab] = useState<'kalender' | 'kompetisi' | 'sertifikat' | 'analitik'>('kalender')
+  // Webinar & seminar umum (berbayar, publik) — sumber sama dengan
+  // halaman publik /webinar; dimuat terpisah agar kegagalannya tidak
+  // ikut menggagalkan daftar acara internal.
+  const [webinars, setWebinars] = useState<PublicWebinar[] | null>(null)
+  const [webinarsError, setWebinarsError] = useState<string | null>(null)
 
   const canCreate = profile?.role === 'mentor' || profile?.role === 'admin'
   const isStaff = canCreate
@@ -165,6 +176,13 @@ export function EventsPage() {
       if (cancelled) return
       await load()
     })()
+    listPublicWebinars()
+      .then((rows) => {
+        if (!cancelled) setWebinars(rows)
+      })
+      .catch(() => {
+        if (!cancelled) setWebinarsError('Webinar gagal dimuat. Coba lagi nanti.')
+      })
     return () => {
       cancelled = true
     }
@@ -266,7 +284,7 @@ export function EventsPage() {
       <PageHeader
         icon="event"
         title="Acara"
-        subtitle="Workshop, pemutaran, webinar, dan festival film pelajar."
+        subtitle="Acara internal siswa & webinar umum."
       />
       <div className="about-tabs" role="tablist" aria-label="Tab Acara">
         <button type="button" role="tab" aria-selected={tab === 'kalender'} className={`about-tab${tab === 'kalender' ? ' active' : ''}`} onClick={() => setTab('kalender')}>Kalender Acara</button>
@@ -290,7 +308,7 @@ export function EventsPage() {
       {canCreate && (
         <details className="bagian builder-details">
           <summary>Buat Acara</summary>
-          <p className="muted">Mentor dan admin dapat membuat acara internal (workshop, pemutaran, webinar, festival).</p>
+          <p className="muted">Acara internal untuk siswa.</p>
           <form className="form" onSubmit={handleCreate}>
             {formError && <p className="error-box">{formError}</p>}
             <label>
@@ -363,9 +381,11 @@ export function EventsPage() {
           </form>
         </details>
       )}
+      <section className="section">
+        <h2>Acara Internal Siswa</h2>
       {events.length === 0 ? (
         (user ? (
-          <EmptyState message="Belum ada acara." />
+          <EmptyState message="Belum ada acara internal." />
         ) : (
           <EmptyState message="Masuk untuk melihat acara SINEVERSE." actionLabel="Masuk" actionTo="/login" />
         ))
@@ -403,8 +423,51 @@ export function EventsPage() {
           })}
         </ul>
       )}
+      </section>
             </>
           )}
+          <section className="section">
+            <h2>Webinar &amp; Seminar Umum</h2>
+            {webinarsError ? (
+              <p className="error-box">{webinarsError}</p>
+            ) : webinars === null ? (
+              <p className="muted">Memuat webinar…</p>
+            ) : webinars.length === 0 ? (
+              <EmptyState message="Belum ada webinar umum." />
+            ) : (
+              <ul className="course-list">
+                {webinars.map((w) => {
+                  const showPoster = w.poster_url && !brokenPosters.has(`w-${w.id}`)
+                  return (
+                    <li key={w.id} className="course-card">
+                      <Link to={`/webinar/${w.id}`}>
+                        {showPoster ? (
+                          <img
+                            src={w.poster_url ?? ''}
+                            alt={`Poster ${w.title}`}
+                            onError={() => setBrokenPosters((prev) => new Set(prev).add(`w-${w.id}`))}
+                            style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover' }}
+                          />
+                        ) : (
+                          <EventPosterPlaceholder />
+                        )}
+                        <div className="course-card-body">
+                          <h3>{w.title}</h3>
+                          <p className="muted">
+                            {w.speaker} · {formatWebinarDate(w.starts_at)}
+                          </p>
+                          <p className="muted">
+                            <strong>{formatRupiah(w.price_idr)}</strong>
+                            {w.seats_left !== null ? ` · Sisa ${w.seats_left} kursi` : ''}
+                          </p>
+                        </div>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
         </>
       )}
       {tab === 'kompetisi' && <CompetitionsPage />}

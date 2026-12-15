@@ -231,8 +231,8 @@ export default function PortfolioPage() {
       {notice && <p className="notice-box">{notice}</p>}
 
       {isOwner && (
-        <p>
-          <Link to="/profil" className="btn btn-ghost">Lihat / Edit Profil Saya →</Link>
+        <p style={{ margin: '0.5rem 0 0' }}>
+          <Link to="/profil" className="btn btn-ghost btn-small">Edit Profil →</Link>
         </p>
       )}
 
@@ -243,44 +243,55 @@ export default function PortfolioPage() {
       {canSeePrivate && owner?.role !== 'mentor' && owner?.role !== 'admin' && (
         <>
           <section className="section">
-            <h2>Pembelajaran Berjalan</h2>
-            <p className="muted">Bagian ini hanya terlihat oleh pemilik portofolio dan admin.</p>
+            <h2>Pembelajaran Berjalan <span className="muted" style={{ fontSize: '0.8rem', fontWeight: 500 }}>· privat</span></h2>
             {inProgress.length === 0 ? (
-              <p className="empty">Tidak ada pembelajaran yang sedang berjalan.</p>
+              <p className="empty">Tidak ada yang berjalan.</p>
             ) : (
-              <ul>{inProgress.map((t) => <li key={t}>{t}</li>)}</ul>
-            )}
-          </section>
-          <section className="section">
-            <h2>{isOwner ? 'Sertifikat Saya' : owner?.name ? `Sertifikat ${owner.name}` : 'Sertifikat'}</h2>
-            <p className="muted">Bagian ini hanya terlihat oleh pemilik portofolio dan admin.</p>
-            {certs.length === 0 ? (
-              <p className="empty">Belum ada sertifikat.</p>
-            ) : (
-              <ul>
-                {certs.map((c) => (
-                  <li key={c.id}>{c.serial}, {CERT_TYPE_LABELS[c.type] ?? c.type} · Nilai: {c.score ?? '—'}</li>
+              <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', listStyle: 'none', margin: 0, padding: 0 }}>
+                {inProgress.map((t) => (
+                  <li key={t} style={{ background: 'var(--soft-white, #F5F7FA)', border: '1px solid var(--light-grey)', borderRadius: 999, padding: '0.35rem 0.8rem', fontSize: '0.9rem' }}>{t}</li>
                 ))}
               </ul>
             )}
-            {isOwner && <p><Link to="/sertifikat">Buka halaman Sertifikat Saya →</Link></p>}
+          </section>
+          <section className="section">
+            <h2>{isOwner ? 'Sertifikat Saya' : owner?.name ? `Sertifikat ${owner.name}` : 'Sertifikat'} <span className="muted" style={{ fontSize: '0.8rem', fontWeight: 500 }}>· privat</span></h2>
+            {certs.length === 0 ? (
+              <p className="empty">Belum ada sertifikat.</p>
+            ) : (
+              <ul style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.75rem', listStyle: 'none', margin: 0, padding: 0 }}>
+                {certs.map((c) => (
+                  <li key={c.id} style={{ border: '1px solid var(--light-grey)', borderRadius: 12, padding: '0.9rem 1rem' }}>
+                    <strong>{CERT_TYPE_LABELS[c.type] ?? c.type}</strong>
+                    <p className="muted" style={{ margin: '0.25rem 0 0', fontSize: '0.85rem' }}>
+                      {c.serial}{c.score !== null && c.score !== undefined ? ` · Nilai ${c.score}` : ''}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {isOwner && <p style={{ marginTop: '0.75rem' }}><Link to="/sertifikat">Semua sertifikat →</Link></p>}
           </section>
         </>
       )}
 
       <section className="section">
-        <h2>Karya & Prestasi</h2>
+        <h2>Karya &amp; Prestasi</h2>
         {items.length === 0 ? (
-          <p className="empty">Belum ada item portofolio yang bisa kamu lihat.</p>
+          <p className="empty">Belum ada karya.</p>
         ) : (
-          <ul className="discussion-list">
+          <ul style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '0.75rem', listStyle: 'none', margin: 0, padding: 0 }}>
             {items.map((it) => (
-              <li key={it.id} className="discussion-item">
-                <p className="discussion-meta">
+              <li key={it.id} style={{ border: '1px solid var(--light-grey)', borderRadius: 12, padding: '0.9rem 1rem' }}>
+                <p className="muted" style={{ margin: 0, fontSize: '0.8rem' }}>
                   {KINDS.find((k) => k.value === it.kind)?.label ?? it.kind} · {VISIBILITY_LABELS[it.visibility] ?? it.visibility}
                 </p>
-                <h3>{it.title}</h3>
-                {it.description && <p>{it.description}</p>}
+                <h3 style={{ margin: '0.3rem 0 0' }}>{it.title}</h3>
+                {it.description && (
+                  <p style={{ margin: '0.35rem 0 0', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                    {it.description}
+                  </p>
+                )}
               </li>
             ))}
           </ul>
@@ -289,7 +300,7 @@ export default function PortfolioPage() {
 
       {isOwner && (
         <section className="section">
-          <h2>Tambah Karya/Prestasi</h2>
+          <h2>Tambah Karya</h2>
           <form className="form" onSubmit={handleAdd}>
             <label>
               Judul
@@ -308,13 +319,13 @@ export default function PortfolioPage() {
             <label>
               Visibilitas
               <select value={visibility} onChange={(e) => setVisibility(e.target.value as PortfolioItem['visibility'])} style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}>
-                <option value="public">Publik, semua orang</option>
-                <option value="members">Anggota, pengguna yang masuk</option>
-                <option value="community">Komunitas, anggota komunitasku</option>
-                <option value="private">Privat, hanya saya (dan admin)</option>
+                <option value="public">Publik</option>
+                <option value="members">Anggota</option>
+                <option value="community">Komunitas</option>
+                <option value="private">Privat</option>
               </select>
             </label>
-            <button type="submit" className="btn btn-primary">Tambah Karya/Prestasi</button>
+            <button type="submit" className="btn btn-primary">Tambah</button>
           </form>
         </section>
       )}

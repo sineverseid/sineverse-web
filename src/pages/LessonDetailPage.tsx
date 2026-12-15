@@ -70,6 +70,37 @@ import type {
 } from '../lib/types'
 import { friendlyError } from '../lib/friendlyError'
 
+// (Revisi 9) Judul resource yang sebenarnya nama file mentah (mis.
+// "img20261201_093015.jpg") tidak ditampilkan ke siswa — diganti label
+// ramah menurut jenisnya. Judul asli yang ditulis mentor tetap tampil.
+function looksLikeRawFileName(title: string): boolean {
+  const t = title.trim()
+  if (!t) return true
+  if (/\.(png|jpe?g|gif|webp|avif|svg|bmp|pdf|docx?|xlsx?|pptx?|mp4|mov|avi|mkv|mp3|wav|zip|rar|txt)$/i.test(t)) return true
+  if (/^(img|dsc|pxl|screenshot|screen[-_ ]?shot|photo|image|gambar|file|document|doc|scan|vid|video)[-_ ]?\d/i.test(t)) return true
+  // Satu token panjang tanpa spasi berisi angka + pemisah = nama file.
+  if (!/\s/.test(t) && /\d/.test(t) && /[_-]/.test(t) && t.length >= 12) return true
+  if (/^[A-Za-z0-9_-]{20,}$/.test(t)) return true
+  return false
+}
+
+function resourceLabel(r: LessonResource, index?: number): string {
+  if (!looksLikeRawFileName(r.title)) return r.title
+  const base =
+    r.kind === 'image'
+      ? 'Gambar materi'
+      : r.kind === 'pdf'
+        ? 'Dokumen materi'
+        : r.kind === 'video'
+          ? 'Video materi'
+          : r.kind === 'link'
+            ? 'Tautan materi'
+            : r.kind === 'reading'
+              ? 'Bacaan materi'
+              : 'Berkas materi'
+  return index !== undefined ? `${base} ${index + 1}` : base
+}
+
 function videoEmbed(url: string): { kind: 'youtube' | 'vimeo' | 'link'; embedUrl?: string } {
   const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/)
   if (yt) return { kind: 'youtube', embedUrl: `https://www.youtube-nocookie.com/embed/${yt[1]}` }
@@ -800,14 +831,14 @@ export default function LessonDetailPage() {
     if (isImageAttachment(att.mime_type)) {
       return (
         <div style={{ margin: '0.5rem 0' }}>
-          <img src={att.url} alt={att.file_name} style={{ maxWidth: '100%' }} />
+          <img src={att.url} alt="Gambar lampiran" style={{ maxWidth: '100%' }} />
         </div>
       )
     }
     return (
       <p>
         <a href={att.url} target="_blank" rel="noreferrer" download={att.file_name}>
-          <Icon name="download" size={18} /> {att.file_name}
+          <Icon name="download" size={18} /> Lampiran
           {att.size_bytes ? ` (${formatAttachmentSize(att.size_bytes)})` : ''}
         </a>
       </p>
@@ -954,7 +985,7 @@ export default function LessonDetailPage() {
   // kartu pembuka thread topik. parentId null = balasan langsung atas
   // topik (postingan baru top-level).
   const replyFormFor = (parentId: string | null) => (
-    <form className="form" onSubmit={(e) => handleReply(e, parentId)}>
+    <form className="form" onSubmit={(e) => handleReply(e, parentId)} style={{ textAlign: 'left', marginTop: '0.75rem' }}>
       <label>
         Balasan
         <span className="reply-toolbar" role="toolbar" aria-label="Format balasan">
@@ -980,7 +1011,7 @@ export default function LessonDetailPage() {
           onChange={(e) => setReplyBody(e.target.value)}
           rows={3}
           required
-          placeholder="Tulis balasan…"
+          placeholder="Tulis balasanmu…"
         />
       </label>
       <label>
@@ -998,16 +1029,16 @@ export default function LessonDetailPage() {
           </button>
         </p>
       )}
-      <div className="form-actions">
-        <button type="submit" className="btn btn-primary btn-small" disabled={posting}>
-          Kirim Balasan
-        </button>
+      <div className="form-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
         <button
           type="button"
           className="btn btn-ghost btn-small"
           onClick={() => { setReplyTo(null); setReplyFile(null) }}
         >
-          Batal
+          Cancel
+        </button>
+        <button type="submit" className="btn btn-primary btn-small" disabled={posting}>
+          Kirim Balasan
         </button>
       </div>
     </form>
@@ -1020,8 +1051,17 @@ export default function LessonDetailPage() {
   // cacat lama: tombol REPLY di bawah balasan sebelumnya tidak menampilkan
   // form apa pun (form hanya dirender untuk replyTo === thread id).
   const replyItem = (r: Discussion, parent: Discussion | null, nested?: ReactNode) => (
-    <li key={r.id}>
-      <p className="discussion-meta">
+    <li
+      key={r.id}
+      style={{
+        background: '#fff',
+        border: '1px solid var(--light-grey)',
+        borderRadius: 12,
+        padding: '0.9rem 1rem',
+        textAlign: 'left',
+      }}
+    >
+      <p className="discussion-meta" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', margin: '0 0 0.5rem', textAlign: 'left' }}>
         <span
           style={{
             display: 'inline-block',
@@ -1045,8 +1085,8 @@ export default function LessonDetailPage() {
         {r.moderation_status === 'ditolak' ? ' · Ditolak moderasi' : ''}
       </p>
       {attachmentBlock(attachmentFor(r.id))}
-      {renderPostBody(r.body)}
-      <div className="form-actions">
+      <div style={{ textAlign: 'left', lineHeight: 1.55 }}>{renderPostBody(r.body)}</div>
+      <div className="form-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.6rem' }}>
         {user && !isAdmin && (
           <button type="button" className="btn btn-ghost btn-small" onClick={() => void toggleHelpful(r.id)}>
             Bermanfaat ({helpfulCounts[r.id] ?? 0})
@@ -1078,9 +1118,11 @@ export default function LessonDetailPage() {
       </div>
       {user && !isAdmin && reportingId === r.id && reportForm(r.id)}
       {user && !isAdmin && replyTo !== r.id && (
-        <button type="button" className="btn btn-primary btn-small" onClick={() => setReplyTo(r.id)}>
-          ↩ Reply
-        </button>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.6rem' }}>
+          <button type="button" className="btn btn-primary btn-small" onClick={() => setReplyTo(r.id)}>
+            Reply
+          </button>
+        </div>
       )}
       {user && !isAdmin && replyTo === r.id && replyFormFor(r.id)}
       {nested}
@@ -1628,12 +1670,12 @@ export default function LessonDetailPage() {
             ) : (
               bukuResources.length > 0 && (
                 <ul className="list">
-                  {bukuResources.map((r) => (
+                  {bukuResources.map((r, i) => (
                     <li key={r.id}>
                       {r.url ? (
-                        <a href={r.url} target="_blank" rel="noreferrer">{r.title}</a>
+                        <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)}</a>
                       ) : (
-                        <span>{r.title}</span>
+                        <span>{resourceLabel(r, i)}</span>
                       )}
                       {r.kind === 'reading' && r.body ? <p>{r.body}</p> : null}
                     </li>
@@ -1676,12 +1718,12 @@ export default function LessonDetailPage() {
             )}
             {videoResources.length > 0 && (
               <ul className="list">
-                {videoResources.map((r) => (
+                {videoResources.map((r, i) => (
                   <li key={r.id}>
                     {r.url ? (
-                      <a href={r.url} target="_blank" rel="noreferrer">{r.title} (Video)</a>
+                      <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)} (Video)</a>
                     ) : (
-                      <span>{r.title} (Video)</span>
+                      <span>{resourceLabel(r, i)} (Video)</span>
                     )}
                   </li>
                 ))}
@@ -1701,12 +1743,12 @@ export default function LessonDetailPage() {
           <p className="no-content">Belum ada konten</p>
         ) : (
           <ul className="list">
-            {pptResources.map((r) => (
+            {pptResources.map((r, i) => (
               <li key={r.id}>
                 {r.url ? (
-                  <a href={r.url} target="_blank" rel="noreferrer">{r.title} (PDF)</a>
+                  <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)} (PDF)</a>
                 ) : (
-                  <span>{r.title} (PDF)</span>
+                  <span>{resourceLabel(r, i)} (PDF)</span>
                 )}
               </li>
             ))}
@@ -1724,12 +1766,12 @@ export default function LessonDetailPage() {
           <p className="no-content">Belum ada konten</p>
         ) : (
           <ul className="list">
-            {artikelResources.map((r) => (
+            {artikelResources.map((r, i) => (
               <li key={r.id}>
                 {r.url ? (
-                  <a href={r.url} target="_blank" rel="noreferrer">{r.title}</a>
+                  <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)}</a>
                 ) : (
-                  <span>{r.title}</span>
+                  <span>{resourceLabel(r, i)}</span>
                 )}
                 {r.kind === 'reading' && r.body ? <p>{r.body}</p> : null}
               </li>
@@ -1748,16 +1790,16 @@ export default function LessonDetailPage() {
           <p className="no-content">Belum ada konten</p>
         ) : (
           <ul className="list">
-            {lainResources.map((r) => (
+            {lainResources.map((r, i) => (
               <li key={r.id}>
                 {r.url ? (
-                  <a href={r.url} target="_blank" rel="noreferrer">{r.title}</a>
+                  <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)}</a>
                 ) : (
-                  <span>{r.title}</span>
+                  <span>{resourceLabel(r, i)}</span>
                 )}
                 {r.kind === 'image' && r.url ? (
                   <div>
-                    <img src={r.url} alt={r.title} style={{ maxWidth: '100%' }} />
+                    <img src={r.url} alt={resourceLabel(r, i)} style={{ maxWidth: '100%' }} />
                   </div>
                 ) : null}
               </li>
@@ -1952,9 +1994,9 @@ export default function LessonDetailPage() {
                     ⟳
                   </button>
                 </div>
-                <div className="discussion-item">
-                  <p><strong>{excerpt(selectedThread.body, 120)}</strong></p>
-                  <p className="discussion-meta">
+                <div className="discussion-item" style={{ textAlign: 'left' }}>
+                  <p style={{ margin: '0 0 0.35rem', textAlign: 'left' }}><strong>{excerpt(selectedThread.body, 120)}</strong></p>
+                  <p className="discussion-meta" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', margin: '0 0 0.5rem', textAlign: 'left' }}>
                     <span className="discussion-author">{selectedThread.author?.name ?? 'Anggota'}</span> ·{' '}
                     <span className="chip">{roleBadge(selectedThread)}</span> ·{' '}
                     {new Date(selectedThread.created_at).toLocaleString('id-ID')}
@@ -1962,7 +2004,7 @@ export default function LessonDetailPage() {
                     {selectedThread.is_resolved ? ' · Selesai' : ''}
                   </p>
                   {attachmentBlock(attachmentFor(selectedThread.id))}
-                  {renderPostBody(selectedThread.body)}
+                  <div style={{ textAlign: 'left', lineHeight: 1.55 }}>{renderPostBody(selectedThread.body)}</div>
                   <div className="form-actions" style={{ marginBottom: '0.5rem' }}>
                     {user && !isAdmin && (
                       <button type="button" className="btn btn-ghost btn-small" onClick={() => void toggleHelpful(selectedThread.id)}>
@@ -1995,9 +2037,11 @@ export default function LessonDetailPage() {
                   </div>
                   {user && !isAdmin && reportingId === selectedThread.id && reportForm(selectedThread.id)}
                   {user && !isAdmin && replyTo !== selectedThread.id && (
-                    <button type="button" className="btn btn-primary btn-small" onClick={() => setReplyTo(selectedThread.id)}>
-                      ↩ Reply
-                    </button>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.6rem' }}>
+                      <button type="button" className="btn btn-primary btn-small" onClick={() => setReplyTo(selectedThread.id)}>
+                        Reply
+                      </button>
+                    </div>
                   )}
                   {user && !isAdmin && replyTo === selectedThread.id && replyFormFor(selectedThread.id)}
                 </div>
@@ -2020,14 +2064,14 @@ export default function LessonDetailPage() {
                     ⟳
                   </button>
                 </div>
-                <div className="discussion-item">
-                  <p><strong className="topic-prompt">Topik diskusi</strong></p>
-                  <p className="discussion-meta">
+                <div className="discussion-item" style={{ textAlign: 'left' }}>
+                  <p style={{ margin: '0 0 0.35rem', textAlign: 'left' }}><strong className="topic-prompt">Topik diskusi</strong></p>
+                  <p className="discussion-meta" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', margin: '0 0 0.5rem', textAlign: 'left' }}>
                     <span className="discussion-author">{mentorName ?? 'Mentor'}</span> ·{' '}
                     <span className="chip">Mentor</span> ·{' '}
                     {new Date(discussionPrompt.created_at).toLocaleString('id-ID')}
                   </p>
-                  {renderPostBody(discussionPrompt.body)}
+                  <div style={{ textAlign: 'left', lineHeight: 1.55 }}>{renderPostBody(discussionPrompt.body)}</div>
                   {/* (D27) Lampiran Topik Diskusi: pratinjau bila gambar,
                       tautan unduh bila file lain. Lampiran disimpan pada
                       baris resource topik (url + file_path). */}
@@ -2045,9 +2089,11 @@ export default function LessonDetailPage() {
                     )
                   ) : null}
                   {user && !isAdmin && replyTo !== 'prompt' && (
-                    <button type="button" className="btn btn-primary btn-small" onClick={() => setReplyTo('prompt')}>
-                      ↩ Reply
-                    </button>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.6rem' }}>
+                      <button type="button" className="btn btn-primary btn-small" onClick={() => setReplyTo('prompt')}>
+                        Reply
+                      </button>
+                    </div>
                   )}
                   {user && !isAdmin && replyTo === 'prompt' && replyFormFor(null)}
                 </div>
@@ -2111,31 +2157,34 @@ export default function LessonDetailPage() {
                   <tbody>
                     {discussionPrompt?.body ? (
                       <tr>
-                        <td style={{ padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>
-                          <button type="button" className="topic-title topic-prompt" onClick={openPromptTopic}>
+                        <td style={{ padding: '0.6rem 0.5rem 0.6rem 0', borderBottom: '1px solid var(--light-grey)', textAlign: 'left' }}>
+                          <button type="button" className="topic-title topic-prompt" onClick={openPromptTopic} style={{ textAlign: 'left' }}>
                             {excerpt(discussionPrompt.body, 80)}
                           </button>
-                          <span className="muted"> · Topik diskusi</span>{' '}
-                          <span className="chip">Mentor</span>
+                          <div className="muted" style={{ fontSize: '0.85rem', marginTop: '0.2rem', textAlign: 'left' }}>
+                            Topik diskusi <span className="chip">Mentor</span>
+                          </div>
                         </td>
-                        <td style={{ textAlign: 'right', padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>
-                          —
+                        <td style={{ textAlign: 'right', padding: '0.6rem 0', borderBottom: '1px solid var(--light-grey)', whiteSpace: 'nowrap' }}>
+                          <button type="button" className="btn btn-ghost btn-small" onClick={openPromptTopic}>Buka ›</button>
                         </td>
                       </tr>
                     ) : null}
                     {visibleTopLevel.map((d) => (
                       <tr key={d.id}>
-                        <td style={{ padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>
-                          <button type="button" className="topic-title" onClick={() => { setPromptThreadOpen(false); setSelectedThreadId(d.id) }}>
+                        <td style={{ padding: '0.6rem 0.5rem 0.6rem 0', borderBottom: '1px solid var(--light-grey)', textAlign: 'left' }}>
+                          <button type="button" className="topic-title" onClick={() => { setPromptThreadOpen(false); setSelectedThreadId(d.id) }} style={{ textAlign: 'left' }}>
                             {excerpt(d.body, 80)}
                           </button>
-                          <span className="muted"> · </span>
-                          <span className="discussion-author">{d.author?.name ?? 'Anggota'}</span>{' '}
-                          <span className="chip">{roleBadge(d)}</span>
-                          {replies(d.id).length > 0 ? ` · ${replies(d.id).length} balasan` : ''}
+                          <div className="muted" style={{ fontSize: '0.85rem', marginTop: '0.2rem', textAlign: 'left' }}>
+                            <span className="discussion-author">{d.author?.name ?? 'Anggota'}</span>{' '}
+                            <span className="chip">{roleBadge(d)}</span>
+                            {` · ${new Date(d.created_at).toLocaleString('id-ID')}`}
+                            {replies(d.id).length > 0 ? ` · ${replies(d.id).length} balasan` : ''}
+                          </div>
                         </td>
-                        <td style={{ textAlign: 'right', padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>
-                          —
+                        <td style={{ textAlign: 'right', padding: '0.6rem 0', borderBottom: '1px solid var(--light-grey)', whiteSpace: 'nowrap' }}>
+                          <button type="button" className="btn btn-ghost btn-small" onClick={() => { setPromptThreadOpen(false); setSelectedThreadId(d.id) }}>Buka ›</button>
                         </td>
                       </tr>
                     ))}

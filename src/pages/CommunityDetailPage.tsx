@@ -4,7 +4,7 @@
 // Hanya anggota komunitas yang bisa membaca/menulis feed (RLS); pin oleh
 // pembuat komunitas atau admin. Pembuat/admin juga bisa menghidupkan/
 // mematikan penanda "Mencari pembimbing" (011) dan mengganti avatar
-// komunitas (preset warna atau foto sendiri — lihat communityAvatar.ts).
+// komunitas (preset bergambar atau foto sendiri — lihat communityAvatar.ts).
 //
 // Tampilan: chat ala Mentor Community (header navy + gelembung putih),
 // tanpa seksi anggota terpisah, tanpa chip kategori, tanpa tab
@@ -19,7 +19,7 @@ import { useAuth } from '../context/AuthContext'
 import {
   COMMUNITY_AVATAR_PRESETS,
   PRESET_AVATAR_PREFIX,
-  communityAvatarLetter,
+  communityAvatarPresetDataUri,
   coverValueFromChoice,
   displayCommunityName,
   resolveCommunityAvatar,
@@ -189,7 +189,7 @@ function AttachmentView({
 }
 
 interface CommunityAvatarPickerProps {
-  /** Nama komunitas (huruf awalnya tampil di ubin preset). */
+  /** Nama komunitas (tidak lagi dipakai preset bergambar; dipertahankan untuk pemanggil). */
   name: string
   presetId: string | null
   uploadUrl: string | null
@@ -201,12 +201,11 @@ interface CommunityAvatarPickerProps {
 }
 
 /**
- * Picker avatar komunitas: 8 preset ubin inisial + unggah foto sendiri.
+ * Picker avatar komunitas: 12 preset bergambar (ikon film SVG) + unggah foto sendiri.
  * Preset dan foto saling meniadakan (yang terakhir dipilih yang berlaku);
  * "Hapus pilihan avatar" mengembalikan ke ubin inisial baku.
  */
 function CommunityAvatarPicker({
-  name,
   presetId,
   uploadUrl,
   uploading,
@@ -215,7 +214,6 @@ function CommunityAvatarPicker({
   onUploadFile,
   onClear,
 }: CommunityAvatarPickerProps) {
-  const letter = communityAvatarLetter(name)
   // Nama file yang dipilih di input foto (10 Des 2026): input file
   // native menampilkan "Choose File / No file chosen" berbahasa Inggris
   // di browser en-US, jadi inputnya disembunyikan dan diganti tombol
@@ -235,37 +233,54 @@ function CommunityAvatarPicker({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
         {COMMUNITY_AVATAR_PRESETS.map((p) => {
           const selected = presetId === p.id && !uploadUrl
-          // LB2 + 10 Des 2026: bila nama komunitas belum diketik,
-          // communityAvatarLetter mengembalikan '?' — semua tombol tampil
-          // "?" literal. Bila belum ada huruf, pakai DUA huruf awal label
-          // preset ("Se" vs "Sl" untuk Senja/Slate) supaya tiap tombol
-          // tetap berbeda dan bisa dibedakan. Nama warna yang terpilih
-          // juga ditampilkan di judul atas.
-          const shown = letter === '?' ? p.label.slice(0, 2) : letter
           return (
-            <button
+            <span
               key={p.id}
-              type="button"
-              title={p.label}
-              aria-label={`Avatar ${p.label}`}
-              aria-pressed={selected}
-              onClick={() => onSelectPreset(selected ? null : p.id)}
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: '50%',
-                border: 'none',
-                background: p.bg,
-                color: p.fg,
-                fontWeight: 800,
-                fontSize: '1rem',
-                cursor: 'pointer',
-                outline: selected ? '2px solid #172438' : '2px solid transparent',
-                outlineOffset: 2,
+                display: 'inline-flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '0.25rem',
+                width: 64,
               }}
             >
-              {shown}
-            </button>
+              <button
+                type="button"
+                title={p.label}
+                aria-label={`Avatar ${p.label}`}
+                aria-pressed={selected}
+                onClick={() => onSelectPreset(selected ? null : p.id)}
+                style={{
+                  width: 52,
+                  height: 52,
+                  padding: 0,
+                  borderRadius: '50%',
+                  border: 'none',
+                  overflow: 'hidden',
+                  cursor: 'pointer',
+                  outline: selected ? '3px solid #16865E' : '2px solid transparent',
+                  outlineOffset: 2,
+                }}
+              >
+                <img
+                  src={communityAvatarPresetDataUri(p)}
+                  alt=""
+                  style={{ width: '100%', height: '100%', display: 'block', objectFit: 'cover' }}
+                />
+              </button>
+              <span
+                aria-hidden="true"
+                style={{
+                  fontSize: '0.75rem',
+                  lineHeight: 1.2,
+                  textAlign: 'center',
+                  color: selected ? '#172438' : undefined,
+                  fontWeight: selected ? 800 : 500,
+                }}
+              >
+                {p.label}
+              </span>
+            </span>
           )
         })}
       </div>
@@ -1580,7 +1595,7 @@ export default function CommunityDetailPage() {
               <div style={{ marginTop: '0.9rem' }}>
                 <h2 style={{ margin: '0 0 0.4rem', fontSize: '1rem' }}>Avatar komunitas</h2>
                 <p className="muted">
-                  Avatar tampil bulat di daftar komunitas. Pilih salah satu warna atau unggah foto sendiri.
+                  Pilih avatar bergambar atau unggah foto sendiri.
                 </p>
                 <CommunityAvatarPicker
                   name={community.name}

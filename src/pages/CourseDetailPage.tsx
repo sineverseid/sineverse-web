@@ -1401,15 +1401,15 @@ export default function CourseDetailPage() {
           {topDiscussions.map((d) => {
             const replies = replyCounts.get(d.id) ?? 0
             return (
-              <li key={d.id} className="discussion-item">
-                <p className="discussion-meta">
-                  {d.author?.name ?? 'Anggota'} ·{' '}
-                  {new Date(d.created_at).toLocaleString('id-ID')}
-                  {d.is_pinned ? ' · Disematkan' : ''}
-                  {d.is_resolved ? ' · Selesai' : ''}
+              <li key={d.id} className="discussion-item" style={{ textAlign: 'left', padding: '0.9rem 1rem' }}>
+                <p className="discussion-meta" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', margin: '0 0 0.5rem', textAlign: 'left' }}>
+                  <span className="discussion-author">{d.author?.name ?? 'Anggota'}</span>
+                  <span>· {new Date(d.created_at).toLocaleString('id-ID')}</span>
+                  {d.is_pinned ? <span className="chip">Disematkan</span> : null}
+                  {d.is_resolved ? <span className="chip">Selesai</span> : null}
                 </p>
-                <p>{d.body}</p>
-                {replies > 0 && <p className="muted">{replies} balasan</p>}
+                <p style={{ margin: 0, textAlign: 'left', lineHeight: 1.55 }}>{d.body}</p>
+                {replies > 0 && <p className="muted" style={{ margin: '0.5rem 0 0', textAlign: 'left' }}>{replies} balasan</p>}
               </li>
             )
           })}

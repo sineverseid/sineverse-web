@@ -342,10 +342,6 @@ export default function EditProfilePage() {
                 placeholder="Nama sekolah"
               />
             </label>
-            <p className="muted">
-              Sekolah yang diketik manual belum masuk daftar resmi — pilih dari daftar bila
-              sekolahmu sudah terdaftar.
-            </p>
             <button
               type="button"
               className="btn btn-ghost btn-small"
@@ -367,26 +363,17 @@ export default function EditProfilePage() {
                 value={schoolQuery}
                 onChange={(e) => handleSchoolQueryChange(e.target.value)}
                 autoComplete="off"
-                placeholder={
-                  regencyName ? 'Ketik nama sekolah atau NPSN…' : 'Pilih provinsi dan kabupaten/kota dulu'
-                }
+                placeholder={regencyName ? 'Nama sekolah atau NPSN…' : 'Pilih provinsi & kab/kota dulu'}
                 disabled={!regencyName}
               />
-              <span className="muted" style={{ fontWeight: 400 }}>
-                {schoolSearching
-                  ? 'Mencari…'
-                  : selectedSchool
-                    ? `Terpilih: ${selectedSchool.name}`
-                    : regencyName
-                      ? `Sekolah di ${regencyName} — ketik untuk mencari.`
-                      : 'Pilih provinsi dan kabupaten/kota dulu — sekolah di daerahmu akan muncul di sini.'}
-              </span>
+              {(schoolSearching || selectedSchool) && (
+                <span className="muted" style={{ fontWeight: 400 }}>
+                  {schoolSearching ? 'Mencari…' : `Terpilih: ${selectedSchool?.name}`}
+                </span>
+              )}
               {!selectedSchool && profile?.school && (
                 <span className="muted" style={{ fontWeight: 400, display: 'block', marginTop: '0.25rem' }}>
                   Sekolah saat ini: {profile.school}
-                  {profile.school_id
-                    ? ''
-                    : ' (belum terdaftar di data resmi — pilih dari daftar bila sudah terdaftar)'}
                 </span>
               )}
             </label>
@@ -446,20 +433,17 @@ export default function EditProfilePage() {
                 </option>
               ))}
             </select>
-            <span className="muted" style={{ fontWeight: 400 }}>
-              {profile.jenjang === 'smp'
-                ? 'Jenjang SMP hanya bisa diubah oleh admin. Hubungi admin@sineverse.online bila jenjangmu berubah.'
-                : 'Kursus yang kamu lihat mengikuti jenjang ini. Pindah ke jenjang SMP hanya bisa dilakukan oleh admin.'}
-            </span>
+            {profile.jenjang === 'smp' && (
+              <span className="muted" style={{ fontWeight: 400 }}>
+                Jenjang SMP hanya bisa diubah admin.
+              </span>
+            )}
           </label>
         )}
         {profile?.role === 'mentor' && (
           <fieldset>
             <legend>Jenjang yang kamu ampu</legend>
-            <p className="muted">
-              Jenjang yang kamu ampu ditetapkan oleh admin dan menentukan kursus serta
-              pengajuan mengampu yang bisa kamu akses. Hubungi admin bila perlu diubah.
-            </p>
+            <p className="muted">Ditetapkan admin.</p>
             {JENJANG_OPTIONS.map((o) => (
               <label key={o.value} className="checkbox-item">
                 <input
@@ -539,7 +523,7 @@ export default function EditProfilePage() {
             value={bio}
             onChange={(e) => setBio(e.target.value)}
             rows={4}
-            placeholder="Ceritakan sedikit tentang kamu dan minat pembuatan film kamu."
+            placeholder="Tentang kamu dan minat filmmu."
           />
         </label>
         {error && <p className="error-box">{error}</p>}

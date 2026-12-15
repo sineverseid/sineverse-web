@@ -1,9 +1,12 @@
-// SINEVERSE — Tenggat Saya (getmydeadlines di artefak): semua tugas dari
-// course yang diikuti siswa, diurutkan dari tenggat terdekat. Status dihitung
-// dari submission: belum dikumpulkan, terlambat (lewat tenggat tanpa
-// submission), atau sudah dikumpulkan. Kolom due_date ada di tabel
-// assignments sejak migrasi 009; tugas tanpa due_date ditampilkan jujur
-// sebagai "tanpa tenggat tercatat".
+// SINEVERSE — Tenggat Saya (getmydeadlines di artefak): tugas terjadwal
+// (punya due_date) dari kursus yang sudah mulai dipelajari siswa,
+// diurutkan dari tenggat terdekat. Enrollment bisa mencakup semua 10
+// kursus, jadi "sudah mulai" = ada baris progres pelajaran apa pun di
+// kursus itu, atau siswa sudah pernah mengumpulkan tugas dari kursus
+// itu. Riwayat (sudah dikumpulkan) tetap menampilkan semua submission,
+// termasuk yang tugasnya tanpa due_date. Status dihitung dari
+// submission: belum dikumpulkan, terlambat (lewat tenggat tanpa
+// submission), atau sudah dikumpulkan.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EmptyState from '../components/EmptyState'
@@ -16,6 +19,7 @@ import {
   fetchCourseLessons,
   fetchCourses,
   fetchEnrollments,
+  fetchLessonProgress,
   fetchSubmissions,
 } from '../lib/supabase'
 import type { Assignment } from '../lib/types'
@@ -30,6 +34,8 @@ interface DeadlineRow {
   submitted: boolean
   submittedAt: string | null
   overdue: boolean
+  // Kursus tugas ini sudah mulai dipelajari siswa (progres/submission).
+  courseStarted: boolean
 }
 
 export default function DeadlinesPage() {
@@ -50,11 +56,13 @@ export default function DeadlinesPage() {
       }
       setNeedsLogin(false)
       try {
-        const [enrollments, courses, submissions] = await Promise.all([
+        const [enrollments, courses, submissions, progress] = await Promise.all([
           fetchEnrollments(user.id),
           fetchCourses(),
           fetchSubmissions(user.id),
+          fetchLessonProgress(user.id),
         ])
+        const progressLessonIds = new Set(progress.map((p) => p.lesson_id))
         const courseById = new Map(courses.map((c) => [c.id, c.title]))
         const submittedIds = new Set(submissions.map((s) => s.assignment_id))
         const submittedAtById = new Map(submissions.map((s) => [s.assignment_id, s.submitted_at]))
@@ -89,6 +97,9 @@ export default function DeadlinesPage() {
           if (lessons.length === 0) continue
           const lessonById = new Map(lessons.map((l) => [l.id, l.title]))
           const assignments = lessons.flatMap((l) => assignByLesson.get(l.id) ?? [])
+          const courseStarted =
+            lessons.some((l) => progressLessonIds.has(l.id)) ||
+            assignments.some((a) => submittedIds.has(a.id))
           for (const a of assignments) {
             const due = a.due_date ? new Date(a.due_date) : null
             const submitted = submittedIds.has(a.id)
@@ -99,6 +110,7 @@ export default function DeadlinesPage() {
               submitted,
               submittedAt: submittedAtById.get(a.id) ?? null,
               overdue: Boolean(due && due < new Date() && !submitted),
+              courseStarted,
             })
           }
         }
@@ -119,7 +131,7 @@ export default function DeadlinesPage() {
         <PageHeader
           icon="clock"
           title="Tenggat Saya"
-          subtitle="Tugas dari kursus yang kamu ikuti, diurutkan dari tenggat terdekat."
+          subtitle="Tugas terjadwal dari kursus yang sudah kamu mulai belajar, diurutkan dari tenggat terdekat."
         />
         <p className="empty">
           Masuk dulu untuk melihat tenggat tugasmu. <Link to="/login">Masuk →</Link>
@@ -133,15 +145,18 @@ export default function DeadlinesPage() {
     return <div className="page"><p className="muted">Memuat tenggat…</p></div>
   }
 
-  const overdue = rows
+  // Tab Aktif: hanya tugas terjadwal dari kursus yang sudah dimulai.
+  // Riwayat: semua yang sudah dikumpulkan, apa pun jadwal/kursusnya.
+  const aktif = rows.filter(
+    (r) => !r.submitted && r.courseStarted && r.assignment.due_date,
+  )
+  const overdue = aktif
     .filter((r) => r.overdue)
     .sort((a, b) => (a.assignment.due_date ?? '').localeCompare(b.assignment.due_date ?? ''))
-  const upcoming = rows
-    .filter((r) => !r.submitted && !r.overdue && r.assignment.due_date)
+  const upcoming = aktif
+    .filter((r) => !r.overdue)
     .sort((a, b) => (a.assignment.due_date ?? '').localeCompare(b.assignment.due_date ?? ''))
-  const noDeadline = rows.filter((r) => !r.submitted && !r.assignment.due_date)
   const done = rows.filter((r) => r.submitted)
-  const aktif = rows.filter((r) => !r.submitted)
 
   function renderRow(r: DeadlineRow) {
     const due = r.assignment.due_date ? new Date(r.assignment.due_date) : null
@@ -195,10 +210,10 @@ export default function DeadlinesPage() {
       <PageHeader
         icon="clock"
         title="Tenggat Saya"
-        subtitle="Tugas dari kursus yang kamu ikuti, diurutkan dari tenggat terdekat."
+        subtitle="Tugas terjadwal dari kursus yang sudah kamu mulai belajar, diurutkan dari tenggat terdekat."
       />
-      {rows.length === 0 ? (
-        <EmptyState message="Belum ada tugas dari kursus yang kamu ikuti. Daftar ke kursus di Akademi untuk melihat tenggatmu di sini." actionLabel="Lihat Akademi" actionTo="/akademi" />
+      {aktif.length === 0 && done.length === 0 ? (
+        <EmptyState message="Belum ada tugas terjadwal dari kursus yang sudah kamu mulai belajar. Mulai belajar di Akademi, lalu tugas terjadwalmu akan tampil di sini." actionLabel="Lihat Akademi" actionTo="/akademi" />
       ) : (
         <>
           <div className="pill-tabs" role="tablist" aria-label="Filter tugas">
@@ -235,15 +250,11 @@ export default function DeadlinesPage() {
                   <ul className="list">{upcoming.map(renderRow)}</ul>
                 </section>
               )}
-              {noDeadline.length > 0 && (
-                <section className="section">
-                  <div className="dash-section-head">
-                    <h2>Tugas Lainnya ({noDeadline.length})</h2>
-                  </div>
-                  <ul className="list">{noDeadline.map(renderRow)}</ul>
-                </section>
+              {aktif.length === 0 && (
+                <p className="empty">
+                  Tidak ada tugas aktif terjadwal dari kursus yang sudah kamu mulai belajar.
+                </p>
               )}
-              {aktif.length === 0 && <p className="empty">Tidak ada tugas aktif.</p>}
             </>
           ) : done.length > 0 ? (
             <section className="section">
