@@ -1080,7 +1080,7 @@ function SiswaHome(props: SiswaHomeProps) {
     <>
       <section className="dash-hero">
         <img
-          src="./home-hero-cinematic.webp"
+          src="./sma-header-seragam.svg"
           alt="Pelajar dengan kamera di tripod di lokasi syuting"
           className="dash-hero-photo"
         />
