@@ -33,7 +33,7 @@ import EmptyState from '../components/EmptyState'
 import { friendlyError } from '../lib/friendlyError'
 
 const KURIKULUM_INTRO =
-  'Sepuluh kursus dasar perfilman dalam program belajar 20 minggu. Pilih kursus dari kartu di bawah ini untuk mulai belajar. Kursus yang belum memiliki mentor belum dapat dimulai, tetapi kamu dapat mengikutinya dan akan diberi tahu begitu mentor ditetapkan.'
+  'Sepuluh kursus dasar perfilman, 20 minggu. Pilih kursus untuk mulai belajar.'
 
 export default function AkademiPage() {
   const { user, profile, loading: authLoading } = useAuth()
