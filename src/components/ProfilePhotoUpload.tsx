@@ -70,11 +70,6 @@ export default function ProfilePhotoUpload() {
         {busy ? 'Mengunggah…' : profile?.photo_url ? 'Ganti Foto Profil' : 'Unggah Foto Profil'}
         <input type="file" accept="image/*" onChange={handleFile} disabled={busy} style={{ display: 'none' }} />
       </label>
-      <p className="muted" style={{ marginTop: '0.5rem' }}>
-        Foto profil bisa diganti kapan saja dengan mengunggah foto baru. Foto lama tidak
-        bisa dihapus tanpa menggantinya. Ukuran file tidak dibatasi — foto besar
-        diperkecil otomatis.
-      </p>
       {notice && <p className="notice-box">{notice}</p>}
     </div>
   )
