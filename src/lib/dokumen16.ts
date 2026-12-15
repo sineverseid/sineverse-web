@@ -41,6 +41,11 @@ export const DOKUMEN16 = {
       "no": "08",
       "title": "Perjanjian Developer",
       "file": "08-Perjanjian-Developer.pdf"
+    },
+    {
+      "no": "09",
+      "title": "Hak Cipta SINEVERSE",
+      "file": "09-Hak-Cipta-SINEVERSE.pdf"
     }
   ],
   "admin": [
