@@ -419,7 +419,7 @@ export default function AkademiPage() {
             : isMentor
               ? `Kursus yang kamu ampu, ${myCourses.length} kursus.`
               : profile?.jenjang
-                ? `Kursus jenjang ${jenjangLabel(profile.jenjang)}, ${visibleCourses.length} kursus.`
+                ? profile.jenjang === 'smp' ? 'Belajar film pertamamu.' : `Kursus jenjang ${jenjangLabel(profile.jenjang)}, ${visibleCourses.length} kursus.`
                 : '10 Kursus Dasar Perfilman'
         }
       />
