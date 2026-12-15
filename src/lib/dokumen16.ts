@@ -46,6 +46,11 @@ export const DOKUMEN16 = {
       "no": "09",
       "title": "Hak Cipta SINEVERSE",
       "file": "09-Hak-Cipta-SINEVERSE.pdf"
+    },
+    {
+      "no": "10",
+      "title": "Surat Pernyataan Logo Bermeterai",
+      "file": "10-Surat-Pernyataan-Logo-Bermeterai.pdf"
     }
   ],
   "admin": [

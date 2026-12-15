@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { DOKUMEN16 } from '../lib/dokumen16'
 import { supabase } from '../lib/supabase'
 
@@ -7,17 +7,61 @@ import { supabase } from '../lib/supabase'
 // berumur pendek; RLS storage yang memutuskan siapa boleh membaca apa:
 // folder founder hanya role founder, folder admin hanya role admin.
 // Isi PDF tidak pernah masuk bundle JavaScript publik.
+//
+// Upload mandiri (Founder saja): file diunggah plain INSERT ke
+// founder/upload-<timestamp>-<slug>.<ext> (tanpa upsert; UPDATE
+// storage.objects gagal untuk authenticated). Judul disimpan di
+// nama file sesudah penanda 'upload-' dan daftar digabung dari
+// storage list, jadi tidak perlu tabel baru.
 const BUCKET = 'dokumen-internal'
 const SIGNED_SECONDS = 600
 
+type DocEntry = { no: string; title: string; file: string }
+
+function slugify(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60) || 'dokumen'
+}
+
+function titleFromUpload(file: string) {
+  const base = file.replace(/\.[^.]+$/, '').replace(/^upload-\d+-/, '')
+  return base.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || file
+}
+
 export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
-  const docs = DOKUMEN16[role]
+  const [docs, setDocs] = useState<DocEntry[]>(() => [...DOKUMEN16[role]])
   const [active, setActive] = useState(0)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [pageUrls, setPageUrls] = useState<string[]>([])
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const doc = docs[active]
+  const [uploadTitle, setUploadTitle] = useState('')
+  const [uploadFile, setUploadFile] = useState<File | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [uploadMsg, setUploadMsg] = useState<string | null>(null)
+  const doc = docs[Math.min(active, docs.length - 1)]
+
+  const refreshUploads = useCallback(async () => {
+    if (role !== 'founder') return
+    const { data, error: listError } = await supabase.storage
+      .from(BUCKET)
+      .list('founder', { limit: 200, sortBy: { column: 'created_at', order: 'asc' } })
+    if (listError || !data) return
+    const staticFiles = new Set<string>(DOKUMEN16.founder.map((d) => d.file))
+    const uploaded = data
+      .filter((f) => f.name.startsWith('upload-') && !staticFiles.has(f.name) && !/-p[12]\.png$/.test(f.name))
+      .map((f, i) => ({
+        no: String(DOKUMEN16.founder.length + i + 1).padStart(2, '0'),
+        title: titleFromUpload(f.name),
+        file: f.name,
+      }))
+    setDocs([...DOKUMEN16.founder, ...uploaded])
+  }, [role])
+
+  useEffect(() => { void refreshUploads() }, [refreshUploads])
 
   useEffect(() => {
     let cancelled = false
@@ -39,16 +83,41 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
         return
       }
       setPreviewUrl(preview.data.signedUrl)
-      const base = doc.file.replace(/\.pdf$/, '')
-      const pages = await Promise.all([1, 2].map((n) =>
-        supabase.storage.from(BUCKET).createSignedUrl(`${role}/${base}-p${n}.png`, SIGNED_SECONDS)))
-      if (!cancelled) setPageUrls(pages.flatMap((p) => p.data?.signedUrl ? [p.data.signedUrl] : []))
+      if (/\.(png|jpe?g|webp)$/i.test(doc.file)) {
+        setPageUrls([preview.data.signedUrl])
+      } else {
+        const base = doc.file.replace(/\.pdf$/, '')
+        const pages = await Promise.all([1, 2].map((n) =>
+          supabase.storage.from(BUCKET).createSignedUrl(`${role}/${base}-p${n}.png`, SIGNED_SECONDS)))
+        if (!cancelled) setPageUrls(pages.flatMap((p) => p.data?.signedUrl ? [p.data.signedUrl] : []))
+      }
       setDownloadUrl(download.data?.signedUrl ?? preview.data.signedUrl)
     })()
     return () => {
       cancelled = true
     }
   }, [role, doc.file])
+
+  async function handleUpload() {
+    if (!uploadFile || uploading) return
+    setUploading(true)
+    setUploadMsg(null)
+    const ext = (uploadFile.name.split('.').pop() || 'pdf').toLowerCase()
+    const title = uploadTitle.trim() || uploadFile.name.replace(/\.[^.]+$/, '')
+    const filename = `upload-${Date.now()}-${slugify(title)}.${ext}`
+    const { error: upError } = await supabase.storage
+      .from(BUCKET)
+      .upload(`founder/${filename}`, uploadFile, { upsert: false })
+    setUploading(false)
+    if (upError) {
+      setUploadMsg(`Upload gagal: ${upError.message}`)
+      return
+    }
+    setUploadTitle('')
+    setUploadFile(null)
+    setUploadMsg('Dokumen berhasil diupload dan masuk daftar di bawah.')
+    await refreshUploads()
+  }
 
   return (
     <div className="page">
@@ -57,6 +126,35 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
         Dokumen resmi SINEVERSE untuk akun {role === 'founder' ? 'Founder' : 'Admin'}.
         Pilih dokumen untuk preview, lalu unduh bila perlu.
       </p>
+      {role === 'founder' ? (
+        <div style={{ border: '1px solid #d7dee8', borderRadius: 12, padding: 16, marginBottom: 16, background: '#fff' }}>
+          <h2 style={{ marginTop: 0 }}>Upload Dokumen</h2>
+          <p className="muted">Upload PDF atau gambar langsung dari sini. Dokumen tersimpan privat di folder Founder dan langsung muncul di daftar.</p>
+          <label style={{ display: 'block', marginBottom: 10 }}>
+            Judul dokumen
+            <input
+              type="text"
+              value={uploadTitle}
+              onChange={(e) => setUploadTitle(e.target.value)}
+              placeholder="Contoh: Surat Pencatatan Ciptaan Logo"
+              style={{ display: 'block', width: '100%', marginTop: 6, padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+            />
+          </label>
+          <label style={{ display: 'block', marginBottom: 12 }}>
+            File dokumen (PDF/gambar)
+            <input
+              type="file"
+              accept="application/pdf,image/png,image/jpeg,image/webp"
+              onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
+              style={{ display: 'block', width: '100%', marginTop: 6 }}
+            />
+          </label>
+          <button type="button" className="btn btn-primary" disabled={!uploadFile || uploading} onClick={() => void handleUpload()}>
+            {uploading ? 'Mengupload…' : 'Upload Dokumen'}
+          </button>
+          {uploadMsg ? <p className="muted" style={{ marginTop: 10 }}>{uploadMsg}</p> : null}
+        </div>
+      ) : null}
       <div style={{ display: 'grid', gap: 12 }}>
         {docs.map((d, i) => (
           <button
@@ -77,7 +175,7 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
         <>
           {pageUrls.length ? pageUrls.map((u, i) => (
             <img key={u} src={u} alt={`${doc.title} halaman ${i + 1}`} style={{ width: '100%', border: '1px solid #d7dee8', borderRadius: 12, marginBottom: 12, background: '#fff' }} />
-          )) : <p className="muted">Memuat preview…</p>}
+          )) : <p className="muted">Preview gambar belum tersedia. Tekan Buka penuh untuk melihat dokumen.</p>}
           <p style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <a className="btn" href={previewUrl} target="_blank" rel="noreferrer">
               Buka penuh
