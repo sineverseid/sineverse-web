@@ -211,7 +211,7 @@ export default function SmpHome({
     <>
       <section className="dash-hero smp-dash-hero">
         <img
-          src="./home-hero-film-crew.webp"
+          src="./smp-header-seragam.svg"
           alt="Pelajar syuting film bersama"
           className="dash-hero-photo smp-dash-hero-photo"
         />
