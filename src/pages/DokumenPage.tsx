@@ -14,6 +14,7 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
   const docs = DOKUMEN16[role]
   const [active, setActive] = useState(0)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [pageUrls, setPageUrls] = useState<string[]>([])
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const doc = docs[active]
@@ -21,6 +22,7 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
   useEffect(() => {
     let cancelled = false
     setPreviewUrl(null)
+    setPageUrls([])
     setDownloadUrl(null)
     setError(null)
     const path = `${role}/${doc.file}`
@@ -37,6 +39,10 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
         return
       }
       setPreviewUrl(preview.data.signedUrl)
+      const base = doc.file.replace(/\.pdf$/, '')
+      const pages = await Promise.all([1, 2].map((n) =>
+        supabase.storage.from(BUCKET).createSignedUrl(`${role}/${base}-p${n}.png`, SIGNED_SECONDS)))
+      if (!cancelled) setPageUrls(pages.flatMap((p) => p.data?.signedUrl ? [p.data.signedUrl] : []))
       setDownloadUrl(download.data?.signedUrl ?? preview.data.signedUrl)
     })()
     return () => {
@@ -69,11 +75,9 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
       {!error && !previewUrl ? <p className="muted">Memuat dokumen…</p> : null}
       {previewUrl ? (
         <>
-          <iframe
-            title={doc.title}
-            src={previewUrl}
-            style={{ width: '100%', height: '75vh', border: '1px solid #d7dee8', borderRadius: 12 }}
-          />
+          {pageUrls.length ? pageUrls.map((u, i) => (
+            <img key={u} src={u} alt={`${doc.title} halaman ${i + 1}`} style={{ width: '100%', border: '1px solid #d7dee8', borderRadius: 12, marginBottom: 12, background: '#fff' }} />
+          )) : <p className="muted">Memuat preview…</p>}
           <p style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <a className="btn" href={previewUrl} target="_blank" rel="noreferrer">
               Buka penuh
