@@ -29,6 +29,7 @@ export default function SchoolsPage() {
   const [schools, setSchools] = useState<School[] | null>(null)
   const [clubs, setClubs] = useState<FilmClubRow[] | null>(null)
   const [clubMembers, setClubMembers] = useState<Set<string>>(new Set())
+  const [memberCounts, setMemberCounts] = useState<Record<string, number>>({})
   const [activities, setActivities] = useState<ClubActivity[]>([])
   const [mySchools, setMySchools] = useState<Set<string>>(new Set())
   const [roster, setRoster] = useState<Record<string, string[]>>({})
@@ -154,6 +155,15 @@ export default function SchoolsPage() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (!clubs || clubs.length === 0) return
+    void supabase.from('club_members').select('club_id').in('club_id', clubs.map((c) => c.id)).then(({ data }) => {
+      const counts: Record<string, number> = {}
+      for (const r of (data ?? []) as { club_id: string }[]) counts[r.club_id] = (counts[r.club_id] ?? 0) + 1
+      setMemberCounts(counts)
+    })
+  }, [clubs])
 
   useEffect(() => {
     void load()
@@ -608,43 +618,43 @@ export default function SchoolsPage() {
             }
           />
         ) : (
-          <ul className="discussion-list">
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))' }}>
             {visibleClubs.map((c) => {
               const status = clubStatus(c)
+              const schoolName = schools?.find((x) => x.id === c.school_id)?.name ?? ownSchool?.name
+              const joined = clubMembers.has(c.id)
               return (
-              <li key={c.id} className="discussion-item" style={{ textAlign: 'left' }}>
-                <h3 style={{ margin: '0 0 0.35rem' }}>
-                  {c.name}{' '}
-                  {status === 'pending' && <span className="chip">Menunggu persetujuan admin</span>}
-                  {status === 'rejected' && <span className="chip">Ditolak admin</span>}
-                </h3>
-                {c.description && <p style={{ margin: '0 0 0.5rem' }}>{c.description}</p>}
-                {status === 'approved' && (
-                  <p className="muted">
-                    Aktivitas:{' '}
-                    {activities.filter((a) => a.club_id === c.id).length === 0
-                      ? 'belum ada'
-                      : activities.filter((a) => a.club_id === c.id).map((a) => (a.starts_at ? `${a.title} (${fmtDate(a.starts_at)})` : a.title)).join(' · ')}
+              <li key={c.id} style={{ textAlign: 'left', background: 'var(--surface,#fff)', border: '1px solid var(--light-grey,#e5e7eb)', borderRadius: 16, overflow: 'hidden', boxShadow: '0 4px 16px rgba(23,36,56,.08)' }}>
+                <div style={{ background: 'linear-gradient(135deg,#172438,#16865E)', color: '#F5F7FA', padding: '1rem 1.1rem' }}>
+                  <span style={{ display: 'inline-block', background: '#A3E6C4', color: '#172438', borderRadius: 999, padding: '0.15rem 0.6rem', fontSize: '0.72rem', fontWeight: 700 }}>
+                    {status === 'approved' ? '✓ Ekskul Film Terverifikasi' : status === 'pending' ? 'Menunggu persetujuan admin' : 'Ditolak admin'}
+                  </span>
+                  <h3 style={{ margin: '0.55rem 0 0.2rem', color: '#F5F7FA' }}>{c.name}</h3>
+                  {schoolName && <p style={{ margin: 0, opacity: 0.85, fontSize: '0.88rem' }}>{schoolName}</p>}
+                </div>
+                <div style={{ padding: '0.9rem 1.1rem 1.1rem' }}>
+                  {c.description && <p style={{ margin: '0 0 0.6rem' }}>{c.description}</p>}
+                  <p className="muted" style={{ margin: '0 0 0.8rem' }}>
+                    {memberCounts[c.id] ?? 0} anggota
+                    {status === 'approved' && activities.filter((a) => a.club_id === c.id).length > 0
+                      ? ` · ${activities.filter((a) => a.club_id === c.id).map((a) => (a.starts_at ? `${a.title} (${fmtDate(a.starts_at)})` : a.title)).join(' · ')}`
+                      : ''}
                   </p>
-                )}
-                {status === 'pending' && c.created_by === user?.id && !isAdmin && (
-                  <p className="muted">Pengajuanmu sedang menunggu persetujuan admin — belum tampil untuk siswa lain.</p>
-                )}
-                {user && !isFounder && status === 'approved' && (
-                  <button type="button" className="btn btn-secondary btn-small" onClick={() => void toggleClub(c.id, clubMembers.has(c.id))}>
-                    {clubMembers.has(c.id) ? 'Keluar Klub' : 'Gabung Klub'}
-                  </button>
-                )}
-                {isAdmin && status === 'pending' && (
-                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <button type="button" className="btn btn-primary btn-small" onClick={() => void handleDecideClub(c.id, 'approved')}>
-                      Setujui Ekskul
+                  {status === 'pending' && c.created_by === user?.id && !isAdmin && (
+                    <p className="muted">Pengajuanmu menunggu persetujuan admin.</p>
+                  )}
+                  {user && !isFounder && status === 'approved' && (
+                    <button type="button" className={joined ? 'btn btn-secondary' : 'btn btn-primary'} style={{ width: '100%' }} onClick={() => void toggleClub(c.id, joined)}>
+                      {joined ? 'Keluar' : 'Gabung'}
                     </button>
-                    <button type="button" className="btn btn-ghost btn-small" onClick={() => void handleDecideClub(c.id, 'rejected')}>
-                      Tolak
-                    </button>
-                  </div>
-                )}
+                  )}
+                  {isAdmin && status === 'pending' && (
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <button type="button" className="btn btn-primary btn-small" onClick={() => void handleDecideClub(c.id, 'approved')}>Setujui</button>
+                      <button type="button" className="btn btn-ghost btn-small" onClick={() => void handleDecideClub(c.id, 'rejected')}>Tolak</button>
+                    </div>
+                  )}
+                </div>
               </li>
               )
             })}
