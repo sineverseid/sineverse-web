@@ -82,6 +82,7 @@ import type {
 const HERO_SLIDES = [
   { src: './header-umum-1.svg', alt: 'Sineas Cilik dan Sineas Muda syuting film' },
   { src: './header-umum-2.svg', alt: 'Pelajar SINEVERSE di studio film' },
+  { src: './header-umum-3.svg', alt: 'Pemutaran film pelajar SINEVERSE' },
 ]
 
 const VALUES = [
