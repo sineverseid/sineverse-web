@@ -3119,7 +3119,7 @@ p {
   background-color: var(--navy);
   background-image:
     linear-gradient(100deg, rgba(23, 36, 56, 0.92) 0%, rgba(23, 36, 56, 0.75) 55%, rgba(23, 36, 56, 0.45) 100%),
-    url('/cta-crowd.webp');
+    url('/header-umum-3.svg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
