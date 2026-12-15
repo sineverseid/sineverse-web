@@ -568,7 +568,7 @@ export default function Layout() {
                   { to: '/', label: 'Beranda' },
                   { to: '/webinar', label: 'Webinar & Seminar' },
                   { to: '/akademi/perkenalan', label: 'Akademi & Kursus' },
-                  { to: '/smp', label: 'Sineas Cilik (SMP)' },
+                  { to: '/sineas-cilik', label: 'Sineas Cilik (SMP)' },
                   { to: '/showcase/perkenalan', label: 'Etalase Karya' },
                   { to: '/acara', label: 'Acara' },
                   { to: '/bantuan', label: 'Bantuan' },
@@ -654,7 +654,7 @@ export default function Layout() {
                   <li><Link to="/komunitas/perkenalan">Komunitas</Link></li>
                   <li><Link to="/proyek/perkenalan">Proyek</Link></li>
                   <li><Link to="/showcase/perkenalan">Etalase</Link></li>
-                  <li><Link to="/smp">Sineas Cilik</Link></li>
+                  <li><Link to="/sineas-cilik">Sineas Cilik</Link></li>
                   <li><Link to="/jurnal">Jurnal</Link></li>
                   <li><Link to="/webinar">Webinar Umum</Link></li>
                 </ul>

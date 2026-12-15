@@ -170,7 +170,8 @@ export default function App() {
             <Route path="panduan-guru-pendamping" element={<ChildSafetyPolicyPage section="panduan-guru-pendamping" />} />
             {/* Halaman publik Sineas Cilik terbuka nasional (Fase 7),
                 dibaca tamu tanpa login. */}
-            <Route path="smp" element={<SmpPublicPage />} />
+            <Route path="sineas-cilik" element={<SmpPublicPage />} />
+            <Route path="smp" element={<Navigate to="/sineas-cilik" replace />} />
             <Route path="privasi" element={<AboutPage section="privasi" />} />
             <Route path="syarat" element={<AboutPage section="syarat" />} />
             <Route path="jurnal" element={<JurnalPage />} />

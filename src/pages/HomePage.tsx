@@ -710,7 +710,7 @@ export default function HomePage() {
                   nasional termoderasi, tanpa DM.
                 </p>
                 <p>Gratis, daftar langsung. Akun aktif setelah orang tua/wali menyetujui.</p>
-                <Link to="/smp" className="btn btn-primary">
+                <Link to="/sineas-cilik" className="btn btn-primary">
                   Lihat Sineas Cilik
                   <span aria-hidden="true"> →</span>
                 </Link>
