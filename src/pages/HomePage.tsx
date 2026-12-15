@@ -80,9 +80,8 @@ import type {
 // (illustrations/course-01/02/07) tetap tersimpan di public/illustrations/ —
 // kembali ke ilustrasi cukup dengan mengembalikan daftar ini.
 const HERO_SLIDES = [
-  { src: './home-hero-cinematic.webp', alt: 'Pelajar dengan kamera di tripod di lokasi syuting' },
-  { src: './home-hero-shoot.webp', alt: 'Pelajar sedang syuting film pendek di luar ruangan' },
-  { src: './home-hero-screening.webp', alt: 'Pemutaran film malam di lapangan dengan layar besar' },
+  { src: './header-umum-1.svg', alt: 'Sineas Cilik dan Sineas Muda syuting film' },
+  { src: './header-umum-2.svg', alt: 'Pelajar SINEVERSE di studio film' },
 ]
 
 const VALUES = [
