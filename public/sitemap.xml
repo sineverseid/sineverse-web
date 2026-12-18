@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!-- SINEVERSE memakai hash routing (#/legalitas, #/sineas-cilik, dst).
+       Mesin pencari mengabaikan bagian setelah #, jadi hanya URL akar
+       yang sah dicantumkan di sitemap. Halaman publik lain ditemukan
+       Google lewat tautan internal dari halaman utama. -->
+  <url>
+    <loc>https://sineverse.online/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>
