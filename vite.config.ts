@@ -43,6 +43,9 @@ export default defineConfig({
       workbox: {
         // App shell only. Supabase API responses are never cached.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // pdf.js hanya untuk preview dokumen Founder/Admin: jangan
+        // precache chunk + worker-nya untuk semua pengguna.
+        globIgnores: ['**/pdf-*.js', '**/pdf.worker.min-*.js'],
         navigateFallback: 'index.html',
         // Jangan layani app shell untuk URL gambar/font: navigasi langsung
         // ke .jpg/.webp (mis. ilustrasi) harus mengembalikan gambarnya,

@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { DOKUMEN16 } from '../lib/dokumen16'
 import { supabase } from '../lib/supabase'
+
+// Preview PDF upload mandiri dirender pdf.js di browser (lazy chunk,
+// hanya dimuat saat preview PDF dibuka). Dokumen statis tetap memakai
+// preview gambar halaman yang sudah ada.
+const PdfPreview = lazy(() => import('../components/PdfPreview'))
 
 // Dokumen internal tinggal di bucket PRIVAT 'dokumen-internal'
 // (folder founder/ dan admin/). Halaman ini hanya meminta signed URL
@@ -36,6 +41,7 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
   const [active, setActive] = useState(0)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [pageUrls, setPageUrls] = useState<string[]>([])
+  const [previewKind, setPreviewKind] = useState<'image' | 'static' | 'pdf' | null>(null)
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [uploadTitle, setUploadTitle] = useState('')
@@ -67,6 +73,7 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
     let cancelled = false
     setPreviewUrl(null)
     setPageUrls([])
+    setPreviewKind(null)
     setDownloadUrl(null)
     setError(null)
     const path = `${role}/${doc.file}`
@@ -85,11 +92,21 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
       setPreviewUrl(preview.data.signedUrl)
       if (/\.(png|jpe?g|webp)$/i.test(doc.file)) {
         setPageUrls([preview.data.signedUrl])
+        setPreviewKind('image')
+      } else if (doc.file.startsWith('upload-')) {
+        // PDF upload mandiri tidak punya gambar halaman statis:
+        // render langsung dengan pdf.js dari signed URL.
+        setPreviewKind('pdf')
       } else {
         const base = doc.file.replace(/\.pdf$/, '')
         const pages = await Promise.all([1, 2].map((n) =>
           supabase.storage.from(BUCKET).createSignedUrl(`${role}/${base}-p${n}.png`, SIGNED_SECONDS)))
-        if (!cancelled) setPageUrls(pages.flatMap((p) => p.data?.signedUrl ? [p.data.signedUrl] : []))
+        if (!cancelled) {
+          const urls = pages.flatMap((p) => p.data?.signedUrl ? [p.data.signedUrl] : [])
+          setPageUrls(urls)
+          // Dokumen statis tanpa gambar halaman pun tetap bisa preview.
+          setPreviewKind(urls.length ? 'static' : 'pdf')
+        }
       }
       setDownloadUrl(download.data?.signedUrl ?? preview.data.signedUrl)
     })()
@@ -173,9 +190,13 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
       {!error && !previewUrl ? <p className="muted">Memuat dokumen…</p> : null}
       {previewUrl ? (
         <>
-          {pageUrls.length ? pageUrls.map((u, i) => (
+          {previewKind === 'pdf' ? (
+            <Suspense fallback={<p className="muted">Memuat preview PDF…</p>}>
+              <PdfPreview url={previewUrl} title={doc.title} />
+            </Suspense>
+          ) : pageUrls.length ? pageUrls.map((u, i) => (
             <img key={u} src={u} alt={`${doc.title} halaman ${i + 1}`} style={{ width: '100%', border: '1px solid #d7dee8', borderRadius: 12, marginBottom: 12, background: '#fff' }} />
-          )) : <p className="muted">Preview gambar belum tersedia. Tekan Buka penuh untuk melihat dokumen.</p>}
+          )) : <p className="muted">Memuat preview…</p>}
           <p style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <a className="btn" href={previewUrl} target="_blank" rel="noreferrer">
               Buka penuh
