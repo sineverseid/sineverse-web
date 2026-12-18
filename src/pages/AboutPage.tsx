@@ -183,6 +183,15 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             Data yang dikumpulkan hanya yang diperlukan untuk akun dan belajar.
             SINEVERSE tidak meminta NIK, KTP, atau alamat rumah anak.
           </p>
+          <h2>Retensi Data Anak</h2>
+          <p>
+            Data anak yang disimpan hanya nama depan, email orang tua,
+            karya, dan catatan belajar. Karya dan akun dihapus paling lama
+            30 hari setelah orang tua meminta penghapusan lewat
+            admin@sineverse.online. Data yang tidak aktif 24 bulan dihapus
+            setelah pemberitahuan ke orang tua. Tidak ada data anak yang
+            dijual atau dipakai iklan.
+          </p>
           <h2>Penanggung Jawab Perlindungan Data (DPO)</h2>
           <p>
             Arif Hidayat, Founder SINEVERSE, adalah penanggung jawab
@@ -236,6 +245,15 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             permintaan terkait data pribadi dan data anak dapat disampaikan
             ke <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>.
           </p>
+          <h2>Retensi Data Anak</h2>
+          <p>
+            Data anak yang disimpan hanya nama depan, email orang tua,
+            karya, dan catatan belajar. Karya dan akun dihapus paling lama
+            30 hari setelah orang tua meminta penghapusan lewat
+            admin@sineverse.online. Data yang tidak aktif 24 bulan dihapus
+            setelah pemberitahuan ke orang tua. Tidak ada data anak yang
+            dijual atau dipakai iklan.
+          </p>
             </>
           )}
         </div>
@@ -286,6 +304,15 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             perlindungan data (Data Protection Officer/DPO). Pertanyaan atau
             permintaan terkait data pribadi dan data anak dapat disampaikan
             ke <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>.
+          </p>
+          <h2>Retensi Data Anak</h2>
+          <p>
+            Data anak yang disimpan hanya nama depan, email orang tua,
+            karya, dan catatan belajar. Karya dan akun dihapus paling lama
+            30 hari setelah orang tua meminta penghapusan lewat
+            admin@sineverse.online. Data yang tidak aktif 24 bulan dihapus
+            setelah pemberitahuan ke orang tua. Tidak ada data anak yang
+            dijual atau dipakai iklan.
           </p>
           <h2>Keamanan</h2>
           <p>
