@@ -20,6 +20,10 @@ export interface JurnalArticle {
   excerpt: string
   body: string
   source?: string
+  date?: string
+  author?: string
+  abstract?: string
+  keywords?: string
 }
 
 export const JURNAL_ARTICLES: JurnalArticle[] = [
@@ -32,6 +36,12 @@ export const JURNAL_ARTICLES: JurnalArticle[] = [
       'Film pendek pertamamu tidak butuh kamera mahal. Cukup HP, ide yang sederhana, dan langkah yang rapi. Ini panduan praktisnya, dari ide sampai film siap ditonton.',
     source:
       'Ditulis untuk Jurnal SINEVERSE, platform belajar film gratis untuk pelajar Indonesia. Pendaftaran dibuka 1 Januari 2027, saat ini daftar tunggu.',
+    date: '18 Desember 2026',
+    author: 'Redaksi SINEVERSE',
+    abstract:
+      'Banyak pelajar menunda membuat film karena merasa peralatan yang dimiliki kurang memadai. Artikel panduan ini menunjukkan bahwa film pendek yang baik lahir dari cerita yang jelas, bukan dari kamera mahal, dan bahwa telepon genggam yang dipakai sehari-hari sudah cukup untuk menyelesaikan film pertama. Pembahasan disusun dalam sepuluh langkah praktis, mulai dari menulis ide dalam satu kalimat, menentukan akhir cerita, menyusun naskah dan daftar adegan, meminta izin, menyiapkan perangkat, syuting dengan cahaya yang tersedia, merekam suara, menyunting, hingga menonton ulang dan menayangkan karya. Artikel ini juga menguraikan tiga kesalahan yang paling sering terjadi pada pembuat film pemula, yaitu cerita yang terlalu besar, dialog yang menjelaskan semuanya, dan karya yang tidak diselesaikan. Dengan target durasi satu sampai lima menit, pelajar diajak memilih adegan yang benar-benar penting dan menyelesaikan film pertamanya sebagai fondasi belajar berikutnya.',
+    keywords:
+      'film pendek pelajar; belajar film; sinematografi dasar; film dengan HP; Sineas Cilik; Sineas Muda',
     body: `## Mulai dari yang kamu punya
 
 Banyak pelajar menunda membuat film karena merasa alatnya kurang. Padahal film pendek yang bagus lahir dari cerita yang jelas, bukan dari kamera mahal. HP yang kamu pegang setiap hari sudah cukup untuk film pertamamu. Yang kamu butuhkan hanya ide sederhana, waktu beberapa jam, dan keberanian menyelesaikan.
@@ -191,14 +201,33 @@ function renderBody(body: string) {
   const lines = body.split('\n')
   const nodes: React.ReactNode[] = []
   let list: string[] = []
+  let headingNo = 0
   const flushList = (key: string) => {
     if (list.length > 0) {
       nodes.push(
-        <ol key={key}>
-          {list.map((item, i) => (
-            <li key={i}>{renderInline(item, `${key}-${i}`)}</li>
-          ))}
-        </ol>,
+        <div key={key} className="jurnal-table-wrap">
+          <table className="jurnal-table">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Langkah</th>
+                <th>Penjelasan</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((item, i) => {
+                const m = item.match(/^\*\*([^*]+)\*\*\s*(.*)$/)
+                return (
+                  <tr key={i}>
+                    <td className="jurnal-table-no">{i + 1}</td>
+                    <td className="jurnal-table-title">{m ? m[1].replace(/\.$/, '') : ''}</td>
+                    <td>{renderInline(m ? m[2] : item, `${key}-${i}`)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>,
       )
       list = []
     }
@@ -207,7 +236,12 @@ function renderBody(body: string) {
     const trimmed = line.trim()
     if (trimmed.startsWith('## ')) {
       flushList(`list-${idx}`)
-      nodes.push(<h3 key={idx}>{trimmed.slice(3)}</h3>)
+      headingNo += 1
+      nodes.push(
+        <h3 key={idx} className="jurnal-heading">
+          {headingNo}. {trimmed.slice(3)}
+        </h3>,
+      )
     } else if (/^\d+\.\s/.test(trimmed)) {
       list.push(trimmed.replace(/^\d+\.\s/, ''))
     } else if (trimmed === '') {
@@ -273,21 +307,60 @@ export function JurnalArticlePage() {
       <p>
         <Link to="/jurnal">← Semua catatan</Link>
       </p>
-      <img className="jurnal-article-img" src={article.img} alt="" />
-      <p>
-        <span className="journal-card-tag">{article.category}</span>
+      <div className="jurnal-kop">
+        <span className="jurnal-kop-nama">
+          SINEVERSE <span className="jurnal-kop-jurnal">J U R N A L</span>
+        </span>
+        <span className="jurnal-kop-kanan">
+          Platform Belajar Film
+          <br />
+          untuk Pelajar Indonesia
+        </span>
+      </div>
+      <p className="jurnal-meta">
+        Jurnal SINEVERSE &middot; Kategori: {article.category}
+        {article.date ? <> &middot; {article.date}</> : null} &middot; sineverse.online
       </p>
-      <h1>{article.title}</h1>
+      <h1 className="jurnal-title">{article.title}</h1>
+      <p className="jurnal-author">{article.author ?? 'Redaksi SINEVERSE'}</p>
+      <p className="jurnal-affiliation">
+        SINEVERSE &mdash; Your World of Filmmaking &middot; admin@sineverse.online
+      </p>
+      <img className="jurnal-article-img" src={article.img} alt="" />
+      {article.abstract ? (
+        <div className="jurnal-abstract">
+          <p className="jurnal-abstract-label">A B S T R A K</p>
+          <p>{article.abstract}</p>
+          {article.keywords ? (
+            <p>
+              <strong>Kata kunci:</strong> <em>{article.keywords}</em>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <div className="jurnal-article-body">{renderBody(article.body)}</div>
       <p className="muted jurnal-article-source">
         {article.source ??
           'Diadaptasi dari materi Pustaka SINEVERSE. Anggota SINEVERSE bisa membaca materi pustaka lengkap setelah masuk.'}
       </p>
-      <p>
-        Belajar film gratis di SINEVERSE: <Link to="/sineas-cilik">Sineas Cilik untuk SMP</Link>,{' '}
-        <Link to="/sineas-muda">Sineas Muda untuk SMA/SMK</Link>. Pendaftaran dibuka 1 Januari 2027,
-        ikut daftar tunggu dari halaman tersebut. Lihat juga <Link to="/legalitas">Legalitas SINEVERSE</Link>.
-      </p>
+      <div className="jurnal-notes">
+        <p className="jurnal-notes-title">Catatan Tautan</p>
+        <p>
+          [1] Sineas Cilik untuk pelajar SMP:{' '}
+          <Link to="/sineas-cilik">https://sineverse.online/#/sineas-cilik</Link>
+        </p>
+        <p>
+          [2] Sineas Muda untuk pelajar SMA/SMK:{' '}
+          <Link to="/sineas-muda">https://sineverse.online/#/sineas-muda</Link>
+        </p>
+        <p>
+          [3] Legalitas SINEVERSE: <Link to="/legalitas">https://sineverse.online/#/legalitas</Link>
+        </p>
+        <p>
+          Pendaftaran dibuka 1 Januari 2027. Ikut daftar tunggu dari halaman Sineas Cilik atau
+          Sineas Muda.
+        </p>
+      </div>
       <h2>Baca juga</h2>
       <div className="journal-grid">
         {others.map((a) => (
