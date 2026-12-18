@@ -212,7 +212,7 @@ export default function SmpLessonView({
             <p>
               {next
                 ? 'Pertemuan berikut sudah terbuka.'
-                : 'Ini yang terakhir. Film kelompokmu siap tampil di Etalase SMP.'}
+                : 'Ini yang terakhir. Film solo pertamamu siap tampil di Etalase SMP.'}
             </p>
           </>
         ) : (

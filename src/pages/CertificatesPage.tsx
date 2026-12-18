@@ -447,7 +447,7 @@ export function CertificatesPage() {
           ) : profile?.role === 'siswa' && profile?.jenjang === 'smp' ? (
             <>
               Belum ada sertifikat. Di Sineas Cilik kamu dinilai dengan rubrik dan badge, bukan
-              angka persen. Setelah semua tugas kursusmu terkumpul dan film akhir kelompokmu
+              angka persen. Setelah semua tugas kursusmu terkumpul dan film solo pertamamu
               selesai, mentor atau admin menerbitkan sertifikat penyelesaian untukmu —
               sertifikat itu akan tampil di sini dan bisa kamu unduh.
             </>

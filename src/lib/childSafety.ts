@@ -475,7 +475,7 @@ export async function fetchPendingModeration(): Promise<PendingModerationItem[] 
       authorId: r.user_id,
       authorName: names.get(r.user_id) ?? 'Siswa',
       createdAt: r.created_at,
-      context: 'Diskusi proyek kelompok SMP',
+      context: 'Diskusi proyek film SMP',
     })),
     ...discussions.map((r) => ({
       targetType: 'discussion' as const,

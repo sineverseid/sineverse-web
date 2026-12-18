@@ -252,7 +252,7 @@ export default function ParentConsentPage() {
               {activity.community_posts_pending > 0
                 ? ` (${activity.community_posts_pending} menunggu pemeriksaan moderator)`
                 : ''}</li>
-            <li>Proyek kelompok diikuti: {activity.projects_joined}</li>
+            <li>Proyek film diikuti: {activity.projects_joined}</li>
             <li>Karya dibuat: {activity.films_total} · tampil publik berizin: {activity.films_public}</li>
             {activity.last_activity_at && (
               <li>
@@ -318,7 +318,7 @@ export default function ParentConsentPage() {
               {monthly.community_posts_rejected > 0
                 ? ` · ${monthly.community_posts_rejected} tidak diloloskan moderator`
                 : ''}</li>
-            <li>Proyek kelompok baru diikuti: {monthly.projects_joined}</li>
+            <li>Proyek film baru diikuti: {monthly.projects_joined}</li>
             <li>Karya dibuat: {monthly.films_created} · tampil publik berizin: {monthly.films_public}</li>
             <li>Laporan keamanan yang diajukan anak: {monthly.reports_filed}</li>
           </ul>

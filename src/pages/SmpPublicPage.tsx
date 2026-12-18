@@ -10,7 +10,7 @@ const MODULES: { title: string; weeks: string; desc: string }[] = [
   { title: 'Modul 2 — Menulis Cerita', weeks: 'Minggu 3–4', desc: 'Ide dari sekitarmu, jadi cerita sederhana.' },
   { title: 'Modul 3 — Kamera HP', weeks: 'Minggu 5–7', desc: 'Ambil gambar dan suara yang jelas pakai HP.' },
   { title: 'Modul 4 — Editing Dasar', weeks: 'Minggu 8–9', desc: 'Potong, susun, beri musik dan teks.' },
-  { title: 'Modul 5 — Produksi Film Pendek', weeks: 'Minggu 10–12', desc: 'Buat dan tayangkan film kelompokmu.' },
+  { title: 'Modul 5 — Produksi Film Solo', weeks: 'Minggu 10–12', desc: 'Buat film pendekmu sendiri di rumah dan tayangkan berizin.' },
 ]
 
 const SAFETY_POINTS: { title: string; desc: string }[] = [

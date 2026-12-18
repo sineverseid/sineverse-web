@@ -226,7 +226,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Bagaimana sistem belajarnya?',
-    a: 'Sineas Muda: 10 kursus dalam 20 minggu (2 minggu per kursus) — materi, video, diskusi, Quiz, tugas praktik. Sineas Cilik: 12 pertemuan membuat film pendek kelompok.',
+    a: 'Sineas Muda: 10 kursus dalam 20 minggu (2 minggu per kursus) — materi, video, diskusi, Quiz, tugas praktik. Sineas Cilik: 12 pertemuan membuat film pendek solo di rumah.',
   },
   {
     q: 'Bagaimana penilaian dan kelulusan?',
@@ -513,7 +513,7 @@ export default function HomePage() {
       {user && !isPublicPreview ? (
         isSiswa && isSmpStudent(profile) ? (
           // Fase 4 SMP: beranda siswa SMP (sapaan, lanjutkan pertemuan,
-          // badge, proyek kelompok, pengumuman) menggantikan dashboard
+          // badge, proyek film solo, pengumuman) menggantikan dashboard
           // siswa SMA/SMK. Gerbang persetujuan Fase 2 tetap di Layout.
           <SmpHome userId={user.id} profile={profile} />
         ) : isSiswa ? (
@@ -706,7 +706,7 @@ export default function HomePage() {
                 <p className="jenjang-card-tag">Sineas Cilik · SMP · Terbuka Nasional</p>
                 <h3>Membuat Film Pertamaku</h3>
                 <p>
-                  12 pertemuan: cerita, kamera HP, editing, film pendek kelompok. Komunitas
+                  12 pertemuan: cerita, kamera HP, editing, film pendek solo di rumah. Komunitas
                   nasional termoderasi, tanpa DM.
                 </p>
                 <p>Gratis, daftar langsung. Akun aktif setelah orang tua/wali menyetujui.</p>

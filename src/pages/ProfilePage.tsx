@@ -208,7 +208,7 @@ export default function ProfilePage() {
           <>
             {menuItem('/profil/edit', 'user', 'Data Akun')}
             {menuItem('/karya-smp', 'showcase', 'Karya Saya')}
-            {menuItem('/proyek-smp', 'project', 'Proyek Kelompok')}
+            {menuItem('/proyek-smp', 'project', 'Proyek Film Solo')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
             {menuItem('/notifikasi/pengaturan', 'settings', 'Pengaturan Notifikasi')}
             {menuItem('/bantuan', 'info', 'Bantuan & FAQ')}
@@ -305,7 +305,7 @@ export default function ProfilePage() {
             ) : certificates.length === 0 ? (
               <p className="muted">
                 Sertifikat penyelesaianmu terbit setelah semua tugas kursus SMP terkumpul,
-                termasuk film akhir kelompokmu. Terus semangat, satu pertemuan setiap minggu!
+                termasuk film solo pertamamu. Terus semangat, satu pertemuan setiap minggu!
               </p>
             ) : (
               <ul className="smp-certificate-list">

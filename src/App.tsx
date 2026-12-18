@@ -201,7 +201,7 @@ export default function App() {
             <Route path="showcase/perkenalan" element={<IntroShowcasePage />} />
             <Route path="showcase" element={<ShowcasePage />} />
             <Route path="showcase/:id" element={<FilmDetailPage />} />
-            {/* Fase 4 SMP: halaman Karya + Etalase SMP dan Proyek kelompok SMP. */}
+            {/* Fase 4 SMP: halaman Karya + Etalase SMP dan Proyek Film Solo SMP. */}
             <Route path="karya-smp" element={<Protected><FounderViewOnly><SmpKaryaPage /></FounderViewOnly></Protected>} />
             <Route path="proyek-smp" element={<Protected><FounderViewOnly><SmpProyekPage /></FounderViewOnly></Protected>} />
             <Route path="pustaka" element={<LibraryPage />} />

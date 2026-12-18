@@ -528,13 +528,13 @@ export default function SmpHome({
             <h2>Proyek &amp; Kru</h2>
             <ul className="discussion-list">
               <li className="discussion-item">
-                <p className="discussion-meta">Proyek kelompok</p>
-                <h3>Film Pendek Kelompokmu</h3>
+                <p className="discussion-meta">Proyek akhir</p>
+                <h3>Film Solo Pertamamu</h3>
                 <p>
                   {module5.length === 0
-                    ? 'Di akhir kursus: buat film pendek 1–3 menit bareng kelompok (4–6 orang) pakai HP.'
+                    ? 'Di akhir kursus: buat film pendek 1–3 menit sendiri di rumah pakai HP.'
                     : module5Done >= module5.length
-                      ? 'Film kelompok selesai. Rayakan di Etalase SMP!'
+                      ? 'Film solomu selesai. Rayakan di Etalase SMP!'
                       : module5Started
                         ? `Produksi berjalan: ${module5Done} dari ${module5.length} tahap selesai.`
                         : 'Mulai di Modul 5 (Pertemuan 10–12). Selesaikan modul sebelumnya dulu.'}
@@ -544,11 +544,11 @@ export default function SmpHome({
                 </p>
               </li>
               <li className="discussion-item">
-                <p className="discussion-meta">Sedang mencari kru</p>
-                <h3>Cari teman kelompokmu</h3>
-                <p>Temukan teman untuk film kelompokmu.</p>
+                <p className="discussion-meta">Benda Wajib</p>
+                <h3>Siapkan Benda Wajib angkatanmu</h3>
+                <p>Benda wajib diumumkan mentor di awal Modul 5 dan harus muncul di film solomu.</p>
                 <p>
-                  <Link to="/kru">Lihat Pencari Kru →</Link>
+                  <Link to="/proyek-smp">Lihat Proyek Film Solo →</Link>
                 </p>
               </li>
             </ul>

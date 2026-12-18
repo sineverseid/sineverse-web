@@ -35,8 +35,8 @@ const ALLOWED_PREFIXES = [
 // Ruang kontak bebas yang tetap tertutup untuk siswa SMP walau
 // persetujuan sudah disetujui: direktori mentor dan jam kantor
 // (kontak bebas 1-1). Fase 7: komunitas nasional SMP, pencari kru,
-// dan proyek lintas sekolah dibuka; diskusi proyek kelompok
-// pra-moderasi, tanpa DM 1-1.
+// dan proyek film solo dibuka; diskusi proyek pra-moderasi,
+// tanpa DM 1-1.
 const SMP_BLOCKED_PREFIXES = ['/mentors', '/jam-kantor']
 
 // Fase 7 SMP terbuka: menu Beranda, Belajar, Komunitas, Proyek,

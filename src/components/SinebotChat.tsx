@@ -84,12 +84,12 @@ const QUICK_PROMPTS_SMP: readonly string[] = [
   'Aku mulai belajar dari mana?',
   'Cara mengumpulkan tugas',
   'Badge itu apa?',
-  'Film kelompokku bagaimana?',
+  'Film soloku bagaimana?',
   'Aku lupa kata sandi',
 ]
 
 const WELCOME_TEXT_SMP =
-  'Halo! Aku SINEBOT, teman belajarmu membuat film. Tanya saja kalau bingung soal pertemuan, tugas, atau proyek kelompokmu. Kalau ada hal yang membuatmu tidak nyaman, ceritakan ke mentor moderator atau orang tuamu ya.'
+  'Halo! Aku SINEBOT, teman belajarmu membuat film. Tanya saja kalau bingung soal pertemuan, tugas, atau proyek film solomu. Kalau ada hal yang membuatmu tidak nyaman, ceritakan ke mentor moderator atau orang tuamu ya.'
 
 interface ChatMsg {
   id: string

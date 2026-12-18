@@ -1,7 +1,7 @@
 // SINEVERSE — halaman Karya siswa SMP (Fase 4 tampilan siswa SMP).
 //
-// Dua bagian: "Karyaku" (karya sendiri + karya kelompok dari proyek
-// akhir yang diikuti, dengan status izin tampil berlapis Fase 2 yang
+// Dua bagian: "Karyaku" (karya sendiri, termasuk film solo dari
+// proyek akhir, dengan status izin tampil berlapis Fase 2 yang
 // terlihat jelas: privat / menunggu izin / izin lengkap menunggu
 // kurasi / tampil publik) dan "Etalase SMP" (terpisah dari etalase
 // umum SMA/SMK; hanya karya SMP yang izin publiknya lengkap dan
@@ -27,7 +27,6 @@ type Tab = 'karyaku' | 'etalase'
 
 interface KaryaItem {
   film: Film
-  groupTitle: string | null
   consent: ParentConsent | null | 'belum_aktif'
 }
 
@@ -119,34 +118,26 @@ export default function SmpKaryaPage() {
       const myFilms = (mineRes.data ?? []) as Film[]
       const myIds = new Set(myFilms.map((f) => f.id))
 
-      // Karya kelompok: film yang terhubung ke proyek akhir yang saya
-      // ikuti sebagai anggota, di luar karya milik sendiri.
-      const groupFilmProjects = projects.filter(
+      // Film solo proyek akhir: film yang terhubung ke proyek akhir
+      // saya, di luar karya milik sendiri. Semua tampil sebagai
+      // karyaku (format solo 18 Des 2026, tanpa label kelompok).
+      const projectFilmProjects = projects.filter(
         (p) => p.film_id && !myIds.has(p.film_id),
       )
-      let groupFilms: Film[] = []
-      if (groupFilmProjects.length > 0) {
+      let projectFilms: Film[] = []
+      if (projectFilmProjects.length > 0) {
         const { data } = await supabase
           .from('films')
           .select('*')
           .in(
             'id',
-            groupFilmProjects.map((p) => p.film_id as string),
+            projectFilmProjects.map((p) => p.film_id as string),
           )
-        groupFilms = (data ?? []) as Film[]
+        projectFilms = (data ?? []) as Film[]
       }
-      const groupTitleByFilm = new Map(
-        groupFilmProjects.map((p) => [p.film_id as string, p.title]),
-      )
 
       const items: KaryaItem[] = await Promise.all(
-        [
-          ...myFilms.map((film) => ({ film, groupTitle: null as string | null })),
-          ...groupFilms.map((film) => ({
-            film,
-            groupTitle: groupTitleByFilm.get(film.id) ?? 'Proyek kelompok',
-          })),
-        ].map(async (item) => ({
+        [...myFilms, ...projectFilms].map((film) => ({ film })).map(async (item) => ({
           ...item,
           consent: await fetchFilmConsent(item.film.id).catch(
             () => null as ParentConsent | null,
@@ -299,15 +290,13 @@ export default function SmpKaryaPage() {
             <EmptyState message="Belum ada karya. Simpan karya latihanmu di bawah." />
           ) : (
             <div className="smp-film-grid">
-              {(mine ?? []).map(({ film, groupTitle, consent }) => {
+              {(mine ?? []).map(({ film, consent }) => {
                 const status = smpFilmDisplayStatus(film, consent)
                 return (
                   <FilmCard
                     key={film.id}
                     film={film}
-                    statusLabel={
-                      groupTitle ? `Karya kelompok · ${status.label}` : status.label
-                    }
+                    statusLabel={status.label}
                     statusHint={status.hint}
                     tone={status.tone}
                   />

@@ -1490,7 +1490,7 @@ export default function CourseDetailPage() {
       <h2>Badge Kamu</h2>
       <p>
         Di kursus ini kamu tidak dinilai dengan angka persen. Setiap modul yang tugasnya lengkap
-        memberimu badge, dan film akhir kelompokmu dinilai dengan rubrik empat tingkat:{' '}
+        memberimu badge, dan film solo pertamamu dinilai dengan rubrik empat tingkat:{' '}
         {Object.values(SMP_RUBRIC_LEVELS).join(' · ')}.
       </p>
       <SmpBadgeGrid badges={smpBadges} courseId={course.id} />
@@ -1498,11 +1498,11 @@ export default function CourseDetailPage() {
         <p style={{ marginTop: '1rem' }}>
           Rubrik lengkap proyek akhir bisa kamu baca sejak awal di halaman{' '}
           <Link to={`/tugas/${smpFinalAssignment.id}`}>{smpFinalAssignment.title}</Link>, supaya
-          kelompokmu tahu apa yang dinilai sebelum mulai syuting.
+          kamu tahu apa yang dinilai sebelum mulai syuting di rumah.
         </p>
       )}
       <p className="muted">
-        Setelah semua tugas terkumpul dan film akhir kelompokmu selesai, mentor atau admin
+        Setelah semua tugas terkumpul dan film solo pertamamu selesai, mentor atau admin
         menerbitkan sertifikat penyelesaian kursus ini untukmu. Sertifikatmu tampil di halaman{' '}
         <Link to="/sertifikat">Sertifikat Saya</Link>.
       </p>

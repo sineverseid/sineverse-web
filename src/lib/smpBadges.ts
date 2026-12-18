@@ -5,8 +5,8 @@
 // (tugas per pertemuan + pengumpulan siswa):
 //   * badge modul       -> semua tugas di modul itu sudah dikumpulkan
 //   * badge proyek akhir -> tugas praktik akhir (film pendek) terkumpul
-// Pengumpulan dihitung per siswa: tugas kelompok tetap dikumpulkan
-// masing-masing anggota (isi boleh sama, refleksi pribadi berbeda),
+// Pengumpulan dihitung per siswa: proyek akhir adalah film solo
+// yang dibuat sendiri di rumah (keputusan Founder 18 Des 2026),
 // supaya badge dan sertifikat penyelesaian melekat ke tiap anak.
 //
 // Migrasi 111 menambahkan catatan resmi perolehan (smp_badge_awards:
@@ -60,7 +60,7 @@ export const SMP_BADGE_FOUNDER_NOTES: Record<SmpBadgeKey, string> = {
   'penyunting-hebat':
     'Selamat, kamu sudah belajar seni menyusun cerita di meja editing. Memotong, merangkai, dan memberi musik yang tepat adalah pekerjaan yang tidak terlihat, tapi sangat menentukan rasa sebuah film. Kesabaranmu di tahap ini adalah tanda kamu serius berkarya. Terus asah kepekaanmu, adegan demi adegan.',
   'pembuat-film':
-    'Selamat, kamu sudah melewati proses produksi film pendek bersama kelompokmu. Merencanakan, syuting, dan bekerja sama di lapangan adalah pengalaman yang tidak bisa digantikan teori apa pun. Kamu sudah merasakan sendiri bagaimana sebuah film benar-benar dibuat. Simpan pengalaman ini, dan bersiaplah untuk karya berikutnya.',
+    'Selamat, kamu sudah melewati proses produksi film solo pertamamu. Merencanakan, syuting, dan memegang semua peran sendiri di rumah adalah pengalaman yang tidak bisa digantikan teori apa pun. Kamu sudah merasakan sendiri bagaimana sebuah film benar-benar dibuat. Simpan pengalaman ini, dan bersiaplah untuk karya berikutnya.',
   'film-pertamaku-selesai':
     'Hari ini kamu bukan lagi penonton, kamu pembuat film. Film pertamamu mungkin sederhana, tapi keberanian menyelesaikannya adalah hal yang tidak semua orang punya. Terus berkarya, terus belajar, dan jangan pernah berhenti bercerita. SINEVERSE bangga padamu.',
 }
@@ -102,8 +102,8 @@ const MODULE_BADGE_LABELS: Record<
   5: {
     key: 'pembuat-film',
     label: 'Pembuat Film',
-    description: 'Selesai Modul 5 — Produksi Film Pendek: merencanakan, syuting, dan tampil di Etalase SMP.',
-    requirement: 'Kumpulkan semua tugas di Modul 5 — Produksi Film Pendek.',
+    description: 'Selesai Modul 5 — Produksi Film Solo: merencanakan, syuting di rumah, dan tampil di Etalase SMP.',
+    requirement: 'Kumpulkan semua tugas di Modul 5 — Produksi Film Solo.',
     image: './illustrations/badges/pembuat-film.svg',
   },
 }
@@ -111,8 +111,8 @@ const MODULE_BADGE_LABELS: Record<
 export const SMP_FINAL_BADGE = {
   key: 'film-pertamaku-selesai' as SmpBadgeKey,
   label: 'Film Pertamaku Selesai',
-  description: 'Film pendek kelompokmu (1–3 menit) dan jurnal proses sudah dikumpulkan.',
-  requirement: 'Kumpulkan film pendek kelompokmu (1–3 menit) beserta jurnal prosesnya.',
+  description: 'Film solo pertamamu (1–3 menit) dan jurnal proses sudah dikumpulkan.',
+  requirement: 'Kumpulkan film solomu (1–3 menit) beserta jurnal prosesnya.',
   image: './illustrations/badges/film-pertamaku-selesai.svg',
 }
 
