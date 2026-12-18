@@ -53,10 +53,56 @@ function LibraryThumb({ item }: { item: LibraryItem }) {
     <img
       src={item.image_url}
       alt={`Ilustrasi ${item.title}`}
-      style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover' }}
+      className="library-thumb"
       onError={() => setBroken(true)}
     />
   )
+}
+
+
+// Isi Pustaka ditulis markdown sederhana (## judul, - poin, 1. langkah,
+// **tebal**). Dirender jadi elemen rapi, bukan teks mentah bertumpuk.
+function renderInline(text: string, keyPrefix: string) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.startsWith('**') && part.endsWith('**')
+      ? <strong key={`${keyPrefix}-${i}`}>{part.slice(2, -2)}</strong>
+      : part,
+  )
+}
+
+function LibraryBody({ body }: { body: string }) {
+  const blocks: React.ReactNode[] = []
+  let list: string[] = []
+  let ordered = false
+  const flush = (key: string) => {
+    if (!list.length) return
+    const items = list
+    blocks.push(
+      ordered ? (
+        <ol key={key} className="library-body-list">
+          {items.map((t, i) => <li key={i}>{renderInline(t, `${key}-${i}`)}</li>)}
+        </ol>
+      ) : (
+        <ul key={key} className="library-body-list">
+          {items.map((t, i) => <li key={i}>{renderInline(t, `${key}-${i}`)}</li>)}
+        </ul>
+      ),
+    )
+    list = []
+  }
+  body.split('\n').forEach((raw, idx) => {
+    const line = raw.trim()
+    const key = `b${idx}`
+    if (!line) { flush(key); return }
+    if (line.startsWith('## ')) { flush(key); blocks.push(<h2 key={key} className="library-body-h">{line.slice(3)}</h2>); return }
+    if (line.startsWith('- ')) { if (ordered) flush(key); ordered = false; list.push(line.slice(2)); return }
+    const num = line.match(/^\d+[.)]\s+(.*)$/)
+    if (num) { if (!ordered && list.length) flush(key); ordered = true; list.push(num[1]); return }
+    flush(key)
+    blocks.push(<p key={key} className="library-body-p">{renderInline(line, key)}</p>)
+  })
+  flush('end')
+  return <div className="library-body">{blocks}</div>
 }
 
 export function LibraryPage() {
@@ -149,39 +195,36 @@ export function LibraryPage() {
           <EmptyState message="Masuk untuk membaca Pustaka SINEVERSE." actionLabel="Masuk" actionTo="/login" />
         ))
       ) : (
-        <ul className="course-list">
+        <ul className="course-list library-grid">
           {filtered.map((it) => {
             const rejected = isScript(it) && !it.legal_basis
             return (
-              <li key={it.id} className="course-card">
+              <li key={it.id} className="course-card library-card">
                 <Link to={`/pustaka/${it.id}`}>
                   <LibraryThumb item={it} />
-                  <div className="course-card-body">
-                  <h3>{it.title}</h3>
-                  <p>{it.category ?? 'Pustaka'}</p>
+                  <div className="course-card-body library-card-body">
+                  <span className="library-cat">{it.category ?? 'Pustaka'}</span>
+                  <h3 className="library-card-title">{it.title}</h3>
                   {it.attachment_url && (
-                    <p className="muted">
+                    <p className="muted library-card-note">
                       {isVideoName(it.attachment_name ?? '') ? 'Video' : 'Lampiran'}
                       {it.attachment_name ? `: ${it.attachment_name}` : ''}
                     </p>
                   )}
-                  {rejected && <p className="muted">Naskah ini belum bisa ditampilkan: dasar hukum belum tercatat.</p>}
+                  {rejected && <p className="muted library-card-note">Naskah ini belum bisa ditampilkan: dasar hukum belum tercatat.</p>}
                   </div>
                 </Link>
-                {user && !isFounder ? (
-                  <div style={{ padding: '0 1.25rem 1rem' }}>
-                    <button type="button" className="btn btn-ghost btn-small" onClick={() => void toggleBookmark(it.id, bookmarks.has(it.id))}>
+                <div className="library-card-foot">
+                  {user && !isFounder ? (
+                    <button type="button" className="btn btn-ghost btn-small library-bookmark" onClick={() => void toggleBookmark(it.id, bookmarks.has(it.id))}>
                       {bookmarks.has(it.id) ? 'Hapus Bookmark' : 'Bookmark'}
                     </button>
-                  </div>
-                ) : (
-                  <div style={{ padding: '0 1.25rem 1rem' }}>
-                    <button type="button" className="btn btn-ghost btn-small" disabled>
+                  ) : (
+                    <button type="button" className="btn btn-ghost btn-small library-bookmark" disabled title="Masuk untuk menyimpan">
                       Bookmark
                     </button>
-                    <p className="muted" style={{ margin: '0.4rem 0 0' }}>Masuk untuk menyimpan.</p>
-                  </div>
-                )}
+                  )}
+                </div>
               </li>
             )
           })}
@@ -385,7 +428,7 @@ export function LibraryDetailPage() {
       {/* P50: gambar detail punya fallback seperti LibraryThumb — bila
           gagal dimuat tampil placeholder inisial, bukan ikon patah. */}
       {currentItem.image_url && !imageBroken ? (
-        <img src={currentItem.image_url} alt={`Ilustrasi ${currentItem.title}`} style={{ width: '100%', borderRadius: 12, marginBottom: '1rem' }} onError={() => setImageBroken(true)} />
+        <img src={currentItem.image_url} alt={`Ilustrasi ${currentItem.title}`} className="library-detail-img" onError={() => setImageBroken(true)} />
       ) : currentItem.image_url ? (
         <div className="media-placeholder" style={{ marginBottom: '1rem' }} aria-label="Gambar tidak dapat dimuat">
           <span>{itemInitial(currentItem.title)}</span>
@@ -407,7 +450,7 @@ export function LibraryDetailPage() {
           Admin perlu melengkapi legal_basis item ini sebelum isinya dibuka.
         </p>
       ) : (
-        <div className="lesson-content">{currentItem.body ?? 'Belum ada isi untuk item ini.'}</div>
+        <LibraryBody body={currentItem.body ?? 'Belum ada isi untuk item ini.'} />
       )}
       <dl className="profile-list">
         <div><dt>Dasar hukum</dt><dd>{currentItem.legal_basis ?? '—'}</dd></div>
