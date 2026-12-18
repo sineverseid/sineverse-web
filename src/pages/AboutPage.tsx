@@ -6,12 +6,13 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getFounderContent } from '../lib/founder'
 
-export type AboutSection = 'tentang' | 'privasi' | 'syarat'
+export type AboutSection = 'tentang' | 'privasi' | 'syarat' | 'legalitas'
 
 const TABS: { id: AboutSection; label: string; to: string }[] = [
   { id: 'tentang', label: 'Tentang SINEVERSE', to: '/tentang' },
   { id: 'privasi', label: 'Kebijakan Privasi', to: '/privasi' },
   { id: 'syarat', label: 'Syarat dan Ketentuan', to: '/syarat' },
+  { id: 'legalitas', label: 'Legalitas', to: '/legalitas' },
 ]
 
 export default function AboutPage({ section }: { section: AboutSection }) {
@@ -47,7 +48,9 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           ? 'Tentang SINEVERSE'
           : section === 'privasi'
             ? 'Kebijakan Privasi'
-            : 'Syarat dan Ketentuan'}
+            : section === 'legalitas'
+              ? 'Legalitas SINEVERSE'
+              : 'Syarat dan Ketentuan'}
       </h1>
 
       <div className="about-tabs" role="navigation" aria-label="Halaman informasi">
@@ -107,6 +110,42 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             <Link to="/register" className="btn btn-primary">
               Daftar Gratis
             </Link>
+          </p>
+        </div>
+      )}
+
+
+      {section === 'legalitas' && (
+        <div className="about-body">
+          <p>
+            SINEVERSE adalah platform belajar film untuk pelajar Indonesia yang
+            dikelola secara resmi. Berikut ringkasan legalitasnya.
+          </p>
+          <h2>Nomor Induk Berusaha (NIB)</h2>
+          <ul>
+            <li>Nomor: <strong>1812260080343</strong></li>
+            <li>Skala usaha: Usaha Mikro</li>
+            <li>Terbit: 18 Desember 2026 melalui OSS</li>
+            <li>Bidang usaha: KBLI 85520 Pendidikan Kebudayaan, pengajaran seni drama dan musik</li>
+          </ul>
+          <h2>Hak Cipta Logo</h2>
+          <ul>
+            <li>Logo SINEVERSE tercatat di DJKI, Kementerian Hukum</li>
+            <li>Nomor permohonan: EC002026278341</li>
+            <li>Nomor pencatatan: 001717551</li>
+          </ul>
+          <h2>Lingkungan</h2>
+          <p>Surat Pernyataan Kesanggupan Pengelolaan dan Pemantauan Lingkungan Hidup (SPPL) telah terbit.</p>
+          <h2>Perlindungan Anak di Ruang Digital</h2>
+          <p>
+            Penyesuaian dengan PP TUNAS sedang dalam proses. Surat permohonan
+            arahan telah dikirim ke Kementerian Komunikasi dan Digital dan
+            menunggu balasan.
+          </p>
+          <h2>Kontak Resmi</h2>
+          <p>
+            Email pengelola:{' '}
+            <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>
           </p>
         </div>
       )}

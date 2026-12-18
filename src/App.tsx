@@ -177,6 +177,7 @@ export default function App() {
             <Route path="smp" element={<Navigate to="/sineas-cilik" replace />} />
             <Route path="privasi" element={<AboutPage section="privasi" />} />
             <Route path="syarat" element={<AboutPage section="syarat" />} />
+            <Route path="legalitas" element={<AboutPage section="legalitas" />} />
             <Route path="jurnal" element={<JurnalPage />} />
             <Route path="jurnal/:slug" element={<JurnalArticlePage />} />
             {/* Detail course publik (10 Des 2026) — statis, tanpa login. */}

@@ -668,6 +668,7 @@ export default function Layout() {
                   <li><Link to="/tentang">Tentang SINEVERSE</Link></li>
                   <li><Link to="/syarat">Syarat &amp; Ketentuan</Link></li>
                   <li><Link to="/privasi">Kebijakan Privasi</Link></li>
+                  <li><Link to="/legalitas">Legalitas</Link></li>
                   <li><Link to="/kebijakan-perlindungan-anak">Kebijakan Perlindungan Anak</Link></li>
                   <li><Link to="/sertifikat/verifikasi">Verifikasi Sertifikat</Link></li>
                 </ul>
@@ -680,7 +681,7 @@ export default function Layout() {
                 </p>
               </div>
             </div>
-            <p className="footer-sub">© SINEVERSE 2026</p>
+            <p className="footer-sub">© SINEVERSE 2026 · NIB 1812260080343 · <Link to="/legalitas">Legalitas</Link></p>
           </>
         )}
       </footer>
