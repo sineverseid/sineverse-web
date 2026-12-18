@@ -148,60 +148,60 @@ Pelajar SMP dapat memperkuat dasar lewat Sineas Cilik di SINEVERSE, termasuk mem
 
 Shot size = seberapa besar tokoh tampak di frame. Makin jauh, tempat yang bercerita. Makin dekat, emosi yang bercerita.
 
-![Satu tokoh yang sama dalam lima ukuran gambar](./illustrations/pustaka/shot-latihan.svg)
+![Satu tokoh yang sama dalam lima ukuran gambar](./illustrations/pustaka-maskot/shot-latihan.svg)
 
 ## Extreme Long Shot (ELS)
 
-![ELS: tokoh sangat kecil di lapangan sekolah yang kosong](./illustrations/pustaka/shot-els.svg)
+![ELS: tokoh sangat kecil di lapangan sekolah yang kosong](./illustrations/pustaka-maskot/shot-els.svg)
 
 - Tokoh sangat kecil, tempat yang berbicara.
 - Untuk membuka adegan dan menunjukkan kesendirian.
 
 ## Long Shot (LS / Wide Shot)
 
-![LS: tokoh utuh dari kepala sampai kaki](./illustrations/pustaka/shot-ls.svg)
+![LS: tokoh utuh dari kepala sampai kaki](./illustrations/pustaka-maskot/shot-ls.svg)
 
 - Seluruh tubuh terlihat, ruang di sekitarnya masih lega.
 - Untuk menunjukkan tokoh dan tempatnya.
 
 ## Medium Long Shot (MLS)
 
-![MLS: tokoh dari lutut ke atas](./illustrations/pustaka/shot-mls.svg)
+![MLS: tokoh dari lutut ke atas](./illustrations/pustaka-maskot/shot-mls.svg)
 
 - Terpotong sebatas lutut ke atas.
 - Nyaman untuk tokoh berjalan sambil berbicara.
 
 ## Medium Shot (MS)
 
-![MS: tokoh dari pinggang ke atas](./illustrations/pustaka/shot-ms.svg)
+![MS: tokoh dari pinggang ke atas](./illustrations/pustaka-maskot/shot-ms.svg)
 
 - Terpotong sebatas pinggang ke atas.
 - Shot kerja untuk dialog: gerak tangan dan wajah sama-sama terbaca.
 
 ## Medium Close Up (MCU)
 
-![MCU: tokoh dari dada ke atas](./illustrations/pustaka/shot-mcu.svg)
+![MCU: tokoh dari dada ke atas](./illustrations/pustaka-maskot/shot-mcu.svg)
 
 - Terpotong sebatas dada ke atas.
 - Dialog lebih dekat, emosi mulai terbaca.
 
 ## Close Up (CU)
 
-![CU: wajah memenuhi frame](./illustrations/pustaka/shot-cu.svg)
+![CU: wajah memenuhi frame](./illustrations/pustaka-maskot/shot-cu.svg)
 
 - Wajah atau satu benda memenuhi frame.
 - Untuk puncak emosi dan detail penting. Contoh: wajah kaget membaca pesan.
 
 ## Extreme Close Up (ECU)
 
-![ECU: hanya mata yang terlihat](./illustrations/pustaka/shot-ecu.svg)
+![ECU: hanya mata yang terlihat](./illustrations/pustaka-maskot/shot-ecu.svg)
 
 - Hanya sebagian kecil: mata, ujung jari, angka jam.
 - Tekanan paling kuat. Pakai hemat.
 
 ## Latihan cepat
 
-![Latihan: rekam satu kalimat dalam lima ukuran](./illustrations/pustaka/shot-latihan.svg)
+![Latihan: rekam satu kalimat dalam lima ukuran](./illustrations/pustaka-maskot/shot-latihan.svg)
 
 Rekam satu kalimat, misalnya "Rani akhirnya berani masuk ruang OSIS sendirian", dalam ELS, LS, MS, CU, dan ECU. Putar berurutan: versi mana yang paling bercerita?`,
   },
@@ -214,7 +214,7 @@ Rekam satu kalimat, misalnya "Rani akhirnya berani masuk ruang OSIS sendirian", 
       'Saat dua tokoh berinteraksi, ada garis imajiner yang menghubungkan keduanya — disebut sumbu aksi atau axis line. Kamera harus tetap berada di satu sisi garis itu selama satu rangkaian adegan.',
     body: `## Aturan 180 derajat
 
-![Garis sumbu aksi di antara dua tokoh, kamera tetap di satu sisi](./illustrations/pustaka/aturan-180.svg)
+![Garis sumbu aksi di antara dua tokoh, kamera tetap di satu sisi](./illustrations/pustaka-maskot/aturan-180.svg)
 
 - Bayangkan garis lurus di antara dua tokoh yang berdialog.
 - Kamera tetap di satu sisi garis itu.
@@ -222,13 +222,13 @@ Rekam satu kalimat, misalnya "Rani akhirnya berani masuk ruang OSIS sendirian", 
 
 ## Kalau garis dilanggar
 
-![Melanggar garis membuat posisi tokoh tampak bertukar](./illustrations/pustaka/aturan-180-langgar.svg)
+![Melanggar garis membuat posisi tokoh tampak bertukar](./illustrations/pustaka-maskot/aturan-180-langgar.svg)
 
 Posisi tokoh tampak bertukar tiba-tiba. Penonton merasa ada yang salah. Kuasai dulu aturannya, baru langgar dengan alasan.
 
 ## Cara menjaganya di lokasi
 
-![Denah blocking: tandai area kamera yang aman](./illustrations/pustaka/aturan-180-denah.svg)
+![Denah blocking: tandai area kamera yang aman](./illustrations/pustaka-maskot/aturan-180-denah.svg)
 
 1. **Tentukan sumbu aksi** sebelum kamera dipasang.
 2. **Gambar denah sederhana** dan tandai area kamera aman.
@@ -237,7 +237,7 @@ Posisi tokoh tampak bertukar tiba-tiba. Penonton merasa ada yang salah. Kuasai d
 
 ## Rule of thirds
 
-![Subjek di garis sepertiga, ruang kosong di arah tatapannya](./illustrations/pustaka/rule-of-thirds.svg)
+![Subjek di garis sepertiga, ruang kosong di arah tatapannya](./illustrations/pustaka-maskot/rule-of-thirds.svg)
 
 - Bagi frame jadi sembilan kotak.
 - Letakkan subjek di garis atau titik potongnya, bukan selalu di tengah.
@@ -245,7 +245,7 @@ Posisi tokoh tampak bertukar tiba-tiba. Penonton merasa ada yang salah. Kuasai d
 
 ## Menggabungkan keduanya
 
-![A menatap kanan, B menatap kiri, komposisi seimbang](./illustrations/pustaka/aturan-gabungan.svg)
+![A menatap kanan, B menatap kiri, komposisi seimbang](./illustrations/pustaka-maskot/aturan-gabungan.svg)
 
 180 derajat mengatur konsistensi antar-shot. Rule of thirds mengatur komposisi di dalam frame. Dialog yang rapi memakai keduanya.`,
   },
@@ -258,43 +258,43 @@ Posisi tokoh tampak bertukar tiba-tiba. Penonton merasa ada yang salah. Kuasai d
       'Daftar bacaan pengantar untuk mulai membaca film sebagai bahasa visual, bukan sekadar cerita. Baca berurutan dari nomor 1; setiap buku membangun buku berikutnya.',
     body: `## Cara memakai daftar ini
 
-![Lima bacaan pengantar, dibaca berurutan dari nomor 1](./illustrations/pustaka/membaca-cara.svg)
+![Lima bacaan pengantar, dibaca berurutan dari nomor 1](./illustrations/pustaka-maskot/membaca-cara.svg)
 
 Pinjam atau beli dari sumber resmi: perpustakaan sekolah, perpustakaan umum, toko buku resmi. Baca berurutan, tiap buku membangun buku berikutnya.
 
 ## 1. Film Art: An Introduction
 
-![Film Art karya Bordwell, Thompson, dan Smith](./illustrations/pustaka/membaca-film-art.svg)
+![Film Art karya Bordwell, Thompson, dan Smith](./illustrations/pustaka-maskot/membaca-film-art.svg)
 
 Buku fondasi analisis film: mise-en-scène, sinematografi, penyuntingan, dan suara, lengkap dengan contoh frame dan latihan.
 
 ## 2. The Visual Story
 
-![The Visual Story karya Bruce Block](./illustrations/pustaka/membaca-visual-story.svg)
+![The Visual Story karya Bruce Block](./illustrations/pustaka-maskot/membaca-visual-story.svg)
 
 Komponen visual yang bisa dikendalikan: ruang, garis, bentuk, nada, warna, gerakan, ritme, dan bagaimana intensitasnya membangun emosi.
 
 ## 3. Film Directing Shot by Shot
 
-![Film Directing Shot by Shot karya Steven D. Katz](./illustrations/pustaka/membaca-shot-by-shot.svg)
+![Film Directing Shot by Shot karya Steven D. Katz](./illustrations/pustaka-maskot/membaca-shot-by-shot.svg)
 
 Mengubah naskah menjadi storyboard, denah kamera, dan daftar shot. Pasangan praktik untuk template shot list di Pustaka.
 
 ## 4. In the Blink of an Eye
 
-![In the Blink of an Eye karya Walter Murch](./illustrations/pustaka/membaca-blink.svg)
+![In the Blink of an Eye karya Walter Murch](./illustrations/pustaka-maskot/membaca-blink.svg)
 
 Kenapa sebuah cut berhasil atau gagal. Emosi penonton peringkat pertama, jauh di atas kontinuitas teknis.
 
 ## 5. The Filmmaker's Handbook
 
-![The Filmmaker's Handbook karya Ascher dan Pincus](./illustrations/pustaka/membaca-handbook.svg)
+![The Filmmaker's Handbook karya Ascher dan Pincus](./illustrations/pustaka-maskot/membaca-handbook.svg)
 
 Kamus produksi: kamera, pencahayaan, suara, pascaproduksi, distribusi. Buka bab yang relevan saat timmu menghadapi masalah teknis.
 
 ## Langkah lanjutan
 
-![Tulis ulasan bacaan: konsep, contoh, dan yang ingin dicoba](./illustrations/pustaka/membaca-langkah.svg)
+![Tulis ulasan bacaan: konsep, contoh, dan yang ingin dicoba](./illustrations/pustaka-maskot/membaca-langkah.svg)
 
 Setelah satu buku selesai, tulis ulasan 300 sampai 500 kata di komunitas SINEVERSE: satu konsep utama, satu contoh dari film yang pernah kamu tonton, satu hal yang ingin kamu coba.`,
   },
