@@ -267,6 +267,52 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
           </div>
 
           <div className="section">
+            <h2>Apa yang Anak Lakukan di SINEVERSE</h2>
+            <ul>
+              <li>
+                Belajar film lewat 12 pertemuan Sineas Cilik: menonton video materi,
+                mengerjakan tugas praktik sederhana, dan membuat film pendek solo di rumah
+                dengan HP.
+              </li>
+              <li>
+                Beban belajar sekitar 2 jam per minggu. Tidak ada peringkat, papan skor,
+                atau perbandingan antar-siswa.
+              </li>
+              <li>
+                Berdiskusi di satu ruang komunitas khusus SMP yang dimoderasi. Tidak ada
+                pesan langsung (DM) satu-satu, termasuk dengan moderator.
+              </li>
+              <li>
+                Karya anak bersifat privat secara bawaan dan hanya tampil setelah izin
+                berlapis tercatat serta lolos kurasi.
+              </li>
+            </ul>
+          </div>
+
+          <div className="section">
+            <h2>Batas Waktu Layar yang Dianjurkan</h2>
+            <ul>
+              <li>
+                SINEVERSE dirancang sekitar 2 jam per minggu. Bagi menjadi sesi pendek
+                30–45 menit, lalu jeda 10–15 menit untuk bergerak dan mengistirahatkan mata.
+              </li>
+              <li>
+                Sepakati batas hiburan layar di rumah, misalnya maksimal 2 jam per hari di
+                luar kebutuhan sekolah, dan sesuaikan dengan kondisi anak.
+              </li>
+              <li>Berhenti memakai gawai 1 jam sebelum tidur; jangan memakai gawai saat makan bersama.</li>
+              <li>
+                SINEVERSE tidak memakai umpan tak berujung, autoplay, atau notifikasi
+                pendorong keterlibatan untuk siswa SMP.
+              </li>
+              <li>
+                Bila anak sulit berhenti, sering begadang, atau prestasi dan tidurnya
+                terganggu, kurangi sesi dan bicarakan bersama anak.
+              </li>
+            </ul>
+          </div>
+
+          <div className="section">
             <h2>Dengan Siapa Anak Berinteraksi</h2>
             <ul>
               <li>
@@ -289,10 +335,82 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
           </div>
 
           <div className="section">
+            <h2>Menarik Izin Karya</h2>
+            <p>
+              Anda atau anak dapat menarik izin penayangan karya kapan saja. Kirim permintaan
+              ke <a href="mailto:admin@sineverse.online">admin@sineverse.online</a> dari email
+              persetujuan orang tua, sebutkan nama depan anak dan judul karyanya. Karya
+              diturunkan dari penayangan maksimal 2×24 jam setelah permintaan diterima.
+              Menarik izin karya tidak menghapus akun; untuk menarik persetujuan akun,
+              gunakan link email persetujuan yang sama.
+            </p>
+          </div>
+
+          <div className="section">
+            <h2>Tanda Anak Mengalami Tekanan Psikologis</h2>
+            <p>Perhatikan perubahan yang menetap, misalnya:</p>
+            <ul>
+              <li>sedih, cemas, mudah marah, atau menangis lebih sering dari biasanya;</li>
+              <li>menarik diri dari keluarga dan teman, kehilangan minat pada hal yang disukai;</li>
+              <li>tidur atau makan berubah banyak, sering mengeluh sakit tanpa sebab jelas;</li>
+              <li>prestasi belajar menurun atau anak takut membuka platform/sekolah;</li>
+              <li>bicara ingin menyakiti diri sendiri atau merasa tidak berharga.</li>
+            </ul>
+            <p>
+              Tanda-tanda ini bukan diagnosis. Bila menetap, memburuk, atau mengganggu
+              kegiatan harian, cari bantuan profesional.
+            </p>
+          </div>
+
+          <div className="section">
+            <h2>Langkah Orang Tua/Wali</h2>
+            <ol>
+              <li>Dengarkan anak dengan tenang. Jangan langsung menyalahkan atau menghakimi.</li>
+              <li>Tanyakan apa yang terjadi dan apa yang anak butuhkan saat itu.</li>
+              <li>
+                Bila terkait SINEVERSE, simpan bukti seperlunya (tangkapan layar), tekan
+                tombol lapor, dan hubungi admin@sineverse.online. Moderator mengeskalasi
+                tanda tekanan psikologis ke penanggung jawab pada hari yang sama agar orang
+                tua dapat dihubungi.
+              </li>
+              <li>Hubungi guru/wali kelas atau guru BK di sekolah anak bila terkait sekolah.</li>
+              <li>
+                Bila anak ingin menyakiti diri atau dalam bahaya segera, jangan tinggalkan
+                anak sendirian; hubungi 112 atau bawa ke IGD terdekat.
+              </li>
+            </ol>
+          </div>
+
+          <div className="section">
+            <h2>Jalur Rujukan Bantuan</h2>
+            <ul>
+              <li>
+                <strong>Healing119.id (Kementerian Kesehatan)</strong> — pertolongan pertama
+                psikologis, gratis 24 jam: telepon <strong>119 ekstensi 8</strong> atau
+                chat WhatsApp lewat healing119.id. Petugas dapat merujuk ke fasilitas
+                kesehatan/profesional bila perlu.
+              </li>
+              <li>
+                <strong>SAPA 129 (Kementerian PPPA)</strong> — pengaduan kekerasan terhadap
+                perempuan dan anak: telepon <strong>129</strong> atau WhatsApp{' '}
+                <strong>08111-129-129</strong>.
+              </li>
+              <li>
+                <strong>Puskesmas atau psikolog</strong> terdekat untuk pendampingan lanjutan.
+              </li>
+              <li>
+                <strong>SINEVERSE</strong> — laporan terkait akun, komunitas, atau karya anak:{' '}
+                <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>.
+              </li>
+            </ul>
+          </div>
+
+          <div className="section">
             <h2>Melaporkan dan Meminta Bantuan</h2>
             <p>
               Ada yang mengkhawatirkan? Tekan tombol lapor di komentar/karya itu, atau hubungi
-              pengelola di bawah.
+              pengelola di bawah. Laporan keselamatan anak ditindaklanjuti maksimal 4 jam
+              pada jam layanan 06.30–21.30 WIB; konten berisiko disembunyikan lebih dulu.
             </p>
           </div>
 
