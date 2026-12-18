@@ -135,9 +135,12 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <p>Surat Pernyataan Kesanggupan Pengelolaan dan Pemantauan Lingkungan Hidup (SPPL) telah terbit.</p>
           <h2>Perlindungan Anak di Ruang Digital</h2>
           <p>
-            Penyesuaian dengan PP TUNAS sedang dalam proses. Surat permohonan
-            arahan telah dikirim ke Kementerian Komunikasi dan Digital dan
-            menunggu balasan.
+            PP TUNAS: Penilaian mandiri risiko perlindungan anak telah
+            disampaikan kepada Sekretariat TUNAS Kementerian Komunikasi dan
+            Digital pada 19 Desember 2026. SINEVERSE menerapkan izin orang
+            tua, pra-moderasi komunitas SMP, tanpa pesan langsung satu-satu,
+            dan moderasi terlatih. Penetapan profil risiko menunggu
+            verifikasi Komdigi.
           </p>
           <h2>Kontak Resmi</h2>
           <p>
@@ -189,11 +192,12 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           </p>
           <h2>Status PP TUNAS</h2>
           <p>
-            Penyesuaian dengan PP TUNAS (Perlindungan Anak di Ruang Digital)
-            sedang dalam proses. Penilaian mandiri risiko telah disusun dan surat
-            permohonan arahan telah dikirim ke Kementerian Komunikasi dan Digital,
-            menunggu balasan. SINEVERSE belum mengklaim profil risiko rendah
-            sebelum seluruh prasyarat tata kelola terpenuhi.
+            PP TUNAS: Penilaian mandiri risiko perlindungan anak telah
+            disampaikan kepada Sekretariat TUNAS Kementerian Komunikasi dan
+            Digital pada 19 Desember 2026. SINEVERSE menerapkan izin orang
+            tua, pra-moderasi komunitas SMP, tanpa pesan langsung satu-satu,
+            dan moderasi terlatih. Penetapan profil risiko menunggu
+            verifikasi Komdigi.
           </p>
           <h2>Panduan Terkait</h2>
           <ul>
