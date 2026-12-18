@@ -207,6 +207,7 @@ export default function ProfilePage() {
         {role === 'siswa' && isSmpStudent && (
           <>
             {menuItem('/profil/edit', 'user', 'Data Akun')}
+            {menuItem('/glosarium', 'book', 'Glosarium')}
             {menuItem('/karya-smp', 'showcase', 'Karya Saya')}
             {menuItem('/proyek-smp', 'project', 'Proyek Film Solo')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
@@ -217,6 +218,7 @@ export default function ProfilePage() {
         {role === 'siswa' && !isSmpStudent && (
           <>
             {menuItem('/profil/edit', 'user', 'Data Akun')}
+            {menuItem('/glosarium', 'book', 'Glosarium')}
             {menuItem('/growth', 'chart', 'Pertumbuhan')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
             {menuItem('/notifikasi/pengaturan', 'settings', 'Pengaturan Notifikasi')}
@@ -226,6 +228,7 @@ export default function ProfilePage() {
         {role === 'mentor' && (
           <>
             {menuItem('/profil/edit', 'user', 'Data Akun')}
+            {menuItem('/glosarium', 'book', 'Glosarium')}
             {menuItem('/akademi', 'academy', 'Kursus yang Diampu')}
             {menuItem('/mentor/penilaian', 'grade', 'Antrean Penilaian')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
@@ -244,11 +247,13 @@ export default function ProfilePage() {
             {menuItem('/founder/peralatan', 'settings', 'Kelola Founder')}
             {menuItem('/notifikasi', 'bell', 'Notifikasi')}
             {menuItem('/profil/edit', 'user', 'Data Akun')}
+            {menuItem('/glosarium', 'book', 'Glosarium')}
           </>
         )}
         {role === 'admin' && (
           <>
             {menuItem('/profil/edit', 'user', 'Data Akun')}
+            {menuItem('/glosarium', 'book', 'Glosarium')}
             {menuItem('/admin', 'admin', 'Panel Admin')}
             {menuItem('/admin/pengaturan', 'settings', 'Pengaturan Sistem')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}

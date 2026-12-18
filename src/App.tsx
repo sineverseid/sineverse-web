@@ -96,10 +96,14 @@ const IntroAcademyPage = lazy(() => import('./pages/FeatureIntroPage').then((m) 
 const IntroCommunityPage = lazy(() => import('./pages/FeatureIntroPage').then((m) => ({ default: m.IntroCommunityPage })))
 const IntroProjectsPage = lazy(() => import('./pages/FeatureIntroPage').then((m) => ({ default: m.IntroProjectsPage })))
 const IntroShowcasePage = lazy(() => import('./pages/FeatureIntroPage').then((m) => ({ default: m.IntroShowcasePage })))
-// Jurnal publik "Catatan dari SINEVERSE" (9 Des 2026): artikel statis dari
-// materi pustaka — bisa dibaca tamu tanpa login.
+// Jurnal publik "Catatan dari SINEVERSE" (9 Des 2026): artikel Panduan/
+// Bacaan statis dari materi pustaka — bisa dibaca tamu tanpa login.
+// Glosarium (18 Des 2026) khusus pengguna yang sudah punya akun: dijangkau
+// dari menu akun (/profil), rutenya Protected.
 const JurnalPage = lazy(() => import('./pages/JurnalPage').then((m) => ({ default: m.JurnalPage })))
 const JurnalArticlePage = lazy(() => import('./pages/JurnalPage').then((m) => ({ default: m.JurnalArticlePage })))
+const GlosariumPage = lazy(() => import('./pages/JurnalPage').then((m) => ({ default: m.GlosariumPage })))
+const GlosariumArticlePage = lazy(() => import('./pages/JurnalPage').then((m) => ({ default: m.GlosariumArticlePage })))
 // Halaman detail course PUBLIK (10 Des 2026): data statis dari seed — bisa
 // dibaca tamu tanpa login. Route /kursus/:slug (bukan /course/:slug supaya
 // tidak bentrok dengan /course/:id yang butuh login).
@@ -272,6 +276,9 @@ export default function App() {
                 rute tetap ada. */}
             <Route path="profil" element={<Protected><ProfilePage /></Protected>} />
             <Route path="profil/edit" element={<Protected><EditProfilePage /></Protected>} />
+            {/* Glosarium menu akun (18 Des 2026) — hanya pengguna login. */}
+            <Route path="glosarium" element={<Protected><GlosariumPage /></Protected>} />
+            <Route path="glosarium/:slug" element={<Protected><GlosariumArticlePage /></Protected>} />
             {/* Mentor Workspace (Fase D) — hanya mentor & admin. Siswa tidak
                 bisa mendaftar sebagai mentor dari akun siswa (24 Nov 2026):
                 pendaftaran mentor hanya lewat formulir pendaftaran

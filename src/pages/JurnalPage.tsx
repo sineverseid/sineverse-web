@@ -1,10 +1,14 @@
 // SINEVERSE — Jurnal publik "Catatan dari SINEVERSE" (9 Des 2026).
 //
-// Tiga artikel di bawah DIADAPTASI dari materi Pustaka SINEVERSE
+// Artikel di bawah DIADAPTASI dari materi Pustaka SINEVERSE
 // (library_items di supabase/seed-from-artifact.sql). Isi artikel disalin
 // dari materi tersebut — bukan karangan. Tamu tidak bisa membaca tabel
 // library_items (RLS: select hanya untuk authenticated, migrasi 006),
-// jadi artikel disajikan statis di sini dan bisa dibaca tanpa login.
+// jadi artikel Panduan/Bacaan disajikan statis di sini dan bisa dibaca
+// tanpa login. Entri kategori Glosarium TIDAK tampil di Jurnal publik
+// (perintah Founder 18 Des 2026): glosarium hanya untuk pengguna yang
+// sudah punya akun, dijangkau dari menu akun (/profil → Glosarium,
+// rute /glosarium yang dilindungi ProtectedRoute).
 //
 // Bila materi pustaka diperbarui, perbarui juga salinan di file ini.
 // Artikel baru: tambah entri ke JURNAL_ARTICLES + kartu di HomePage.tsx
@@ -185,6 +189,15 @@ Setelah satu buku selesai, tulis ulasan bacaan 300–500 kata di komunitas SINEV
   },
 ]
 
+// Pemisahan publik vs akun (18 Des 2026): Jurnal publik hanya Panduan/
+// Bacaan; Glosarium khusus pengguna login lewat menu akun.
+export const JURNAL_PUBLIK: JurnalArticle[] = JURNAL_ARTICLES.filter(
+  (a) => a.category !== 'Glosarium',
+)
+export const GLOSARIUM_ARTICLES: JurnalArticle[] = JURNAL_ARTICLES.filter(
+  (a) => a.category === 'Glosarium',
+)
+
 // Perender markdown minimal untuk isi artikel di atas: heading ##, daftar
 // bernomor "1. ", paragraf, dan **tebal**. Tidak memakai pustaka luar.
 function renderInline(text: string, keyPrefix: string) {
@@ -255,6 +268,30 @@ function renderBody(body: string) {
   return nodes
 }
 
+function ArticleCards({
+  articles,
+  basePath,
+}: {
+  articles: JurnalArticle[]
+  basePath: string
+}) {
+  return (
+    <div className="journal-grid">
+      {articles.map((a) => (
+        <Link key={a.slug} to={`${basePath}/${a.slug}`} className="journal-card">
+          <img className="journal-card-img" src={a.img} alt="" loading="lazy" />
+          <span className="journal-card-body">
+            <span className="journal-card-tag">{a.category}</span>
+            <span className="journal-card-title">{a.title}</span>
+            <span className="journal-card-excerpt">{a.excerpt}</span>
+            <span className="journal-card-more">Baca →</span>
+          </span>
+        </Link>
+      ))}
+    </div>
+  )
+}
+
 export function JurnalPage() {
   return (
     <div className="page">
@@ -263,21 +300,10 @@ export function JurnalPage() {
       </p>
       <h1>Jurnal</h1>
       <p className="muted">
-        Esai dan glosarium dari materi belajar SINEVERSE — bisa dibaca gratis, tanpa perlu daftar.
+        Panduan dan bacaan dari materi belajar SINEVERSE — bisa dibaca gratis, tanpa perlu
+        daftar.
       </p>
-      <div className="journal-grid">
-        {JURNAL_ARTICLES.map((a) => (
-          <Link key={a.slug} to={`/jurnal/${a.slug}`} className="journal-card">
-            <img className="journal-card-img" src={a.img} alt="" loading="lazy" />
-            <span className="journal-card-body">
-              <span className="journal-card-tag">{a.category}</span>
-              <span className="journal-card-title">{a.title}</span>
-              <span className="journal-card-excerpt">{a.excerpt}</span>
-              <span className="journal-card-more">Baca →</span>
-            </span>
-          </Link>
-        ))}
-      </div>
+      <ArticleCards articles={JURNAL_PUBLIK} basePath="/jurnal" />
       <p className="landing-section-more">
         <Link to="/">← Kembali ke Beranda</Link>
       </p>
@@ -285,27 +311,60 @@ export function JurnalPage() {
   )
 }
 
-export function JurnalArticlePage() {
+// Glosarium khusus pengguna yang sudah punya akun (18 Des 2026): dijangkau
+// dari menu akun (/profil), rutenya dilindungi ProtectedRoute di App.tsx.
+export function GlosariumPage() {
+  return (
+    <div className="page">
+      <p className="landing-hero-eyebrow" style={{ color: 'var(--film-green)' }}>
+        MENU AKUN
+      </p>
+      <h1>Glosarium</h1>
+      <p className="muted">
+        Istilah pembuatan film untuk anggota SINEVERSE. Buka saat belajar atau sebelum syuting,
+        supaya bahasa di lokasi dan di kelas sama.
+      </p>
+      <ArticleCards articles={GLOSARIUM_ARTICLES} basePath="/glosarium" />
+      <p className="landing-section-more">
+        <Link to="/profil">← Kembali ke Profil</Link>
+      </p>
+    </div>
+  )
+}
+
+function ArticleDetailPage({
+  articles,
+  basePath,
+  backLabel,
+  notFoundText,
+  showNotes,
+}: {
+  articles: JurnalArticle[]
+  basePath: string
+  backLabel: string
+  notFoundText: string
+  showNotes: boolean
+}) {
   const { slug } = useParams()
-  const article = JURNAL_ARTICLES.find((a) => a.slug === slug)
+  const article = articles.find((a) => a.slug === slug)
   if (!article) {
     return (
       <div className="page">
         <h1>Artikel tidak ditemukan</h1>
-        <p className="muted">Alamat jurnal yang kamu buka tidak ada di SINEVERSE.</p>
+        <p className="muted">{notFoundText}</p>
         <p>
-          <Link to="/jurnal" className="btn btn-primary">
-            Lihat semua catatan
+          <Link to={basePath} className="btn btn-primary">
+            {backLabel}
           </Link>
         </p>
       </div>
     )
   }
-  const others = JURNAL_ARTICLES.filter((a) => a.slug !== article.slug)
+  const others = articles.filter((a) => a.slug !== article.slug)
   return (
     <div className="page">
       <p>
-        <Link to="/jurnal">← Semua catatan</Link>
+        <Link to={basePath}>← {backLabel}</Link>
       </p>
       <div className="jurnal-kop">
         <span className="jurnal-kop-nama">
@@ -343,38 +402,57 @@ export function JurnalArticlePage() {
         {article.source ??
           'Diadaptasi dari materi Pustaka SINEVERSE. Anggota SINEVERSE bisa membaca materi pustaka lengkap setelah masuk.'}
       </p>
-      <div className="jurnal-notes">
-        <p className="jurnal-notes-title">Catatan Tautan</p>
-        <p>
-          [1] Sineas Cilik untuk pelajar SMP:{' '}
-          <Link to="/sineas-cilik">https://sineverse.online/#/sineas-cilik</Link>
-        </p>
-        <p>
-          [2] Sineas Muda untuk pelajar SMA/SMK:{' '}
-          <Link to="/sineas-muda">https://sineverse.online/#/sineas-muda</Link>
-        </p>
-        <p>
-          [3] Legalitas SINEVERSE: <Link to="/legalitas">https://sineverse.online/#/legalitas</Link>
-        </p>
-        <p>
-          Pendaftaran dibuka 1 Januari 2027. Ikut daftar tunggu dari halaman Sineas Cilik atau
-          Sineas Muda.
-        </p>
-      </div>
-      <h2>Baca juga</h2>
-      <div className="journal-grid">
-        {others.map((a) => (
-          <Link key={a.slug} to={`/jurnal/${a.slug}`} className="journal-card">
-            <img className="journal-card-img" src={a.img} alt="" loading="lazy" />
-            <span className="journal-card-body">
-              <span className="journal-card-tag">{a.category}</span>
-              <span className="journal-card-title">{a.title}</span>
-              <span className="journal-card-excerpt">{a.excerpt}</span>
-              <span className="journal-card-more">Baca →</span>
-            </span>
-          </Link>
-        ))}
-      </div>
+      {showNotes ? (
+        <div className="jurnal-notes">
+          <p className="jurnal-notes-title">Catatan Tautan</p>
+          <p>
+            [1] Sineas Cilik untuk pelajar SMP:{' '}
+            <Link to="/sineas-cilik">https://sineverse.online/#/sineas-cilik</Link>
+          </p>
+          <p>
+            [2] Sineas Muda untuk pelajar SMA/SMK:{' '}
+            <Link to="/sineas-muda">https://sineverse.online/#/sineas-muda</Link>
+          </p>
+          <p>
+            [3] Legalitas SINEVERSE:{' '}
+            <Link to="/legalitas">https://sineverse.online/#/legalitas</Link>
+          </p>
+          <p>
+            Pendaftaran dibuka 1 Januari 2027. Ikut daftar tunggu dari halaman Sineas Cilik atau
+            Sineas Muda.
+          </p>
+        </div>
+      ) : null}
+      {others.length > 0 ? (
+        <>
+          <h2>Baca juga</h2>
+          <ArticleCards articles={others} basePath={basePath} />
+        </>
+      ) : null}
     </div>
+  )
+}
+
+export function JurnalArticlePage() {
+  return (
+    <ArticleDetailPage
+      articles={JURNAL_PUBLIK}
+      basePath="/jurnal"
+      backLabel="Semua catatan"
+      notFoundText="Alamat jurnal yang kamu buka tidak ada di SINEVERSE."
+      showNotes
+    />
+  )
+}
+
+export function GlosariumArticlePage() {
+  return (
+    <ArticleDetailPage
+      articles={GLOSARIUM_ARTICLES}
+      basePath="/glosarium"
+      backLabel="Semua glosarium"
+      notFoundText="Alamat glosarium yang kamu buka tidak ada di SINEVERSE."
+      showNotes={false}
+    />
   )
 }
