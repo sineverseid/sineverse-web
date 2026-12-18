@@ -19,9 +19,52 @@ export interface JurnalArticle {
   img: string
   excerpt: string
   body: string
+  source?: string
 }
 
 export const JURNAL_ARTICLES: JurnalArticle[] = [
+  {
+    slug: 'cara-membuat-film-pendek-untuk-pelajar',
+    title: 'Cara Membuat Film Pendek untuk Pelajar: Dari Ide sampai Tayang',
+    category: 'Panduan',
+    img: './home-hero-shoot.webp',
+    excerpt:
+      'Film pendek pertamamu tidak butuh kamera mahal. Cukup HP, ide yang sederhana, dan langkah yang rapi. Ini panduan praktisnya, dari ide sampai film siap ditonton.',
+    source:
+      'Ditulis untuk Jurnal SINEVERSE, platform belajar film gratis untuk pelajar Indonesia. Pendaftaran dibuka 1 Januari 2027, saat ini daftar tunggu.',
+    body: `## Mulai dari yang kamu punya
+
+Banyak pelajar menunda membuat film karena merasa alatnya kurang. Padahal film pendek yang bagus lahir dari cerita yang jelas, bukan dari kamera mahal. HP yang kamu pegang setiap hari sudah cukup untuk film pertamamu. Yang kamu butuhkan hanya ide sederhana, waktu beberapa jam, dan keberanian menyelesaikan.
+
+Targetkan film berdurasi **1 sampai 5 menit**. Pendek itu bukan kekurangan. Film pendek memaksamu memilih adegan yang benar-benar penting.
+
+## 10 langkah membuat film pendek dengan HP
+
+1. **Tulis ide dalam satu kalimat.** Contoh: "Seorang siswa berani tampil di depan kelas setelah menemukan catatan lama ayahnya." Kalau idemu belum bisa ditulis dalam satu kalimat, sederhanakan dulu.
+2. **Tentukan akhir cerita lebih dulu.** Penonton harus tahu perubahan apa yang terjadi. Tokohmu berani, memaafkan, atau memahami sesuatu yang sebelumnya tidak ia pahami.
+3. **Buat naskah pendek.** Untuk film 3 menit, naskah sekitar 2 sampai 3 halaman sudah cukup. Tulis dialog seperlunya, biarkan gambar yang bercerita.
+4. **Buat daftar adegan.** Tulis lokasi, tokoh, dan kebutuhan tiap adegan. Pilih lokasi yang dekat dan aman, misalnya rumah, sekolah, atau taman dekat rumah.
+5. **Minta izin.** Izin orang tua untuk syuting, izin pemilik lokasi, dan izin orang yang wajahnya tampil di film. Langkah kecil ini membuat filmmu aman ditayangkan.
+6. **Siapkan HP.** Bersihkan lensa, kosongkan ruang penyimpanan, isi baterai penuh, dan aktifkan mode pesawat agar rekaman tidak terganggu telepon masuk.
+7. **Syuting dengan cahaya yang ada.** Dekat jendela pada siang hari adalah pencahayaan gratis terbaik. Hindari merekam melawan cahaya terang kecuali memang itu gaya yang kamu mau.
+8. **Rekam suara sedekat mungkin.** Suara yang jelas lebih penting daripada gambar yang tajam. Rekam di tempat tenang dan dekatkan HP ke tokoh yang berbicara.
+9. **Edit dengan sederhana.** Potong bagian yang tidak perlu, susun adegan sesuai naskah, tambahkan judul dan kredit nama. Musik gunakan yang bebas lisensi atau buat sendiri.
+10. **Tonton ulang dan tayangkan.** Tonton filmmu dari awal sampai akhir tanpa berhenti. Perbaiki bagian yang membingungkan, lalu tayangkan untuk keluarga, teman, atau komunitas film sekolahmu.
+
+## Tiga kesalahan yang sering terjadi
+
+**Cerita terlalu besar.** Perang, kota hancur, dan sepuluh tokoh sekaligus sulit dibuat dengan HP. Cerita kecil yang selesai selalu lebih baik daripada cerita besar yang berhenti di tengah.
+
+**Dialog menjelaskan semuanya.** Film adalah gambar bergerak. Tunjukkan tokoh yang gugup lewat tangan yang gemetar, bukan lewat dialog "aku gugup".
+
+**Tidak selesai.** Film pertama tidak harus sempurna. Film yang selesai mengajarkan jauh lebih banyak daripada film sempurna yang hanya ada di kepala.
+
+## Setelah film pertamamu jadi
+
+Catat apa yang berhasil dan apa yang ingin kamu perbaiki. Lalu buat film kedua dengan satu tantangan baru, misalnya tanpa dialog, satu lokasi saja, atau satu pengambilan gambar panjang.
+
+Di SINEVERSE, pelajar SMP belajar lewat Sineas Cilik dengan film solo di rumah, dan pelajar SMA/SMK belajar lewat Sineas Muda dengan sepuluh course dari dasar sinematografi sampai akting untuk kamera. Keduanya gratis dan dibimbing Mentor Sineas. Pendaftaran dibuka 1 Januari 2027, jadi kamu bisa ikut daftar tunggu dari sekarang.`,
+  },
   {
     slug: 'shot-size-els-sampai-ecu',
     title: 'Shot Size: ELS sampai ECU',
@@ -237,7 +280,13 @@ export function JurnalArticlePage() {
       <h1>{article.title}</h1>
       <div className="jurnal-article-body">{renderBody(article.body)}</div>
       <p className="muted jurnal-article-source">
-        Diadaptasi dari materi Pustaka SINEVERSE. Anggota SINEVERSE bisa membaca materi pustaka lengkap setelah masuk.
+        {article.source ??
+          'Diadaptasi dari materi Pustaka SINEVERSE. Anggota SINEVERSE bisa membaca materi pustaka lengkap setelah masuk.'}
+      </p>
+      <p>
+        Belajar film gratis di SINEVERSE: <Link to="/sineas-cilik">Sineas Cilik untuk SMP</Link>,{' '}
+        <Link to="/sineas-muda">Sineas Muda untuk SMA/SMK</Link>. Pendaftaran dibuka 1 Januari 2027,
+        ikut daftar tunggu dari halaman tersebut. Lihat juga <Link to="/legalitas">Legalitas SINEVERSE</Link>.
       </p>
       <h2>Baca juga</h2>
       <div className="journal-grid">
