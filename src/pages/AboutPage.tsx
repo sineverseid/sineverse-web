@@ -6,13 +6,14 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getFounderContent } from '../lib/founder'
 
-export type AboutSection = 'tentang' | 'privasi' | 'syarat' | 'legalitas'
+export type AboutSection = 'tentang' | 'privasi' | 'syarat' | 'legalitas' | 'perlindungan-anak'
 
 const TABS: { id: AboutSection; label: string; to: string }[] = [
   { id: 'tentang', label: 'Tentang SINEVERSE', to: '/tentang' },
   { id: 'privasi', label: 'Kebijakan Privasi', to: '/privasi' },
   { id: 'syarat', label: 'Syarat dan Ketentuan', to: '/syarat' },
   { id: 'legalitas', label: 'Legalitas', to: '/legalitas' },
+  { id: 'perlindungan-anak', label: 'Perlindungan Anak', to: '/kebijakan-perlindungan-anak' },
 ]
 
 export default function AboutPage({ section }: { section: AboutSection }) {
@@ -50,7 +51,9 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             ? 'Kebijakan Privasi'
             : section === 'legalitas'
               ? 'Legalitas SINEVERSE'
-              : 'Syarat dan Ketentuan'}
+              : section === 'perlindungan-anak'
+                ? 'Kebijakan Perlindungan Anak'
+                : 'Syarat dan Ketentuan'}
       </h1>
 
       <div className="about-tabs" role="navigation" aria-label="Halaman informasi">
@@ -145,6 +148,62 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <h2>Kontak Resmi</h2>
           <p>
             Email pengelola:{' '}
+            <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>
+          </p>
+        </div>
+      )}
+
+      {section === 'perlindungan-anak' && (
+        <div className="about-body">
+          <p>
+            Sineas Cilik adalah ruang belajar film khusus pelajar SMP. Halaman ini
+            menjelaskan cara SINEVERSE menjaga anak, dengan bahasa yang mudah
+            dipahami orang tua.
+          </p>
+          <h2>Usia dan Persetujuan Orang Tua</h2>
+          <ul>
+            <li>Usia minimum 12 tahun.</li>
+            <li>Akun anak baru aktif setelah orang tua menyetujui lewat tautan email.</li>
+            <li>Sebelum disetujui, anak belum bisa belajar, berkomentar, atau menampilkan karya.</li>
+            <li>Orang tua dapat menolak atau menarik persetujuan lewat tautan yang sama.</li>
+          </ul>
+          <h2>Komunikasi yang Aman</h2>
+          <ul>
+            <li>Tidak ada pesan langsung (DM) satu-satu untuk siswa SMP.</li>
+            <li>Anak hanya berinteraksi di satu ruang komunitas khusus SMP yang termoderasi.</li>
+            <li>Postingan dan komentar ditinjau moderator sebelum tampil.</li>
+            <li>Setiap komentar dan karya memiliki tombol lapor.</li>
+          </ul>
+          <h2>Karya Anak</h2>
+          <ul>
+            <li>Proyek akhir Sineas Cilik adalah film solo yang dibuat di rumah, tanpa koordinasi dengan siswa lain.</li>
+            <li>Karya bersifat privat secara bawaan, tidak tampil publik otomatis.</li>
+            <li>Izin mengikuti platform, izin tampil, dan izin publikasi dipisah.</li>
+            <li>Karya hanya tampil setelah izin tercatat dan lolos kurasi admin. Kredit hanya nama depan.</li>
+          </ul>
+          <h2>Data Anak</h2>
+          <p>
+            Data yang dikumpulkan hanya yang diperlukan untuk akun dan belajar.
+            SINEVERSE tidak meminta NIK, KTP, atau alamat rumah anak.
+          </p>
+          <h2>Status PP TUNAS</h2>
+          <p>
+            Penyesuaian dengan PP TUNAS (Perlindungan Anak di Ruang Digital)
+            sedang dalam proses. Penilaian mandiri risiko telah disusun dan surat
+            permohonan arahan telah dikirim ke Kementerian Komunikasi dan Digital,
+            menunggu balasan. SINEVERSE belum mengklaim profil risiko rendah
+            sebelum seluruh prasyarat tata kelola terpenuhi.
+          </p>
+          <h2>Panduan Terkait</h2>
+          <ul>
+            <li><Link to="/panduan-orang-tua">Panduan Orang Tua/Wali</Link></li>
+            <li><Link to="/aturan-komunitas-smp">Aturan Komunitas SMP</Link></li>
+            <li><Link to="/panduan-guru-pendamping">Panduan Moderator/Mentor</Link></li>
+          </ul>
+          <h2>Melapor dan Menghubungi Pengelola</h2>
+          <p>
+            Ada konten yang mengkhawatirkan? Tekan tombol lapor pada komentar
+            atau karya tersebut, atau hubungi pengelola:{' '}
             <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>
           </p>
         </div>

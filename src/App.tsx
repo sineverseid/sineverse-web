@@ -172,7 +172,7 @@ export default function App() {
             {/* Ruang Founder dihapus atas perintah Founder 13 Des 2026: rute lama ke Beranda. */}
             <Route path="ruang-founder" element={<Navigate to="/" replace />} />
             <Route path="persetujuan-orang-tua/:token" element={<ParentConsentPage />} />
-            <Route path="kebijakan-perlindungan-anak" element={<ChildSafetyPolicyPage section="perlindungan-anak" />} />
+            <Route path="kebijakan-perlindungan-anak" element={<AboutPage section="perlindungan-anak" />} />
             <Route path="aturan-komunitas-smp" element={<ChildSafetyPolicyPage section="aturan-komunitas-smp" />} />
             <Route path="panduan-orang-tua" element={<ChildSafetyPolicyPage section="panduan-orang-tua" />} />
             <Route path="panduan-guru-pendamping" element={<ChildSafetyPolicyPage section="panduan-guru-pendamping" />} />
