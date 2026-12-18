@@ -650,13 +650,13 @@ export default function Layout() {
                 <p>{BRAND.description}</p>
                 <p>{BRAND.slogan}</p>
               </div>
+              {/* Footer ringkas (18 Des 2026, perintah Founder): jangan
+                  menumpuk. Syarat, Kebijakan Privasi, dan Legalitas sudah
+                  jadi tab di halaman Tentang, jadi tidak diulang di sini. */}
               <nav className="footer-col" aria-label="Jelajahi SINEVERSE">
                 <h3>Jelajahi</h3>
                 <ul>
                   <li><Link to="/akademi/perkenalan">Akademi</Link></li>
-                  <li><Link to="/komunitas/perkenalan">Komunitas</Link></li>
-                  <li><Link to="/proyek/perkenalan">Proyek</Link></li>
-                  <li><Link to="/showcase/perkenalan">Etalase</Link></li>
                   <li><Link to="/sineas-cilik">Sineas Cilik</Link></li>
                   <li><Link to="/sineas-muda">Sineas Muda</Link></li>
                   <li><Link to="/jurnal">Jurnal</Link></li>
@@ -668,10 +668,6 @@ export default function Layout() {
                 <ul>
                   <li><Link to="/bantuan">Pusat Bantuan</Link></li>
                   <li><Link to="/tentang">Tentang SINEVERSE</Link></li>
-                  <li><Link to="/syarat">Syarat &amp; Ketentuan</Link></li>
-                  <li><Link to="/privasi">Kebijakan Privasi</Link></li>
-                  <li><Link to="/legalitas">Legalitas</Link></li>
-                  <li><Link to="/kebijakan-perlindungan-anak">Kebijakan Perlindungan Anak</Link></li>
                   <li><Link to="/sertifikat/verifikasi">Verifikasi Sertifikat</Link></li>
                 </ul>
               </nav>
