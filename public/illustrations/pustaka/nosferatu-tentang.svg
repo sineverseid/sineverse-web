@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Nosferatu (1922) — Count Orlok">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#101826"/><circle cx="980" cy="130" r="72" fill="#e8e3c8"/>
+<path d="M 120 716 L 120 420 L 250 300 L 250 716 Z" fill="#1f3350"/><path d="M 250 716 L 250 240 L 430 120 L 610 240 L 610 716 Z" fill="#1b2a42"/>
+<path d="M 430 120 L 500 30 L 570 120 Z" fill="#172438"/><rect x="400" y="330" width="60" height="95" fill="#f2c14e"/><rect x="520" y="330" width="60" height="95" fill="#172438"/>
+<path d="M 760 716 L 760 470 L 880 380 L 1000 470 L 1000 716 Z" fill="#1f3350"/>
+<g fill="#172438"><ellipse cx="700" cy="300" rx="52" ry="78"/><path d="M 640 716 L 655 380 L 745 380 L 765 716 Z"/><path d="M 655 430 L 540 560 L 575 590 L 665 500 Z"/><path d="M 745 430 L 865 545 L 835 580 L 740 500 Z"/></g>
+<circle cx="682" cy="285" r="8" fill="#F5F7FA"/><circle cx="718" cy="285" r="8" fill="#F5F7FA"/>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">Nosferatu (1922) — Count Orlok</text>
+</svg>

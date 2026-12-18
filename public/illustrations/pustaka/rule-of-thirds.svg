@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Rule of thirds — subjek di garis, bukan selalu tengah">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#bfe8d8"/><circle cx="1020" cy="120" r="55" fill="#f2c14e"/><rect x="0" y="520" width="1200" height="196" fill="#16865E"/>
+<circle cx="400" cy="187.8" r="37.8" fill="#e8b08a"/>
+<path d="M 362.2 187.8 A 37.8 37.8 0 0 1 437.8 187.8 L 437.8 174.57000000000002 A 37.8 30.24 0 0 0 362.2 174.57000000000002 Z" fill="#26303c"/>
+<circle cx="386.77" cy="191.58" r="3.4019999999999997" fill="#172438"/>
+<circle cx="413.23" cy="191.58" r="3.4019999999999997" fill="#172438"/>
+<path d="M 388.66 204.81 Q 400 214.26000000000002 411.34 204.81" stroke="#172438" stroke-width="3.024" fill="none" stroke-linecap="round"/>
+<path d="M 332.8 225.6 L 467.2 225.6 L 453.76 381.0 L 346.24 381.0 Z" fill="#16865E"/>
+<path d="M 332.8 229.6 L 285.76 381.0 L 316.0 397.8 L 349.6 292.8 Z" fill="#16865E"/>
+<path d="M 467.2 229.6 L 514.24 381.0 L 484.0 397.8 L 450.4 292.8 Z" fill="#16865E"/>
+<circle cx="295.84" cy="402.0" r="14.700000000000001" fill="#e8b08a"/>
+<circle cx="504.16" cy="402.0" r="14.700000000000001" fill="#e8b08a"/>
+<path d="M 346.24 381.0 L 398 381.0 L 376.48 570 L 336.16 570 Z" fill="#2b4a73"/>
+<path d="M 402 381.0 L 453.76 381.0 L 463.84 570 L 423.52 570 Z" fill="#2b4a73"/>
+<ellipse cx="356.32" cy="574" rx="36.96000000000001" ry="11.4" fill="#F5F7FA"/>
+<ellipse cx="443.68" cy="574" rx="36.96000000000001" ry="11.4" fill="#F5F7FA"/><line x1="400" y1="0" x2="400" y2="716" stroke="#F5F7FA" stroke-width="5" stroke-dasharray="18 14"/><line x1="800" y1="0" x2="800" y2="716" stroke="#F5F7FA" stroke-width="5" stroke-dasharray="18 14"/><line x1="0" y1="239" x2="1200" y2="239" stroke="#F5F7FA" stroke-width="5" stroke-dasharray="18 14"/><line x1="0" y1="478" x2="1200" y2="478" stroke="#F5F7FA" stroke-width="5" stroke-dasharray="18 14"/><circle cx="400" cy="239" r="16" fill="#f2c14e"/><circle cx="400" cy="478" r="16" fill="#f2c14e"/><circle cx="800" cy="239" r="16" fill="#f2c14e"/><circle cx="800" cy="478" r="16" fill="#f2c14e"/><text x="820" y="300" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="32" font-weight="700" fill="#172438">ruang kosong di arah tatap</text>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">Rule of thirds — subjek di garis, bukan selalu tengah</text>
+</svg>

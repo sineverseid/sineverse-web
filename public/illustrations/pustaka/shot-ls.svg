@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="LS — tokoh utuh, kepala sampai kaki">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#bfe8d8"/><rect x="0" y="560" width="1200" height="156" fill="#16865E"/><rect x="80" y="180" width="300" height="380" fill="#F5F7FA"/><path d="M 60 185 L 230 95 L 400 185 Z" fill="#172438"/><circle cx="980" cy="380" r="130" fill="#16865E"/><rect x="965" y="450" width="30" height="140" fill="#6b4a2f"/>
+<circle cx="600" cy="162.3" r="42.3" fill="#e8b08a"/>
+<path d="M 557.7 162.3 A 42.3 42.3 0 0 1 642.3 162.3 L 642.3 147.495 A 42.3 33.839999999999996 0 0 0 557.7 147.495 Z" fill="#26303c"/>
+<circle cx="585.195" cy="166.53" r="3.8069999999999995" fill="#172438"/>
+<circle cx="614.805" cy="166.53" r="3.8069999999999995" fill="#172438"/>
+<path d="M 587.31 181.335 Q 600 191.91 612.69 181.335" stroke="#172438" stroke-width="3.384" fill="none" stroke-linecap="round"/>
+<path d="M 524.8 204.6 L 675.2 204.6 L 660.16 378.5 L 539.84 378.5 Z" fill="#16865E"/>
+<path d="M 524.8 208.6 L 472.15999999999997 378.5 L 506.0 397.3 L 543.6 279.8 Z" fill="#16865E"/>
+<path d="M 675.2 208.6 L 727.84 378.5 L 694.0 397.3 L 656.4 279.8 Z" fill="#16865E"/>
+<circle cx="483.44" cy="402.0" r="16.450000000000003" fill="#e8b08a"/>
+<circle cx="716.56" cy="402.0" r="16.450000000000003" fill="#e8b08a"/>
+<path d="M 539.84 378.5 L 598 378.5 L 573.68 590 L 528.56 590 Z" fill="#2b4a73"/>
+<path d="M 602 378.5 L 660.16 378.5 L 671.44 590 L 626.32 590 Z" fill="#2b4a73"/>
+<ellipse cx="551.12" cy="594" rx="41.36000000000001" ry="12.4" fill="#F5F7FA"/>
+<ellipse cx="648.88" cy="594" rx="41.36000000000001" ry="12.4" fill="#F5F7FA"/>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">LS — tokoh utuh, kepala sampai kaki</text>
+</svg>

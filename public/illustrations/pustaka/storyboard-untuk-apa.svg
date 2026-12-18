@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Storyboard — gambar rencana tiap shot">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#1f3350"/><rect x="90" y="90" width="320" height="260" rx="16" fill="#F5F7FA"/><rect x="450" y="90" width="320" height="260" rx="16" fill="#F5F7FA"/><rect x="810" y="90" width="320" height="260" rx="16" fill="#F5F7FA"/><rect x="90" y="390" width="320" height="260" rx="16" fill="#F5F7FA"/><rect x="450" y="390" width="320" height="260" rx="16" fill="#F5F7FA"/><rect x="810" y="390" width="320" height="260" rx="16" fill="#F5F7FA"/>
+<circle cx="250" cy="165.3" r="15.299999999999999" fill="#e8b08a"/>
+<path d="M 234.7 165.3 A 15.299999999999999 15.299999999999999 0 0 1 265.3 165.3 L 265.3 159.94500000000002 A 15.299999999999999 12.24 0 0 0 234.7 159.94500000000002 Z" fill="#26303c"/>
+<circle cx="244.645" cy="166.83" r="2" fill="#172438"/>
+<circle cx="255.355" cy="166.83" r="2" fill="#172438"/>
+<path d="M 245.41 172.185 Q 250 176.01000000000002 254.59 172.185" stroke="#172438" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 222.8 180.6 L 277.2 180.6 L 271.76 243.5 L 228.24 243.5 Z" fill="#16865E"/>
+<path d="M 222.8 184.6 L 203.76 243.5 L 216.0 250.3 L 229.6 207.79999999999998 Z" fill="#16865E"/>
+<path d="M 277.2 184.6 L 296.24 243.5 L 284.0 250.3 L 270.4 207.79999999999998 Z" fill="#16865E"/>
+<circle cx="207.84" cy="252.0" r="5.95" fill="#e8b08a"/>
+<circle cx="292.15999999999997" cy="252.0" r="5.95" fill="#e8b08a"/>
+<path d="M 228.24 243.5 L 248 243.5 L 240.48 320 L 224.16 320 Z" fill="#2b4a73"/>
+<path d="M 252 243.5 L 271.76 243.5 L 275.84 320 L 259.52 320 Z" fill="#2b4a73"/>
+<ellipse cx="232.32" cy="324" rx="14.96" ry="6.4" fill="#F5F7FA"/>
+<ellipse cx="267.68" cy="324" rx="14.96" ry="6.4" fill="#F5F7FA"/>
+<circle cx="610" cy="140.7" r="20.7" fill="#e8b08a"/>
+<path d="M 589.3 140.7 A 20.7 20.7 0 0 1 630.7 140.7 L 630.7 133.45499999999998 A 20.7 16.56 0 0 0 589.3 133.45499999999998 Z" fill="#26303c"/>
+<circle cx="602.755" cy="142.76999999999998" r="2" fill="#172438"/>
+<circle cx="617.245" cy="142.76999999999998" r="2" fill="#172438"/>
+<path d="M 603.79 150.015 Q 610 155.19 616.21 150.015" stroke="#172438" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 573.2 161.4 L 646.8 161.4 L 639.44 246.5 L 580.56 246.5 Z" fill="#16865E"/>
+<path d="M 573.2 165.4 L 547.44 246.5 L 564.0 255.7 L 582.4 198.20000000000002 Z" fill="#16865E"/>
+<path d="M 646.8 165.4 L 672.56 246.5 L 656.0 255.7 L 637.6 198.20000000000002 Z" fill="#16865E"/>
+<circle cx="552.96" cy="258.0" r="8.05" fill="#e8b08a"/>
+<circle cx="667.04" cy="258.0" r="8.05" fill="#e8b08a"/>
+<path d="M 580.56 246.5 L 608 246.5 L 597.12 350 L 575.04 350 Z" fill="#2b4a73"/>
+<path d="M 612 246.5 L 639.44 246.5 L 644.96 350 L 622.88 350 Z" fill="#2b4a73"/>
+<ellipse cx="586.08" cy="354" rx="20.240000000000006" ry="7.6000000000000005" fill="#F5F7FA"/>
+<ellipse cx="633.92" cy="354" rx="20.240000000000006" ry="7.6000000000000005" fill="#F5F7FA"/>
+<path d="M 878.0 362.0 L 926.0 286.0 L 1014.0 286.0 L 1062.0 362.0 Z" fill="#16865E"/>
+<circle cx="970" cy="210" r="80" fill="#e8b08a"/>
+<path d="M 890 198.0 A 80 80 0 0 1 1050 198.0 L 1050 166.0 A 80 68.0 0 0 0 890 166.0 Z" fill="#26303c"/>
+<path d="M 926.0 179.6 L 955.6 171.6" stroke="#26303c" stroke-width="4.8" stroke-linecap="round"/><path d="M 1014.0 179.6 L 984.4 171.6" stroke="#26303c" stroke-width="4.8" stroke-linecap="round"/>
+<circle cx="941.2" cy="206.0" r="7.199999999999999" fill="#172438"/><circle cx="998.8" cy="206.0" r="7.199999999999999" fill="#172438"/>
+<path d="M 970 214.0 L 963.6 234.0 L 978.0 234.0" stroke="#c07f57" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+<ellipse cx="970" cy="248.4" rx="12.8" ry="17.6" fill="#8a4b3a"/>
+<circle cx="920.4" cy="234.0" r="11.200000000000001" fill="#f0a58e" opacity="0.7"/><circle cx="1019.6" cy="234.0" r="11.200000000000001" fill="#f0a58e" opacity="0.7"/>
+<circle cx="250" cy="448.0" r="18.0" fill="#e8b08a"/>
+<path d="M 232.0 448.0 A 18.0 18.0 0 0 1 268.0 448.0 L 268.0 441.7 A 18.0 14.4 0 0 0 232.0 441.7 Z" fill="#26303c"/>
+<circle cx="243.7" cy="449.8" r="2" fill="#172438"/>
+<circle cx="256.3" cy="449.8" r="2" fill="#172438"/>
+<path d="M 244.6 456.1 Q 250 460.6 255.4 456.1" stroke="#172438" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 218.0 466.0 L 282.0 466.0 L 275.6 540.0 L 224.4 540.0 Z" fill="#16865E"/>
+<path d="M 218.0 470.0 L 195.6 540.0 L 210.0 548.0 L 226.0 498.0 Z" fill="#16865E"/>
+<path d="M 282.0 470.0 L 304.4 540.0 L 290.0 548.0 L 274.0 498.0 Z" fill="#16865E"/>
+<circle cx="200.4" cy="550.0" r="7.000000000000001" fill="#e8b08a"/>
+<circle cx="299.6" cy="550.0" r="7.000000000000001" fill="#e8b08a"/>
+<path d="M 224.4 540.0 L 248 540.0 L 238.8 630 L 219.6 630 Z" fill="#2b4a73"/>
+<path d="M 252 540.0 L 275.6 540.0 L 280.4 630 L 261.2 630 Z" fill="#2b4a73"/>
+<ellipse cx="229.2" cy="634" rx="17.6" ry="7.0" fill="#F5F7FA"/>
+<ellipse cx="270.8" cy="634" rx="17.6" ry="7.0" fill="#F5F7FA"/>
+<circle cx="610" cy="448.0" r="18.0" fill="#e8b08a"/>
+<path d="M 592.0 448.0 A 18.0 18.0 0 0 1 628.0 448.0 L 628.0 441.7 A 18.0 14.4 0 0 0 592.0 441.7 Z" fill="#26303c"/>
+<circle cx="603.7" cy="449.8" r="2" fill="#172438"/>
+<circle cx="616.3" cy="449.8" r="2" fill="#172438"/>
+<path d="M 604.6 456.1 Q 610 460.6 615.4 456.1" stroke="#172438" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 578.0 466.0 L 642.0 466.0 L 635.6 540.0 L 584.4 540.0 Z" fill="#d64545"/>
+<path d="M 578.0 470.0 L 555.6 540.0 L 570.0 548.0 L 586.0 498.0 Z" fill="#d64545"/>
+<path d="M 642.0 470.0 L 664.4 540.0 L 650.0 548.0 L 634.0 498.0 Z" fill="#d64545"/>
+<circle cx="560.4" cy="550.0" r="7.000000000000001" fill="#e8b08a"/>
+<circle cx="659.6" cy="550.0" r="7.000000000000001" fill="#e8b08a"/>
+<path d="M 584.4 540.0 L 608 540.0 L 598.8 630 L 579.6 630 Z" fill="#2b4a73"/>
+<path d="M 612 540.0 L 635.6 540.0 L 640.4 630 L 621.2 630 Z" fill="#2b4a73"/>
+<ellipse cx="589.2" cy="634" rx="17.6" ry="7.0" fill="#F5F7FA"/>
+<ellipse cx="630.8" cy="634" rx="17.6" ry="7.0" fill="#F5F7FA"/>
+<circle cx="970" cy="445.3" r="15.299999999999999" fill="#e8b08a"/>
+<path d="M 954.7 445.3 A 15.299999999999999 15.299999999999999 0 0 1 985.3 445.3 L 985.3 439.945 A 15.299999999999999 12.24 0 0 0 954.7 439.945 Z" fill="#26303c"/>
+<circle cx="964.645" cy="446.83" r="2" fill="#172438"/>
+<circle cx="975.355" cy="446.83" r="2" fill="#172438"/>
+<path d="M 965.41 452.185 Q 970 456.01 974.59 452.185" stroke="#172438" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 942.8 460.6 L 997.2 460.6 L 991.76 523.5 L 948.24 523.5 Z" fill="#16865E"/>
+<path d="M 942.8 464.6 L 923.76 523.5 L 936.0 530.3 L 949.6 487.8 Z" fill="#16865E"/>
+<path d="M 997.2 464.6 L 1016.24 523.5 L 1004.0 530.3 L 990.4 487.8 Z" fill="#16865E"/>
+<circle cx="927.84" cy="532.0" r="5.95" fill="#e8b08a"/>
+<circle cx="1012.16" cy="532.0" r="5.95" fill="#e8b08a"/>
+<path d="M 948.24 523.5 L 968 523.5 L 960.48 600 L 944.16 600 Z" fill="#2b4a73"/>
+<path d="M 972 523.5 L 991.76 523.5 L 995.84 600 L 979.52 600 Z" fill="#2b4a73"/>
+<ellipse cx="952.32" cy="604" rx="14.96" ry="6.4" fill="#F5F7FA"/>
+<ellipse cx="987.68" cy="604" rx="14.96" ry="6.4" fill="#F5F7FA"/><text x="130" y="140" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="34" font-weight="700" fill="#16865E">1</text><text x="490" y="140" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="34" font-weight="700" fill="#16865E">2</text><text x="850" y="140" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="34" font-weight="700" fill="#16865E">3</text><text x="130" y="440" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="34" font-weight="700" fill="#16865E">4</text><text x="490" y="440" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="34" font-weight="700" fill="#16865E">5</text><text x="850" y="440" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="34" font-weight="700" fill="#16865E">6</text>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">Storyboard — gambar rencana tiap shot</text>
+</svg>

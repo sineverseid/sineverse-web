@@ -95,6 +95,17 @@ function LibraryBody({ body }: { body: string }) {
     const key = `b${idx}`
     if (!line) { flush(key); return }
     if (line.startsWith('## ')) { flush(key); blocks.push(<h2 key={key} className="library-body-h">{line.slice(3)}</h2>); return }
+    const img = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/)
+    if (img) {
+      flush(key)
+      blocks.push(
+        <figure key={key} className="library-figure">
+          <img src={img[2]} alt={img[1]} loading="lazy" />
+          {img[1] ? <figcaption>{img[1]}</figcaption> : null}
+        </figure>,
+      )
+      return
+    }
     if (line.startsWith('- ')) { if (ordered) flush(key); ordered = false; list.push(line.slice(2)); return }
     const num = line.match(/^\d+[.)]\s+(.*)$/)
     if (num) { if (!ordered && list.length) flush(key); ordered = true; list.push(num[1]); return }
@@ -106,7 +117,7 @@ function LibraryBody({ body }: { body: string }) {
 }
 
 export function LibraryPage() {
-  const { user, profile } = useAuth()
+  const { user, profile, loading: authLoading } = useAuth()
   const isFounder = profile?.role === 'founder'
   const [items, setItems] = useState<LibraryItem[] | null>(null)
   const [bookmarks, setBookmarks] = useState<Set<string>>(new Set())
@@ -116,6 +127,9 @@ export function LibraryPage() {
   const [category, setCategory] = useState('')
 
   useEffect(() => {
+    // Jangan query sebelum sesi selesai dipulihkan: sebagai anon RLS
+    // mengembalikan 0 baris dan Pustaka tampak kosong padahal login.
+    if (authLoading) return
     let cancelled = false
     async function load() {
       try {
@@ -138,7 +152,18 @@ export function LibraryPage() {
           throw qErr
         }
         if (cancelled) return
-        setItems((data ?? []) as LibraryItem[])
+        let rows = (data ?? []) as LibraryItem[]
+        if (user && rows.length === 0) {
+          // Sesi di UI ada tapi token mungkin kedaluwarsa/terotasi tab
+          // lain: segarkan sesi sekali lalu baca ulang tanpa cache.
+          await supabase.auth.refreshSession().catch(() => null)
+          rows = await fetchLibraryItems(true).catch(() => rows)
+          if (cancelled) return
+          if (rows.length === 0) {
+            setNotice('Sesi masukmu berakhir. Keluar lalu masuk lagi untuk membuka Pustaka.')
+          }
+        }
+        setItems(rows)
         if (user) {
           if (!cancelled) setBookmarks(new Set(((bm ?? []) as { library_item_id: string }[]).map((b) => b.library_item_id)))
         }
@@ -152,9 +177,9 @@ export function LibraryPage() {
     return () => {
       cancelled = true
     }
-  }, [user])
+  }, [user, authLoading])
 
-  if (loading) return <div className="page"><p className="muted">Memuat Pustaka…</p></div>
+  if (loading || authLoading) return <div className="page"><p className="muted">Memuat Pustaka…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
   if (items === null) return <div className="page"><h1>Pustaka</h1><MigrationNotice migration="006" /></div>
 

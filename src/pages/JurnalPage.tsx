@@ -146,39 +146,64 @@ Pelajar SMP dapat memperkuat dasar lewat Sineas Cilik di SINEVERSE, termasuk mem
       'Shot size adalah seberapa besar subjek tampak di dalam frame. Pilihan shot size menentukan apa yang dirasakan penonton: jarak emosional, informasi ruang, dan titik perhatian.',
     body: `## Mengapa shot size penting
 
-Shot size adalah seberapa besar subjek tampak di dalam frame. Pilihan shot size menentukan apa yang dirasakan penonton: jarak emosional, informasi ruang, dan titik perhatian. Berikut tangga shot size dari yang terlebar sampai terketat, beserta fungsi dan contoh pemakaiannya dalam produksi pelajar.
+Shot size = seberapa besar tokoh tampak di frame. Makin jauh, tempat yang bercerita. Makin dekat, emosi yang bercerita.
+
+![Satu tokoh yang sama dalam lima ukuran gambar](./illustrations/pustaka/shot-latihan.svg)
 
 ## Extreme Long Shot (ELS)
 
-Subjek sangat kecil atau bahkan tidak tampak; yang berbicara adalah tempatnya. Fungsi: establishing shot (memperkenalkan lokasi dan skala), menunjukkan kesendirian atau keterasingan tokoh. Contoh: seorang siswa tampak kecil di lapangan sekolah yang kosong sepulang jam pelajaran.
+![ELS: tokoh sangat kecil di lapangan sekolah yang kosong](./illustrations/pustaka/shot-els.svg)
+
+- Tokoh sangat kecil, tempat yang berbicara.
+- Untuk membuka adegan dan menunjukkan kesendirian.
 
 ## Long Shot (LS / Wide Shot)
 
-Seluruh tubuh subjek terlihat dari kepala sampai kaki, masih dengan ruang lingkungan yang lega. Fungsi: menunjukkan hubungan tokoh dengan tempatnya dan membuka adegan. Contoh: tokoh masuk gerbang sekolah dan berjalan menuju kamera.
+![LS: tokoh utuh dari kepala sampai kaki](./illustrations/pustaka/shot-ls.svg)
+
+- Seluruh tubuh terlihat, ruang di sekitarnya masih lega.
+- Untuk menunjukkan tokoh dan tempatnya.
 
 ## Medium Long Shot (MLS)
 
-Subjek terpotong kira-kira sebatas lutut ke atas (sering disebut American shot). Fungsi: transisi antara konteks ruang dan ekspresi; nyaman untuk tokoh yang berjalan sambil berbicara.
+![MLS: tokoh dari lutut ke atas](./illustrations/pustaka/shot-mls.svg)
+
+- Terpotong sebatas lutut ke atas.
+- Nyaman untuk tokoh berjalan sambil berbicara.
 
 ## Medium Shot (MS)
 
-Subjek terpotong sebatas pinggang ke atas. Fungsi: shot kerja untuk dialog — gestur tangan dan ekspresi masih sama-sama terbaca. Contoh: dua siswa mengobrol di meja kantin.
+![MS: tokoh dari pinggang ke atas](./illustrations/pustaka/shot-ms.svg)
+
+- Terpotong sebatas pinggang ke atas.
+- Shot kerja untuk dialog: gerak tangan dan wajah sama-sama terbaca.
 
 ## Medium Close Up (MCU)
 
-Subjek terpotong sebatas dada ke atas. Fungsi: dialog yang lebih intim; latar mulai tidak penting. Penonton mulai membaca emosi, bukan lagi situasi.
+![MCU: tokoh dari dada ke atas](./illustrations/pustaka/shot-mcu.svg)
+
+- Terpotong sebatas dada ke atas.
+- Dialog lebih dekat, emosi mulai terbaca.
 
 ## Close Up (CU)
 
-Wajah atau satu objek mengisi sebagian besar frame. Fungsi: puncak emosi, reaksi, dan detail penting cerita (tangan gemetar, layar HP, kunci di atas meja). Contoh: wajah tokoh yang baru membaca pesan mengejutkan.
+![CU: wajah memenuhi frame](./illustrations/pustaka/shot-cu.svg)
+
+- Wajah atau satu benda memenuhi frame.
+- Untuk puncak emosi dan detail penting. Contoh: wajah kaget membaca pesan.
 
 ## Extreme Close Up (ECU)
 
-Hanya sebagian kecil subjek: mata, bibir, ujung jari, angka pada jam. Fungsi: tekanan maksimum dan detail yang tidak boleh terlewat. Pakai hemat — ECU yang terlalu sering kehilangan dayanya.
+![ECU: hanya mata yang terlihat](./illustrations/pustaka/shot-ecu.svg)
+
+- Hanya sebagian kecil: mata, ujung jari, angka jam.
+- Tekanan paling kuat. Pakai hemat.
 
 ## Latihan cepat
 
-Ambil satu kalimat cerita, misalnya "Rani akhirnya berani masuk ruang OSIS sendirian." Rekam kalimat itu dalam lima shot size berbeda (ELS, LS, MS, CU, ECU) tanpa mengubah dialog. Putar berurutan dan diskusikan: versi mana yang paling bercerita, dan kenapa?`,
+![Latihan: rekam satu kalimat dalam lima ukuran](./illustrations/pustaka/shot-latihan.svg)
+
+Rekam satu kalimat, misalnya "Rani akhirnya berani masuk ruang OSIS sendirian", dalam ELS, LS, MS, CU, dan ECU. Putar berurutan: versi mana yang paling bercerita?`,
   },
   {
     slug: 'aturan-180-derajat-rule-of-thirds',
@@ -187,28 +212,42 @@ Ambil satu kalimat cerita, misalnya "Rani akhirnya berani masuk ruang OSIS sendi
     img: './illustrations/library-180-derajat.jpg',
     excerpt:
       'Saat dua tokoh berinteraksi, ada garis imajiner yang menghubungkan keduanya — disebut sumbu aksi atau axis line. Kamera harus tetap berada di satu sisi garis itu selama satu rangkaian adegan.',
-    body: `## Aturan 180 derajat (axis line)
+    body: `## Aturan 180 derajat
 
-Saat dua tokoh berinteraksi, ada garis imajiner yang menghubungkan keduanya — disebut sumbu aksi atau axis line. Kamera harus tetap berada di satu sisi garis itu selama satu rangkaian adegan. Hasilnya: tokoh A selalu menatap ke kanan dan tokoh B selalu menatap ke kiri di layar, sehingga penonton tidak bingung siapa menghadap ke mana.
+![Garis sumbu aksi di antara dua tokoh, kamera tetap di satu sisi](./illustrations/pustaka/aturan-180.svg)
 
-## Apa yang terjadi kalau dilanggar
+- Bayangkan garis lurus di antara dua tokoh yang berdialog.
+- Kamera tetap di satu sisi garis itu.
+- Hasilnya arah tatap tidak bertukar, penonton tidak bingung.
 
-Melintasi garis (crossing the line) membuat arah tatap dan posisi tokoh tampak bertukar tempat secara tiba-tiba. Penonton merasakan "ada yang salah" walaupun tidak bisa menjelaskan apa. Pelanggaran yang disengaja memang ada (misalnya untuk menunjukkan kebingungan tokoh), tetapi untuk produksi pelajar, kuasai dulu aturannya sebelum melanggarnya dengan alasan.
+## Kalau garis dilanggar
+
+![Melanggar garis membuat posisi tokoh tampak bertukar](./illustrations/pustaka/aturan-180-langgar.svg)
+
+Posisi tokoh tampak bertukar tiba-tiba. Penonton merasa ada yang salah. Kuasai dulu aturannya, baru langgar dengan alasan.
 
 ## Cara menjaganya di lokasi
 
-1. Tentukan sumbu aksi sebelum kamera dipasang: berdiri di antara dua tokoh, tarik garis lurus di antara mereka.
-2. Gambar denah sederhana (peta blocking) dan tandai area kamera yang aman — setengah lingkaran di satu sisi garis.
-3. Rekam satu master shot lebar sebagai jangkar; semua shot berikutnya mengacu padanya.
-4. Kalau memang harus pindah sisi, lakukan dengan gerakan kamera yang terlihat (dolly/tracking melewati garis di dalam satu shot) atau sisipkan shot netral tepat di atas garis.
+![Denah blocking: tandai area kamera yang aman](./illustrations/pustaka/aturan-180-denah.svg)
+
+1. **Tentukan sumbu aksi** sebelum kamera dipasang.
+2. **Gambar denah sederhana** dan tandai area kamera aman.
+3. **Rekam master shot lebar** sebagai jangkar semua shot berikutnya.
+4. **Harus pindah sisi?** Gerakkan kamera terlihat menyeberangi garis, atau sisipkan shot netral tepat di atas garis.
 
 ## Rule of thirds
 
-Bagi frame menjadi sembilan kotak sama besar dengan dua garis vertikal dan dua garis horizontal. Letakkan subjek atau titik penting pada garis dan titik potongnya, bukan selalu di tengah. Mata tokoh pada shot dialog biasanya diletakkan di garis horizontal atas, dan ruang kosong (lead room) disisakan di arah tatapan atau arah gerak tokoh.
+![Subjek di garis sepertiga, ruang kosong di arah tatapannya](./illustrations/pustaka/rule-of-thirds.svg)
+
+- Bagi frame jadi sembilan kotak.
+- Letakkan subjek di garis atau titik potongnya, bukan selalu di tengah.
+- Mata tokoh di garis horizontal atas, ruang kosong di arah tatapan.
 
 ## Menggabungkan keduanya
 
-Rule of thirds mengatur komposisi di dalam satu frame; aturan 180 derajat mengatur konsistensi antar-frame. Adegan dialog yang rapi biasanya memakai keduanya sekaligus: kamera tetap di satu sisi sumbu, tokoh A duduk di sepertiga kiri menatap kanan, tokoh B di sepertiga kanan menatap kiri — arah tatap bertemu, komposisi seimbang, dan penonton bisa fokus ke akting, bukan menebak ruang.`,
+![A menatap kanan, B menatap kiri, komposisi seimbang](./illustrations/pustaka/aturan-gabungan.svg)
+
+180 derajat mengatur konsistensi antar-shot. Rule of thirds mengatur komposisi di dalam frame. Dialog yang rapi memakai keduanya.`,
   },
   {
     slug: 'membaca-film-pengantar-analisis-visual',
@@ -219,31 +258,45 @@ Rule of thirds mengatur komposisi di dalam satu frame; aturan 180 derajat mengat
       'Daftar bacaan pengantar untuk mulai membaca film sebagai bahasa visual, bukan sekadar cerita. Baca berurutan dari nomor 1; setiap buku membangun buku berikutnya.',
     body: `## Cara memakai daftar ini
 
-Daftar bacaan pengantar untuk mulai membaca film sebagai bahasa visual, bukan sekadar cerita. Semua judul tersedia melalui perpustakaan sekolah, perpustakaan umum, atau toko buku resmi — pinjam atau beli dari sumber resmi, sesuai catatan lisensi pada kartu item ini. Baca berurutan dari nomor 1; setiap buku membangun buku berikutnya.
+![Lima bacaan pengantar, dibaca berurutan dari nomor 1](./illustrations/pustaka/membaca-cara.svg)
 
-## 1. Film Art: An Introduction — David Bordwell, Kristin Thompson, & Jeff Smith
+Pinjam atau beli dari sumber resmi: perpustakaan sekolah, perpustakaan umum, toko buku resmi. Baca berurutan, tiap buku membangun buku berikutnya.
 
-Buku fondasi analisis film yang dipakai di banyak sekolah dan kampus film dunia. Membahas empat unsur bentuk film secara sistematis: mise-en-scène, sinematografi, penyuntingan, dan suara — lengkap dengan contoh frame dan latihan analisis di akhir bab. Mulai dari bab mise-en-scène dan sinematografi bila kamu sedang mengambil kursus kamera.
+## 1. Film Art: An Introduction
 
-## 2. The Visual Story — Bruce Block
+![Film Art karya Bordwell, Thompson, dan Smith](./illustrations/pustaka/membaca-film-art.svg)
 
-Menjelaskan komponen visual yang bisa dikendalikan pembuat film: ruang, garis, bentuk, nada (tone), warna, gerakan, dan ritme — serta bagaimana intensitas setiap komponen membangun emosi penonton. Sangat berguna untuk merancang tampilan film pendek sebelum syuting, bukan memperbaikinya sesudahnya.
+Buku fondasi analisis film: mise-en-scène, sinematografi, penyuntingan, dan suara, lengkap dengan contoh frame dan latihan.
 
-## 3. Film Directing Shot by Shot — Steven D. Katz
+## 2. The Visual Story
 
-Panduan visualisasi bagi sutradara: mengubah naskah menjadi storyboard, denah kamera, dan daftar shot. Pasangan praktik yang tepat untuk template shot list di Library ini — baca bab visualisasi, lalu terapkan langsung pada naskah proyekmu.
+![The Visual Story karya Bruce Block](./illustrations/pustaka/membaca-visual-story.svg)
 
-## 4. In the Blink of an Eye — Walter Murch
+Komponen visual yang bisa dikendalikan: ruang, garis, bentuk, nada, warna, gerakan, ritme, dan bagaimana intensitasnya membangun emosi.
 
-Esai pendek dan padat dari editor film legendaris tentang mengapa sebuah cut berhasil atau gagal. Murch menawarkan "Rule of Six" — urutan prioritas alasan memotong gambar, dengan emosi penonton di peringkat pertama, jauh di atas kontinuitas teknis. Bacaan satu-dua malam yang mengubah cara editor pelajar mengambil keputusan.
+## 3. Film Directing Shot by Shot
 
-## 5. The Filmmaker's Handbook — Steven Ascher & Edward Pincus
+![Film Directing Shot by Shot karya Steven D. Katz](./illustrations/pustaka/membaca-shot-by-shot.svg)
 
-Referensi teknis menyeluruh: kamera, pencahayaan, suara, sampai pascaproduksi dan distribusi. Bukan buku yang dibaca dari awal sampai akhir — jadikan kamus produksi: buka bab yang relevan setiap kali timmu menghadapi masalah teknis baru di lokasi.
+Mengubah naskah menjadi storyboard, denah kamera, dan daftar shot. Pasangan praktik untuk template shot list di Pustaka.
+
+## 4. In the Blink of an Eye
+
+![In the Blink of an Eye karya Walter Murch](./illustrations/pustaka/membaca-blink.svg)
+
+Kenapa sebuah cut berhasil atau gagal. Emosi penonton peringkat pertama, jauh di atas kontinuitas teknis.
+
+## 5. The Filmmaker's Handbook
+
+![The Filmmaker's Handbook karya Ascher dan Pincus](./illustrations/pustaka/membaca-handbook.svg)
+
+Kamus produksi: kamera, pencahayaan, suara, pascaproduksi, distribusi. Buka bab yang relevan saat timmu menghadapi masalah teknis.
 
 ## Langkah lanjutan
 
-Setelah satu buku selesai, tulis ulasan bacaan 300–500 kata di komunitas SINEVERSE: satu konsep utama, satu contoh penerapannya pada film yang pernah kamu tonton, dan satu hal yang ingin kamu coba di proyek berikutnya. Bacaan yang dibagikan menjadi jauh lebih melekat daripada bacaan yang disimpan sendiri.`,
+![Tulis ulasan bacaan: konsep, contoh, dan yang ingin dicoba](./illustrations/pustaka/membaca-langkah.svg)
+
+Setelah satu buku selesai, tulis ulasan 300 sampai 500 kata di komunitas SINEVERSE: satu konsep utama, satu contoh dari film yang pernah kamu tonton, satu hal yang ingin kamu coba.`,
   },
 ]
 
@@ -272,7 +325,20 @@ function renderBody(body: string) {
   const lines = body.split('\n')
   const nodes: React.ReactNode[] = []
   let list: string[] = []
+  let bullets: string[] = []
   let headingNo = 0
+  const flushBullets = (key: string) => {
+    if (bullets.length > 0) {
+      nodes.push(
+        <ul key={key}>
+          {bullets.map((item, i) => (
+            <li key={i}>{renderInline(item, `${key}-${i}`)}</li>
+          ))}
+        </ul>,
+      )
+      bullets = []
+    }
+  }
   const flushList = (key: string) => {
     if (list.length > 0) {
       nodes.push(
@@ -305,8 +371,19 @@ function renderBody(body: string) {
   }
   lines.forEach((line, idx) => {
     const trimmed = line.trim()
-    if (trimmed.startsWith('## ')) {
+    const img = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/)
+    if (img) {
       flushList(`list-${idx}`)
+      flushBullets(`bullets-${idx}`)
+      nodes.push(
+        <figure key={idx} className="jurnal-figure">
+          <img src={img[2]} alt={img[1]} loading="lazy" />
+          {img[1] ? <figcaption>{img[1]}</figcaption> : null}
+        </figure>,
+      )
+    } else if (trimmed.startsWith('## ')) {
+      flushList(`list-${idx}`)
+      flushBullets(`bullets-${idx}`)
       headingNo += 1
       nodes.push(
         <h3 key={idx} className="jurnal-heading">
@@ -314,15 +391,22 @@ function renderBody(body: string) {
         </h3>,
       )
     } else if (/^\d+\.\s/.test(trimmed)) {
+      flushBullets(`bullets-${idx}`)
       list.push(trimmed.replace(/^\d+\.\s/, ''))
+    } else if (trimmed.startsWith('- ')) {
+      flushList(`list-${idx}`)
+      bullets.push(trimmed.slice(2))
     } else if (trimmed === '') {
       flushList(`list-${idx}`)
+      flushBullets(`bullets-${idx}`)
     } else {
       flushList(`list-${idx}`)
+      flushBullets(`bullets-${idx}`)
       nodes.push(<p key={idx}>{renderInline(trimmed, `p-${idx}`)}</p>)
     }
   })
   flushList('list-end')
+  flushBullets('bullets-end')
   return nodes
 }
 

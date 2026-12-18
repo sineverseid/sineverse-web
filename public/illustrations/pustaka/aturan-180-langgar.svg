@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Melanggar garis — arah tatap bertukar">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#bfe8d8"/>
+<rect x="70" y="90" width="500" height="500" rx="20" fill="#F5F7FA"/><rect x="630" y="90" width="500" height="500" rx="20" fill="#F5F7FA"/>
+
+<circle cx="250" cy="212.4" r="32.4" fill="#e8b08a"/>
+<path d="M 217.6 212.4 A 32.4 32.4 0 0 1 282.4 212.4 L 282.4 201.06 A 32.4 25.92 0 0 0 217.6 201.06 Z" fill="#26303c"/>
+<circle cx="238.66" cy="215.64000000000001" r="2.916" fill="#172438"/>
+<circle cx="261.34" cy="215.64000000000001" r="2.916" fill="#172438"/>
+<path d="M 240.28 226.98000000000002 Q 250 235.08 259.72 226.98000000000002" stroke="#172438" stroke-width="2.592" fill="none" stroke-linecap="round"/>
+<path d="M 192.4 244.8 L 307.6 244.8 L 296.08 378.0 L 203.92 378.0 Z" fill="#16865E"/>
+<path d="M 192.4 248.8 L 152.07999999999998 378.0 L 178.0 392.4 L 206.8 302.40000000000003 Z" fill="#16865E"/>
+<path d="M 307.6 248.8 L 347.92 378.0 L 322.0 392.4 L 293.2 302.40000000000003 Z" fill="#16865E"/>
+<circle cx="160.72" cy="396.0" r="12.600000000000001" fill="#e8b08a"/>
+<circle cx="339.28" cy="396.0" r="12.600000000000001" fill="#e8b08a"/>
+<path d="M 203.92 378.0 L 248 378.0 L 229.84 540 L 195.28 540 Z" fill="#2b4a73"/>
+<path d="M 252 378.0 L 296.08 378.0 L 304.72 540 L 270.16 540 Z" fill="#2b4a73"/>
+<ellipse cx="212.56" cy="544" rx="31.680000000000003" ry="10.2" fill="#F5F7FA"/>
+<ellipse cx="287.44" cy="544" rx="31.680000000000003" ry="10.2" fill="#F5F7FA"/>
+<circle cx="450" cy="212.4" r="32.4" fill="#e8b08a"/>
+<path d="M 417.6 212.4 A 32.4 32.4 0 0 1 482.4 212.4 L 482.4 201.06 A 32.4 25.92 0 0 0 417.6 201.06 Z" fill="#26303c"/>
+<circle cx="438.66" cy="215.64000000000001" r="2.916" fill="#172438"/>
+<circle cx="461.34" cy="215.64000000000001" r="2.916" fill="#172438"/>
+<path d="M 440.28 226.98000000000002 Q 450 235.08 459.72 226.98000000000002" stroke="#172438" stroke-width="2.592" fill="none" stroke-linecap="round"/>
+<path d="M 392.4 244.8 L 507.6 244.8 L 496.08 378.0 L 403.92 378.0 Z" fill="#d64545"/>
+<path d="M 392.4 248.8 L 352.08 378.0 L 378.0 392.4 L 406.8 302.40000000000003 Z" fill="#d64545"/>
+<path d="M 507.6 248.8 L 547.92 378.0 L 522.0 392.4 L 493.2 302.40000000000003 Z" fill="#d64545"/>
+<circle cx="360.72" cy="396.0" r="12.600000000000001" fill="#e8b08a"/>
+<circle cx="539.28" cy="396.0" r="12.600000000000001" fill="#e8b08a"/>
+<path d="M 403.92 378.0 L 448 378.0 L 429.84 540 L 395.28 540 Z" fill="#2b4a73"/>
+<path d="M 452 378.0 L 496.08 378.0 L 504.72 540 L 470.16 540 Z" fill="#2b4a73"/>
+<ellipse cx="412.56" cy="544" rx="31.680000000000003" ry="10.2" fill="#F5F7FA"/>
+<ellipse cx="487.44" cy="544" rx="31.680000000000003" ry="10.2" fill="#F5F7FA"/>
+<circle cx="810" cy="212.4" r="32.4" fill="#e8b08a"/>
+<path d="M 777.6 212.4 A 32.4 32.4 0 0 1 842.4 212.4 L 842.4 201.06 A 32.4 25.92 0 0 0 777.6 201.06 Z" fill="#26303c"/>
+<circle cx="798.66" cy="215.64000000000001" r="2.916" fill="#172438"/>
+<circle cx="821.34" cy="215.64000000000001" r="2.916" fill="#172438"/>
+<path d="M 800.28 226.98000000000002 Q 810 235.08 819.72 226.98000000000002" stroke="#172438" stroke-width="2.592" fill="none" stroke-linecap="round"/>
+<path d="M 752.4 244.8 L 867.6 244.8 L 856.08 378.0 L 763.92 378.0 Z" fill="#d64545"/>
+<path d="M 752.4 248.8 L 712.08 378.0 L 738.0 392.4 L 766.8 302.40000000000003 Z" fill="#d64545"/>
+<path d="M 867.6 248.8 L 907.92 378.0 L 882.0 392.4 L 853.2 302.40000000000003 Z" fill="#d64545"/>
+<circle cx="720.72" cy="396.0" r="12.600000000000001" fill="#e8b08a"/>
+<circle cx="899.28" cy="396.0" r="12.600000000000001" fill="#e8b08a"/>
+<path d="M 763.92 378.0 L 808 378.0 L 789.84 540 L 755.28 540 Z" fill="#2b4a73"/>
+<path d="M 812 378.0 L 856.08 378.0 L 864.72 540 L 830.16 540 Z" fill="#2b4a73"/>
+<ellipse cx="772.56" cy="544" rx="31.680000000000003" ry="10.2" fill="#F5F7FA"/>
+<ellipse cx="847.44" cy="544" rx="31.680000000000003" ry="10.2" fill="#F5F7FA"/>
+<circle cx="1010" cy="212.4" r="32.4" fill="#e8b08a"/>
+<path d="M 977.6 212.4 A 32.4 32.4 0 0 1 1042.4 212.4 L 1042.4 201.06 A 32.4 25.92 0 0 0 977.6 201.06 Z" fill="#26303c"/>
+<circle cx="998.66" cy="215.64000000000001" r="2.916" fill="#172438"/>
+<circle cx="1021.34" cy="215.64000000000001" r="2.916" fill="#172438"/>
+<path d="M 1000.28 226.98000000000002 Q 1010 235.08 1019.72 226.98000000000002" stroke="#172438" stroke-width="2.592" fill="none" stroke-linecap="round"/>
+<path d="M 952.4 244.8 L 1067.6 244.8 L 1056.08 378.0 L 963.92 378.0 Z" fill="#16865E"/>
+<path d="M 952.4 248.8 L 912.08 378.0 L 938.0 392.4 L 966.8 302.40000000000003 Z" fill="#16865E"/>
+<path d="M 1067.6 248.8 L 1107.92 378.0 L 1082.0 392.4 L 1053.2 302.40000000000003 Z" fill="#16865E"/>
+<circle cx="920.72" cy="396.0" r="12.600000000000001" fill="#e8b08a"/>
+<circle cx="1099.28" cy="396.0" r="12.600000000000001" fill="#e8b08a"/>
+<path d="M 963.92 378.0 L 1008 378.0 L 989.84 540 L 955.28 540 Z" fill="#2b4a73"/>
+<path d="M 1012 378.0 L 1056.08 378.0 L 1064.72 540 L 1030.16 540 Z" fill="#2b4a73"/>
+<ellipse cx="972.56" cy="544" rx="31.680000000000003" ry="10.2" fill="#F5F7FA"/>
+<ellipse cx="1047.44" cy="544" rx="31.680000000000003" ry="10.2" fill="#F5F7FA"/><text x="320" y="650" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="30" font-weight="700" fill="#172438">SHOT 1: A kiri, B kanan</text><text x="880" y="650" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="30" font-weight="700" fill="#d64545">SHOT 2: tiba-tiba bertukar!</text>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">Melanggar garis — arah tatap bertukar</text>
+</svg>

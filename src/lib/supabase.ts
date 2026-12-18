@@ -446,12 +446,21 @@ export async function fetchCourseLessons(courseId: string): Promise<Lesson[]> {
 // Daftar Library dan Community juga katalog (berubah jarang, sama untuk
 // semua pengguna) — di-cache seperti course, supaya pindah ke menu itu
 // langsung tampil tanpa menunggu jaringan.
-export async function fetchLibraryItems(): Promise<LibraryItem[]> {
-  return cachedRead('catalog:library_items', async () => {
+export async function fetchLibraryItems(force = false): Promise<LibraryItem[]> {
+  // RLS library_items hanya untuk authenticated: query yang jalan sebelum
+  // sesi pulih (atau dengan token kedaluwarsa) mengembalikan 0 baris diam-
+  // diam dan Pustaka tampak kosong di akun login (laporan Founder 19 Des
+  // 2026). Tunggu sesi dulu, cache dipisah per pengguna seperti courses,
+  // dan force melewati cache untuk percobaan ulang setelah refresh sesi.
+  const { data: sessionData } = await supabase.auth.getSession()
+  const uid = sessionData.session?.user.id ?? null
+  const fetcher = async () => {
     const { data, error } = await supabase.from('library_items').select('*').order('title')
     if (error) throw error
     return (data ?? []) as LibraryItem[]
-  })
+  }
+  if (force) return fetcher()
+  return cachedRead(`catalog:library_items:${uid ?? 'anon'}`, fetcher)
 }
 
 export async function fetchCommunities(): Promise<Community[]> {

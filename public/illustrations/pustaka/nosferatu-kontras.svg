@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Cahaya dan kontras — gelap-terang membangun takut">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="600" height="716" fill="#101826"/><rect x="600" width="600" height="716" fill="#e8e3c8"/><g fill="#F5F7FA"><ellipse cx="300" cy="270" rx="55" ry="82"/><path d="M 235 640 L 252 355 L 348 355 L 368 640 Z"/></g><g fill="#172438"><ellipse cx="900" cy="270" rx="55" ry="82"/><path d="M 835 640 L 852 355 L 948 355 L 968 640 Z"/></g><text x="300" y="685" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="30" font-weight="700" fill="#A3E6C4">terang di gelap</text><text x="900" y="685" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="30" font-weight="700" fill="#172438">gelap di terang</text>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">Cahaya dan kontras — gelap-terang membangun takut</text>
+</svg>

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Latihan — satu tokoh, lima ukuran gambar">
+<rect width="1200" height="800" fill="#172438"/>
+<rect x="70" y="90" width="205" height="520" rx="16" fill="#bfe8d8"/><rect x="70" y="500" width="205" height="110" fill="#16865E"/>
+<circle cx="172" cy="475.4" r="5.3999999999999995" fill="#e8b08a"/>
+<path d="M 166.6 475.4 A 5.3999999999999995 5.3999999999999995 0 0 1 177.4 475.4 L 177.4 473.51 A 5.3999999999999995 4.319999999999999 0 0 0 166.6 473.51 Z" fill="#26303c"/>
+<circle cx="170.11" cy="475.94" r="2" fill="#172438"/>
+<circle cx="173.89" cy="475.94" r="2" fill="#172438"/>
+<path d="M 170.38 477.83 Q 172 479.17999999999995 173.62 477.83" stroke="#172438" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 162.4 480.8 L 181.6 480.8 L 179.68 503.0 L 164.32 503.0 Z" fill="#16865E"/>
+<path d="M 162.4 484.8 L 155.68 503.0 L 160.0 505.4 L 164.8 490.40000000000003 Z" fill="#16865E"/>
+<path d="M 181.6 484.8 L 188.32 503.0 L 184.0 505.4 L 179.2 490.40000000000003 Z" fill="#16865E"/>
+<circle cx="157.12" cy="506.0" r="2.1" fill="#e8b08a"/>
+<circle cx="186.88" cy="506.0" r="2.1" fill="#e8b08a"/>
+<path d="M 164.32 503.0 L 170 503.0 L 168.64 530 L 162.88 530 Z" fill="#2b4a73"/>
+<path d="M 174 503.0 L 179.68 503.0 L 181.12 530 L 175.36 530 Z" fill="#2b4a73"/>
+<ellipse cx="165.76" cy="534" rx="5.28" ry="4.2" fill="#F5F7FA"/>
+<ellipse cx="178.24" cy="534" rx="5.28" ry="4.2" fill="#F5F7FA"/><text x="172" y="665" text-anchor="middle" font-family="Arial" font-size="38" font-weight="700" fill="#F5F7FA">ELS</text><rect x="295" y="90" width="205" height="520" rx="16" fill="#bfe8d8"/><rect x="295" y="500" width="205" height="110" fill="#16865E"/>
+<circle cx="397" cy="357.1" r="17.099999999999998" fill="#e8b08a"/>
+<path d="M 379.9 357.1 A 17.099999999999998 17.099999999999998 0 0 1 414.1 357.1 L 414.1 351.115 A 17.099999999999998 13.68 0 0 0 379.9 351.115 Z" fill="#26303c"/>
+<circle cx="391.015" cy="358.81" r="2" fill="#172438"/>
+<circle cx="402.985" cy="358.81" r="2" fill="#172438"/>
+<path d="M 391.87 364.795 Q 397 369.07 402.13 364.795" stroke="#172438" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 366.6 374.2 L 427.4 374.2 L 421.32 444.5 L 372.68 444.5 Z" fill="#16865E"/>
+<path d="M 366.6 378.2 L 345.32 444.5 L 359.0 452.1 L 374.2 404.59999999999997 Z" fill="#16865E"/>
+<path d="M 427.4 378.2 L 448.68 444.5 L 435.0 452.1 L 419.8 404.59999999999997 Z" fill="#16865E"/>
+<circle cx="349.88" cy="454.0" r="6.65" fill="#e8b08a"/>
+<circle cx="444.12" cy="454.0" r="6.65" fill="#e8b08a"/>
+<path d="M 372.68 444.5 L 395 444.5 L 386.36 530 L 368.12 530 Z" fill="#2b4a73"/>
+<path d="M 399 444.5 L 421.32 444.5 L 425.88 530 L 407.64 530 Z" fill="#2b4a73"/>
+<ellipse cx="377.24" cy="534" rx="16.720000000000002" ry="6.800000000000001" fill="#F5F7FA"/>
+<ellipse cx="416.76" cy="534" rx="16.720000000000002" ry="6.800000000000001" fill="#F5F7FA"/><text x="397" y="665" text-anchor="middle" font-family="Arial" font-size="38" font-weight="700" fill="#F5F7FA">LS</text><rect x="520" y="90" width="205" height="520" rx="16" fill="#bfe8d8"/><rect x="520" y="500" width="205" height="110" fill="#16865E"/>
+<circle cx="622" cy="229.7" r="29.7" fill="#e8b08a"/>
+<path d="M 592.3 229.7 A 29.7 29.7 0 0 1 651.7 229.7 L 651.7 219.30499999999998 A 29.7 23.76 0 0 0 592.3 219.30499999999998 Z" fill="#26303c"/>
+<circle cx="611.605" cy="232.67" r="2.673" fill="#172438"/>
+<circle cx="632.395" cy="232.67" r="2.673" fill="#172438"/>
+<path d="M 613.09 243.065 Q 622 250.48999999999998 630.91 243.065" stroke="#172438" stroke-width="2.376" fill="none" stroke-linecap="round"/>
+<path d="M 569.2 259.4 L 674.8 259.4 L 664.24 381.5 L 579.76 381.5 Z" fill="#16865E"/>
+<path d="M 569.2 263.4 L 532.24 381.5 L 556.0 394.7 L 582.4 312.2 Z" fill="#16865E"/>
+<path d="M 674.8 263.4 L 711.76 381.5 L 688.0 394.7 L 661.6 312.2 Z" fill="#16865E"/>
+<circle cx="540.16" cy="398.0" r="11.55" fill="#e8b08a"/>
+<circle cx="703.84" cy="398.0" r="11.55" fill="#e8b08a"/>
+<path d="M 579.76 381.5 L 620 381.5 L 603.52 530 L 571.84 530 Z" fill="#2b4a73"/>
+<path d="M 624 381.5 L 664.24 381.5 L 672.16 530 L 640.48 530 Z" fill="#2b4a73"/>
+<ellipse cx="587.68" cy="534" rx="29.040000000000006" ry="9.600000000000001" fill="#F5F7FA"/>
+<ellipse cx="656.32" cy="534" rx="29.040000000000006" ry="9.600000000000001" fill="#F5F7FA"/><text x="622" y="665" text-anchor="middle" font-family="Arial" font-size="38" font-weight="700" fill="#F5F7FA">MS</text><rect x="745" y="90" width="205" height="520" rx="16" fill="#bfe8d8"/><rect x="745" y="500" width="205" height="110" fill="#16865E"/>
+<circle cx="847" cy="102.3" r="42.3" fill="#e8b08a"/>
+<path d="M 804.7 102.3 A 42.3 42.3 0 0 1 889.3 102.3 L 889.3 87.495 A 42.3 33.839999999999996 0 0 0 804.7 87.495 Z" fill="#26303c"/>
+<circle cx="832.195" cy="106.53" r="3.8069999999999995" fill="#172438"/>
+<circle cx="861.805" cy="106.53" r="3.8069999999999995" fill="#172438"/>
+<path d="M 834.31 121.335 Q 847 131.91 859.69 121.335" stroke="#172438" stroke-width="3.384" fill="none" stroke-linecap="round"/>
+<path d="M 771.8 144.6 L 922.2 144.6 L 907.16 318.5 L 786.84 318.5 Z" fill="#16865E"/>
+<path d="M 771.8 148.6 L 719.16 318.5 L 753.0 337.3 L 790.6 219.8 Z" fill="#16865E"/>
+<path d="M 922.2 148.6 L 974.84 318.5 L 941.0 337.3 L 903.4 219.8 Z" fill="#16865E"/>
+<circle cx="730.44" cy="342.0" r="16.450000000000003" fill="#e8b08a"/>
+<circle cx="963.56" cy="342.0" r="16.450000000000003" fill="#e8b08a"/>
+<path d="M 786.84 318.5 L 845 318.5 L 820.68 530 L 775.56 530 Z" fill="#2b4a73"/>
+<path d="M 849 318.5 L 907.16 318.5 L 918.44 530 L 873.32 530 Z" fill="#2b4a73"/>
+<ellipse cx="798.12" cy="534" rx="41.36000000000001" ry="12.4" fill="#F5F7FA"/>
+<ellipse cx="895.88" cy="534" rx="41.36000000000001" ry="12.4" fill="#F5F7FA"/><text x="847" y="665" text-anchor="middle" font-family="Arial" font-size="38" font-weight="700" fill="#F5F7FA">MCU</text><rect x="970" y="90" width="205" height="520" rx="16" fill="#bfe8d8"/><rect x="970" y="500" width="205" height="110" fill="#16865E"/>
+<path d="M 962.75 480.5 L 1019.75 390.25 L 1124.25 390.25 L 1181.25 480.5 Z" fill="#16865E"/>
+<circle cx="1072" cy="300" r="95" fill="#e8b08a"/>
+<path d="M 977 285.75 A 95 95 0 0 1 1167 285.75 L 1167 247.75 A 95 80.75 0 0 0 977 247.75 Z" fill="#26303c"/>
+
+<circle cx="1037.8" cy="295.25" r="8.549999999999999" fill="#172438"/><circle cx="1106.2" cy="295.25" r="8.549999999999999" fill="#172438"/>
+<path d="M 1072 304.75 L 1064.4 328.5 L 1081.5 328.5" stroke="#c07f57" stroke-width="3.8000000000000003" fill="none" stroke-linecap="round"/>
+<path d="M 1043.5 339.9 Q 1072 364.6 1100.5 339.9" stroke="#172438" stroke-width="4.75" fill="none" stroke-linecap="round"/>
+<circle cx="1013.1" cy="328.5" r="13.3" fill="#f0a58e" opacity="0.7"/><circle cx="1130.9" cy="328.5" r="13.3" fill="#f0a58e" opacity="0.7"/><text x="1072" y="665" text-anchor="middle" font-family="Arial" font-size="38" font-weight="700" fill="#F5F7FA">CU</text>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">Latihan — satu tokoh, lima ukuran gambar</text>
+</svg>

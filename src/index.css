@@ -8139,3 +8139,6 @@ button.fd-table-row { min-height: 48px; }
 .library-body-p { margin: 0 0 .6rem; line-height: 1.6; }
 .library-body-list { margin: 0 0 .7rem; padding-left: 1.25rem; line-height: 1.6; }
 .library-body-list li { margin-bottom: .3rem; }
+.library-figure { margin: .6rem 0 1rem; }
+.library-figure img { width: 100%; display: block; aspect-ratio: 3 / 2; object-fit: contain; background: var(--navy, #172438); border-radius: 12px; }
+.library-figure figcaption { font-size: .85rem; color: var(--muted, #5b6b7f); text-align: center; margin-top: .4rem; line-height: 1.45; }

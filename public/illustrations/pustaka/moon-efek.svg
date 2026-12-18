@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Efek khusus awal — trik berhenti kamera">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#1f3350"/><rect x="90" y="110" width="460" height="440" rx="20" fill="#bfe8d8"/><rect x="650" y="110" width="460" height="440" rx="20" fill="#bfe8d8"/>
+<circle cx="320" cy="247.0" r="27.0" fill="#e8b08a"/>
+<path d="M 293.0 247.0 A 27.0 27.0 0 0 1 347.0 247.0 L 347.0 237.55 A 27.0 21.6 0 0 0 293.0 237.55 Z" fill="#26303c"/>
+<circle cx="310.55" cy="249.7" r="2.4299999999999997" fill="#172438"/>
+<circle cx="329.45" cy="249.7" r="2.4299999999999997" fill="#172438"/>
+<path d="M 311.9 259.15 Q 320 265.9 328.1 259.15" stroke="#172438" stroke-width="2.16" fill="none" stroke-linecap="round"/>
+<path d="M 272.0 274.0 L 368.0 274.0 L 358.4 385.0 L 281.6 385.0 Z" fill="#16865E"/>
+<path d="M 272.0 278.0 L 238.4 385.0 L 260.0 397.0 L 284.0 322.0 Z" fill="#16865E"/>
+<path d="M 368.0 278.0 L 401.6 385.0 L 380.0 397.0 L 356.0 322.0 Z" fill="#16865E"/>
+<circle cx="245.6" cy="400.0" r="10.500000000000002" fill="#e8b08a"/>
+<circle cx="394.4" cy="400.0" r="10.500000000000002" fill="#e8b08a"/>
+<path d="M 281.6 385.0 L 318 385.0 L 303.2 520 L 274.4 520 Z" fill="#2b4a73"/>
+<path d="M 322 385.0 L 358.4 385.0 L 365.6 520 L 336.8 520 Z" fill="#2b4a73"/>
+<ellipse cx="288.8" cy="524" rx="26.400000000000002" ry="9.0" fill="#F5F7FA"/>
+<ellipse cx="351.2" cy="524" rx="26.400000000000002" ry="9.0" fill="#F5F7FA"/><text x="320" y="610" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="32" font-weight="700" fill="#A3E6C4">kamera berhenti…</text><circle cx="880" cy="300" r="95" fill="#e8e3c8"/><circle cx="850" cy="280" r="13" fill="#172438"/><path d="M 830 345 Q 880 380 930 345" stroke="#172438" stroke-width="8" fill="none"/><text x="880" y="610" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="32" font-weight="700" fill="#A3E6C4">…tokoh berubah jadi Bulan!</text><g transform="translate(600,330) rotate(0) scale(0.9)"><rect x="-55" y="-38" width="110" height="76" rx="14" fill="#172438"/><path d="M 55 -22 L 105 -42 L 105 42 L 55 22 Z" fill="#1f3350"/><circle cx="0" cy="0" r="24" fill="#A3E6C4"/><circle cx="0" cy="0" r="11" fill="#172438"/></g>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">Efek khusus awal — trik berhenti kamera</text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="MS — pinggang ke atas, shot dialog">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#bfe8d8"/><rect x="120" y="90" width="960" height="626" rx="24" fill="#F5F7FA"/><rect x="180" y="150" width="300" height="220" fill="#A3E6C4"/><rect x="720" y="150" width="300" height="220" fill="#A3E6C4"/>
+<circle cx="600" cy="146.6" r="111.6" fill="#e8b08a"/>
+<path d="M 488.4 146.6 A 111.6 111.6 0 0 1 711.6 146.6 L 711.6 107.53999999999999 A 111.6 89.28 0 0 0 488.4 107.53999999999999 Z" fill="#26303c"/>
+<circle cx="560.94" cy="157.76" r="10.043999999999999" fill="#172438"/>
+<circle cx="639.06" cy="157.76" r="10.043999999999999" fill="#172438"/>
+<path d="M 566.52 196.82 Q 600 224.71999999999997 633.48 196.82" stroke="#172438" stroke-width="8.927999999999999" fill="none" stroke-linecap="round"/>
+<path d="M 401.6 258.2 L 798.4 258.2 L 758.72 717.0 L 441.28 717.0 Z" fill="#16865E"/>
+<path d="M 401.6 262.2 L 262.72 717.0 L 352.0 766.6 L 451.2 456.6 Z" fill="#16865E"/>
+<path d="M 798.4 262.2 L 937.28 717.0 L 848.0 766.6 L 748.8 456.6 Z" fill="#16865E"/>
+<circle cx="292.47999999999996" cy="779.0" r="43.400000000000006" fill="#e8b08a"/>
+<circle cx="907.52" cy="779.0" r="43.400000000000006" fill="#e8b08a"/>
+<path d="M 441.28 717.0 L 598 717.0 L 530.56 1275 L 411.52 1275 Z" fill="#2b4a73"/>
+<path d="M 602 717.0 L 758.72 717.0 L 788.48 1275 L 669.44 1275 Z" fill="#2b4a73"/>
+<ellipse cx="471.03999999999996" cy="1279" rx="109.12000000000002" ry="27.8" fill="#F5F7FA"/>
+<ellipse cx="728.96" cy="1279" rx="109.12000000000002" ry="27.8" fill="#F5F7FA"/>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">MS — pinggang ke atas, shot dialog</text>
+</svg>

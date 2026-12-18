@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Contoh — adegan kantin dari lebar ke dekat">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#bfe8d8"/><rect x="60" y="90" width="340" height="470" rx="18" fill="#F5F7FA"/><rect x="430" y="90" width="340" height="470" rx="18" fill="#F5F7FA"/><rect x="800" y="90" width="340" height="470" rx="18" fill="#F5F7FA"/>
+<circle cx="230" cy="177.0" r="27.0" fill="#e8b08a"/>
+<path d="M 203.0 177.0 A 27.0 27.0 0 0 1 257.0 177.0 L 257.0 167.55 A 27.0 21.6 0 0 0 203.0 167.55 Z" fill="#26303c"/>
+<circle cx="220.55" cy="179.7" r="2.4299999999999997" fill="#172438"/>
+<circle cx="239.45" cy="179.7" r="2.4299999999999997" fill="#172438"/>
+<path d="M 221.9 189.15 Q 230 195.9 238.1 189.15" stroke="#172438" stroke-width="2.16" fill="none" stroke-linecap="round"/>
+<path d="M 182.0 204.0 L 278.0 204.0 L 268.4 315.0 L 191.6 315.0 Z" fill="#16865E"/>
+<path d="M 182.0 208.0 L 148.4 315.0 L 170.0 327.0 L 194.0 252.0 Z" fill="#16865E"/>
+<path d="M 278.0 208.0 L 311.6 315.0 L 290.0 327.0 L 266.0 252.0 Z" fill="#16865E"/>
+<circle cx="155.6" cy="330.0" r="10.500000000000002" fill="#e8b08a"/>
+<circle cx="304.4" cy="330.0" r="10.500000000000002" fill="#e8b08a"/>
+<path d="M 191.6 315.0 L 228 315.0 L 213.2 450 L 184.4 450 Z" fill="#2b4a73"/>
+<path d="M 232 315.0 L 268.4 315.0 L 275.6 450 L 246.8 450 Z" fill="#2b4a73"/>
+<ellipse cx="198.8" cy="454" rx="26.400000000000002" ry="9.0" fill="#F5F7FA"/>
+<ellipse cx="261.2" cy="454" rx="26.400000000000002" ry="9.0" fill="#F5F7FA"/>
+<circle cx="600" cy="148.7" r="38.699999999999996" fill="#e8b08a"/>
+<path d="M 561.3 148.7 A 38.699999999999996 38.699999999999996 0 0 1 638.7 148.7 L 638.7 135.155 A 38.699999999999996 30.959999999999997 0 0 0 561.3 135.155 Z" fill="#26303c"/>
+<circle cx="586.455" cy="152.57" r="3.4829999999999997" fill="#172438"/>
+<circle cx="613.545" cy="152.57" r="3.4829999999999997" fill="#172438"/>
+<path d="M 588.39 166.11499999999998 Q 600 175.79 611.61 166.11499999999998" stroke="#172438" stroke-width="3.0959999999999996" fill="none" stroke-linecap="round"/>
+<path d="M 531.2 187.39999999999998 L 668.8 187.39999999999998 L 655.04 346.5 L 544.96 346.5 Z" fill="#16865E"/>
+<path d="M 531.2 191.39999999999998 L 483.04 346.5 L 514.0 363.7 L 548.4 256.2 Z" fill="#16865E"/>
+<path d="M 668.8 191.39999999999998 L 716.96 346.5 L 686.0 363.7 L 651.6 256.2 Z" fill="#16865E"/>
+<circle cx="493.36" cy="368.0" r="15.05" fill="#e8b08a"/>
+<circle cx="706.64" cy="368.0" r="15.05" fill="#e8b08a"/>
+<path d="M 544.96 346.5 L 598 346.5 L 575.92 540 L 534.64 540 Z" fill="#2b4a73"/>
+<path d="M 602 346.5 L 655.04 346.5 L 665.36 540 L 624.08 540 Z" fill="#2b4a73"/>
+<ellipse cx="555.28" cy="544" rx="37.84" ry="11.6" fill="#F5F7FA"/>
+<ellipse cx="644.72" cy="544" rx="37.84" ry="11.6" fill="#F5F7FA"/><rect x="860" y="300" width="220" height="130" rx="18" fill="#172438"/><rect x="880" y="320" width="180" height="90" fill="#A3E6C4"/><circle cx="970" cy="455" r="14" fill="#172438"/><text x="230" y="625" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="32" font-weight="700" fill="#172438">4-01 LS</text><text x="600" y="625" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="32" font-weight="700" fill="#172438">4-02 MS</text><text x="970" y="625" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="32" font-weight="700" fill="#172438">4-03 CU</text>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">Contoh — adegan kantin dari lebar ke dekat</text>
+</svg>

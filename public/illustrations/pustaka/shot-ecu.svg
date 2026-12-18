@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="ECU — hanya mata, detail terkecil">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#e8b08a"/>
+<path d="M 120 360 Q 600 60 1080 360 Q 600 660 120 360 Z" fill="#F5F7FA"/>
+<circle cx="600" cy="360" r="175" fill="#5b3a24"/><circle cx="600" cy="360" r="88" fill="#172438"/>
+<circle cx="655" cy="300" r="34" fill="#F5F7FA"/>
+<path d="M 120 360 Q 600 60 1080 360" stroke="#26303c" stroke-width="26" fill="none" stroke-linecap="round"/>
+<path d="M 250 180 Q 600 40 950 180" stroke="#26303c" stroke-width="34" fill="none" stroke-linecap="round"/>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">ECU — hanya mata, detail terkecil</text>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Panggung teater — kamera diam, tokoh bergerak">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#172438"/><path d="M 0 0 L 240 0 L 150 716 L 0 716 Z" fill="#8c2f39"/><path d="M 1200 0 L 960 0 L 1050 716 L 1200 716 Z" fill="#8c2f39"/><rect x="240" y="90" width="720" height="500" fill="#bfe8d8"/><rect x="240" y="500" width="720" height="90" fill="#6b4a2f"/>
+<circle cx="460" cy="257.0" r="27.0" fill="#e8b08a"/>
+<path d="M 433.0 257.0 A 27.0 27.0 0 0 1 487.0 257.0 L 487.0 247.55 A 27.0 21.6 0 0 0 433.0 247.55 Z" fill="#26303c"/>
+<circle cx="450.55" cy="259.7" r="2.4299999999999997" fill="#172438"/>
+<circle cx="469.45" cy="259.7" r="2.4299999999999997" fill="#172438"/>
+<path d="M 451.9 269.15 Q 460 275.9 468.1 269.15" stroke="#172438" stroke-width="2.16" fill="none" stroke-linecap="round"/>
+<path d="M 412.0 284.0 L 508.0 284.0 L 498.4 395.0 L 421.6 395.0 Z" fill="#16865E"/>
+<path d="M 412.0 288.0 L 378.4 395.0 L 400.0 407.0 L 424.0 332.0 Z" fill="#16865E"/>
+<path d="M 508.0 288.0 L 541.6 395.0 L 520.0 407.0 L 496.0 332.0 Z" fill="#16865E"/>
+<circle cx="385.6" cy="410.0" r="10.500000000000002" fill="#e8b08a"/>
+<circle cx="534.4" cy="410.0" r="10.500000000000002" fill="#e8b08a"/>
+<path d="M 421.6 395.0 L 458 395.0 L 443.2 530 L 414.4 530 Z" fill="#2b4a73"/>
+<path d="M 462 395.0 L 498.4 395.0 L 505.6 530 L 476.8 530 Z" fill="#2b4a73"/>
+<ellipse cx="428.8" cy="534" rx="26.400000000000002" ry="9.0" fill="#F5F7FA"/>
+<ellipse cx="491.2" cy="534" rx="26.400000000000002" ry="9.0" fill="#F5F7FA"/>
+<circle cx="700" cy="257.0" r="27.0" fill="#e8b08a"/>
+<path d="M 673.0 257.0 A 27.0 27.0 0 0 1 727.0 257.0 L 727.0 247.55 A 27.0 21.6 0 0 0 673.0 247.55 Z" fill="#26303c"/>
+<circle cx="690.55" cy="259.7" r="2.4299999999999997" fill="#172438"/>
+<circle cx="709.45" cy="259.7" r="2.4299999999999997" fill="#172438"/>
+<path d="M 691.9 269.15 Q 700 275.9 708.1 269.15" stroke="#172438" stroke-width="2.16" fill="none" stroke-linecap="round"/>
+<path d="M 652.0 284.0 L 748.0 284.0 L 738.4 395.0 L 661.6 395.0 Z" fill="#d64545"/>
+<path d="M 652.0 288.0 L 618.4 395.0 L 640.0 407.0 L 664.0 332.0 Z" fill="#d64545"/>
+<path d="M 748.0 288.0 L 781.6 395.0 L 760.0 407.0 L 736.0 332.0 Z" fill="#d64545"/>
+<circle cx="625.6" cy="410.0" r="10.500000000000002" fill="#e8b08a"/>
+<circle cx="774.4" cy="410.0" r="10.500000000000002" fill="#e8b08a"/>
+<path d="M 661.6 395.0 L 698 395.0 L 683.2 530 L 654.4 530 Z" fill="#2b4a73"/>
+<path d="M 702 395.0 L 738.4 395.0 L 745.6 530 L 716.8 530 Z" fill="#2b4a73"/>
+<ellipse cx="668.8" cy="534" rx="26.400000000000002" ry="9.0" fill="#F5F7FA"/>
+<ellipse cx="731.2" cy="534" rx="26.400000000000002" ry="9.0" fill="#F5F7FA"/><g transform="translate(600,655) rotate(-90) scale(0.8)"><rect x="-55" y="-38" width="110" height="76" rx="14" fill="#172438"/><path d="M 55 -22 L 105 -42 L 105 42 L 55 22 Z" fill="#1f3350"/><circle cx="0" cy="0" r="24" fill="#A3E6C4"/><circle cx="0" cy="0" r="11" fill="#172438"/></g>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">Panggung teater — kamera diam, tokoh bergerak</text>
+</svg>

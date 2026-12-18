@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Bayangan sebagai ancaman — siluet di dinding">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#d8d2bd"/>
+<path d="M 0 716 L 420 716 L 420 620 L 560 620 L 560 520 L 700 520 L 700 420 L 840 420 L 840 320 L 1200 320 L 1200 716 Z" fill="#b8b096"/>
+<g fill="#172438" opacity="0.92"><ellipse cx="760" cy="215" rx="58" ry="88"/><path d="M 695 520 L 712 305 L 808 305 L 830 520 Z"/><path d="M 712 360 L 565 500 L 605 535 L 720 435 Z"/><path d="M 808 360 L 955 480 L 920 520 L 800 435 Z"/></g>
+<circle cx="180" cy="150" r="55" fill="#f2c14e"/><text x="180" y="265" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="28" font-weight="700" fill="#172438">sumber cahaya</text>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">Bayangan sebagai ancaman — siluet di dinding</text>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Gabungan — dialog rapi dari dua aturan">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#bfe8d8"/><rect x="70" y="80" width="500" height="520" rx="20" fill="#F5F7FA"/><rect x="630" y="80" width="500" height="520" rx="20" fill="#F5F7FA"/>
+<circle cx="240" cy="204.2" r="34.199999999999996" fill="#e8b08a"/>
+<path d="M 205.8 204.2 A 34.199999999999996 34.199999999999996 0 0 1 274.2 204.2 L 274.2 192.23 A 34.199999999999996 27.36 0 0 0 205.8 192.23 Z" fill="#26303c"/>
+<circle cx="228.03" cy="207.61999999999998" r="3.0779999999999994" fill="#172438"/>
+<circle cx="251.97" cy="207.61999999999998" r="3.0779999999999994" fill="#172438"/>
+<path d="M 229.74 219.58999999999997 Q 240 228.14 250.26 219.58999999999997" stroke="#172438" stroke-width="2.7359999999999998" fill="none" stroke-linecap="round"/>
+<path d="M 179.2 238.39999999999998 L 300.8 238.39999999999998 L 288.64 379.0 L 191.35999999999999 379.0 Z" fill="#16865E"/>
+<path d="M 179.2 242.39999999999998 L 136.64 379.0 L 164.0 394.2 L 194.4 299.2 Z" fill="#16865E"/>
+<path d="M 300.8 242.39999999999998 L 343.36 379.0 L 316.0 394.2 L 285.6 299.2 Z" fill="#16865E"/>
+<circle cx="145.76" cy="398.0" r="13.3" fill="#e8b08a"/>
+<circle cx="334.24" cy="398.0" r="13.3" fill="#e8b08a"/>
+<path d="M 191.35999999999999 379.0 L 238 379.0 L 218.72 550 L 182.24 550 Z" fill="#2b4a73"/>
+<path d="M 242 379.0 L 288.64 379.0 L 297.76 550 L 261.28 550 Z" fill="#2b4a73"/>
+<ellipse cx="200.48" cy="554" rx="33.440000000000005" ry="10.600000000000001" fill="#F5F7FA"/>
+<ellipse cx="279.52" cy="554" rx="33.440000000000005" ry="10.600000000000001" fill="#F5F7FA"/>
+<circle cx="960" cy="204.2" r="34.199999999999996" fill="#e8b08a"/>
+<path d="M 925.8 204.2 A 34.199999999999996 34.199999999999996 0 0 1 994.2 204.2 L 994.2 192.23 A 34.199999999999996 27.36 0 0 0 925.8 192.23 Z" fill="#26303c"/>
+<circle cx="948.03" cy="207.61999999999998" r="3.0779999999999994" fill="#172438"/>
+<circle cx="971.97" cy="207.61999999999998" r="3.0779999999999994" fill="#172438"/>
+<path d="M 949.74 219.58999999999997 Q 960 228.14 970.26 219.58999999999997" stroke="#172438" stroke-width="2.7359999999999998" fill="none" stroke-linecap="round"/>
+<path d="M 899.2 238.39999999999998 L 1020.8 238.39999999999998 L 1008.64 379.0 L 911.36 379.0 Z" fill="#d64545"/>
+<path d="M 899.2 242.39999999999998 L 856.64 379.0 L 884.0 394.2 L 914.4 299.2 Z" fill="#d64545"/>
+<path d="M 1020.8 242.39999999999998 L 1063.36 379.0 L 1036.0 394.2 L 1005.6 299.2 Z" fill="#d64545"/>
+<circle cx="865.76" cy="398.0" r="13.3" fill="#e8b08a"/>
+<circle cx="1054.24" cy="398.0" r="13.3" fill="#e8b08a"/>
+<path d="M 911.36 379.0 L 958 379.0 L 938.72 550 L 902.24 550 Z" fill="#2b4a73"/>
+<path d="M 962 379.0 L 1008.64 379.0 L 1017.76 550 L 981.28 550 Z" fill="#2b4a73"/>
+<ellipse cx="920.48" cy="554" rx="33.440000000000005" ry="10.600000000000001" fill="#F5F7FA"/>
+<ellipse cx="999.52" cy="554" rx="33.440000000000005" ry="10.600000000000001" fill="#F5F7FA"/><path d="M 340 260 L 500 260" stroke="#16865E" stroke-width="12"/><polygon points="500,240 545,260 500,280" fill="#16865E"/><path d="M 860 260 L 700 260" stroke="#16865E" stroke-width="12"/><polygon points="700,240 655,260 700,280" fill="#16865E"/><text x="320" y="660" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="30" font-weight="700" fill="#172438">A menatap ke kanan</text><text x="880" y="660" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="30" font-weight="700" fill="#172438">B menatap ke kiri</text>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">Gabungan — dialog rapi dari dua aturan</text>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="ELS — tokoh sangat kecil, tempat bercerita">
+<rect width="1200" height="800" fill="#172438"/>
+
+<rect width="1200" height="716" fill="#bfe8d8"/>
+<circle cx="1050" cy="110" r="58" fill="#f2c14e"/>
+<rect x="60" y="210" width="430" height="330" fill="#F5F7FA"/>
+<path d="M 40 215 L 275 110 L 510 215 Z" fill="#172438"/>
+<rect x="245" y="400" width="70" height="140" fill="#1f3350"/>
+<g fill="#A3E6C4"><rect x="95" y="260" width="70" height="70"/><rect x="195" y="260" width="70" height="70"/><rect x="350" y="260" width="70" height="70"/><rect x="95" y="370" width="70" height="70"/><rect x="350" y="370" width="70" height="70"/></g>
+<rect x="0" y="540" width="1200" height="176" fill="#16865E"/>
+<path d="M 0 716 L 520 540 L 760 540 L 1200 716 Z" fill="#d9c9a3"/>
+<circle cx="990" cy="360" r="120" fill="#16865E"/><circle cx="900" cy="420" r="80" fill="#16865E"/>
+<rect x="975" y="440" width="30" height="130" fill="#6b4a2f"/>
+<rect x="560" y="250" width="10" height="300" fill="#172438"/><path d="M 570 255 L 660 280 L 570 310 Z" fill="#d64545"/>
+<circle cx="700" cy="478.55" r="8.549999999999999" fill="#e8b08a"/>
+<path d="M 691.45 478.55 A 8.549999999999999 8.549999999999999 0 0 1 708.55 478.55 L 708.55 475.5575 A 8.549999999999999 6.84 0 0 0 691.45 475.5575 Z" fill="#26303c"/>
+<circle cx="697.0075" cy="479.40500000000003" r="2" fill="#172438"/>
+<circle cx="702.9925" cy="479.40500000000003" r="2" fill="#172438"/>
+<path d="M 697.435 482.39750000000004 Q 700 484.535 702.565 482.39750000000004" stroke="#172438" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M 684.8 487.1 L 715.2 487.1 L 712.16 522.25 L 687.84 522.25 Z" fill="#16865E"/>
+<path d="M 684.8 491.1 L 674.16 522.25 L 681.0 526.05 L 688.6 502.3 Z" fill="#16865E"/>
+<path d="M 715.2 491.1 L 725.84 522.25 L 719.0 526.05 L 711.4 502.3 Z" fill="#16865E"/>
+<circle cx="676.44" cy="527.0" r="3.325" fill="#e8b08a"/>
+<circle cx="723.56" cy="527.0" r="3.325" fill="#e8b08a"/>
+<path d="M 687.84 522.25 L 698 522.25 L 694.68 565 L 685.56 565 Z" fill="#2b4a73"/>
+<path d="M 702 522.25 L 712.16 522.25 L 714.44 565 L 705.32 565 Z" fill="#2b4a73"/>
+<ellipse cx="690.12" cy="569" rx="8.360000000000001" ry="4.9" fill="#F5F7FA"/>
+<ellipse cx="709.88" cy="569" rx="8.360000000000001" ry="4.9" fill="#F5F7FA"/>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">ELS — tokoh sangat kecil, tempat bercerita</text>
+</svg>

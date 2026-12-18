@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="MCU — dada ke atas, emosi mulai terbaca">
+<rect width="1200" height="800" fill="#172438"/>
+<rect width="1200" height="716" fill="#A3E6C4"/><circle cx="600" cy="330" r="330" fill="#F5F7FA"/>
+<circle cx="600" cy="211.6" r="156.6" fill="#e8b08a"/>
+<path d="M 443.4 211.6 A 156.6 156.6 0 0 1 756.6 211.6 L 756.6 156.79 A 156.6 125.28 0 0 0 443.4 156.79 Z" fill="#26303c"/>
+<circle cx="545.19" cy="227.26" r="14.094" fill="#172438"/>
+<circle cx="654.81" cy="227.26" r="14.094" fill="#172438"/>
+<path d="M 553.02 282.07 Q 600 321.21999999999997 646.98 282.07" stroke="#172438" stroke-width="12.528" fill="none" stroke-linecap="round"/>
+<path d="M 321.59999999999997 368.2 L 878.4000000000001 368.2 L 822.72 1012.0000000000001 L 377.28 1012.0000000000001 Z" fill="#16865E"/>
+<path d="M 321.59999999999997 372.2 L 126.71999999999997 1012.0000000000001 L 251.99999999999994 1081.6000000000001 L 391.2 646.6 Z" fill="#16865E"/>
+<path d="M 878.4000000000001 372.2 L 1073.28 1012.0000000000001 L 948.0 1081.6000000000001 L 808.8 646.6 Z" fill="#16865E"/>
+<circle cx="168.47999999999996" cy="1099.0" r="60.900000000000006" fill="#e8b08a"/>
+<circle cx="1031.52" cy="1099.0" r="60.900000000000006" fill="#e8b08a"/>
+<path d="M 377.28 1012.0000000000001 L 598 1012.0000000000001 L 502.56 1795 L 335.52 1795 Z" fill="#2b4a73"/>
+<path d="M 602 1012.0000000000001 L 822.72 1012.0000000000001 L 864.48 1795 L 697.44 1795 Z" fill="#2b4a73"/>
+<ellipse cx="419.03999999999996" cy="1799" rx="153.12000000000003" ry="37.800000000000004" fill="#F5F7FA"/>
+<ellipse cx="780.96" cy="1799" rx="153.12000000000003" ry="37.800000000000004" fill="#F5F7FA"/>
+<rect x="0" y="716" width="1200" height="84" fill="#172438"/>
+<rect x="0" y="716" width="1200" height="6" fill="#16865E"/>
+<text x="600" y="770" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="700" fill="#F5F7FA">MCU — dada ke atas, emosi mulai terbaca</text>
+</svg>
