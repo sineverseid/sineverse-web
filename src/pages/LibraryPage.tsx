@@ -95,15 +95,20 @@ function LibraryBody({ body }: { body: string }) {
     const key = `b${idx}`
     if (!line) { flush(key); return }
     if (line.startsWith('## ')) { flush(key); blocks.push(<h2 key={key} className="library-body-h">{line.slice(3)}</h2>); return }
-    const img = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/)
-    if (img) {
+    // Gambar markdown di mana pun dalam baris (juga sesudah bullet/teks)
+    // selalu jadi gambar, tidak pernah tampil sebagai kode mentah.
+    const imgRe = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g
+    const imgs = [...line.matchAll(imgRe)]
+    if (imgs.length) {
       flush(key)
-      blocks.push(
-        <figure key={key} className="library-figure">
+      const rest = line.replace(imgRe, '').replace(/^[-*]\s*/, '').trim()
+      if (rest) blocks.push(<p key={`${key}-t`} className="library-body-p">{renderInline(rest, key)}</p>)
+      imgs.forEach((img, i) => blocks.push(
+        <figure key={`${key}-${i}`} className="library-figure">
           <img src={img[2]} alt={img[1]} loading="lazy" />
           {img[1] ? <figcaption>{img[1]}</figcaption> : null}
         </figure>,
-      )
+      ))
       return
     }
     if (line.startsWith('- ')) { if (ordered) flush(key); ordered = false; list.push(line.slice(2)); return }
