@@ -80,6 +80,64 @@ Catat apa yang berhasil dan apa yang ingin kamu perbaiki. Lalu buat film kedua d
 Di SINEVERSE, pelajar SMP belajar lewat Sineas Cilik dengan film solo di rumah, dan pelajar SMA/SMK belajar lewat Sineas Muda dengan sepuluh course dari dasar sinematografi sampai akting untuk kamera. Keduanya gratis dan dibimbing Mentor Sineas. Pendaftaran dibuka 1 Januari 2027, jadi kamu bisa ikut daftar tunggu dari sekarang.`,
   },
   {
+    slug: 'ekskul-film-di-sekolah',
+    title: 'Ekskul Film di Sekolah: Cara Memulai dan Mengelolanya',
+    category: 'Panduan',
+    img: './home-hero-film-crew.webp',
+    excerpt:
+      'Ekskul film bisa dimulai dari kelompok kecil, satu guru pembina, dan HP yang sudah dimiliki anggota. Ini delapan langkah memulainya dan cara mengelolanya agar tetap hidup satu semester.',
+    source:
+      'Ditulis untuk Jurnal SINEVERSE, platform belajar film gratis untuk pelajar Indonesia. Pendaftaran dibuka 1 Januari 2027, saat ini daftar tunggu.',
+    date: '19 Desember 2026',
+    author: 'Redaksi SINEVERSE',
+    abstract:
+      'Ekskul film sering tertunda karena sekolah merasa belum punya kamera, ruangan khusus, atau guru yang ahli film. Artikel panduan ini menunjukkan bahwa ekskul film dapat dimulai dari kelompok kecil pelajar, satu guru pembina, dan telepon genggam yang sudah dimiliki anggota, selama jadwalnya jelas, aturannya aman, dan karya kecilnya selesai. Pembahasan disusun dalam delapan langkah memulai, mulai dari mencari teman dan guru pembina, menyampaikan usulan sederhana, menentukan jadwal tetap, membagi peran secara bergilir, membuat aturan aman dan izin sejak awal, memulai dari film sangat pendek, memakai alat yang ada, hingga menayangkan karya dan memberi masukan. Artikel ini juga menguraikan pengelolaan satu semester, pengarsipan, beban anggota, pelibatan orang tua, evaluasi tanpa menjatuhkan, serta tiga kesalahan yang sering terjadi. Pelajar SMP dan SMA/SMK diajak memperkuat dasar lewat Sineas Cilik dan Sineas Muda di SINEVERSE.',
+    keywords:
+      'ekskul film; ekstrakurikuler film sekolah; belajar film; film pelajar; Sineas Cilik; Sineas Muda',
+    body: `## Mulai dari kelompok kecil, bukan peralatan mahal
+
+Ekskul film sering tertunda karena sekolah merasa belum punya kamera, ruangan khusus, atau guru yang ahli film. Padahal ekskul film bisa dimulai dari kelompok kecil pelajar yang mau belajar bercerita dengan gambar, satu guru pembina, dan HP yang sudah dimiliki anggota. Peralatan dapat menyusul. Yang paling penting di awal adalah jadwal yang jelas, aturan yang aman, dan karya kecil yang selesai.
+
+Ekskul film bukan hanya tempat membuat video untuk acara sekolah. Di dalamnya pelajar belajar menulis cerita, bekerja sama, mengatur waktu, menghargai izin orang lain, dan menerima masukan. Guru juga tidak harus menjadi sineas profesional. Tugas pembina adalah menjaga arah, keselamatan, dan keberlanjutan kegiatan.
+
+## Delapan langkah memulai ekskul film
+
+1. **Cari teman dan guru pembina.** Mulailah dari lima sampai sepuluh pelajar yang benar-benar berminat. Ajak satu guru menjadi pembina agar kegiatan diakui sekolah dan ada orang dewasa yang bertanggung jawab.
+2. **Sampaikan usulan sederhana.** Tulis tujuan, jadwal, tempat, jumlah anggota, dan rencana karya pertama dalam satu halaman. Usulan yang ringkas lebih mudah dipahami kepala sekolah dan orang tua.
+3. **Tentukan jadwal tetap.** Misalnya satu kali seminggu selama 60 sampai 90 menit setelah jam pelajaran. Jadwal yang tetap lebih baik daripada pertemuan panjang yang jarang terjadi.
+4. **Bagi peran bergilir.** Ketua, penulis, juru kamera, pemeran, penyunting, dan penata suara dapat berganti setiap proyek. Dengan begitu semua anggota belajar, bukan hanya yang sudah bisa.
+5. **Buat aturan aman sejak awal.** Minta izin orang tua, izin pemilik lokasi, dan izin orang yang wajahnya tampil. Jangan merekam di tempat pribadi, jangan memaksa teman tampil, dan jangan menyebarkan karya tanpa izin.
+6. **Mulai dari film sangat pendek.** Film satu sampai tiga menit tentang kehidupan sekolah sudah cukup untuk proyek pertama. Cerita kecil yang selesai mengajarkan lebih banyak daripada rencana besar yang berhenti.
+7. **Pakai alat yang ada.** HP, cahaya jendela, dan ruangan yang tenang sudah bisa dipakai belajar. Catat kebutuhan alat berdasarkan pengalaman proyek, bukan berdasarkan keinginan.
+8. **Tayangkan dan beri masukan.** Putar karya untuk anggota dan guru pembina. Bahas yang berhasil lebih dulu, lalu satu hal yang bisa diperbaiki pada proyek berikutnya.
+
+## Mengelola ekskul agar tetap hidup
+
+**Buat program satu semester.** Bagi kegiatan menjadi tahap belajar dasar, latihan pendek, produksi, dan pemutaran karya. Setiap pertemuan punya tujuan kecil, misalnya menulis ide satu kalimat, berlatih ukuran gambar, merekam suara yang jelas, atau menyunting satu adegan.
+
+**Simpan arsip dengan rapi.** Naskah, daftar anggota, izin tampil, dan file karya sebaiknya disimpan dalam satu folder yang hanya diakses pembina dan pengurus. Beri nama file yang jelas agar karya lama mudah ditemukan dan tidak tertukar.
+
+**Jaga beban anggota.** Ekskul tidak boleh mengganggu pelajaran dan istirahat. Batasi proyek besar, misalnya satu film utama dalam satu semester, diselingi latihan ringan. Anggota yang sedang ujian boleh beristirahat tanpa dihukum.
+
+**Libatkan orang tua dan sekolah.** Sampaikan jadwal, lokasi syuting, dan rencana penayangan kepada orang tua. Jika karya akan ditayangkan di luar sekolah atau diunggah ke internet, izinnya harus jelas dan terpisah dari izin mengikuti ekskul.
+
+**Evaluasi tanpa menjatuhkan.** Masukan diarahkan pada karya, bukan pada orangnya. Gunakan urutan sederhana: sebutkan bagian yang berhasil, jelaskan bagian yang membingungkan, lalu usulkan perbaikan yang bisa dicoba.
+
+## Tiga kesalahan yang sering terjadi
+
+**Menunggu alat lengkap.** Kamera bagus tidak otomatis membuat cerita bagus. Mulailah dengan HP dan selesaikan karya pertama.
+
+**Satu orang mengerjakan semuanya.** Jika ketua selalu menulis, merekam, dan menyunting, anggota lain tidak belajar dan ekskul mudah berhenti ketika ketua lulus.
+
+**Lupa izin dan keselamatan.** Syuting di jalan, merekam orang tanpa izin, atau mengunggah wajah teman tanpa persetujuan dapat merugikan orang lain. Izin adalah bagian dari belajar film, bukan urusan tambahan.
+
+## Penutup: karya kecil yang selesai
+
+Ekskul film yang baik tidak diukur dari mahalnya alat, tetapi dari anggota yang berani bercerita, bekerja sama, dan menyelesaikan karya dengan aman. Mulailah kecil, jadwalkan dengan tetap, bagi peran secara bergilir, dan rayakan setiap film yang selesai.
+
+Pelajar SMP dapat memperkuat dasar lewat Sineas Cilik di SINEVERSE, termasuk membuat film solo di rumah dengan bimbingan Mentor Sineas. Pelajar SMA/SMK dapat belajar lebih jauh lewat Sineas Muda, dari dasar sinematografi, penulisan skenario, penyutradaraan, editing, sampai akting untuk kamera. Keduanya gratis. Pendaftaran dibuka 1 Januari 2027, dan daftar tunggu dapat diikuti dari halaman Sineas Cilik atau Sineas Muda.`,
+  },
+  {
     slug: 'shot-size-els-sampai-ecu',
     title: 'Shot Size: ELS sampai ECU',
     category: 'Glosarium',
