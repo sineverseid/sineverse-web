@@ -21,7 +21,6 @@ export default function AboutPage({ section }: { section: AboutSection }) {
   // Syarat/Privasi, teks itu yang berlaku; belum ada = teks bawaan di
   // bawah. Draf Founder tidak pernah tampil di sini.
   const [published, setPublished] = useState<{ text: string; published_at?: string } | null>(null)
-  const [dpo, setDpo] = useState<{ nama?: string; kontak?: string } | null>(null)
   useEffect(() => {
     let alive = true
     const key = section === 'privasi' ? 'privasi_terbit' : section === 'syarat' ? 'syarat_terbit' : null
@@ -30,11 +29,6 @@ export default function AboutPage({ section }: { section: AboutSection }) {
         .then((v: any) => {
           if (alive && v && typeof v.text === 'string' && v.text.trim()) setPublished(v)
         })
-        .catch(() => undefined)
-    }
-    if (section === 'privasi') {
-      getFounderContent('dpo')
-        .then((v: any) => { if (alive && v && (v.nama || v.kontak)) setDpo(v) })
         .catch(() => undefined)
     }
     return () => { alive = false }
@@ -186,6 +180,13 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             Data yang dikumpulkan hanya yang diperlukan untuk akun dan belajar.
             SINEVERSE tidak meminta NIK, KTP, atau alamat rumah anak.
           </p>
+          <h2>Penanggung Jawab Perlindungan Data (DPO)</h2>
+          <p>
+            Arif Hidayat, Founder SINEVERSE, adalah penanggung jawab
+            perlindungan data (Data Protection Officer/DPO). Pertanyaan atau
+            permintaan terkait data pribadi dan data anak dapat disampaikan
+            ke <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>.
+          </p>
           <h2>Status PP TUNAS</h2>
           <p>
             Penyesuaian dengan PP TUNAS (Perlindungan Anak di Ruang Digital)
@@ -222,13 +223,15 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           {published.text.split(/\n{2,}/).map((para, i) => (
             <p key={i} style={{ whiteSpace: 'pre-wrap' }}>{para}</p>
           ))}
-          {section === 'privasi' && dpo && (
+          {section === 'privasi' && (
             <>
-              <h2>Penanggung Jawab Data (DPO)</h2>
-              <p>
-                {dpo.nama ? `${dpo.nama}. ` : ''}
-                {dpo.kontak ? <>Kontak: <a href={`mailto:${dpo.kontak}`}>{dpo.kontak}</a>.</> : null}
-              </p>
+          <h2>Penanggung Jawab Perlindungan Data (DPO)</h2>
+          <p>
+            Arif Hidayat, Founder SINEVERSE, adalah penanggung jawab
+            perlindungan data (Data Protection Officer/DPO). Pertanyaan atau
+            permintaan terkait data pribadi dan data anak dapat disampaikan
+            ke <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>.
+          </p>
             </>
           )}
         </div>
@@ -273,15 +276,13 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             Profil bisa diperbarui sendiri. Minta ubah/hapus akun dan data: email
             admin@sineverse.online.
           </p>
-          {dpo && (
-            <>
-              <h2>Penanggung Jawab Data (DPO)</h2>
-              <p>
-                {dpo.nama ? `${dpo.nama}. ` : ''}
-                {dpo.kontak ? <>Kontak: <a href={`mailto:${dpo.kontak}`}>{dpo.kontak}</a>.</> : null}
-              </p>
-            </>
-          )}
+          <h2>Penanggung Jawab Perlindungan Data (DPO)</h2>
+          <p>
+            Arif Hidayat, Founder SINEVERSE, adalah penanggung jawab
+            perlindungan data (Data Protection Officer/DPO). Pertanyaan atau
+            permintaan terkait data pribadi dan data anak dapat disampaikan
+            ke <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>.
+          </p>
           <h2>Keamanan</h2>
           <p>
             Password disimpan sebagai hash, tidak pernah tampil sebagai teks biasa. Akses data
