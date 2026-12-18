@@ -113,6 +113,7 @@ const GuardianTeacherPage = lazy(() => import('./pages/GuardianTeacherPage'))
 // Fase 6/7 Sineas Cilik: halaman publik Sineas Cilik terbuka nasional +
 // panel admin arsip minat sekolah (model lama, bukan syarat).
 const SmpPublicPage = lazy(() => import('./pages/SmpPublicPage'))
+const SmaPublicPage = lazy(() => import('./pages/SmaPublicPage'))
 const FounderToolPage = lazy(() => import('./pages/FounderToolPage'))
 const FounderMenuPage = lazy(() => import('./pages/FounderMenuPage'))
 const DokumenPage = lazy(() => import('./pages/DokumenPage'))
@@ -175,6 +176,7 @@ export default function App() {
                 dibaca tamu tanpa login. */}
             <Route path="sineas-cilik" element={<SmpPublicPage />} />
             <Route path="smp" element={<Navigate to="/sineas-cilik" replace />} />
+            <Route path="sineas-muda" element={<SmaPublicPage />} />
             <Route path="privasi" element={<AboutPage section="privasi" />} />
             <Route path="syarat" element={<AboutPage section="syarat" />} />
             <Route path="legalitas" element={<AboutPage section="legalitas" />} />

@@ -709,7 +709,7 @@ export default function HomePage() {
                   12 pertemuan: cerita, kamera HP, editing, film pendek solo di rumah. Komunitas
                   nasional termoderasi, tanpa DM.
                 </p>
-                <p>Gratis, daftar langsung. Akun aktif setelah orang tua/wali menyetujui.</p>
+                <p>Gratis. Pendaftaran dibuka 1 Januari 2027, akun aktif setelah orang tua/wali menyetujui.</p>
                 <Link to="/sineas-cilik" className="btn btn-primary">
                   Lihat Sineas Cilik
                   <span aria-hidden="true"> →</span>
@@ -719,9 +719,9 @@ export default function HomePage() {
                 <p className="jenjang-card-tag">Sineas Muda · SMA/SMK</p>
                 <h3>Belajar Film dari Nol sampai Produksi</h3>
                 <p>10 kursus dalam 20 minggu: sinematografi sampai produksi dan akting.</p>
-                <p>Gratis. Daftar langsung, mulai belajar.</p>
-                <Link to="/register" className="btn btn-primary">
-                  Daftar Sineas Muda
+                <p>Gratis. Pendaftaran dibuka saat peluncuran 1 Januari 2027.</p>
+                <Link to="/sineas-muda" className="btn btn-primary">
+                  Lihat Sineas Muda
                   <span aria-hidden="true"> →</span>
                 </Link>
               </article>

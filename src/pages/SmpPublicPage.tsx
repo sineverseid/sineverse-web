@@ -24,19 +24,20 @@ export default function SmpPublicPage() {
   return (
     <div className="page">
       <p className="muted">SINEVERSE — Sineas Cilik</p>
-      <h1>Membuat Film Pertamaku</h1>
+      <h1>Belajar Film untuk SMP — Sineas Cilik</h1>
       <p className="smp-public-lead">
-        Belajar film online bareng pelajar SMP se-Indonesia. Cukup pakai HP.
+        Kursus film gratis untuk pelajar SMP: membuat film pertamamu, online bareng pelajar se-Indonesia. Cukup pakai HP.
       </p>
       <div className="notice-box">
         <p>
-          <strong>Gratis</strong>, usia <strong>12+</strong>. Daftar langsung. Akun aktif
-          setelah izin orang tua/wali.
+          <strong>Gratis</strong>, usia <strong>12+</strong>. Pendaftaran dibuka saat
+          peluncuran <strong>1 Januari 2027</strong> — isi daftar tunggu sekarang.
+          Akun aktif setelah izin orang tua/wali.
         </p>
       </div>
       <p>
         <Link to="/register?jenjang=smp" className="btn btn-primary">
-          Daftar sebagai Pelajar SMP
+          Ikut Daftar Tunggu Sineas Cilik
           <span aria-hidden="true"> →</span>
         </Link>
       </p>
@@ -52,8 +53,7 @@ export default function SmpPublicPage() {
             </article>
           ))}
         </div>
-        <p className="notice-box">Kurikulum masih dikembangkan. Pembaruan menyusul.</p>
-        <p className="muted">Selesai modul dapat badge. Selesai semua dapat sertifikat.</p>
+        <p className="muted">Dibimbing Mentor Sineas. Selesai modul dapat badge, selesai semua dapat sertifikat. Film akhir dibuat solo di rumah, tanpa perlu bertemu orang asing.</p>
       </section>
 
       <section className="section" aria-label="Keamanan anak">
@@ -77,9 +77,12 @@ export default function SmpPublicPage() {
         <h2>Siap Membuat Film Pertamamu?</h2>
         <p>
           <Link to="/register?jenjang=smp" className="btn btn-primary">
-            Daftar sebagai Pelajar SMP
+            Ikut Daftar Tunggu Sineas Cilik
             <span aria-hidden="true"> →</span>
           </Link>
+        </p>
+        <p className="muted">
+          Untuk pelajar SMA/SMK ada <Link to="/sineas-muda">Sineas Muda</Link>.
         </p>
       </section>
     </div>
