@@ -25,10 +25,12 @@ export default function PdfPreview({ url, title }: { url: string; title: string 
   const [page, setPage] = useState(1)
   const [numPages, setNumPages] = useState(0)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [rendered, setRendered] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     setStatus('loading')
+    setRendered(false)
     setPage(1)
     setNumPages(0)
     void (async () => {
@@ -79,6 +81,8 @@ export default function PdfPreview({ url, title }: { url: string; title: string 
         canvas.height = Math.floor(viewport.height)
         task = pdfPage.render({ canvas, viewport })
         await task.promise
+        if (!cancelled) setRendered(true)
+        if (!cancelled) setRendered(true)
       } catch {
         // Render dibatalkan saat ganti halaman/dokumen bukan error user.
       }
@@ -99,7 +103,7 @@ export default function PdfPreview({ url, title }: { url: string; title: string 
 
   return (
     <div ref={wrapRef}>
-      {status === 'loading' ? <p className="muted">Memuat preview PDF…</p> : null}
+      {status === 'loading' || !rendered ? <p className="muted">Memuat preview PDF…</p> : null}
       <canvas
         ref={canvasRef}
         aria-label={`${title} halaman ${page}`}
@@ -115,11 +119,11 @@ export default function PdfPreview({ url, title }: { url: string; title: string 
       />
       {status === 'ready' && numPages > 1 ? (
         <p style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 10 }}>
-          <button type="button" className="btn" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+          <button type="button" className="btn" disabled={page <= 1} onClick={() => { setRendered(false); setPage((p) => Math.max(1, p - 1)) }}>
             Sebelumnya
           </button>
           <span className="muted">Halaman {page} dari {numPages}</span>
-          <button type="button" className="btn" disabled={page >= numPages} onClick={() => setPage((p) => Math.min(numPages, p + 1))}>
+          <button type="button" className="btn" disabled={page >= numPages} onClick={() => { setRendered(false); setPage((p) => Math.min(numPages, p + 1)) }}>
             Berikutnya
           </button>
         </p>
