@@ -21,6 +21,7 @@ import {
 } from '../lib/finalProjects'
 import type { FinalProject } from '../lib/finalProjects'
 import { fetchProfileNames, logAudit, supabase } from '../lib/supabase'
+import { isSmpStudent } from '../lib/childSafety'
 
 interface MentorOption {
   id: string
@@ -36,6 +37,11 @@ export default function FinalProjectsPage() {
   const [mentors, setMentors] = useState<MentorOption[]>([])
   // K14: mentor/admin tidak mendaftar sebagai siswa — mereka me-review.
   const isReviewer = profile?.role === 'mentor' || profile?.role === 'admin'
+  // Sineas Cilik (SMP) tidak memakai Proyek Akhir Sineas Muda — film
+  // solo mereka di /proyek-smp. SmpConsentGate sudah menutup rute ini;
+  // penjaga di sini supaya halaman tidak memuat/menampilkan apa pun
+  // bila gerbang berubah.
+  const isSmp = isSmpStudent(profile)
   const [review, setReview] = useState<FinalProject[]>([])
   const [ownerNames, setOwnerNames] = useState<Map<string, string>>(new Map())
   const [loading, setLoading] = useState(true)
@@ -48,6 +54,10 @@ export default function FinalProjectsPage() {
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
+    if (isSmpStudent(profile)) {
+      setLoading(false)
+      return
+    }
     // B38: proyek yang dipublikasikan dimuat untuk SEMUA pengunjung,
     // termasuk yang logout — sebelumnya `if (!user)` langsung return
     // sehingga daftar published selalu kosong untuk tamu.
@@ -110,7 +120,7 @@ export default function FinalProjectsPage() {
     return () => {
       cancelled = true
     }
-  }, [user, profile?.role])
+  }, [user, profile?.role, profile?.jenjang])
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
@@ -148,6 +158,22 @@ export default function FinalProjectsPage() {
   // P54: potong deskripsi panjang seperti DeadlinesPage (~120 karakter).
   const snippet = (d: string) => (d.length > 120 ? `${d.slice(0, 120).trimEnd()}…` : d)
 
+  if (isSmp) {
+    return (
+      <div className="page">
+        <h1>Halaman ini tertutup</h1>
+        <p className="notice-box">
+          Proyek Akhir ini untuk Sineas Muda. Film pertamamu dibuat sendiri di rumah lewat
+          menu Proyek.
+        </p>
+        <p>
+          <Link to="/proyek-smp" className="btn btn-primary">
+            Ke Proyek Saya
+          </Link>
+        </p>
+      </div>
+    )
+  }
   if (loading) return <div className="page"><p className="muted">Memuat Proyek Akhir…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
 
@@ -156,7 +182,7 @@ export default function FinalProjectsPage() {
       <PageHeader
         icon="project"
         title="Proyek Akhir"
-        subtitle="Film pendek akhir Akademi: kerjakan dalam 10 langkah bersama tim lintas sekolah, dinilai mentor, lalu dipublikasikan ke Etalase."
+        subtitle="Film pendek akhir Akademi dalam 10 langkah: kelulusan individual, dinilai mentor, lalu dipublikasikan ke Etalase. Kru lokal hanya opsional dan harus berizin tertulis — tanpa kru pun proyek tetap bisa selesai."
       />
       {notice && <p className="notice-box">{notice}</p>}
 

@@ -41,11 +41,70 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // App shell only. Supabase API responses are never cached.
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // App shell saja (audit 19 Des 2026): sebelumnya 518 file
+        // ter-precache (semua ilustrasi SVG + semua chunk halaman)
+        // sehingga unduhan pertama PWA belasan MB. Sekarang precache
+        // hanya index/offline, ikon, font, dan chunk bersama non-halaman;
+        // chunk *Page-* dan ilustrasi dimuat saat dibutuhkan lalu
+        // disimpan runtime cache di bawah. Supabase API tidak di-cache.
+        globPatterns: [
+          'index.html',
+          'offline.html',
+          'favicon.png',
+          'pwa-*.png',
+          'assets/*.js',
+          'assets/*.css',
+          'assets/*.woff2',
+        ],
         // pdf.js hanya untuk preview dokumen Founder/Admin: jangan
-        // precache chunk + worker-nya untuk semua pengguna.
-        globIgnores: ['**/pdf-*.js', '**/pdf.worker.min-*.js'],
+        // precache chunk + worker-nya untuk semua pengguna. FounderHome
+        // juga khusus Founder — chunk-nya tidak untuk semua pengguna.
+        globIgnores: [
+          'illustrations/**',
+          '**/*Page-*.js',
+          '**/FounderHome-*.js',
+          '**/pdf-*.js',
+          '**/pdf.worker.min-*.js',
+        ],
+        runtimeCaching: [
+          {
+            // Gambar same-origin (ilustrasi, hero, header): sekali
+            // (globalThis di service worker = scope SW; cast hanya
+            // untuk tsconfig node, hilang saat config ditranspile).
+            // diunduh, berikutnya dari cache.
+            urlPattern: ({ url, request }) =>
+              url.origin === (globalThis as unknown as { location: { origin: string } }).location.origin &&
+              request.destination === 'image',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'sineverse-images',
+              expiration: {
+                maxEntries: 150,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // Chunk halaman (*Page-*) + CSS malas: tampil dari cache
+            // sambil diperbarui di latar (hash nama file berubah tiap
+            // deploy, jadi versi lama tidak pernah dipakai ulang untuk
+            // build baru).
+            urlPattern: ({ url }) =>
+              url.origin === (globalThis as unknown as { location: { origin: string } }).location.origin &&
+              /\.(?:js|css)$/.test(url.pathname) &&
+              !url.pathname.endsWith('/sw.js'),
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'sineverse-js-css',
+              expiration: {
+                maxEntries: 80,
+                maxAgeSeconds: 60 * 60 * 24 * 7,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
         navigateFallback: 'index.html',
         // Jangan layani app shell untuk URL gambar/font: navigasi langsung
         // ke .jpg/.webp (mis. ilustrasi) harus mengembalikan gambarnya,

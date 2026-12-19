@@ -8,10 +8,10 @@ import ProtectedRoute, { RoleRoute } from './components/ProtectedRoute'
 import FounderViewOnly from './components/FounderViewOnly'
 import { AuthProvider } from './context/AuthContext'
 import HomePage from './pages/HomePage'
-import FounderHome from './components/FounderHome'
 
 // Code-splitting: halaman dimuat sesuai rute yang dibuka, bukan
 // semuanya di depan — bundle awal jadi kecil, muat ulang < 1 detik.
+const FounderHome = lazy(() => import('./components/FounderHome'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
 const AdminAnalyticsPage = lazy(() => import('./pages/AdminAnalyticsPage'))

@@ -43,8 +43,9 @@ const SMP_BLOCKED_PREFIXES = ['/mentors', '/jam-kantor', '/kru', '/proyek']
 // Menu Sineas Cilik: Beranda, Belajar, Komunitas, Proyek (solo),
 // Karya, Profil. Rute di luar menu tetap tertutup untuk akses
 // langsung via URL — Sekolah, Pertumbuhan, Mentor, Portofolio,
-// Acara, Pustaka, Etalase umum, Proyek Akhir, kompetisi, ujian,
-// nilai, tenggat, RPS, dan halaman perkenalan publik.
+// Acara, Webinar (termasuk /webinar/:id/daftar), Pustaka, Etalase
+// umum, Proyek Akhir, kompetisi, ujian, nilai, tenggat, RPS, dan
+// halaman perkenalan publik.
 // Detail karya /showcase/:id TETAP terbuka (formulir izin tampil
 // ada di sana, dijangkau dari halaman Karya SMP).
 const SMP_CLOSED_PREFIXES = [
@@ -53,6 +54,7 @@ const SMP_CLOSED_PREFIXES = [
   '/growth',
   '/portofolio',
   '/acara',
+  '/webinar',
   '/pustaka',
   '/proyek-akhir',
   '/kompetisi',

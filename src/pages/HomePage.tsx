@@ -21,7 +21,7 @@
 //   Apa Itu 2 kolom (nilai LEARN/CREATE/COLLABORATE di dalam
 //   "Selengkapnya"), Jelajahi 2x2 sebagai kartu navigasi langsung,
 //   CTA horizontal (teks kiri, tombol kanan).
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import '../index-homepage.css'
 import Icon from '../components/icons'
@@ -35,7 +35,11 @@ import type { MentorGroupSummary } from '../lib/mentorGroup'
 import { topRecommendations } from '../lib/recommendations'
 import { filterCoursesForProfile } from '../lib/jenjang'
 import SmpHome from '../components/SmpHome'
-import FounderHome from '../components/FounderHome'
+import { useRegistrationOpen } from '../lib/registrationGate'
+
+// Dashboard Founder dimuat malas: hanya Founder yang membutuhkannya,
+// tamu/siswa tidak ikut mengunduhnya di bundle Beranda.
+const FounderHome = lazy(() => import('../components/FounderHome'))
 import { isSmpStudent } from '../lib/childSafety'
 import { getDailyQuote } from '../lib/founder'
 import { courseIllustration, rpsWeekLabel } from '../lib/brand'
@@ -195,8 +199,8 @@ const LANDING_STATS = [
 const HOW_STEPS = [
   {
     n: '1',
-    title: 'Daftar',
-    desc: 'Buat akun gratis sebagai pelajar — tanpa syarat pengalaman membuat film.',
+    title: 'Ikut daftar tunggu',
+    desc: 'Pendaftaran dibuka saat launching 1 Januari 2027. Ikut daftar tunggu gratis sekarang — tanpa syarat pengalaman membuat film.',
   },
   {
     n: '2',
@@ -206,7 +210,7 @@ const HOW_STEPS = [
   {
     n: '3',
     title: 'Berkarya & sertifikat',
-    desc: 'Buat film bareng tim lintas sekolah. Lulus = portofolio + sertifikat.',
+    desc: 'Buat film solo karyamu sendiri. Lulus = portofolio + sertifikat.',
   },
 ]
 // FAQ calon siswa — jawaban dari dokumen SINEVERSE yang sudah ada:
@@ -222,7 +226,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Siapa yang bisa bergabung?',
-    a: 'Pelajar se-Indonesia, pemula atau yang sudah berkarya. SMA/SMK langsung daftar; SMP daftar langsung dengan persetujuan orang tua/wali. Mentor bergabung setelah diverifikasi admin.',
+    a: 'Pelajar se-Indonesia, pemula atau yang sudah berkarya. Pendaftaran dibuka saat launching 1 Januari 2027 — sekarang ikut daftar tunggu dulu. Sineas Cilik (SMP): akun aktif setelah persetujuan orang tua/wali. Mentor bergabung setelah diverifikasi admin.',
   },
   {
     q: 'Bagaimana sistem belajarnya?',
@@ -246,13 +250,15 @@ const FAQ_ITEMS = [
 // ditampilkan sebagai chip di banner ajakan bergabung.
 const COMMUNITY_BENEFITS = [
   'Materi & bimbingan Mentor Sineas',
-  'Proyek kolaborasi lintas sekolah',
+  'Tugas praktik & proyek akhir film solo',
   'Portofolio & sertifikat',
   'Jaringan pembuat film muda',
 ]
 
 export default function HomePage() {
   const { user, profile, loading: authLoading, profileLoading, refreshProfile } = useAuth()
+  // Label CTA mengikuti sakelar pendaftaran (fail-closed = daftar tunggu).
+  const registrationOpen = useRegistrationOpen()
   const [courses, setCourses] = useState<Course[]>([])
   const [enrolledIds, setEnrolledIds] = useState<string[]>([])
   const [progress, setProgress] = useState<LessonProgress[]>([])
@@ -541,7 +547,7 @@ export default function HomePage() {
             dataLoading={dataLoading}
           />
         ) : profile?.role === 'founder' ? (
-          <FounderHome profileName={profile?.name ?? profile?.email ?? 'Founder'} />
+          <Suspense fallback={<p className="muted">Memuat dashboard Founder…</p>}><FounderHome profileName={profile?.name ?? profile?.email ?? 'Founder'} /></Suspense>
         ) : profile?.role === 'mentor' ? (
           <MentorHome
             userId={user.id}
@@ -597,7 +603,7 @@ export default function HomePage() {
               </p>
               <div className="landing-hero-actions">
                 <Link to="/register" className="btn btn-hero">
-                  Daftar Gratis
+                  {registrationOpen ? 'Daftar Gratis' : 'Ikut Daftar Tunggu'}
                   <span aria-hidden="true"> →</span>
                 </Link>
                 <Link to="/login" className="btn btn-outline-light">
@@ -838,7 +844,7 @@ export default function HomePage() {
               </p>
             </div>
             <Link to="/register" className="btn btn-hero">
-              Gabung Sekarang
+              {registrationOpen ? 'Gabung Sekarang' : 'Ikut Daftar Tunggu'}
               <span aria-hidden="true"> →</span>
             </Link>
           </section>

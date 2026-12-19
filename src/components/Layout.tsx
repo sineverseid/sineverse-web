@@ -24,6 +24,7 @@ import InstallPrompt from './InstallPrompt'
 import SinebotFab from './SinebotFab'
 import SmpConsentGate from './SmpConsentGate'
 import { isSmpStudent } from '../lib/childSafety'
+import { useRegistrationOpen } from '../lib/registrationGate'
 
 type Role = 'siswa' | 'mentor' | 'admin' | 'founder'
 
@@ -136,6 +137,9 @@ const SMP_NAV_ITEMS: NavEntry[] = [
 const remindersCheckedFor = new Set<string>()
 
 export default function Layout() {
+  // Label CTA panel tamu mengikuti sakelar pendaftaran
+  // (fail-closed = daftar tunggu).
+  const registrationOpen = useRegistrationOpen()
   const { user, profile, signOut, registrationNotice, dismissRegistrationNotice, profileLoading } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -575,9 +579,16 @@ export default function Layout() {
                   { to: '/sineas-muda', label: 'Sineas Muda (SMA/SMK)' },
                   { to: '/showcase/perkenalan', label: 'Etalase Karya' },
                   { to: '/acara', label: 'Acara' },
+                  { to: '/pustaka', label: 'Pustaka' },
+                  { to: '/jurnal', label: 'Jurnal' },
+                  { to: '/legalitas', label: 'Legalitas' },
+                  { to: '/tentang', label: 'Tentang' },
                   { to: '/bantuan', label: 'Bantuan' },
                   { to: '/login', label: 'Masuk' },
-                  { to: '/register', label: 'Daftar' },
+                  {
+                    to: '/register',
+                    label: registrationOpen ? 'Daftar' : 'Ikut Daftar Tunggu',
+                  },
                 ].map((item) => (
                   <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={() => setGuestMenuOpen(false)}>
                     {item.label}

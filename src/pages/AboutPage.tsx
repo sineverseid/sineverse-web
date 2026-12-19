@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getFounderContent } from '../lib/founder'
+import { useRegistrationOpen } from '../lib/registrationGate'
 
 export type AboutSection = 'tentang' | 'privasi' | 'syarat' | 'legalitas' | 'perlindungan-anak'
 
@@ -17,6 +18,8 @@ const TABS: { id: AboutSection; label: string; to: string }[] = [
 ]
 
 export default function AboutPage({ section }: { section: AboutSection }) {
+  // Label CTA mengikuti sakelar pendaftaran (fail-closed = daftar tunggu).
+  const registrationOpen = useRegistrationOpen()
   // Versi terbit Founder (migrasi 128): bila Founder sudah menerbitkan
   // Syarat/Privasi, teks itu yang berlaku; belum ada = teks bawaan di
   // bawah. Draf Founder tidak pernah tampil di sini.
@@ -72,7 +75,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <h2>Latar Belakang</h2>
           <p>
             Banyak pelajar suka film, tapi belum punya ruang terarah untuk belajar dari dasar,
-            berlatih bareng mentor, dan berkarya dalam tim. SINEVERSE mengisi ruang itu.
+            berlatih dengan bimbingan mentor, dan berkarya lewat film solo karyanya sendiri. SINEVERSE mengisi ruang itu.
           </p>
           <h2>Visi</h2>
           <p>Generasi muda Indonesia yang melek film dan percaya diri bercerita lewat karya.</p>
@@ -80,21 +83,22 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <ul>
             <li>Belajar film gratis dan terstruktur, dasar sampai lanjutan.</li>
             <li>Komunitas pembuat film muda lintas sekolah dan daerah.</li>
-            <li>Ruang kolaborasi nyata menghasilkan karya.</li>
+            <li>Ruang berkarya nyata: film solo dengan umpan balik komunitas termoderasi.</li>
           </ul>
           <h2>Tujuan</h2>
           <p>Belajar terarah, praktik lewat tugas dan proyek nyata, apresiasi karya anggota.</p>
           <h2>Siapa yang Dapat Bergabung</h2>
           <ul>
             <li>Pelajar se-Indonesia, pemula atau yang sudah berkarya.</li>
-            <li>Sineas Muda: daftar langsung.</li>
-            <li>Sineas Cilik: daftar langsung, akun aktif setelah persetujuan orang tua/wali.</li>
+            <li>Pendaftaran dibuka saat launching 1 Januari 2027 — sekarang ikut daftar tunggu dulu.</li>
+            <li>Sineas Muda (SMA/SMK): proyek akhir film individu.</li>
+            <li>Sineas Cilik (SMP): film solo di rumah, akun aktif setelah persetujuan orang tua/wali.</li>
             <li>Mentor/praktisi: bergabung setelah diverifikasi admin.</li>
           </ul>
           <h2>Manfaat</h2>
           <ul>
             <li>Materi + bimbingan mentor.</li>
-            <li>Proyek kolaborasi lintas sekolah.</li>
+            <li>Proyek akhir film solo + umpan balik komunitas termoderasi.</li>
             <li>Portofolio + sertifikat.</li>
             <li>Jaringan pembuat film muda se-Indonesia.</li>
           </ul>
@@ -105,7 +109,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           </p>
           <p>
             <Link to="/register" className="btn btn-primary">
-              Daftar Gratis
+              {registrationOpen ? 'Daftar Gratis' : 'Ikut Daftar Tunggu'}
             </Link>
           </p>
         </div>

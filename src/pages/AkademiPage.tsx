@@ -20,7 +20,12 @@ import { Link } from 'react-router-dom'
 import CourseCard from '../components/CourseCard'
 import { useAuth } from '../context/AuthContext'
 import { RPS_COURSE_ORDER, rpsWeekLabel } from '../lib/brand'
-import { fetchCourses, fetchProfileNames, supabase } from '../lib/supabase'
+import {
+  fetchCourseLessonCounts,
+  fetchCourses,
+  fetchProfileNames,
+  supabase,
+} from '../lib/supabase'
 import {
   courseJenjang,
   filterCoursesForProfile,
@@ -70,8 +75,9 @@ export default function AkademiPage() {
     string,
     { status: string; decision_note: string | null }
   > | null>(null)
-  // Jumlah pertemuan per course (data asli modules+lessons) untuk baris
-  // ringkas di kartu: "11 pertemuan • Minggu 1–2 • Proyek akhir".
+  // Jumlah pertemuan per course (RPC get_course_lesson_counts, migrasi
+  // 165) untuk baris ringkas di kartu: "11 pertemuan • Minggu 1–2 •
+  // Proyek akhir".
   const [lessonCounts, setLessonCounts] = useState<Map<string, number>>(new Map())
 
   const isSiswa = profile?.role === 'siswa'
@@ -197,6 +203,9 @@ export default function AkademiPage() {
   }, [isAdmin, courses])
 
   // Kursus Saya (siswa): enrollment saya + progres per course.
+  // Baca modules/lessons langsung tetap sah di sini: progres hanya
+  // ditampilkan untuk course yang saya ikuti (enrolled, migrasi 165);
+  // course lain memang tidak mengembalikan baris dan tidak dipakai.
   // Sineas Muda: lesson selesai dari lesson_progress. Sineas Cilik:
   // sumber benarnya tugas TERKUMPUL (bukan draf) per pertemuan —
   // sama seperti Beranda/kunci berurutan (audit 19 Des 2026);
@@ -280,29 +289,42 @@ export default function AkademiPage() {
     }
   }, [user?.id, isSiswa, courses, profile?.jenjang])
 
-  // Jumlah pertemuan tiap course untuk kartu katalog. Satu query per
-  // tabel untuk semua course; gagal = kartu tampil tanpa baris ringkas.
+  // Jumlah pertemuan tiap course untuk kartu katalog. Migrasi 165:
+  // modules/lessons hanya terbaca enrolled/pengampu/admin/founder, jadi
+  // hitungan katalog diambil dari RPC get_course_lesson_counts (server
+  // menyaring per katalog pemanggil) — siswa belum enrolled tetap
+  // melihat "11 pertemuan" tanpa isi lesson terbuka. Gagal = kartu
+  // tampil tanpa baris ringkas.
   useEffect(() => {
     if (courses.length === 0) return
     let cancelled = false
     async function loadCounts() {
       try {
-        const [{ data: mods }, { data: less }] = await Promise.all([
-          supabase.from('modules').select('id,course_id'),
-          supabase.from('lessons').select('id,module_id'),
-        ])
-        if (cancelled) return
-        const moduleCourse = new Map(
-          ((mods ?? []) as { id: string; course_id: string }[]).map((m) => [m.id, m.course_id]),
-        )
-        const counts = new Map<string, number>()
-        for (const l of (less ?? []) as { id: string; module_id: string }[]) {
-          const cid = moduleCourse.get(l.module_id)
-          if (cid) counts.set(cid, (counts.get(cid) ?? 0) + 1)
-        }
-        setLessonCounts(counts)
+        const counts = await fetchCourseLessonCounts()
+        if (!cancelled) setLessonCounts(counts)
       } catch {
-        // Baris ringkas opsional; katalog tetap tampil.
+        // RPC belum ada (migrasi 165 belum diterapkan): hitung langsung
+        // cara lama — sebelum 165 modules/lessons memang terbaca
+        // katalog; sesudah 165 jalur ini hanya mengembalikan course
+        // enrolled/pengampu, jadi tidak membocorkan apa pun.
+        try {
+          const [{ data: mods }, { data: less }] = await Promise.all([
+            supabase.from('modules').select('id,course_id'),
+            supabase.from('lessons').select('id,module_id'),
+          ])
+          if (cancelled) return
+          const moduleCourse = new Map(
+            ((mods ?? []) as { id: string; course_id: string }[]).map((m) => [m.id, m.course_id]),
+          )
+          const counts = new Map<string, number>()
+          for (const l of (less ?? []) as { id: string; module_id: string }[]) {
+            const cid = moduleCourse.get(l.module_id)
+            if (cid) counts.set(cid, (counts.get(cid) ?? 0) + 1)
+          }
+          setLessonCounts(counts)
+        } catch {
+          // Baris ringkas opsional; katalog tetap tampil.
+        }
       }
     }
     void loadCounts()

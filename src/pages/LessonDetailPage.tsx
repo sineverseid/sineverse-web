@@ -2342,7 +2342,9 @@ export default function LessonDetailPage() {
                 <div className="discussion-item" style={{ textAlign: 'left' }}>
                   <p style={{ margin: '0 0 0.35rem', textAlign: 'left' }}><strong className="topic-prompt">Topik diskusi</strong></p>
                   <p className="discussion-meta" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', margin: '0 0 0.5rem', textAlign: 'left' }}>
-                    <span className="discussion-author">{mentorName ?? 'Mentor'}</span> ·{' '}
+                    {/* Kursus SMP: penulis topik tampil "Mentor Sineas"
+                        tanpa nama pribadi (keputusan 18 Des 2026). */}
+                    <span className="discussion-author">{smpLesson ? 'Mentor Sineas' : (mentorName ?? 'Mentor')}</span> ·{' '}
                     <span className="chip">Mentor</span> ·{' '}
                     {new Date(discussionPrompt.created_at).toLocaleString('id-ID')}
                   </p>

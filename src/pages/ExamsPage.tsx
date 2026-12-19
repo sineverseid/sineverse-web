@@ -197,6 +197,10 @@ export function ExamPage() {
   const [exam, setExam] = useState<CompetencyExam | null>(null)
   const [questions, setQuestions] = useState<ExamQuestion[] | null>(null)
   const [missingQuestions, setMissingQuestions] = useState(false)
+  // Pratinjau admin/mentor ditolak RPC get_exam_questions: tampilkan
+  // pesan ramah di tempat soal, bukan mengosongkan seluruh halaman
+  // ujian dengan error mentah (perbaikan server menyusul terpisah).
+  const [previewError, setPreviewError] = useState<string | null>(null)
   const [attempts, setAttempts] = useState<ExamAttempt[]>([])
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
@@ -253,7 +257,12 @@ export function ExamPage() {
           const { data, error: rpcErr } = await supabase.rpc('get_exam_questions', { p_exam_id: examId })
           if (rpcErr) {
             if (isMissingTableError(rpcErr) || String(rpcErr.code) === 'PGRST202') setMissingQuestions(true)
-            else throw rpcErr
+            else if ((isAdmin || mentor) && !cancelled) {
+              setPreviewError(
+                friendlyError(rpcErr, 'Pratinjau soal belum bisa dibuka.'),
+              )
+              setQuestions([])
+            } else throw rpcErr
           } else if (!cancelled) {
             // Penjelasan tidak pernah ditampilkan sebelum submit, walau
             // respons lama masih menyertakannya.
@@ -445,6 +454,8 @@ export function ExamPage() {
           lolos gerbang melihat pesan gerbangnya. */}
       {missingQuestions ? (
         <MigrationNotice migration="009" />
+      ) : previewError ? (
+        <p className="notice-box">{previewError}</p>
       ) : (questions ?? []).length === 0 && (isAdmin || isCourseMentor || hasCourseCert === true) ? (
         <p className="empty">Belum ada soal untuk ujian ini. Mentor menambahkan soal lewat Penyusun Kursus.</p>
       ) : isAdmin || isCourseMentor ? (

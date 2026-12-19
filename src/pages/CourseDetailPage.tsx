@@ -276,6 +276,42 @@ export default function CourseDetailPage() {
           }
         })()
 
+        // Status pendaftaran dipakai dua tempat: blok pendaftaran dan blok
+        // nilai per komponen — satu query, dibagikan lewat promise ini.
+        const enrollmentTask: Promise<boolean> = user
+          ? (async () => {
+              try {
+                const enr = await fetchEnrollment(user.id, c.id)
+                return enr !== null
+              } catch {
+                // Enrollment gagal dibaca: perlakukan sebagai belum terdaftar.
+                return false
+              }
+            })()
+          : Promise.resolve(false)
+
+        // Migrasi 165: isi course (modules/lessons langsung) hanya untuk
+        // enrolled/pengampu (mentor utama + co-teacher)/admin/founder
+        // (can_read_course). Siswa login belum enrolled memakai ringkasan
+        // katalog get_public_course (judul modul/lesson saja) untuk
+        // akordeon "Yang akan kamu pelajari" + tab Materi terkunci.
+        const contentAccessTask: Promise<boolean> = (async () => {
+          if (c.mentor_id !== null && c.mentor_id === user.id) return true
+          if (profile?.role === 'admin' || profile?.role === 'founder') return true
+          if (await enrollmentTask) return true
+          try {
+            const { data } = await supabase
+              .from('course_teachers')
+              .select('course_id')
+              .eq('course_id', c.id)
+              .eq('user_id', user.id)
+              .maybeSingle()
+            return data !== null
+          } catch {
+            return false
+          }
+        })()
+
         const modulesTask = (async (): Promise<Lesson[]> => {
           // Modul + lesson: gagal tidak boleh mengosongkan halaman.
           // Satu query lesson untuk semua modul (bukan satu per modul),
@@ -286,7 +322,28 @@ export default function CourseDetailPage() {
           // Mengembalikan lesson agar tugas nilai bisa memakai lesson
           // yang sama tanpa query ulang.
           try {
+            if (!(await contentAccessTask)) {
+              // Belum enrolled: katalog saja lewat RPC (judul modul +
+              // judul lesson, tanpa isi). Course belum terbit tidak
+              // dikembalikan RPC — akordeon kosong, halaman tetap jalan.
+              const pub = await fetchPublicCourse(c.id)
+              if (!pub) return []
+              if (!cancelled) setModules(pub.modules)
+              return pub.modules.flatMap((m) => m.lessons)
+            }
             const mods = await fetchModules(c.id)
+            if (mods.length === 0) {
+              // Baca langsung kosong padahal merasa berhak (mis. enrolled
+              // SMP yang consent-nya belum aktif — can_read_course
+              // menolak): tampilkan akordeon katalog judul saja daripada
+              // "Belum ada modul". Course yang memang kosong / belum
+              // terbit tidak dikembalikan RPC, lanjut jalur kosong biasa.
+              const pub = await fetchPublicCourse(c.id).catch(() => null)
+              if (pub && pub.modules.length > 0) {
+                if (!cancelled) setModules(pub.modules)
+                return pub.modules.flatMap((m) => m.lessons)
+              }
+            }
             const orderByModule = new Map(mods.map((m) => [m.id, m.order_index]))
             let lessons: Lesson[] = []
             if (mods.length > 0) {
@@ -311,20 +368,6 @@ export default function CourseDetailPage() {
             return []
           }
         })()
-
-        // Status pendaftaran dipakai dua tempat: blok pendaftaran dan blok
-        // nilai per komponen — satu query, dibagikan lewat promise ini.
-        const enrollmentTask: Promise<boolean> = user
-          ? (async () => {
-              try {
-                const enr = await fetchEnrollment(user.id, c.id)
-                return enr !== null
-              } catch {
-                // Enrollment gagal dibaca: perlakukan sebagai belum terdaftar.
-                return false
-              }
-            })()
-          : Promise.resolve(false)
 
         const gradesTask = (async () => {
           // B21: Nilai per komponen hanya untuk siswa yang TERDAFTAR di
@@ -367,7 +410,10 @@ export default function CourseDetailPage() {
 
         const liveTask = (async () => {
           // Kelas live: gagal memuat hanya menampilkan notice di seksinya.
+          // Hanya pembaca isi (tautan Meet tidak diambil untuk
+          // non-enrolled; seksinya pun tersembunyi untuk mereka).
           try {
+            if (!(await contentAccessTask)) return
             const lc = await fetchLiveClasses(c.id)
             if (!cancelled) setLiveClasses(lc)
           } catch {
@@ -378,7 +424,10 @@ export default function CourseDetailPage() {
         const listsTask = (async () => {
           // Tugas + diskusi course untuk panel tab: satu query per daftar
           // untuk semua lesson course (fungsi yang sama dipakai gradesTask).
+          // Migrasi 165: hanya pembaca isi — non-enrolled tidak memuat
+          // tugas/diskusi (tabnya memang tersembunyi, RLS pun menolak).
           try {
+            if (!(await contentAccessTask)) return
             const lessons = await modulesTask
             if (lessons.length === 0) return
             const lessonIds = lessons.map((l) => l.id)
@@ -400,8 +449,11 @@ export default function CourseDetailPage() {
           // kuis + resources + kuesioner + attempt/submission/respons user.
           // Resources diambil per lesson (tidak ada fetch batch-nya);
           // satu lesson gagal tidak boleh merusak lesson lain.
+          // Migrasi 165: hanya pembaca isi — kartu pertemuan non-enrolled
+          // terkunci, data langkahnya tidak perlu (dan tidak terbaca).
           if (!user) return
           try {
+            if (!(await contentAccessTask)) return
             const lessons = await modulesTask
             if (lessons.length === 0) return
             const lessonIds = lessons.map((l) => l.id)
@@ -710,7 +762,9 @@ export default function CourseDetailPage() {
     const materiDone = lessonStatus === 'in_progress' || lessonStatus === 'completed'
     const tugasDone =
       lessonAssignments.length === 0 ||
-      lessonAssignments.some((a) => mySubmissions.some((s) => s.assignment_id === a.id)) ||
+      lessonAssignments.some((a) =>
+        mySubmissions.some((s) => s.assignment_id === a.id && !s.is_draft),
+      ) ||
       stepsFailed
     const vconAcked = upcomingLive.some((lc) => myVconAcks.has(`${lesson.id}:${lc.id}`))
     const vconDone = upcomingLive.length === 0 || vconAcked || stepsFailed
@@ -774,7 +828,11 @@ export default function CourseDetailPage() {
   // terbuka setelah tugas pertemuan sebelumnya dikumpulkan. Fail-open
   // bila data langkah gagal dimuat (stepsFailed), sama seperti kunci
   // langkah lama; mentor pengampu dan admin tidak dikunci.
-  const submittedAssignmentIds = new Set(mySubmissions.map((s) => s.assignment_id))
+  // Draf belum terkumpul: tidak membuka pertemuan berikutnya, tidak
+  // menghitung badge, dan tidak menandai tugas "sudah dikumpulkan".
+  const submittedAssignmentIds = new Set(
+    mySubmissions.filter((s) => !s.is_draft).map((s) => s.assignment_id),
+  )
   const smpLessonLocked = (index: number): boolean => {
     if (!smpCourse || !applyStepLocks || stepsFailed || index <= 0) return false
     const prev = allLessons[index - 1]
@@ -1535,7 +1593,7 @@ export default function CourseDetailPage() {
     if ((a.kind ?? 'weekly') !== 'weekly') return null
     const lesson = allLessons.find((l) => l.id === a.lesson_id)
     if (!lesson) return null
-    if (mySubmissions.some((sub) => sub.assignment_id === a.id)) return null
+    if (mySubmissions.some((sub) => sub.assignment_id === a.id && !sub.is_draft)) return null
     const state = lessonStepState(lesson)
     return state.lockedTugas ? state.firstUnfinished : null
   }
@@ -1819,7 +1877,14 @@ export default function CourseDetailPage() {
       <p className="muted">
         {course.category ?? 'Lainnya'} · {course.level ?? 'Semua level'}
         {week ? ` · ${week}` : ''} · Mentor:{' '}
-        {mentorFailed ? 'gagal dimuat' : (mentorName ?? 'Belum ditugaskan')}
+        {/* Kursus SMP: guru tampil sebagai "Mentor Sineas" tanpa nama
+            pribadi (keputusan 18 Des 2026), sama seperti kartu Topik
+            Diskusi di LessonDetailPage. */}
+        {smpCourse && course.mentor_id
+          ? 'Mentor Sineas'
+          : mentorFailed
+            ? 'gagal dimuat'
+            : (mentorName ?? 'Belum ditugaskan')}
       </p>
       {allLessons.length > 0 && (
         <div className="course-summary-chips" aria-label="Ringkasan kursus">
@@ -1883,8 +1948,9 @@ export default function CourseDetailPage() {
         <button type="button" className="btn btn-ghost btn-small" onClick={() => setIndexOpen(true)}>
           ☰ Indeks Kursus
         </button>
-        {/* Kursus SMP tidak memakai buku nilai persentase (Fase 3). */}
-        {!smpCourse && (
+        {/* Kursus SMP tidak memakai buku nilai persentase (Fase 3);
+            tamu tidak punya nilai, tombol Gradebook disembunyikan. */}
+        {!smpCourse && user && (
           <Link to={`/course/${course.id}/gradebook`} className="btn btn-ghost btn-small">
             Gradebook
           </Link>

@@ -24,6 +24,7 @@
 // Tanpa nama mentor di halaman publik mana pun (keputusan Arif, 9 Des 2026).
 import { Link, useParams } from 'react-router-dom'
 import { courseIllustration, rpsWeekLabel } from '../lib/brand'
+import { useRegistrationOpen } from '../lib/registrationGate'
 import '../index-homepage.css'
 
 export interface PublicCourse {
@@ -153,6 +154,8 @@ export function findPublicCourse(slug: string | undefined): PublicCourse | undef
 }
 
 export function CoursePublicPage() {
+  // Label CTA mengikuti sakelar pendaftaran (fail-closed = daftar tunggu).
+  const registrationOpen = useRegistrationOpen()
   const { slug } = useParams()
   const idx = PUBLIC_COURSES.findIndex((c) => c.slug === slug)
   const course = idx === -1 ? undefined : PUBLIC_COURSES[idx]
@@ -204,10 +207,12 @@ export function CoursePublicPage() {
       <div className="course-cta">
         <h3>Siap membuat filmmu sendiri?</h3>
         <p>
-          Sineas Muda, gratis, tanpa pengalaman sebelumnya. Daftar dan mulai minggu ini.
+          {registrationOpen
+            ? 'Sineas Muda, gratis, tanpa pengalaman sebelumnya. Daftar dan mulai minggu ini.'
+            : 'Sineas Muda, gratis, tanpa pengalaman sebelumnya. Pendaftaran dibuka saat launching 1 Januari 2027 — ikut daftar tunggu sekarang.'}
         </p>
         <Link to="/register" className="btn btn-primary">
-          Daftar Gratis
+          {registrationOpen ? 'Daftar Gratis' : 'Ikut Daftar Tunggu'}
         </Link>
       </div>
       <p style={{ marginTop: '1rem' }}>

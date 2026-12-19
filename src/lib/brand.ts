@@ -11,11 +11,12 @@ export const BRAND = {
   name: 'SINEVERSE',
   tagline: 'Your World of Filmmaking',
   slogan: 'Learn. Create. Collaborate.',
-  // Versi web publik — v1.6 (13 Des 2026): penyelesaian audit 13 Des —
-  // RLS lintas jenjang materi/diskusi, jenjang SMP terkunci admin,
-  // deep-link tanpa hash dialihkan (404.html), FAQ lupa password mutakhir.
-  version: 'v1.6',
-  versionUpdated: '13 Des 2026',
+  // Versi web publik — v1.7 (19 Des 2026): audit publik/kecepatan/HP —
+  // precache PWA app-shell saja + runtime cache, aset maskot keluar dari
+  // build, CTA daftar tunggu selama pra-launching, menu tamu dilengkapi
+  // (Pustaka/Jurnal/Legalitas/Tentang), FAB SINEBOT ikon-saja di HP.
+  version: 'v1.7',
+  versionUpdated: '19 Des 2026',
   description:
     'Platform pendidikan pembuatan film nasional untuk pelajar di seluruh Indonesia.',
   gradebook: {

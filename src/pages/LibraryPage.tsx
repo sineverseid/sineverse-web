@@ -54,6 +54,8 @@ function LibraryThumb({ item }: { item: LibraryItem }) {
       src={item.image_url}
       alt={`Ilustrasi ${item.title}`}
       className="library-thumb"
+      loading="lazy"
+      decoding="async"
       onError={() => setBroken(true)}
     />
   )

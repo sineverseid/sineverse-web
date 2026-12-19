@@ -5481,6 +5481,34 @@ a.file-row:hover {
   }
 }
 
+/* HP (<=640px): FAB SINEBOT ikon-saja supaya tidak menimpa konten,
+   dan ruang bawah main/footer ditambah supaya isi terakhir halaman
+   bisa digulir melewati FAB (tamu tidak punya bottom nav, jadi
+   padding bawaan .has-bottomnav tidak cukup). */
+@media (max-width: 640px) {
+  .sinebot-fab {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    justify-content: center;
+    right: 0.75rem;
+  }
+
+  .sinebot-fab span {
+    display: none;
+  }
+
+  .main,
+  .has-bottomnav .main {
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .footer,
+  .has-bottomnav .footer {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* --- Konsol SINEBOT & Helpdesk (Tahap 5, AdminSinebotPage) --- */
 .sinebot-admin-stats {
   display: grid;

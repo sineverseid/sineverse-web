@@ -437,6 +437,12 @@ export default function EditProfilePage() {
         {profile?.role === 'mentor' && (
           <fieldset>
             <legend>Jenjang yang kamu ampu</legend>
+            {/* Server hanya mengizinkan admin mengubah jenjang_diampu —
+                checkbox tampil sebagai informasi, tidak bisa diubah di
+                sini dan tidak dikirim saat menyimpan profil. */}
+            <p className="muted" style={{ margin: '0 0 0.5rem' }}>
+              Jenjang yang kamu ampu diatur oleh admin. Hubungi admin bila perlu diubah.
+            </p>
             {JENJANG_OPTIONS.map((o) => (
               <label key={o.value} className="checkbox-item">
                 <input

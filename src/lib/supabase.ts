@@ -322,14 +322,17 @@ export async function fetchMyGradeStatuses(): Promise<MyGradeStatus[]> {
   return (data ?? []) as MyGradeStatus[]
 }
 
-/** Ringkasan publik sebuah course untuk TAMU (logout) — K6. RLS courses
- *  hanya mengizinkan SELECT untuk authenticated
- *  (courses_select_authenticated, migrasi 001), begitu pula modules dan
- *  lessons — jadi fetchCourse untuk tamu selalu null dan halaman course
+/** Ringkasan publik sebuah course untuk TAMU (logout) — K6 — dan untuk
+ *  siswa login yang BELUM enrolled (migrasi 165: can_read_course hanya
+ *  isi enrolled/pengampu/admin/founder, jadi modules/lessons tidak bisa
+ *  dibaca langsung oleh non-enrolled). RLS courses hanya mengizinkan
+ *  SELECT untuk authenticated (courses_select_authenticated, migrasi
+ *  001), jadi fetchCourse untuk tamu selalu null dan halaman course
  *  menampilkan "Course tidak ditemukan." RPC get_public_course (migrasi
  *  037, SECURITY DEFINER) hanya mengembalikan kolom publik: tanpa
- *  enrollment_key (kode akses course) dan tanpa video_url / isi lesson.
- *  Mengembalikan null bila course tidak ada. */
+ *  enrollment_key (kode akses course) dan tanpa video_url / isi lesson —
+ *  judul modul + judul lesson saja untuk akordeon katalog.
+ *  Mengembalikan null bila course tidak ada / tidak terbit. */
 export interface PublicCourseData {
   course: Course
   mentor_name: string | null
@@ -346,7 +349,11 @@ export async function fetchPublicCourse(id: string): Promise<PublicCourseData | 
     lessons: Record<string, unknown>[]
   } | null
   if (!row || !row.course) return null
-  const modules = (row.modules ?? []) as unknown as Module[]
+  // RPC mengembalikan jsonb_agg tanpa ORDER BY — urutkan modul di sini
+  // supaya akordeon katalog selalu urut kurikulum.
+  const modules = [...((row.modules ?? []) as unknown as Module[])].sort(
+    (a, b) => (a.order_index ?? 0) - (b.order_index ?? 0),
+  )
   const lessons = (row.lessons ?? []) as unknown as Lesson[]
   const orderByModule = new Map(modules.map((m) => [m.id, m.order_index]))
   const sortedLessons = [...lessons].sort((a, b) => {
@@ -365,6 +372,23 @@ export async function fetchPublicCourse(id: string): Promise<PublicCourseData | 
   }
 }
 
+/** Jumlah pertemuan per course untuk kartu katalog (migrasi 165, RPC
+ *  get_course_lesson_counts): server menghitung modules/lessons hanya
+ *  untuk course yang boleh dilihat katalognya oleh pemanggil
+ *  (can_read_course_catalog), tanpa membuka isi lesson ke siswa yang
+ *  belum enrolled. Course tanpa lesson / di luar katalog tidak muncul
+ *  di hasil. Melempar error bila RPC belum ada (sebelum 165 diterapkan)
+ *  supaya pemanggil bisa jatuh ke hitung langsung cara lama. */
+export async function fetchCourseLessonCounts(): Promise<Map<string, number>> {
+  const { data, error } = await supabase.rpc('get_course_lesson_counts')
+  if (error) throw error
+  const counts = new Map<string, number>()
+  for (const r of (data ?? []) as { course_id: string; lesson_count: number | string }[]) {
+    counts.set(r.course_id, Number(r.lesson_count))
+  }
+  return counts
+}
+
 export async function fetchMentorName(mentorId: string | null): Promise<string | null> {
   if (!mentorId) return null
   const { data, error } = await supabase
@@ -377,7 +401,13 @@ export async function fetchMentorName(mentorId: string | null): Promise<string |
 }
 
 export async function fetchModules(courseId: string): Promise<Module[]> {
-  return cachedRead(`catalog:modules:${courseId}`, async () => {
+  // Migrasi 165: isi course hanya terbaca enrolled/pengampu/admin/
+  // founder — hasil bacanya berbeda per pengguna, jadi cache dipisah
+  // per pengguna seperti fetchCourses (jangan sampai isi yang terbaca
+  // akun enrolled tersaji ke akun lain di browser yang sama).
+  const { data: sessionData } = await supabase.auth.getSession()
+  const uid = sessionData.session?.user.id ?? 'anon'
+  return cachedRead(`catalog:modules:${uid}:${courseId}`, async () => {
     const { data, error } = await supabase
       .from('modules')
       .select('*')
@@ -443,7 +473,10 @@ export async function updateCourseAccessMode(
 // di JS berdasarkan (urutan modul, urutan lesson) supaya urutannya sama
 // seperti sebelumya.
 export async function fetchCourseLessons(courseId: string): Promise<Lesson[]> {
-  return cachedRead(`catalog:lessons:${courseId}`, async () => {
+  // Cache per pengguna, alasan sama seperti fetchModules (migrasi 165).
+  const { data: sessionData } = await supabase.auth.getSession()
+  const uid = sessionData.session?.user.id ?? 'anon'
+  return cachedRead(`catalog:lessons:${uid}:${courseId}`, async () => {
     const modules = await fetchModules(courseId)
     if (modules.length === 0) return []
     const orderByModule = new Map(modules.map((m) => [m.id, m.order_index]))
