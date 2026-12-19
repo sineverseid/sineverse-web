@@ -187,13 +187,13 @@ const LANDING_COURSES: { id: string; slug: string; title: string; desc: string }
   { id: '10000000-0000-4000-8000-00000000000a', slug: 'akting-untuk-kamera', title: 'Akting untuk Kamera', desc: 'Teknik akting di depan kamera: ekspresi, blocking, dan konsistensi adegan.' },
 ]
 
-// Strip ringkasan hero: tampilkan jalur + durasi tiap jalur, bukan total
-// pelajaran gabungan (122) yang terbaca sebagai beban satu siswa. Siswa
-// hanya mengikuti satu jalur: Sineas Muda 20 minggu atau Sineas Cilik
-// 12 pertemuan.
+// Strip ringkasan hero (pilihan Arif 20 Des 2026, opsi 4): tampilkan
+// jalur + isi tiap jalur, bukan total pelajaran gabungan (122) atau
+// durasi 20 minggu yang terbaca sebagai beban. 20 minggu hanya acuan
+// jadwal Sineas Muda; siswa bisa selesai lebih cepat sesuai ritmenya.
 const LANDING_STATS = [
   { value: '2', label: 'Jalur belajar' },
-  { value: '20', label: 'Minggu Sineas Muda' },
+  { value: '10', label: 'Kursus Sineas Muda' },
   { value: '12', label: 'Pertemuan Sineas Cilik' },
   { value: 'Gratis', label: 'Biaya belajar' },
 ]
@@ -207,8 +207,8 @@ const HOW_STEPS = [
   },
   {
     n: '2',
-    title: 'Belajar 20 minggu',
-    desc: 'Sineas Muda: 10 kursus + Quiz + tugas praktik. Sineas Cilik: 12 pertemuan.',
+    title: 'Belajar sesuai ritmemu',
+    desc: 'Sineas Muda: 10 kursus, acuan 20 minggu, bisa lebih cepat. Sineas Cilik: 12 pertemuan.',
   },
   {
     n: '3',
@@ -233,11 +233,11 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Bagaimana sistem belajarnya?',
-    a: 'Sineas Muda: 10 kursus, 20 minggu, ada Quiz dan tugas praktik. Sineas Cilik: 12 pertemuan, buat film solo di rumah.',
+    a: 'Sineas Muda: 10 kursus dengan Quiz dan tugas praktik. Acuan jadwalnya 20 minggu, tapi bisa selesai lebih cepat sesuai ritme belajarmu. Sineas Cilik: 12 pertemuan, buat film solo di rumah.',
   },
   {
     q: 'Bagaimana penilaian dan kelulusan?',
-    a: 'Dari tugas praktik, tugas akhir, Quiz, dan diskusi. Praktik paling penting, bukan hafalan. Selesai 20 minggu dan lulus syarat = sertifikat.',
+    a: 'Dari tugas praktik, tugas akhir, Quiz, dan diskusi. Praktik paling penting, bukan hafalan. Selesaikan semua kursus dan lulus syarat = sertifikat.',
   },
   {
     q: 'Apakah ada sertifikat?',
@@ -771,7 +771,7 @@ export default function HomePage() {
               <article className="jenjang-card">
                 <p className="jenjang-card-tag">Sineas Muda · SMA/SMK</p>
                 <h3>Belajar Film dari Nol sampai Produksi</h3>
-                <p>10 kursus, 20 minggu: kamera sampai akting.</p>
+                <p>10 kursus dari kamera sampai akting, belajar sesuai ritmemu.</p>
                 <p>Gratis. Daftar dibuka 1 Januari 2027.</p>
                 <Link to="/sineas-muda" className="btn btn-primary">
                   Lihat Sineas Muda
@@ -789,7 +789,7 @@ export default function HomePage() {
           <section className="landing-courses" aria-label="10 Kursus SINEVERSE">
             <h2>Belajar Film dari Nol sampai Produksi</h2>
             <p className="landing-section-sub">
-              10 kursus, 20 minggu. Dari kamera sampai akting.
+              10 kursus dari kamera sampai akting, sesuai ritme belajarmu.
             </p>
             <div className="course-grid">
               {LANDING_COURSES.map((c, i) => (

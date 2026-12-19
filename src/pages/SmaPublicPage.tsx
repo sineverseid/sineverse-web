@@ -58,7 +58,8 @@ export default function SmaPublicPage() {
       </section>
 
       <section className="section" aria-label="10 course Sineas Muda">
-        <h2>10 Course dalam 20 Minggu</h2>
+        <h2>10 Course, Belajar Sesuai Ritmemu</h2>
+        <p className="muted">Acuan jadwalnya 20 minggu, tapi kamu bisa selesai lebih cepat.</p>
         <div className="smp-module-grid">
           {COURSES.map((c, i) => (
             <article key={c.title} className="smp-module-card">
