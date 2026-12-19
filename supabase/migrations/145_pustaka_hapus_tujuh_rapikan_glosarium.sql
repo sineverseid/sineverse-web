@@ -1,16 +1,11 @@
 -- 145: Hapus 7 item Pustaka atas perintah Founder (19 Des 2026),
 -- rapikan 2 glosarium tersisa: isi detail + gambar contoh sesuai materi, tanpa maskot.
 delete from public.library_items where id in (
- '60000000-0000-0000-0000-000000000001',
- '60000000-0000-0000-0000-000000000002',
- '60000000-0000-0000-0000-000000000005',
- '60000000-0000-0000-0000-000000000006',
- '60000000-0000-0000-0000-000000000007',
- '60000000-0000-0000-0000-000000000008',
+ '60000000-0000-0000-0000-000000000001','60000000-0000-0000-0000-000000000002',
+ '60000000-0000-0000-0000-000000000005','60000000-0000-0000-0000-000000000006',
+ '60000000-0000-0000-0000-000000000007','60000000-0000-0000-0000-000000000008',
  '60000000-0000-0000-0000-000000000009');
-update public.library_items set body = $body$# Jenis Shot: Mengatur Jarak Kamera dengan Tokoh
-
-Jenis shot adalah pilihan seberapa besar tokoh dan ruang di sekitarnya tampak di dalam frame. Pilihan ini bukan sekadar soal dekat atau jauh. Shot menentukan informasi apa yang diterima penonton lebih dulu: tempatnya, gerak tubuhnya, ekspresinya, atau detail kecil yang penting bagi cerita. Dalam film pelajar, memahami shot membantu kamu bercerita dengan kamera HP secara lebih terarah, tanpa harus memiliki lensa mahal atau peralatan khusus. Yang berubah hanyalah posisi kamera, jarak ke tokoh, dan kesadaran tentang apa yang ingin kamu tekankan pada momen tersebut.
+update public.library_items set body = $body$Jenis shot adalah pilihan seberapa besar tokoh dan ruang di sekitarnya tampak di dalam frame. Pilihan ini bukan sekadar soal dekat atau jauh. Shot menentukan informasi apa yang diterima penonton lebih dulu: tempatnya, gerak tubuhnya, ekspresinya, atau detail kecil yang penting bagi cerita. Dalam film pelajar, memahami shot membantu kamu bercerita dengan kamera HP secara lebih terarah, tanpa harus memiliki lensa mahal atau peralatan khusus. Yang berubah hanyalah posisi kamera, jarak ke tokoh, dan kesadaran tentang apa yang ingin kamu tekankan pada momen tersebut.
 
 ## Tangga Shot: Dari Ruang Luas ke Detail Kecil
 ![Tangga shot dari Extreme Long Shot sampai Extreme Close-Up](https://sineverse.online/illustrations/pustaka-glosarium-v2/shot-tangga.svg)
@@ -200,9 +195,7 @@ Jenis shot adalah pilihan seberapa besar tokoh dan ruang di sekitarnya tampak di
 **Kesalahan umum.** Mengubah ukuran shot tanpa alasan, melupakan shot pembuka sehingga penonton tidak tahu tempatnya, dan merekam semua shot dari sudut yang persis sama. Ubah jarak secara nyata, bukan hanya memperbesar gambar.
 
 **Transisi ke shot berikutnya.** Bila tangga shot sudah kamu kuasai, pertanyaan berikutnya adalah bagaimana menjaga arah dan posisi tokoh tetap konsisten antarshot. Itulah wilayah aturan komposisi dan kontinuitas pada item berikutnya.$body$, image_url = 'https://sineverse.online/illustrations/pustaka-glosarium-v2/shot-tangga.svg' where id = '60000000-0000-0000-0000-000000000003';
-update public.library_items set body = $body$# Aturan Komposisi dan Kontinuitas: Menjaga Arah Tetap Masuk Akal
-
-Aturan dalam sinematografi bukanlah hukum yang tidak boleh dilanggar. Aturan adalah kesepakatan visual yang membantu penonton memahami ruang, arah, dan hubungan antartokoh tanpa harus berpikir keras. Dua aturan dasar yang paling berguna bagi pelajar adalah aturan 180 derajat, yang menjaga konsistensi arah, dan rule of thirds, yang membantu menata komposisi. Memahami keduanya membuat potongan gambar terasa menyambung, dialog terasa wajar, dan frame terasa seimbang. Setelah memahami alasannya, kamu boleh melanggarnya secara sadar untuk efek tertentu, bukan karena tidak sengaja.
+update public.library_items set body = $body$Aturan dalam sinematografi bukanlah hukum yang tidak boleh dilanggar. Aturan adalah kesepakatan visual yang membantu penonton memahami ruang, arah, dan hubungan antartokoh tanpa harus berpikir keras. Dua aturan dasar yang paling berguna bagi pelajar adalah aturan 180 derajat, yang menjaga konsistensi arah, dan rule of thirds, yang membantu menata komposisi. Memahami keduanya membuat potongan gambar terasa menyambung, dialog terasa wajar, dan frame terasa seimbang. Setelah memahami alasannya, kamu boleh melanggarnya secara sadar untuk efek tertentu, bukan karena tidak sengaja.
 
 ## Dua Aturan Dasar dalam Satu Frame
 ![Gabungan aturan 180 derajat dan rule of thirds dalam satu adegan](https://sineverse.online/illustrations/pustaka-glosarium-v2/aturan-gabungan.svg)
