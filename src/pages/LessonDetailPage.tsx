@@ -10,7 +10,7 @@
 // Akses: lesson hanya untuk peserta course, mentor pengampu, atau admin.
 // Companion fetch (tugas, kuis, diskusi, progres) dimuat independen:
 // satu gagal tidak boleh menenggelamkan lesson.
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import CourseIndexDrawer from '../components/CourseIndexDrawer'
@@ -158,6 +158,64 @@ function MateriText({ text }: { text: string }) {
   })
   flush('l-end')
   return <div className="lesson-content materi-inti">{blocks}</div>
+}
+
+// Preview presentasi PDF langsung di kartu Presentasi (pdf.js lazy,
+// sama seperti Dokumen) + tombol Download yang benar-benar mengunduh
+// file (fetch blob; atribut download lintas domain diabaikan browser).
+const PdfPreview = lazy(() => import('../components/PdfPreview'))
+
+function PresentasiItem({ title, url }: { title: string; url: string }) {
+  const [downloading, setDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState(false)
+  const fileName = (() => {
+    try {
+      const name = decodeURIComponent(new URL(url).pathname.split('/').pop() || '')
+      return name.toLowerCase().endsWith('.pdf') ? name : 'presentasi-sineverse.pdf'
+    } catch {
+      return 'presentasi-sineverse.pdf'
+    }
+  })()
+  const download = async () => {
+    setDownloading(true)
+    setDownloadError(false)
+    try {
+      const res = await fetch(url)
+      if (!res.ok) throw new Error('fetch failed')
+      const blob = await res.blob()
+      const objectUrl = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = objectUrl
+      a.download = fileName
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 4000)
+    } catch {
+      setDownloadError(true)
+    } finally {
+      setDownloading(false)
+    }
+  }
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <p style={{ margin: '0 0 8px' }}><strong>{title}</strong></p>
+      <Suspense fallback={<p className="muted">Memuat preview presentasi…</p>}>
+        <PdfPreview url={url} title={title} />
+      </Suspense>
+      <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+        <button type="button" className="btn btn-primary" disabled={downloading} onClick={() => void download()}>
+          <Icon name="download" size={18} /> {downloading ? 'Mengunduh…' : 'Download Presentasi'}
+        </button>
+        <a className="btn btn-secondary" href={url} target="_blank" rel="noreferrer">
+          Buka Penuh
+        </a>
+      </p>
+      {downloadError ? (
+        <p className="muted">Download langsung gagal di browser ini. Tekan Buka Penuh, lalu simpan filenya dari sana.</p>
+      ) : null}
+    </div>
+  )
 }
 
 function videoEmbed(url: string): { kind: 'youtube' | 'vimeo' | 'link'; embedUrl?: string } {
@@ -1831,17 +1889,19 @@ export default function LessonDetailPage() {
             langkah 2.
           </p>
         ) : (
-          <ul className="list">
-            {pptResources.map((r, i) => (
-              <li key={r.id}>
-                {r.url ? (
-                  <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)} (PDF)</a>
-                ) : (
-                  <span>{resourceLabel(r, i)} (PDF)</span>
-                )}
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className="muted">
+              Lihat presentasinya langsung di sini, geser halamannya dengan
+              tombol Sebelumnya dan Berikutnya, atau download untuk disimpan.
+            </p>
+            {pptResources.map((r, i) =>
+              r.url ? (
+                <PresentasiItem key={r.id} title={resourceLabel(r, i)} url={r.url} />
+              ) : (
+                <p key={r.id}>{resourceLabel(r, i)} (PDF)</p>
+              ),
+            )}
+          </>
         ),
       )}
       {activityCard(
