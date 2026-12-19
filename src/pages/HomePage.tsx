@@ -655,6 +655,36 @@ export default function HomePage() {
             ))}
           </section>
 
+          {/* Pengumuman launching (pilihan Founder, 19 Des 2026): tampil
+              jujur selama pendaftaran masih tertutup — tanggal buka
+              disebut apa adanya, CTA tetap daftar tunggu, bukan daftar.
+              Begitu pendaftaran dibuka dari panel, banner ini hilang
+              sendiri. Pengumuman yang sama terjadwal di announcements
+              untuk pengguna masuk, terbit 1 Jan 2027 00.00 WIB. */}
+          {!registrationOpen && (
+            <section className="landing-launch-banner" aria-label="Pengumuman launching SINEVERSE">
+              <p className="landing-launch-eyebrow">Pengumuman Launching</p>
+              <p className="landing-launch-text">
+                1 Januari 2027, SINEVERSE resmi dibuka. Belajar film gratis
+                untuk pelajar Indonesia, Sineas Cilik dan Sineas Muda,
+                dibimbing Mentor Sineas. Mulai adegan pertamamu di
+                sineverse.online.
+              </p>
+              <p className="landing-launch-note">
+                Pendaftaran belum dibuka. Ikut daftar tunggu sekarang, kami
+                kabari begitu resmi dibuka.
+              </p>
+              <Link to="/register" className="btn btn-hero">
+                Ikut Daftar Tunggu
+                <span aria-hidden="true"> →</span>
+              </Link>
+            </section>
+          )}
+
+          {/* Quote harian Founder (founder_content daily_quote) — sama
+              seperti di beranda siswa; sembunyi bila belum diisi. */}
+          <DailyQuoteCard />
+
           {/* C. Apa Itu SINEVERSE?, 2 kolom (teks + ilustrasi) di semua
               lebar, sesuai acuan. Nilai LEARN/CREATE/COLLABORATE pindah
               ke dalam "Selengkapnya" agar tampilan awal sama seperti acuan. */}

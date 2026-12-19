@@ -855,3 +855,34 @@ a.journal-card:hover {
 .jurnal-table th:nth-child(1), .jurnal-table td:nth-child(1) { width: 10%; }
 .jurnal-table th:nth-child(2), .jurnal-table td:nth-child(2) { width: 32%; }
 .jurnal-table th:nth-child(3), .jurnal-table td:nth-child(3) { width: 58%; }
+
+/* --- Banner pengumuman launching (19 Des 2026) ---
+   Tampil selama pendaftaran tertutup; CTA daftar tunggu. */
+.landing-launch-banner {
+  margin-bottom: 1rem;
+  padding: 1.15rem 1.25rem 1.25rem;
+  border-radius: var(--radius);
+  background: linear-gradient(120deg, #172438 55%, #14532d 130%);
+  border-left: 4px solid var(--mint);
+  color: #fff;
+}
+.landing-launch-eyebrow {
+  margin: 0 0 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mint);
+}
+.landing-launch-text {
+  margin: 0;
+  font-size: 1.08rem;
+  line-height: 1.55;
+  font-weight: 700;
+}
+.landing-launch-note {
+  margin: 0.55rem 0 0.9rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #c9d6e4;
+}
