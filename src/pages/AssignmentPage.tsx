@@ -252,6 +252,13 @@ export default function AssignmentPage() {
       setNotice('Isi jawaban teks atau pilih file untuk dikirim.')
       return
     }
+    // Migrasi 150: tugas mingguan Sineas Muda adalah proyek kecil nyata —
+    // wajib bukti karya berupa file atau tautan karya, bukan teks saja.
+    const isWeeklyProject = (currentAssignment.kind ?? 'weekly') === 'weekly' && !smpAssignment
+    if (isWeeklyProject && files.length === 0 && !/https?:\/\//i.test(content)) {
+      setNotice('Tugas mingguan ini proyek kecil: lampirkan file karya atau tautan karyamu, lalu tulis catatan prosesnya.')
+      return
+    }
     setBusy(true)
     setNotice(null)
     try {
@@ -335,6 +342,11 @@ export default function AssignmentPage() {
         {assignment.due_date ? fmtDate(assignment.due_date) : 'belum ada tenggat yang tercatat untuk tugas ini'}
         {isLate ? ' · Sudah lewat tenggat — pengiriman akan ditandai terlambat.' : ''}
       </p>
+      {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment && (
+        <p className="notice-box">
+          Proyek kecil minggu ini: buat karya nyata sesuai petunjuk di bawah, lampirkan file atau tautan karyamu, dan tulis catatan prosesnya. Mentor menilai karya itu dan memberi catatan perbaikan.
+        </p>
+      )}
       <section className="section">
         <h2>Deskripsi &amp; Rubrik</h2>
         <div className="lesson-content">
@@ -390,11 +402,11 @@ export default function AssignmentPage() {
       ) : (
       <form className="form" onSubmit={handleSubmit}>
         <label>
-          Jawaban (teks)
+          {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'Catatan proses proyek (teks)' : 'Jawaban (teks)'}
           <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={6} placeholder="Tulis jawabanmu di sini…" />
         </label>
         <label>
-          File jawaban (opsional, boleh lebih dari satu)
+          {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'File karya (wajib bila tidak ada tautan karya, boleh lebih dari satu)' : 'File jawaban (opsional, boleh lebih dari satu)'}
           <input type="file" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
         </label>
         {files.length > 0 && (

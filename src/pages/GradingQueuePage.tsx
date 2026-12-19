@@ -404,13 +404,18 @@ export default function GradingQueuePage() {
         return
       }
     }
+    // Migrasi 150: setiap penilaian wajib catatan perbaikan mentor.
+    if (feedback.trim().length < 10) {
+      setNotice('Catatan perbaikan wajib diisi (minimal 10 karakter): apa yang bagus dan apa yang perlu diperbaiki.')
+      return
+    }
     // B28: saving true di AWAL (bukan setelah update selesai) + tombol
     // submit di-disable selama menyimpan.
     setSaving(true)
     try {
       const { error: updErr } = await supabase
         .from('submissions')
-        .update({ score: value, feedback: feedback.trim() || null, graded_at: new Date().toISOString() })
+        .update({ score: value, feedback: feedback.trim(), graded_at: new Date().toISOString() })
         .eq('id', row.submission.id)
       if (updErr) {
         setNotice('Gagal menyimpan nilai. Coba lagi sebentar lagi.')
@@ -573,8 +578,8 @@ export default function GradingQueuePage() {
           )
         })()}
         <label>
-          Umpan balik
-          <textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={3} placeholder="Apa yang bagus, apa yang bisa diperbaiki…" />
+          Catatan perbaikan mentor (wajib)
+          <textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={3} required minLength={10} placeholder="Apa yang bagus, apa yang perlu diperbaiki…" />
         </label>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary btn-small" disabled={saving}>

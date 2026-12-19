@@ -39,6 +39,9 @@ export interface Profile {
   /** Migrasi 090: jenjang yang diampu mentor. null = belum ditandai;
    *  penanda saja, tidak mengubah alur klaim mengampu. */
   jenjang_diampu?: Jenjang[] | null
+  /** Migrasi 150: fokus Sineas Muda setelah lulus Dasar Sinematografi. */
+  focus_area?: 'kamera' | 'editing' | 'naskah' | null
+  focus_chosen_at?: string | null
   // Migration 005 (Crew Finder), public-safe fields only; never email.
   skills?: string[] | null
   interests?: string[] | null
@@ -134,6 +137,8 @@ export interface Assignment {
   // 'final_practice' (tugas praktik akhir, bobot 40% di gradebook).
   // Opsional: tugas lama yang dibuat sebelum 015 dibaca sebagai 'weekly'.
   kind?: AssignmentKind
+  /** Migrasi 150: tugas mingguan = proyek kecil nyata, wajib bukti karya. */
+  mini_project?: boolean
 }
 
 /** Jenis tugas (migrasi 015). */
