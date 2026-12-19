@@ -45,7 +45,11 @@ const MENTOR_STEPS: TourStep[] = [
 
 function visibleRect(selector?: string): DOMRect | null {
   if (!selector) return null
-  for (const el of Array.from(document.querySelectorAll(selector))) {
+  const candidates = Array.from(document.querySelectorAll(selector)).sort((a, b) => {
+    const rank = (el: Element) => (el.closest('.bottomnav') ? 0 : el.closest('.topnav') ? 1 : 2)
+    return rank(a) - rank(b)
+  })
+  for (const el of candidates) {
     const r = el.getBoundingClientRect()
     if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) return r
   }
