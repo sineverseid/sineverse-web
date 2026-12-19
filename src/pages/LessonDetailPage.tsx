@@ -346,6 +346,26 @@ export default function LessonDetailPage() {
   // memanjang di HP. null = semua tertutup.
   const [openStep, setOpenStep] = useState<number | null>(null)
 
+  // Kunci berurutan (19 Des 2026): materi TIDAK lagi otomatis ditandai
+  // mulai saat halaman lesson dibuka — itu membuat semua langkah
+  // berikutnya ikut terbuka sebelum Pretest dikerjakan. Materi baru
+  // ditandai mulai saat kartu Materi Inti (langkah 2) dibuka DAN
+  // Pretest sudah dikerjakan (atau memang tidak ada Pretest).
+  useEffect(() => {
+    if (openStep !== 1 || !user || !lesson || status !== 'not_started') return
+    if (profile?.role === 'admin' || profile?.role === 'founder' || mentorId === user.id) return
+    const pretests = quizzes.filter((q) => (q.kind ?? 'quiz') === 'pretest')
+    const pretestDone =
+      pretests.length === 0 || !!quizError ||
+      pretests.some((q) => quizAttempts.some((a) => a.quiz_id === q.id))
+    if (!pretestDone) return
+    let cancelled = false
+    void markLessonStarted(user.id, lesson.id)
+      .then(() => { if (!cancelled) setStatus('in_progress') })
+      .catch(() => { /* status apa adanya; server juga menjaga urutan */ })
+    return () => { cancelled = true }
+  }, [openStep, user, lesson, status, profile?.role, mentorId, quizzes, quizAttempts, quizError])
+
   const canModerate = profile?.role === 'mentor' || profile?.role === 'admin'
   // Mode pantau (migrasi 022): admin boleh MEMBUKA lesson untuk memantau,
   // tetapi tidak boleh menandai selesai, mengerjakan kuis/tugas, atau
@@ -687,15 +707,9 @@ export default function LessonDetailPage() {
               const prog = await fetchLessonProgressFor(user.id, l.id)
               if (cancelled) return
               if (prog) setStatus(prog.status)
-              if (!prog || prog.status === 'not_started') {
-                void markLessonStarted(user.id, l.id)
-                  .then(() => {
-                    if (!cancelled) setStatus('in_progress')
-                  })
-                  .catch(() => {
-                    // Gagal menandai mulai: lesson tetap tampil, status apa adanya.
-                  })
-              }
+              // Materi tidak ditandai mulai di sini (kunci berurutan):
+              // penandaan terjadi saat kartu Materi Inti dibuka setelah
+              // Pretest selesai — lihat useEffect openStep di atas.
             } catch {
               // Progres gagal dimuat: lesson tetap tampil tanpa status.
             }
@@ -903,13 +917,19 @@ export default function LessonDetailPage() {
   if (!diskusiDone) unfinishedSteps.push('Forum Diskusi')
   if (!posttestDone) unfinishedSteps.push('Posttest')
 
-  // Kunci per langkah: langkah N terkunci sampai langkah N-1 selesai.
+  // Kunci KUMULATIF (19 Des 2026): langkah berikutnya hanya terbuka
+  // setelah SEMUA langkah sebelumnya selesai — bukan hanya langkah
+  // tepat sebelumnya. Tanpa ini, langkah akhir (mis. Kuesioner) bisa
+  // terbuka hanya karena Posttest kebetulan sudah dikerjakan padahal
+  // Tugas/Forum belum. Kuesioner paling akhir.
   const lockedMateri = applyLocks && !pretestDone
-  const lockedTugas = applyLocks && !materiDone
-  const lockedVcon = applyLocks && !tugasDone
-  const lockedDiskusi = applyLocks && !vconDone
-  const lockedPosttest = applyLocks && !diskusiDone
-  const lockedKuesioner = applyLocks && !posttestDone
+  const lockedTugas = applyLocks && !(pretestDone && materiDone)
+  const lockedVcon = applyLocks && !(pretestDone && materiDone && tugasDone)
+  const lockedDiskusi = applyLocks && !(pretestDone && materiDone && tugasDone && vconDone)
+  const lockedPosttest = applyLocks && !(pretestDone && materiDone && tugasDone && vconDone && diskusiDone)
+  const lockedKuesioner = applyLocks && !(pretestDone && materiDone && tugasDone && vconDone && diskusiDone && posttestDone)
+  // Langkah pertama yang belum selesai, untuk pesan kunci yang jujur.
+  const firstUnfinished = unfinishedSteps[0] ?? 'langkah sebelumnya'
 
   // Langkah 2-6: Materi Inti SINEVERSE = lesson.content + resource
   // reading berjudul "Materi Inti SINEVERSE" (buatan sendiri, tanpa
@@ -1799,7 +1819,7 @@ export default function LessonDetailPage() {
         materiDone,
         lockedMateri,
         lockedMateri ? (
-          lockBox('Pretest')
+          lockBox(firstUnfinished)
         ) : (
           <>
             <p className="muted">
@@ -1830,7 +1850,7 @@ export default function LessonDetailPage() {
         materiDone,
         lockedMateri,
         lockedMateri ? (
-          lockBox('Pretest')
+          lockBox(firstUnfinished)
         ) : (
           <>
             <p className="muted">
@@ -1882,7 +1902,7 @@ export default function LessonDetailPage() {
         materiDone,
         lockedMateri,
         lockedMateri ? (
-          lockBox('Pretest')
+          lockBox(firstUnfinished)
         ) : pptResources.length === 0 ? (
           <p className="no-content">
             Belum ada presentasi untuk pertemuan ini. Materi intinya ada di
@@ -1910,7 +1930,7 @@ export default function LessonDetailPage() {
         materiDone,
         lockedMateri,
         lockedMateri ? (
-          lockBox('Pretest')
+          lockBox(firstUnfinished)
         ) : artikelResources.length === 0 ? (
           <p className="no-content">Belum ada referensi luar untuk pertemuan ini.</p>
         ) : (
@@ -1939,7 +1959,7 @@ export default function LessonDetailPage() {
         materiDone,
         lockedMateri,
         lockedMateri ? (
-          lockBox('Pretest')
+          lockBox(firstUnfinished)
         ) : lainResources.length === 0 ? (
           <p className="no-content">Belum ada pendukung lain untuk pertemuan ini.</p>
         ) : (
@@ -1970,7 +1990,7 @@ export default function LessonDetailPage() {
         <>
           <p className="muted">Kirim tugas proyek kursus bila ada. Bila pelajaran ini tidak punya tugas, langkah ini otomatis terpenuhi.</p>
           {lockedTugas ? (
-            lockBox('Materi')
+            lockBox(firstUnfinished)
           ) : assignError ? (
             <p className="error-box">{assignError}</p>
           ) : assignments.length === 0 ? (
@@ -1995,7 +2015,7 @@ export default function LessonDetailPage() {
         lockedVcon,
         <>
           {lockedVcon ? (
-            lockBox('Penugasan Terstruktur')
+            lockBox(firstUnfinished)
           ) : liveClassesError ? (
             <p className="error-box">{liveClassesError}</p>
           ) : upcomingLive.length === 0 ? (
@@ -2048,7 +2068,7 @@ export default function LessonDetailPage() {
         lockedDiskusi,
         <>
           {lockedDiskusi ? (
-            lockBox('Tautan Kelas Daring')
+            lockBox(firstUnfinished)
           ) : (
             <>
             <p>
@@ -2405,7 +2425,7 @@ export default function LessonDetailPage() {
         lockedPosttest,
         <>
           {lockedPosttest ? (
-            lockBox('Forum Diskusi')
+            lockBox(firstUnfinished)
           ) : quizError ? (
             <p className="error-box">{quizError}</p>
           ) : posttests.length === 0 ? (
@@ -2424,7 +2444,7 @@ export default function LessonDetailPage() {
         <>
         <p className="muted">Penilaian terhadap mentor dan pembelajaran di pertemuan ini. Jawab Ya atau Tidak untuk tiap pernyataan.</p>
         {lockedKuesioner ? (
-          lockBox('Posttest')
+          lockBox(firstUnfinished)
         ) : questionnaireError ? (
           <p className="error-box">{questionnaireError}</p>
         ) : !questionnaire ? (
