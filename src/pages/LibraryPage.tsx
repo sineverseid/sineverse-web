@@ -243,8 +243,7 @@ export function LibraryPage() {
                     </p>
                   ) : it.attachment_url && (
                     <p className="muted library-card-note">
-                      {isVideoName(it.attachment_name ?? '') ? 'Video' : 'Lampiran'}
-                      {it.attachment_name ? `: ${it.attachment_name}` : ''}
+                      {isVideoName(it.attachment_name ?? '') ? 'Video lampiran' : 'Lampiran PDF bisa diunduh'}
                     </p>
                   )}
                   {rejected && <p className="muted library-card-note">Naskah ini belum bisa ditampilkan: dasar hukum belum tercatat.</p>}
