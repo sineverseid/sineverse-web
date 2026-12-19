@@ -12,7 +12,10 @@ type PdfDoc = {
     getViewport: (p: { scale: number }) => { width: number; height: number }
     render: (p: { canvas: HTMLCanvasElement; viewport: { width: number; height: number } }) => { promise: Promise<void>; cancel: () => void }
   }>
-  destroy: () => Promise<void>
+  // pdfjs-dist v6: dokumen tidak punya destroy() (itu milik
+  // loadingTask); cleanup dijaga typeof supaya unmount preview
+  // (mis. pindah langkah akordeon) tidak melempar TypeError.
+  destroy?: () => Promise<void>
 }
 
 export default function PdfPreview({ url, title }: { url: string; title: string }) {
@@ -40,7 +43,7 @@ export default function PdfPreview({ url, title }: { url: string; title: string 
         const data = await res.arrayBuffer()
         const doc = (await pdfjs.getDocument({ data }).promise) as unknown as PdfDoc
         if (cancelled) {
-          void doc.destroy()
+          void doc.destroy?.()
           return
         }
         docRef.current = doc
@@ -54,7 +57,7 @@ export default function PdfPreview({ url, title }: { url: string; title: string 
       cancelled = true
       const doc = docRef.current
       docRef.current = null
-      if (doc) void doc.destroy()
+      if (doc) void doc.destroy?.()
     }
   }, [url])
 
