@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#172438"/><stop offset="1" stop-color="#0E1826"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<text x="60" y="72" font-family="sans-serif" font-size="27" font-weight="bold" fill="#A3E6C4" letter-spacing="3">PUSTAKA SINEVERSE</text>
+<text x="1140" y="72" font-family="sans-serif" font-size="27" fill="#8FA6BC" text-anchor="end">BAB 5</text>
+<text x="60" y="122" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F5F7FA">Mengambil Keputusan di Set</text>
+<text x="600" y="230" font-family="sans-serif" font-size="44" fill="#A3E6C4" text-anchor="middle" font-weight="bold">CERITA</text><text x="600" y="330" font-family="sans-serif" font-size="44" fill="#E8C476" text-anchor="middle" font-weight="bold">KESELAMATAN</text><text x="600" y="430" font-family="sans-serif" font-size="44" fill="#F5F7FA" text-anchor="middle" font-weight="bold">WAKTU</text><rect x="380" y="160" width="440" height="340" rx="18" fill="none" stroke="#A3E6C4" stroke-width="5"/>
+<rect x="0" y="712" width="1200" height="88" fill="#16865E"/>
+<text x="600" y="768" font-family="sans-serif" font-size="31" font-weight="bold" fill="#F5F7FA" text-anchor="middle">Prioritas: cerita, keselamatan, waktu</text>
+</svg>

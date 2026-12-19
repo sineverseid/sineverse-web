@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#172438"/><stop offset="1" stop-color="#0E1826"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<text x="60" y="72" font-family="sans-serif" font-size="27" font-weight="bold" fill="#A3E6C4" letter-spacing="3">PUSTAKA SINEVERSE</text>
+<text x="1140" y="72" font-family="sans-serif" font-size="27" fill="#8FA6BC" text-anchor="end">BAB 1</text>
+<text x="60" y="122" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F5F7FA">Peran Sutradara</text>
+<circle cx="600" cy="296.0" r="52.0" fill="#E8C476"/><path d="M532.0 540.0 Q600 344.0 668.0 540.0 Z" fill="#16865E"/><rect x="760" y="180" width="220" height="150" rx="18" fill="#1E3049" stroke="#A3E6C4" stroke-width="4"/><text x="870" y="268" font-family="sans-serif" font-size="36" fill="#E8C476" text-anchor="middle" font-weight="bold">ACTION!</text><circle cx="330" cy="407.6" r="31.2" fill="#E8C476"/><path d="M289.2 554.0 Q330 436.4 370.8 554.0 Z" fill="#F5F7FA"/><circle cx="870" cy="407.6" r="31.2" fill="#E8C476"/><path d="M829.2 554.0 Q870 436.4 910.8 554.0 Z" fill="#A3E6C4"/>
+<rect x="0" y="712" width="1200" height="88" fill="#16865E"/>
+<text x="600" y="768" font-family="sans-serif" font-size="31" font-weight="bold" fill="#F5F7FA" text-anchor="middle">Sutradara menjaga cerita, rasa, dan jadwal</text>
+</svg>

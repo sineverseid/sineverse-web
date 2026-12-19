@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#172438"/><stop offset="1" stop-color="#0E1826"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<text x="60" y="72" font-family="sans-serif" font-size="27" font-weight="bold" fill="#A3E6C4" letter-spacing="3">PUSTAKA SINEVERSE</text>
+<text x="1140" y="72" font-family="sans-serif" font-size="27" fill="#8FA6BC" text-anchor="end">BAB 2</text>
+<text x="60" y="122" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F5F7FA">Cahaya yang Bercerita</text>
+<circle cx="300" cy="230" r="80" fill="#E8C476"/><line x1="405" y1="230" x2="445" y2="230" stroke="#E8C476" stroke-width="10" stroke-linecap="round"/><line x1="374" y1="304" x2="403" y2="333" stroke="#E8C476" stroke-width="10" stroke-linecap="round"/><line x1="300" y1="335" x2="300" y2="375" stroke="#E8C476" stroke-width="10" stroke-linecap="round"/><line x1="226" y1="304" x2="197" y2="333" stroke="#E8C476" stroke-width="10" stroke-linecap="round"/><line x1="195" y1="230" x2="155" y2="230" stroke="#E8C476" stroke-width="10" stroke-linecap="round"/><line x1="226" y1="156" x2="197" y2="127" stroke="#E8C476" stroke-width="10" stroke-linecap="round"/><line x1="300" y1="125" x2="300" y2="85" stroke="#E8C476" stroke-width="10" stroke-linecap="round"/><line x1="374" y1="156" x2="403" y2="127" stroke="#E8C476" stroke-width="10" stroke-linecap="round"/><circle cx="760" cy="316.0" r="52.0" fill="#E8C476"/><path d="M692.0 560.0 Q760 364.0 828.0 560.0 Z" fill="#F5F7FA"/><path d="M430 300 L690 360 L690 560 L430 430 Z" fill="#E8C476" opacity="0.25"/>
+<rect x="0" y="712" width="1200" height="88" fill="#16865E"/>
+<text x="600" y="768" font-family="sans-serif" font-size="31" font-weight="bold" fill="#F5F7FA" text-anchor="middle">Arah cahaya menentukan rasa adegan</text>
+</svg>

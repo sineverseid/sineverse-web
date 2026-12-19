@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#172438"/><stop offset="1" stop-color="#0E1826"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<text x="60" y="72" font-family="sans-serif" font-size="27" font-weight="bold" fill="#A3E6C4" letter-spacing="3">PUSTAKA SINEVERSE</text>
+<text x="1140" y="72" font-family="sans-serif" font-size="27" fill="#8FA6BC" text-anchor="end">BAB 2</text>
+<text x="60" y="122" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F5F7FA">Menemukan Subjek Sekolah</text>
+<circle cx="540" cy="330" r="150" fill="none" stroke="#A3E6C4" stroke-width="16"/><line x1="650" y1="440" x2="830" y2="600" stroke="#A3E6C4" stroke-width="34" stroke-linecap="round"/><circle cx="540" cy="312.8" r="28.6" fill="#E8C476"/><path d="M502.6 447.0 Q540 339.2 577.4 447.0 Z" fill="#F5F7FA"/>
+<rect x="0" y="712" width="1200" height="88" fill="#16865E"/>
+<text x="600" y="768" font-family="sans-serif" font-size="31" font-weight="bold" fill="#F5F7FA" text-anchor="middle">Orang dan kegiatan dekat yang punya cerita</text>
+</svg>

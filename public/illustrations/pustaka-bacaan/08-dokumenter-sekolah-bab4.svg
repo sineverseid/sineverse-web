@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#172438"/><stop offset="1" stop-color="#0E1826"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<text x="60" y="72" font-family="sans-serif" font-size="27" font-weight="bold" fill="#A3E6C4" letter-spacing="3">PUSTAKA SINEVERSE</text>
+<text x="1140" y="72" font-family="sans-serif" font-size="27" fill="#8FA6BC" text-anchor="end">BAB 4</text>
+<text x="60" y="122" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F5F7FA">Wawancara yang Baik</text>
+<circle cx="400" cy="311.6" r="44.199999999999996" fill="#E8C476"/><path d="M342.2 519.0 Q400 352.4 457.8 519.0 Z" fill="#F5F7FA"/><circle cx="800" cy="311.6" r="44.199999999999996" fill="#E8C476"/><path d="M742.2 519.0 Q800 352.4 857.8 519.0 Z" fill="#A3E6C4"/><rect x="470" y="170" width="260" height="110" rx="18" fill="#F5F7FA" stroke="none" stroke-width="4"/><text x="600" y="238" font-family="sans-serif" font-size="54" fill="#172438" text-anchor="middle" font-weight="bold">...</text>
+<rect x="0" y="712" width="1200" height="88" fill="#16865E"/>
+<text x="600" y="768" font-family="sans-serif" font-size="31" font-weight="bold" fill="#F5F7FA" text-anchor="middle">Pertanyaan terbuka, dengarkan sampai selesai</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#172438"/><stop offset="1" stop-color="#0E1826"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<text x="60" y="72" font-family="sans-serif" font-size="27" font-weight="bold" fill="#A3E6C4" letter-spacing="3">PUSTAKA SINEVERSE</text>
+<text x="1140" y="72" font-family="sans-serif" font-size="27" fill="#8FA6BC" text-anchor="end">BAB 1</text>
+<text x="60" y="122" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F5F7FA">Ide dan Premis</text>
+<circle cx="600" cy="300" r="110" fill="#E8C476"/><text x="600" y="330" font-family="sans-serif" font-size="54" fill="#172438" text-anchor="middle" font-weight="bold">IDE</text><rect x="545" y="425" width="110" height="60" rx="12" fill="#8FA6BC"/><line x1="380" y1="180" x2="501.0" y2="246.0" stroke="#A3E6C4" stroke-width="7" stroke-linecap="round"/><path d="M501.0 246.0 l-26 -12 l6 24 Z" fill="#A3E6C4" transform="rotate(0 501.0 246.0)"/><line x1="820" y1="180" x2="699.0" y2="246.0" stroke="#A3E6C4" stroke-width="7" stroke-linecap="round"/><path d="M699.0 246.0 l-26 -12 l6 24 Z" fill="#A3E6C4" transform="rotate(0 699.0 246.0)"/><line x1="360" y1="420" x2="492.0" y2="354.0" stroke="#A3E6C4" stroke-width="7" stroke-linecap="round"/><path d="M492.0 354.0 l-26 -12 l6 24 Z" fill="#A3E6C4" transform="rotate(0 492.0 354.0)"/><line x1="840" y1="420" x2="708.0" y2="354.0" stroke="#A3E6C4" stroke-width="7" stroke-linecap="round"/><path d="M708.0 354.0 l-26 -12 l6 24 Z" fill="#A3E6C4" transform="rotate(0 708.0 354.0)"/>
+<rect x="0" y="712" width="1200" height="88" fill="#16865E"/>
+<text x="600" y="768" font-family="sans-serif" font-size="31" font-weight="bold" fill="#F5F7FA" text-anchor="middle">Satu kalimat premis: tokoh, keinginan, halangan</text>
+</svg>

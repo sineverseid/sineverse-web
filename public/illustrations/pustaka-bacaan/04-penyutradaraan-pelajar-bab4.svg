@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#172438"/><stop offset="1" stop-color="#0E1826"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<text x="60" y="72" font-family="sans-serif" font-size="27" font-weight="bold" fill="#A3E6C4" letter-spacing="3">PUSTAKA SINEVERSE</text>
+<text x="1140" y="72" font-family="sans-serif" font-size="27" fill="#8FA6BC" text-anchor="end">BAB 4</text>
+<text x="60" y="122" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F5F7FA">Blocking dan Mise en Scene</text>
+<rect x="260" y="140" width="680" height="440" rx="18" fill="#1E3049" stroke="#A3E6C4" stroke-width="4"/><rect x="330" y="210" width="180" height="90" rx="12" fill="#16865E"/><text x="420" y="268" font-family="sans-serif" font-size="28" fill="#F5F7FA" text-anchor="middle" font-weight="bold">MEJA</text><circle cx="650" cy="297.6" r="31.2" fill="#E8C476"/><path d="M609.2 444.0 Q650 326.4 690.8 444.0 Z" fill="#F5F7FA"/><circle cx="820" cy="407.6" r="31.2" fill="#E8C476"/><path d="M779.2 554.0 Q820 436.4 860.8 554.0 Z" fill="#A3E6C4"/><path d="M560 520 L760 400" stroke="#E8C476" stroke-width="7" stroke-dasharray="14 10"/><text x="420" y="540" font-family="sans-serif" font-size="28" fill="#A3E6C4" text-anchor="middle" font-weight="bold">KAMERA</text>
+<rect x="0" y="712" width="1200" height="88" fill="#16865E"/>
+<text x="600" y="768" font-family="sans-serif" font-size="31" font-weight="bold" fill="#F5F7FA" text-anchor="middle">Posisi tokoh, properti, dan kamera di set</text>
+</svg>

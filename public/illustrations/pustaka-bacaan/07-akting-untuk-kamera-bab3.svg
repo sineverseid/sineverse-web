@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#172438"/><stop offset="1" stop-color="#0E1826"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<text x="60" y="72" font-family="sans-serif" font-size="27" font-weight="bold" fill="#A3E6C4" letter-spacing="3">PUSTAKA SINEVERSE</text>
+<text x="1140" y="72" font-family="sans-serif" font-size="27" fill="#8FA6BC" text-anchor="end">BAB 3</text>
+<text x="60" y="122" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F5F7FA">Ekspresi dan Bahasa Tubuh</text>
+<circle cx="330" cy="340" r="105" fill="#E8C476"/><circle cx="292" cy="310" r="11" fill="#172438"/><circle cx="368" cy="310" r="11" fill="#172438"/><path d="M330 340 M-40 30 Q0 65 40 30" fill="none" stroke="#172438" stroke-width="8" stroke-linecap="round" transform="translate(0,0)"/><text x="330" y="520" font-family="sans-serif" font-size="28" fill="#A3E6C4" text-anchor="middle" font-weight="bold">SENANG</text><circle cx="600" cy="340" r="105" fill="#E8C476"/><circle cx="562" cy="310" r="11" fill="#172438"/><circle cx="638" cy="310" r="11" fill="#172438"/><path d="M600 340 M-40 55 Q0 20 40 55" fill="none" stroke="#172438" stroke-width="8" stroke-linecap="round" transform="translate(0,0)"/><text x="600" y="520" font-family="sans-serif" font-size="28" fill="#A3E6C4" text-anchor="middle" font-weight="bold">SEDIH</text><circle cx="870" cy="340" r="105" fill="#E8C476"/><circle cx="832" cy="310" r="11" fill="#172438"/><circle cx="908" cy="310" r="11" fill="#172438"/><path d="M870 340 M0 28 m-22 0 a22 26 0 1 0 44 0 a22 26 0 1 0 -44 0" fill="none" stroke="#172438" stroke-width="8" stroke-linecap="round" transform="translate(0,0)"/><text x="870" y="520" font-family="sans-serif" font-size="28" fill="#A3E6C4" text-anchor="middle" font-weight="bold">KAGET</text>
+<rect x="0" y="712" width="1200" height="88" fill="#16865E"/>
+<text x="600" y="768" font-family="sans-serif" font-size="31" font-weight="bold" fill="#F5F7FA" text-anchor="middle">Mata dan tubuh bercerita sebelum dialog</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#172438"/><stop offset="1" stop-color="#0E1826"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<text x="60" y="72" font-family="sans-serif" font-size="27" font-weight="bold" fill="#A3E6C4" letter-spacing="3">PUSTAKA SINEVERSE</text>
+<text x="1140" y="72" font-family="sans-serif" font-size="27" fill="#8FA6BC" text-anchor="end">BAB 6</text>
+<text x="60" y="122" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F5F7FA">Menyusun Cerita Dokumenter</text>
+<path d="M220 540 C 420 540, 520 180, 700 180 C 860 180, 900 420, 990 470" fill="none" stroke="#A3E6C4" stroke-width="10" stroke-linecap="round"/><circle cx="220" cy="540" r="24" fill="#E8C476"/><text x="220" y="610" font-family="sans-serif" font-size="30" fill="#F5F7FA" text-anchor="middle" font-weight="bold">AWAL</text><circle cx="700" cy="180" r="24" fill="#E8C476"/><text x="700" y="250" font-family="sans-serif" font-size="30" fill="#F5F7FA" text-anchor="middle" font-weight="bold">PUNCAK</text><circle cx="990" cy="470" r="24" fill="#E8C476"/><text x="990" y="540" font-family="sans-serif" font-size="30" fill="#F5F7FA" text-anchor="middle" font-weight="bold">AKHIR</text>
+<rect x="0" y="712" width="1200" height="88" fill="#16865E"/>
+<text x="600" y="768" font-family="sans-serif" font-size="31" font-weight="bold" fill="#F5F7FA" text-anchor="middle">Bahan nyata disusun jadi alur yang jelas</text>
+</svg>

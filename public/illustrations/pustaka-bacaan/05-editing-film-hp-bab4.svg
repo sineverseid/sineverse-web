@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#172438"/><stop offset="1" stop-color="#0E1826"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<text x="60" y="72" font-family="sans-serif" font-size="27" font-weight="bold" fill="#A3E6C4" letter-spacing="3">PUSTAKA SINEVERSE</text>
+<text x="1140" y="72" font-family="sans-serif" font-size="27" fill="#8FA6BC" text-anchor="end">BAB 4</text>
+<text x="60" y="122" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F5F7FA">Warna dan Teks</text>
+<rect x="240" y="220" width="105" height="260" rx="14" fill="#E07856"/><rect x="365" y="220" width="105" height="260" rx="14" fill="#E8C476"/><rect x="490" y="220" width="105" height="260" rx="14" fill="#A3E6C4"/><rect x="615" y="220" width="105" height="260" rx="14" fill="#16865E"/><rect x="740" y="220" width="105" height="260" rx="14" fill="#3E6FA3"/><rect x="865" y="220" width="105" height="260" rx="14" fill="#7A5FA3"/><text x="600" y="580" font-family="sans-serif" font-size="30" fill="#A3E6C4" text-anchor="middle" font-weight="bold">Warna konsisten antar adegan</text>
+<rect x="0" y="712" width="1200" height="88" fill="#16865E"/>
+<text x="600" y="768" font-family="sans-serif" font-size="31" font-weight="bold" fill="#F5F7FA" text-anchor="middle">Koreksi warna ringan, teks terbaca</text>
+</svg>

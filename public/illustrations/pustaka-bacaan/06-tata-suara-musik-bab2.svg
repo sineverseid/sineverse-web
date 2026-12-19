@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#172438"/><stop offset="1" stop-color="#0E1826"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<text x="60" y="72" font-family="sans-serif" font-size="27" font-weight="bold" fill="#A3E6C4" letter-spacing="3">PUSTAKA SINEVERSE</text>
+<text x="1140" y="72" font-family="sans-serif" font-size="27" fill="#8FA6BC" text-anchor="end">BAB 2</text>
+<text x="60" y="122" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F5F7FA">Merekam Dialog Bersih</text>
+<circle cx="460" cy="326.4" r="46.800000000000004" fill="#E8C476"/><path d="M398.8 546.0 Q460 369.6 521.2 546.0 Z" fill="#F5F7FA"/><rect x="640" y="250" width="54" height="150" rx="27" fill="#A3E6C4"/><line x1="667" y1="400" x2="667" y2="560" stroke="#8FA6BC" stroke-width="12"/><text x="760" y="300" font-family="sans-serif" font-size="32" fill="#E8C476" text-anchor="middle" font-weight="bold">DEKAT</text>
+<rect x="0" y="712" width="1200" height="88" fill="#16865E"/>
+<text x="600" y="768" font-family="sans-serif" font-size="31" font-weight="bold" fill="#F5F7FA" text-anchor="middle">Mikrofon dekat mulut, jauh dari bising</text>
+</svg>

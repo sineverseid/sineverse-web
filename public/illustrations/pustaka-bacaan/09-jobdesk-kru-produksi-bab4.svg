@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#172438"/><stop offset="1" stop-color="#0E1826"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#bg)"/>
+<text x="60" y="72" font-family="sans-serif" font-size="27" font-weight="bold" fill="#A3E6C4" letter-spacing="3">PUSTAKA SINEVERSE</text>
+<text x="1140" y="72" font-family="sans-serif" font-size="27" fill="#8FA6BC" text-anchor="end">BAB 4</text>
+<text x="60" y="122" font-family="sans-serif" font-size="40" font-weight="bold" fill="#F5F7FA">Pasca-Produksi</text>
+<text x="600" y="250" font-family="sans-serif" font-size="52" fill="#A3E6C4" text-anchor="middle" font-weight="bold">PASCA-PRODUKSI</text><rect x="330" y="330" width="170" height="130" rx="18" fill="#1E3049" stroke="#A3E6C4" stroke-width="4"/><circle cx="415.0" cy="384.4" r="14.3" fill="#E8C476"/><path d="M396.3 451.5 Q415.0 397.6 433.7 451.5 Z" fill="#F5F7FA"/><rect x="346" y="434" width="138" height="9" rx="4" fill="#8FA6BC"/><rect x="526" y="330" width="170" height="130" rx="18" fill="#1E3049" stroke="#A3E6C4" stroke-width="4"/><circle cx="611.0" cy="384.4" r="14.3" fill="#E8C476"/><path d="M592.3 451.5 Q611.0 397.6 629.7 451.5 Z" fill="#F5F7FA"/><rect x="542" y="434" width="138" height="9" rx="4" fill="#8FA6BC"/><rect x="722" y="330" width="170" height="130" rx="18" fill="#1E3049" stroke="#A3E6C4" stroke-width="4"/><circle cx="807.0" cy="384.4" r="14.3" fill="#E8C476"/><path d="M788.3 451.5 Q807.0 397.6 825.7 451.5 Z" fill="#F5F7FA"/><rect x="738" y="434" width="138" height="9" rx="4" fill="#8FA6BC"/>
+<rect x="0" y="712" width="1200" height="88" fill="#16865E"/>
+<text x="600" y="768" font-family="sans-serif" font-size="31" font-weight="bold" fill="#F5F7FA" text-anchor="middle">Editing, suara, warna, dan publikasi</text>
+</svg>
