@@ -123,6 +123,11 @@ export default function QuizPage() {
   // false = tampilan detail (kartu Detail + CTA + riwayat + peserta),
   // true = tampilan soal gaya Mentari (kembali + judul + timer + soal).
   const [showQuestions, setShowQuestions] = useState(false)
+  // Posttest (172): deadline dari server (start_posttest), hitung mundur
+  // Mentari; waktu habis jawaban terkirim otomatis.
+  const [deadlineAt, setDeadlineAt] = useState<number | null>(null)
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null)
+  const [starting, setStarting] = useState(false)
   // (d) Satu soal per layar: indeks soal yang sedang ditampilkan.
   const [currentIndex, setCurrentIndex] = useState(0)
   const [validationMsg, setValidationMsg] = useState<string | null>(null)
@@ -272,6 +277,21 @@ export default function QuizPage() {
     return () => window.clearInterval(t)
   }, [showQuestions, result, isAdmin, isCourseMentor, enrolled])
 
+  // Posttest: hitung mundur dari deadline server; habis = kirim otomatis
+  // (soal kosong ikut terkirim apa adanya, server yang menilai).
+  useEffect(() => {
+    if (!showQuestions || deadlineAt === null || result !== null) return
+    const tick = () => {
+      const left = Math.max(0, Math.round((deadlineAt - Date.now()) / 1000))
+      setRemainingSeconds(left)
+      if (left <= 0) void handleSubmit(null, true)
+    }
+    tick()
+    const t = window.setInterval(tick, 1000)
+    return () => window.clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showQuestions, deadlineAt, result, answers, submitting])
+
   // (f) List Data Peserta via RPC get_quiz_participants (migrasi 085).
   // Hanya untuk yang terdaftar / mentor course / admin. Bila RPC belum
   // ada (PGRST202 / error lain), seksi disembunyikan diam-diam.
@@ -309,7 +329,8 @@ export default function QuizPage() {
   if (!quiz) return <div className="page"><p className="empty">Quiz tidak ditemukan.</p><Link to="/akademi">Kembali ke Akademi</Link></div>
   if (missing) return <div className="page"><h1>{displayTitle}</h1><p className="muted">{quizKindLabel(quiz.kind)}</p><MigrationNotice migration="003" /></div>
 
-  const maxAttempts = (quiz as Quiz & { max_attempts?: number | null }).max_attempts ?? null
+  const isPosttest = quiz.kind === 'posttest'
+  const maxAttempts = isPosttest ? 2 : ((quiz as Quiz & { max_attempts?: number | null }).max_attempts ?? null)
   const blocked = maxAttempts !== null && attempts.length >= maxAttempts
   const best = attempts.reduce<number | null>(
     (acc, a) => (a.score === null ? acc : acc === null ? a.score : Math.max(acc, a.score)),
@@ -360,17 +381,40 @@ export default function QuizPage() {
     setCurrentIndex((i) => Math.min(totalQuestions - 1, i + 1))
   }
   // (D23) Buka tampilan soal: mulai dari soal pertama, timer dari 0.
-  function openQuestions() {
+  async function openQuestions() {
     setValidationMsg(null)
     setCurrentIndex(0)
     setElapsedSeconds(0)
-    // (D24.14) Catat waktu mulai pengerjaan untuk durasi attempt.
     setQuestionStartedAt(Date.now())
+    // Posttest siswa: timer dimulai server dulu; deadline dari server,
+    // refresh melanjutkan sesi yang sama (timer tidak reset).
+    if (isPosttest && enrolled === true && !isAdmin && !isCourseMentor) {
+      if (blocked) {
+        setResult({ score: null, note: 'Batas percobaan posttest sudah tercapai (maksimal 2 kali). Nilai tertinggi yang dipakai.' })
+        return
+      }
+      setStarting(true)
+      try {
+        const { data, error: rpcErr } = await supabase.rpc('start_posttest', { p_quiz_id: id })
+        if (rpcErr) throw rpcErr
+        const row = (Array.isArray(data) ? data[0] : data) as { deadline_at: string } | null
+        if (row?.deadline_at) {
+          const dl = new Date(row.deadline_at).getTime()
+          setDeadlineAt(dl)
+          setRemainingSeconds(Math.max(0, Math.round((dl - Date.now()) / 1000)))
+        }
+      } catch (err) {
+        setResult({ score: null, note: friendlyError(err, 'Gagal memulai posttest.') })
+        setStarting(false)
+        return
+      }
+      setStarting(false)
+    }
     setShowQuestions(true)
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault()
+  async function handleSubmit(e: FormEvent | null, auto = false) {
+    e?.preventDefault()
     const currentQuiz = quiz
     if (!user || !questions || !currentQuiz) return
     // Admin hanya memantau (migrasi 022): RPC juga menolak, ini pesan jelasnya.
@@ -391,7 +435,7 @@ export default function QuizPage() {
     // (d) Semua jawaban wajib terisi: bila ada soal belum dijawab,
     // tampilkan pesan dan lompat ke soal pertama yang belum dijawab.
     const firstUnanswered = questions.findIndex((q) => !isQuestionAnswered(q, answers))
-    if (firstUnanswered !== -1) {
+    if (!auto && firstUnanswered !== -1) {
       const unansweredCount = questions.filter((q) => !isQuestionAnswered(q, answers)).length
       setCurrentIndex(firstUnanswered)
       setValidationMsg(
@@ -399,6 +443,7 @@ export default function QuizPage() {
       )
       return
     }
+    if (submitting) return
     setValidationMsg(null)
     setSubmitting(true)
     setResult(null)
@@ -432,7 +477,7 @@ export default function QuizPage() {
           score: (data as number | null) ?? null,
           note: (data as number | null) === null
             ? 'Quiz ini belum punya soal yang bisa dinilai.'
-            : `Nilai kamu: ${data}. Nilai lulus: ${currentQuiz.passing_score}.`,
+            : `Nilai kamu: ${data}. Nilai lulus: ${currentQuiz.passing_score}.${currentQuiz.kind === 'posttest' ? ' Nilai tertinggi dari maksimal 2 percobaan yang dipakai.' : ''}${auto ? ' (terkirim otomatis karena waktu habis)' : ''}`,
         })
       }
       try { if (draftKey) localStorage.removeItem(draftKey) } catch { /* abaikan */ }
@@ -442,6 +487,8 @@ export default function QuizPage() {
       // Data Peserta langsung menampilkan hasil terbaru tanpa reload
       // (sebelumnya basi sampai reload — LAPORAN.md §8.4 butir 4).
       await refreshParticipants()
+      setDeadlineAt(null)
+      setRemainingSeconds(null)
       // Kembali ke tampilan detail dengan hasil terbaru.
       setShowQuestions(false)
     } catch (err) {
@@ -654,8 +701,11 @@ export default function QuizPage() {
       )}
       <p className="muted">
         {quizKindLabel(quiz.kind)} · Nilai lulus: {quiz.passing_score}
-        {maxAttempts !== null ? ` · Maks. percobaan: ${maxAttempts}` : ' · Boleh diulang'}
+        {isPosttest
+          ? ' · Maks. 2 percobaan · nilai tertinggi dipakai · waktu 20 menit'
+          : maxAttempts !== null ? ` · Maks. percobaan: ${maxAttempts}` : ' · Boleh diulang'}
         {best !== null ? ` · Nilai terbaikmu: ${best}` : ''}
+        {isPosttest && attempts.length > 0 ? ` · Percobaan terpakai: ${attempts.length} dari 2` : ''}
       </p>
 
       {/* P34: hasil lulus/gagal tampil berbeda — sebelumnya kedua cabang
@@ -679,12 +729,7 @@ export default function QuizPage() {
             onClick={() => {
               setResult(null)
               setAnswers({})
-              setCurrentIndex(0)
-              setElapsedSeconds(0)
-              // (D24.14) Ulangi pencatatan waktu mulai untuk attempt baru.
-              setQuestionStartedAt(Date.now())
-              setValidationMsg(null)
-              setShowQuestions(true)
+              void openQuestions()
             }}
           >
             Kerjakan ulang
@@ -728,9 +773,12 @@ export default function QuizPage() {
         </p>
         {/* Admin/mentor (mode pantau/pratinjau) melihat soal read-only:
             tombolnya "LIHAT SOAL", bukan "KERJAKAN QUIZ". */}
-        <button type="button" className="btn btn-primary" onClick={openQuestions}>
-          {isAdmin || isCourseMentor ? 'LIHAT SOAL' : '▶ KERJAKAN QUIZ'}
+        <button type="button" className="btn btn-primary" onClick={() => void openQuestions()} disabled={starting || (blocked && !isAdmin && !isCourseMentor)}>
+          {isAdmin || isCourseMentor ? 'LIHAT SOAL' : blocked ? 'BATAS PERCOBAAN TERCAPAI' : starting ? 'Memulai timer…' : '▶ KERJAKAN QUIZ'}
         </button>
+        {isPosttest && !isAdmin && !isCourseMentor && !blocked && (
+          <p className="muted" style={{ marginBottom: 0 }}>Timer 20 menit mulai saat kamu klik KERJAKAN QUIZ. Waktu habis, jawaban terkirim otomatis.</p>
+        )}
       </section>
 
       {/* (c) Banner "Quiz Sudah Selesai" bila sudah ada percobaan
@@ -764,7 +812,11 @@ export default function QuizPage() {
                 whiteSpace: 'nowrap',
               }}
             >
-              Waktu tersisa: <strong>Tanpa batas</strong> · berjalan <strong>{formatElapsed(elapsedSeconds)}</strong>
+              {isPosttest && deadlineAt !== null ? (
+                <>Waktu tersisa: <strong style={remainingSeconds !== null && remainingSeconds <= 60 ? { color: '#b42318' } : undefined}>{formatElapsed(remainingSeconds ?? 0)}</strong></>
+              ) : (
+                <>Waktu tersisa: <strong>Tanpa batas</strong> · berjalan <strong>{formatElapsed(elapsedSeconds)}</strong></>
+              )}
             </p>
           </div>
           {lessonLabel && <p className="muted">{lessonLabel}</p>}
@@ -798,7 +850,7 @@ export default function QuizPage() {
             Quiz ini hanya bisa dikerjakan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus, lalu kembali ke sini.
           </p>
         ) : (
-          <form className="form" onSubmit={handleSubmit} style={{ textAlign: 'left' }}>
+          <form className="form" onSubmit={(e) => void handleSubmit(e)} style={{ textAlign: 'left' }}>
             {currentQuestion && (
               <>
                 <p className="muted" style={{ margin: 0, textAlign: 'left' }}>Soal {safeIndex + 1} dari {totalQuestions}</p>
