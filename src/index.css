@@ -8206,7 +8206,7 @@ button.fd-table-row { min-height: 48px; }
   border-radius: 999px; padding: .3rem .75rem;
   font-size: .85rem; font-weight: 700; white-space: nowrap;
 }
-.dash-course-meta-extra { color: var(--film-green, #16865e); font-weight: 700; }
+.dash-course-meta-extra { color: var(--film-green, #16865e); font-weight: 700; display: block; overflow: visible; -webkit-line-clamp: unset; line-height: 1.4; }
 .meeting-section { padding: .85rem 1rem; margin-bottom: .7rem; }
 .meeting-num {
   flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
