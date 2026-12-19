@@ -406,7 +406,7 @@ export default function GradingQueuePage() {
     }
     // Migrasi 150: setiap penilaian wajib catatan perbaikan mentor.
     if (feedback.trim().length < 10) {
-      setNotice('Catatan perbaikan wajib diisi (minimal 10 karakter): apa yang bagus dan apa yang perlu diperbaiki.')
+      setNotice('Catatan perbaikan wajib diisi. Tulis yang sudah bagus dan yang perlu diperbaiki.')
       return
     }
     // B28: saving true di AWAL (bukan setelah update selesai) + tombol
@@ -463,7 +463,7 @@ export default function GradingQueuePage() {
   async function handleRequestRevision(row: QueueRow) {
     if (saving) return
     if (!feedback.trim()) {
-      setNotice('Tulis umpan balik dulu — siswa perlu tahu apa yang harus direvisi.')
+      setNotice('Tulis catatan perbaikan dulu, supaya siswa tahu yang harus direvisi.')
       return
     }
     setSaving(true)
@@ -578,8 +578,8 @@ export default function GradingQueuePage() {
           )
         })()}
         <label>
-          Catatan perbaikan mentor (wajib)
-          <textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={3} required minLength={10} placeholder="Apa yang bagus, apa yang perlu diperbaiki…" />
+          Catatan perbaikan untuk siswa (wajib)
+          <textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={3} required minLength={10} placeholder="Contoh: Gambarnya sudah jelas. Suaranya perlu lebih keras." />
         </label>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary btn-small" disabled={saving}>

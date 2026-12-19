@@ -256,7 +256,7 @@ export default function AssignmentPage() {
     // wajib bukti karya berupa file atau tautan karya, bukan teks saja.
     const isWeeklyProject = (currentAssignment.kind ?? 'weekly') === 'weekly' && !smpAssignment
     if (isWeeklyProject && files.length === 0 && !/https?:\/\//i.test(content)) {
-      setNotice('Tugas mingguan ini proyek kecil: lampirkan file karya atau tautan karyamu, lalu tulis catatan prosesnya.')
+      setNotice('Belum bisa dikirim. Lampirkan file karya, atau tulis tautan karyamu di catatan proses.')
       return
     }
     setBusy(true)
@@ -344,7 +344,7 @@ export default function AssignmentPage() {
       </p>
       {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment && (
         <p className="notice-box">
-          Proyek kecil minggu ini: buat karya nyata sesuai petunjuk di bawah, lampirkan file atau tautan karyamu, dan tulis catatan prosesnya. Mentor menilai karya itu dan memberi catatan perbaikan.
+          Proyek kecil minggu ini. Buat karya sesuai petunjuk di bawah, lalu kirim file karyamu atau tulis tautan karyamu di catatan proses. Mentor akan menilai dan memberi catatan perbaikan.
         </p>
       )}
       <section className="section">
@@ -380,7 +380,7 @@ export default function AssignmentPage() {
               ? `Hasil rubrik: ${latest.score === null ? 'belum dinilai' : (smpRubricLevelLabel(latest.score) ?? 'sudah dinilai')}`
               : `Nilai: ${latest.score === null ? 'belum dinilai' : `${latest.score} / ${assignment.max_score}`}`}
           </p>
-          {latest.feedback && <p>Umpan balik mentor: {latest.feedback}</p>}
+          {latest.feedback && <p>Catatan perbaikan mentor: {latest.feedback}</p>}
           {renderSubmissionFiles(latest)}
         </section>
       )}
@@ -402,11 +402,11 @@ export default function AssignmentPage() {
       ) : (
       <form className="form" onSubmit={handleSubmit}>
         <label>
-          {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'Catatan proses proyek (teks)' : 'Jawaban (teks)'}
-          <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={6} placeholder="Tulis jawabanmu di sini…" />
+          {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'Catatan proses (wajib)' : 'Jawaban (teks)'}
+          <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={6} placeholder={(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'Ceritakan cara kamu membuat karya ini. Tautan karya juga boleh ditulis di sini.' : 'Tulis jawabanmu di sini…'} />
         </label>
         <label>
-          {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'File karya (wajib bila tidak ada tautan karya, boleh lebih dari satu)' : 'File jawaban (opsional, boleh lebih dari satu)'}
+          {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'File karya (wajib, kecuali tautan karya sudah ditulis di catatan)' : 'File jawaban (opsional, boleh lebih dari satu)'}
           <input type="file" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
         </label>
         {files.length > 0 && (
@@ -441,7 +441,7 @@ export default function AssignmentPage() {
                 {smpAssignment
                   ? `Hasil rubrik: ${s.score === null ? 'belum dinilai' : (smpRubricLevelLabel(s.score) ?? 'sudah dinilai')}`
                   : `Nilai: ${s.score === null ? 'belum dinilai' : s.score}`}
-                {s.feedback ? ` · Umpan balik: ${s.feedback}` : ''}
+                {s.feedback ? ` · Catatan perbaikan: ${s.feedback}` : ''}
                 {renderSubmissionFiles(s)}
               </li>
             ))}

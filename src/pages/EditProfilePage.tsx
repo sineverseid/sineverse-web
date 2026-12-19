@@ -492,14 +492,14 @@ export default function EditProfilePage() {
         </label>
         {profile?.role === 'siswa' && profile?.jenjang !== 'smp' && (
           <fieldset>
-            <legend>Fokus setelah lulus dasar</legend>
+            <legend>Fokus belajarmu</legend>
             {focusEligible ? (
               <>
-                <p className="muted">Kamu sudah lulus Dasar Sinematografi. Pilih satu fokus pendalamanmu.</p>
+                <p className="muted">Kamu sudah lulus Dasar Sinematografi. Pilih satu fokus:</p>
                 {[
-                  { value: 'kamera', label: 'Kamera' },
-                  { value: 'editing', label: 'Editing' },
-                  { value: 'naskah', label: 'Naskah' },
+                  { value: 'kamera', label: 'Kamera — ambil gambar dan atur cahaya' },
+                  { value: 'editing', label: 'Editing — potong dan susun video' },
+                  { value: 'naskah', label: 'Naskah — tulis cerita dan dialog' },
                 ].map((o) => (
                   <label key={o.value} className="checkbox-item">
                     <input
@@ -515,7 +515,7 @@ export default function EditProfilePage() {
               </>
             ) : (
               <p className="muted">
-                Pilihan fokus kamera, editing, atau naskah terbuka setelah kamu lulus Dasar Sinematografi.
+                Fokus Kamera, Editing, atau Naskah bisa dipilih setelah kamu lulus Dasar Sinematografi.
                 {profile?.focus_area ? ` Fokusmu saat ini: ${profile.focus_area}.` : ''}
               </p>
             )}
