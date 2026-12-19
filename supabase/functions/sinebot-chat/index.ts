@@ -112,6 +112,27 @@ const QUOTA_EXHAUSTED_REPLY =
 const NO_KB_REPLY_SMP =
   'Maaf, aku belum tahu jawaban untuk itu. Coba tanyakan ke guru ' +
   'pendamping di sekolahmu ya, beliau pasti bisa membantu.';
+// Tamu tanpa login: usia tidak diketahui, perlakukan aman-anak —
+// tidak diarahkan mengirim email ke admin.
+const NO_KB_REPLY_GUEST =
+  'Saya belum menemukan panduan resmi tentang itu di SINEVERSE. ' +
+  'Coba tanyakan dengan kata kunci yang berbeda, atau login dan ' +
+  'buka Pusat Bantuan untuk panduan lengkapnya.';
+const QUOTA_EXHAUSTED_REPLY_GUEST =
+  'Maaf, kuota bantuan AI SINEBOT sedang habis untuk saat ini. ' +
+  'Coba lagi nanti setelah kuota diperbarui, atau buka Pusat ' +
+  'Bantuan untuk panduan lengkapnya. Terima kasih atas pengertiannya.';
+
+// Redaksi pola PII sebelum pesan dikirim ke provider AI luar negeri
+// dan sebelum disimpan (audit domain 3 T3): email, NIK 16 digit,
+// nomor HP Indonesia (+62/08, boleh berpisah spasi/strip/titik).
+function redactPii(text: string): string {
+  return text
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email disamarkan]')
+    .replace(/\b\d{16}\b/g, '[NIK disamarkan]')
+    .replace(/(?:\+?62|0)8(?:[\s.-]?\d){7,12}\b/g, '[nomor HP disamarkan]');
+}
+
 const QUOTA_EXHAUSTED_REPLY_SMP =
   'Maaf, aku sedang istirahat sebentar. Coba tanya lagi nanti, atau ' +
   'tanyakan ke mentor moderator ya.';
@@ -142,9 +163,12 @@ function buildSystemPrompt(role: string, kbContext: string, isSmp = false): stri
       'enrollment, Academy, materi/video, pretest/posttest, tugas, deadline, ' +
       'nilai/feedback, progres, diskusi, proyek, komunitas, showcase, dan ' +
       'sertifikat.';
-  const childRules = isSmp
+  // Tamu tanpa login usianya tidak diketahui: aturan aman-anak yang
+  // sama berlaku (audit domain 3 T3).
+  const childSafe = isSmp || role === 'guest';
+  const childRules = childSafe
     ? [
-      'ATURAN KHUSUS ANAK SMP (wajib, mengalahkan aturan umum bila bertabrakan):',
+      'ATURAN KHUSUS ANAK/TAMU (wajib, mengalahkan aturan umum bila bertabrakan):',
       'A. Pakai bahasa Indonesia yang sangat sederhana dan menyemangati, kalimat pendek, tanpa jargon. Sapa sebagai teman belajar.',
       'B. JANGAN pernah meminta atau menanyakan data pribadi: nama lengkap, nama sekolah, alamat, nomor HP, foto, kata sandi, atau lokasi. Bila anak menyebut data pribadi, ingatkan lembut untuk tidak membagikannya di internet dan jangan mengulang data itu.',
       'C. JANGAN memberi tautan ke situs luar, media sosial, atau aplikasi chat. Satu-satunya alamat yang boleh disebut adalah sineverse.online.',
@@ -1213,7 +1237,7 @@ Deno.serve(async (req) => {
     await supabase.from('ai_messages').insert({
       conversation_id: conversationId,
       sender_type: 'user',
-      content: message,
+      content: redactPii(message),
     });
   } catch (err) {
     console.error('[sinebot] gagal menyimpan pesan pengguna:', err);
@@ -1226,7 +1250,7 @@ Deno.serve(async (req) => {
       await supabase
         .from('ai_conversations')
         .update({
-          title: message.slice(0, 60),
+          title: redactPii(message).slice(0, 60),
           updated_at: new Date().toISOString(),
         })
         .eq('id', conversationId);
@@ -1282,8 +1306,7 @@ Deno.serve(async (req) => {
       const guestReply =
         `Untuk mengecek ${kindLabel} kamu perlu login dulu, karena datanya ` +
         'terikat dengan akunmu. Silakan login lewat halaman login ' +
-        'SINEVERSE, lalu tanyakan lagi di sini. Kalau ada kendala saat ' +
-        `login, hubungi admin di ${ADMIN_EMAIL}.`;
+        'SINEVERSE, lalu tanyakan lagi di sini.';
       await saveAiMessage(guestReply);
       return json(req, {
         reply: guestReply,
@@ -1319,7 +1342,7 @@ Deno.serve(async (req) => {
     const statusData = statusRes.data;
     const statusMessages = [
       { role: 'system', content: buildStatusSystemPrompt(role, statusData, isSmpStudent) },
-      { role: 'user', content: message },
+      { role: 'user', content: redactPii(message) },
     ];
     const { reply: statusReply, provider: statusProvider } =
       await callProvidersInChain(statusMessages, aiSettings);
@@ -1348,7 +1371,7 @@ Deno.serve(async (req) => {
   let kbHits: KbHit[] = [];
   try {
     const { data, error: kbErr } = await supabase.rpc('search_sinebot_kb', {
-      p_query: message,
+      p_query: redactPii(message),
       p_role: role,
       p_limit: aiSettings.kbResultLimit,
       // KB tersaring jenjang (migrasi 163): Sineas Cilik hanya
@@ -1388,7 +1411,7 @@ Deno.serve(async (req) => {
 
   // --- 7. Tidak ada hasil KB yang relevan: jawab langsung, tanpa AI ---------
   if (kbHits.length === 0) {
-    const noKbReply = isSmpStudent ? NO_KB_REPLY_SMP : NO_KB_REPLY;
+    const noKbReply = isSmpStudent ? NO_KB_REPLY_SMP : role === 'guest' ? NO_KB_REPLY_GUEST : NO_KB_REPLY;
     await saveAiMessage(noKbReply);
     return json(req, {
       reply: noKbReply,
@@ -1411,14 +1434,14 @@ Deno.serve(async (req) => {
 
   const messages = [
     { role: 'system', content: buildSystemPrompt(role, kbContext, isSmpStudent) },
-    { role: 'user', content: message },
+    { role: 'user', content: redactPii(message) },
   ];
 
   const { reply, provider } = await callProvidersInChain(messages, aiSettings);
 
   // --- 9. Semua provider gagal: pesan ramah + human handoff -----------------
   if (reply === null) {
-    const quotaReply = isSmpStudent ? QUOTA_EXHAUSTED_REPLY_SMP : QUOTA_EXHAUSTED_REPLY;
+    const quotaReply = isSmpStudent ? QUOTA_EXHAUSTED_REPLY_SMP : role === 'guest' ? QUOTA_EXHAUSTED_REPLY_GUEST : QUOTA_EXHAUSTED_REPLY;
     await saveAiMessage(quotaReply, sources);
     return json(req, {
       reply: quotaReply,
@@ -1432,7 +1455,7 @@ Deno.serve(async (req) => {
 
   // --- 10. Sukses ------------------------------------------------------------
   // Penjaga terakhir jalur SMP: alamat email admin tidak pernah sampai ke anak.
-  const finalReply = isSmpStudent
+  const finalReply = isSmpStudent || role === 'guest'
     ? reply
       .split(ADMIN_EMAIL).join('mentor moderator')
       // Tautan luar tidak pernah sampai ke anak (aturan C prompt anak

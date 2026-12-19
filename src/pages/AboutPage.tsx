@@ -144,6 +144,12 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             dan moderasi terlatih. Penetapan profil risiko menunggu
             verifikasi Komdigi.
           </p>
+          <h2>Status Lainnya</h2>
+          <ul>
+            <li>Pendaftaran Penyelenggara Sistem Elektronik (PSE) lingkup privat: dalam proses.</li>
+            <li>Merek SINEVERSE: belum terdaftar; yang tercatat di DJKI adalah hak cipta logo di atas.</li>
+            <li>Izin penyelenggaraan pendidikan mengikuti ketentuan daerah dan merupakan jalur terpisah dari NIB.</li>
+          </ul>
           <h2>Kontak Resmi</h2>
           <p>
             Email pengelola:{' '}
@@ -187,12 +193,15 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           </p>
           <h2>Retensi Data Anak</h2>
           <p>
-            Data anak yang disimpan hanya nama depan, email orang tua,
-            karya, dan catatan belajar. Karya dan akun dihapus paling lama
-            30 hari setelah orang tua meminta penghapusan lewat
-            admin@sineverse.online. Data yang tidak aktif 24 bulan dihapus
-            setelah pemberitahuan ke orang tua. Tidak ada data anak yang
-            dijual atau dipakai iklan.
+            Data anak yang disimpan: nama, tanggal lahir, sekolah, kelas,
+            wilayah (provinsi/kabupaten), nama dan email orang tua/wali,
+            karya, catatan belajar, dan percakapan dengan SINEBOT.
+            Kredit karya yang tampil publik hanya nama depan. Karya dan
+            akun dihapus paling lama 30 hari setelah orang tua meminta
+            penghapusan lewat admin@sineverse.online. Data yang tidak
+            aktif 24 bulan dihapus setelah pemberitahuan ke orang tua.
+            Percakapan SINEBOT dihapus otomatis setelah 90 hari. Tidak
+            ada data anak yang dijual atau dipakai iklan.
           </p>
           <h2>Penanggung Jawab Perlindungan Data (DPO)</h2>
           <p>
@@ -210,6 +219,12 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             dan moderasi terlatih. Penetapan profil risiko menunggu
             verifikasi Komdigi.
           </p>
+          <h2>SINEBOT dan Bantuan</h2>
+          <ul>
+            <li>SINEBOT adalah asisten AI. Pesan yang dikirim diproses penyedia AI di luar Indonesia (Groq, OpenRouter, SambaNova) untuk menyusun jawaban; pola data pribadi seperti email, nomor HP, dan NIK disamarkan otomatis sebelum dikirim. Jangan menulis data pribadi di chat.</li>
+            <li>Chat SINEBOT tanpa login memakai aturan aman-anak yang sama.</li>
+            <li>Tiket bantuan di Pusat Bantuan adalah kanal tertulis ke admin untuk laporan keselamatan dan kendala akun; isinya tercatat dan dapat ditinjau pengelola.</li>
+          </ul>
           <h2>Panduan Terkait</h2>
           <ul>
             <li><Link to="/panduan-orang-tua">Panduan Orang Tua/Wali</Link></li>
@@ -249,12 +264,15 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           </p>
           <h2>Retensi Data Anak</h2>
           <p>
-            Data anak yang disimpan hanya nama depan, email orang tua,
-            karya, dan catatan belajar. Karya dan akun dihapus paling lama
-            30 hari setelah orang tua meminta penghapusan lewat
-            admin@sineverse.online. Data yang tidak aktif 24 bulan dihapus
-            setelah pemberitahuan ke orang tua. Tidak ada data anak yang
-            dijual atau dipakai iklan.
+            Data anak yang disimpan: nama, tanggal lahir, sekolah, kelas,
+            wilayah (provinsi/kabupaten), nama dan email orang tua/wali,
+            karya, catatan belajar, dan percakapan dengan SINEBOT.
+            Kredit karya yang tampil publik hanya nama depan. Karya dan
+            akun dihapus paling lama 30 hari setelah orang tua meminta
+            penghapusan lewat admin@sineverse.online. Data yang tidak
+            aktif 24 bulan dihapus setelah pemberitahuan ke orang tua.
+            Percakapan SINEBOT dihapus otomatis setelah 90 hari. Tidak
+            ada data anak yang dijual atau dipakai iklan.
           </p>
             </>
           )}
@@ -282,7 +300,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <ul>
             <li>Tidak pernah meminta NIK, KTP, alamat rumah, atau dokumen sensitif — dari siapa pun.</li>
             <li>Data anggota di bawah 18 tahun sama seperti anggota lain, hanya untuk keperluan platform.</li>
-            <li>Orang tua/wali dianjurkan tahu pendaftaran anaknya. Permintaan melihat, memperbaiki, atau menghapus data anak: email admin@sineverse.online.</li>
+            <li>Siswa SMP (Sineas Cilik) wajib izin orang tua/wali lewat tautan email sebelum akun aktif. Siswa SMA/SMK di bawah 18 tahun wajib mendaftar dengan sepengetahuan orang tua/wali. Permintaan melihat, memperbaiki, atau menghapus data anak: email admin@sineverse.online.</li>
             <li>Konten dimoderasi; yang tidak pantas bisa dilaporkan ke admin.</li>
           </ul>
           <h2>Penggunaan Data</h2>
@@ -295,6 +313,25 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             Data tidak dijual/dibagikan untuk iklan. Di dalam platform, data hanya terlihat
             pihak yang memerlukannya (mis. mentor di kursus ampuannya, admin) sesuai aturan akses.
           </p>
+          <h2>Penyedia Layanan (Prosesor Data)</h2>
+          <ul>
+            <li>Supabase (database, autentikasi, penyimpanan file) — server di Singapura.</li>
+            <li>Zoho Mail (email pengelola dan notifikasi) — diproses di luar Indonesia.</li>
+            <li>SINEBOT: pesan chat diproses penyedia AI Groq, OpenRouter, dan SambaNova (di luar Indonesia) untuk menyusun jawaban dari panduan resmi. Pola data pribadi (email, nomor HP, NIK) disamarkan otomatis sebelum pesan dikirim ke penyedia AI. Jangan menulis kata sandi atau data pribadi di chat.</li>
+            <li>GitHub Pages (penyajian halaman web statis).</li>
+          </ul>
+          <h2>Penyimpanan di Perangkat</h2>
+          <p>
+            SINEVERSE memakai penyimpanan lokal browser (localStorage) untuk sesi login dan
+            draf pendaftaran yang belum selesai. Di perangkat bersama, keluar (logout) setelah
+            selesai dan hapus data situs dari pengaturan browser.
+          </p>
+          <h2>Retensi</h2>
+          <ul>
+            <li>Percakapan SINEBOT dihapus otomatis setelah 90 hari.</li>
+            <li>Permintaan penghapusan akun diproses paling lama 30 hari lewat admin@sineverse.online.</li>
+            <li>Akun tidak aktif 24 bulan dihapus setelah pemberitahuan.</li>
+          </ul>
           <h2>Hak Anggota</h2>
           <p>
             Profil bisa diperbarui sendiri. Minta ubah/hapus akun dan data: email
@@ -309,12 +346,15 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           </p>
           <h2>Retensi Data Anak</h2>
           <p>
-            Data anak yang disimpan hanya nama depan, email orang tua,
-            karya, dan catatan belajar. Karya dan akun dihapus paling lama
-            30 hari setelah orang tua meminta penghapusan lewat
-            admin@sineverse.online. Data yang tidak aktif 24 bulan dihapus
-            setelah pemberitahuan ke orang tua. Tidak ada data anak yang
-            dijual atau dipakai iklan.
+            Data anak yang disimpan: nama, tanggal lahir, sekolah, kelas,
+            wilayah (provinsi/kabupaten), nama dan email orang tua/wali,
+            karya, catatan belajar, dan percakapan dengan SINEBOT.
+            Kredit karya yang tampil publik hanya nama depan. Karya dan
+            akun dihapus paling lama 30 hari setelah orang tua meminta
+            penghapusan lewat admin@sineverse.online. Data yang tidak
+            aktif 24 bulan dihapus setelah pemberitahuan ke orang tua.
+            Percakapan SINEBOT dihapus otomatis setelah 90 hari. Tidak
+            ada data anak yang dijual atau dipakai iklan.
           </p>
           <h2>Keamanan</h2>
           <p>
@@ -334,7 +374,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             <li>Satu akun untuk satu orang; data yang diisi saat pendaftaran harus benar.</li>
             <li>Anggota menjaga kerahasiaan password-nya dan bertanggung jawab atas aktivitas akunnya.</li>
             <li>Akun mentor aktif mengajar setelah diverifikasi oleh admin.</li>
-            <li>Anggota di bawah 18 tahun diharapkan mendaftar dengan sepengetahuan orang tua/wali.</li>
+            <li>Anggota di bawah 18 tahun wajib mendaftar dengan sepengetahuan orang tua/wali; siswa SMP wajib izin orang tua/wali sebelum akun aktif.</li>
           </ul>
           <h2>Karya dan Konten</h2>
           <ul>

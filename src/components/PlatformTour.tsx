@@ -64,6 +64,8 @@ export default function PlatformTour() {
   const [rect, setRect] = useState<DOMRect | null>(null)
   const autoShownFor = useRef<string | null>(null)
   const nextButtonRef = useRef<HTMLButtonElement | null>(null)
+  const cardRef = useRef<HTMLDivElement | null>(null)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
   // Siswa SMP: tour menu hanya setelah izin orang tua disetujui.
   // Sebelum itu Belajar/Komunitas masih tertutup gerbang persetujuan,
   // jadi tour tidak tampil dan penanda selesai tidak terisi — tour
@@ -98,6 +100,8 @@ export default function PlatformTour() {
   }, [profile])
 
   const start = useCallback(() => {
+    // Ingat pemicu (mis. tombol Mulai Tur Lagi) untuk pengembalian fokus.
+    returnFocusRef.current = document.activeElement as HTMLElement | null
     setStep(0)
     setOpen(true)
   }, [])
@@ -145,6 +149,7 @@ export default function PlatformTour() {
 
   const finish = useCallback(async () => {
     setOpen(false)
+    returnFocusRef.current?.focus?.()
     if (!user) return
     try { localStorage.setItem(`sineverse-tour-done-${user.id}`, '1') } catch { /* abaikan */ }
     // Ulangi dari Pusat Bantuan tidak mengubah penanda selesai.
@@ -156,13 +161,32 @@ export default function PlatformTour() {
     if (!error) void refreshProfile()
   }, [user, profile?.tour_completed_at, refreshProfile])
 
-  // Fokus ke tombol Lanjut saat tour terbuka/berpindah langkah, dan
-  // Escape = lewati (sama seperti tombol Lewati).
+  // Fokus ke tombol Lanjut saat tour terbuka/berpindah langkah,
+  // Escape = lewati, dan Tab/Shift+Tab berputar di dalam kartu tour
+  // (focus trap dialog aria-modal — audit domain 4 F1).
   useEffect(() => {
     if (!open) return
     nextButtonRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') void finish()
+      if (e.key === 'Tab' && cardRef.current) {
+        const focusable = Array.from(
+          cardRef.current.querySelectorAll<HTMLElement>('button:not([disabled])'),
+        )
+        if (focusable.length === 0) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        } else if (!cardRef.current.contains(document.activeElement)) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -188,7 +212,7 @@ export default function PlatformTour() {
       ) : (
         <div className="platform-tour-dim" aria-hidden="true" />
       )}
-      <div className="platform-tour-card">
+      <div className="platform-tour-card" ref={cardRef}>
         <p className="platform-tour-count">Langkah {step + 1} dari {steps.length}</p>
         <h2>{current.title}</h2>
         <p>{current.body}</p>

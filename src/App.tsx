@@ -194,13 +194,13 @@ export default function App() {
             {/* Halaman perkenalan fitur (publik) — tepat di atas rute fitur. */}
             <Route path="akademi/perkenalan" element={<IntroAcademyPage />} />
             <Route path="akademi" element={<AkademiPage />} />
-            <Route path="course/:id" element={<CourseDetailPage />} />
+            <Route path="course/:id" element={<Protected><CourseDetailPage /></Protected>} />
             {/* Grade Book per course (D25, pola Mentari) — rekap per aktivitas. */}
             <Route
               path="course/:id/gradebook"
               element={<Protected><CourseGradeBookPage /></Protected>}
             />
-            <Route path="lesson/:id" element={<LessonDetailPage />} />
+            <Route path="lesson/:id" element={<Protected><LessonDetailPage /></Protected>} />
             {/* RPS — kini dijangkau dari Admin Panel (Editor RPS) dan
                 Mentor Workspace (tautan di Overview), bukan menu utama. */}
             <Route path="rps" element={<RpsPage />} />

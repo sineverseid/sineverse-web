@@ -427,15 +427,26 @@ export default function RegisterPage() {
       }
       if (!kelas) return 'Pilih kelas.'
       if (interests.trim().length < 2) return 'Isi minat kamu (mis. sinematografi, editing).'
-      if (jenjang === 'smp') {
-        // Batas usia minimum Sineas Cilik 12 tahun (keputusan Founder 12 Des 2026).
+      // Usia <-> jenjang (migrasi 165+171, ditegakkan juga di server):
+      // semua siswa 12+, Sineas Cilik (SMP) di bawah 18, Sineas Muda
+      // (SMA/SMK) 14+ — anak 12-13 tidak bisa memilih SMA/SMK untuk
+      // melewati izin orang tua Sineas Cilik.
+      {
         const dob = new Date(`${birthDate}T00:00:00`)
         const now = new Date()
         let age = now.getFullYear() - dob.getFullYear()
         if (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())) age -= 1
         if (age < 12) {
-          return 'Sineas Cilik untuk usia 12+. Belum 12? Tunggu dulu ya.'
+          return 'SINEVERSE untuk usia 12 tahun ke atas. Belum 12? Tunggu dulu ya.'
         }
+        if (jenjang === 'smp' && age >= 18) {
+          return 'Sineas Cilik (SMP) untuk usia di bawah 18 tahun. Hubungi admin bila jenjangmu keliru.'
+        }
+        if ((jenjang === 'sma' || jenjang === 'smk') && age < 14) {
+          return 'Sineas Muda (SMA/SMK) untuk usia 14 tahun ke atas. Usia 12-13 tahun daftar lewat Sineas Cilik (SMP) dengan izin orang tua.'
+        }
+      }
+      if (jenjang === 'smp') {
         if (guardianName.trim().length < 2) return 'Isi nama orang tua/wali kamu.'
         if (!guardianRelation) return 'Pilih hubungan orang tua/wali dengan kamu.'
         if (!guardianEmail.trim().includes('@')) {
