@@ -224,6 +224,10 @@ export default function LessonDetailPage() {
   const [savingClosesAt, setSavingClosesAt] = useState(false)
   // (D24.13) Drawer Course Index.
   const [indexOpen, setIndexOpen] = useState(false)
+  // Akordeon langkah (19 Des 2026): semua bagian tertutup saat halaman
+  // dibuka; hanya satu bagian terbuka sekali klik agar halaman tidak
+  // memanjang di HP. null = semua tertutup.
+  const [openStep, setOpenStep] = useState<number | null>(null)
 
   const canModerate = profile?.role === 'mentor' || profile?.role === 'admin'
   // Mode pantau (migrasi 022): admin boleh MEMBUKA lesson untuk memantau,
@@ -1177,17 +1181,33 @@ export default function LessonDetailPage() {
     action?: ReactNode,
   ) => {
     const shownDone = done && !locked
+    const isOpen = openStep === step
+    const statusText = locked ? 'Terkunci' : shownDone ? 'Selesai' : 'Belum selesai'
     return (
-    <section className={`activity-card${shownDone ? ' activity-done' : ''}`} aria-label={title} id={`step-${step}`}>
+    <section className={`activity-card${shownDone ? ' activity-done' : ''}${isOpen ? ' activity-open' : ''}`} aria-label={title} id={`step-${step}`}>
       {shownDone && (
         <span className="activity-check" aria-label="Selesai">✓</span>
       )}
-      <div className="activity-card-head">
+      <button
+        type="button"
+        className="activity-card-head activity-toggle"
+        aria-expanded={isOpen}
+        aria-controls={`step-body-${step}`}
+        onClick={() => setOpenStep(isOpen ? null : step)}
+      >
         <span className="activity-icon">{stepIcon(step)}</span>
-        <h2>{title}</h2>
-      </div>
-      {children}
-      {action && <div className="activity-action">{action}</div>}
+        <span className="activity-title">
+          <span className="activity-title-text">{title}</span>
+          <span className="activity-status">{statusText} · {isOpen ? 'Ketuk untuk menutup' : 'Ketuk untuk membuka'}</span>
+        </span>
+        <span className="activity-chevron" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+      </button>
+      {isOpen && (
+        <div id={`step-body-${step}`} className="activity-body">
+          {children}
+          {action && <div className="activity-action">{action}</div>}
+        </div>
+      )}
     </section>
     )
   }
@@ -1629,6 +1649,8 @@ export default function LessonDetailPage() {
         Kehadiran pertemuan ini: {attendanceDone ? 'Hadir' : 'Belum (selesaikan Pre Test sampai Post Test)'}
       </p>
 
+      <p className="muted">Kerjakan berurutan dari nomor 1. Ketuk judul bagian untuk membukanya, hanya satu bagian terbuka dalam satu waktu.</p>
+
       {activityCard(
         0,
         '1. Pretest',
@@ -1889,7 +1911,7 @@ export default function LessonDetailPage() {
 
       {activityCard(
         8,
-        meetingNumber !== null ? `Forum Diskusi - Pertemuan ${meetingNumber}` : 'Forum Diskusi',
+        meetingNumber !== null ? `9. Forum Diskusi - Pertemuan ${meetingNumber}` : '9. Forum Diskusi',
         diskusiDone,
         lockedDiskusi,
         <>
@@ -2264,7 +2286,7 @@ export default function LessonDetailPage() {
 
       {activityCard(
         10,
-        meetingNumber !== null ? `Kuesioner Pertemuan ${meetingNumber}` : 'Kuesioner',
+        meetingNumber !== null ? `11. Kuesioner Pertemuan ${meetingNumber}` : '11. Kuesioner',
         kuesionerDone,
         lockedKuesioner,
         <>
@@ -2450,7 +2472,10 @@ export default function LessonDetailPage() {
         onSelectItem={(item) => navigate(`/lesson/${item.id}`)}
         onSelectStep={(item, stepIndex) => {
           if (item.id === lesson.id) {
-            document.getElementById(`step-${stepIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            setOpenStep(stepIndex)
+            window.setTimeout(() => {
+              document.getElementById(`step-${stepIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }, 50)
           } else {
             navigate(`/lesson/${item.id}`)
           }
