@@ -21,13 +21,38 @@ import { friendlyError } from '../lib/friendlyError'
 // (Revisi 11, migrasi 135) Ekskul film sekolah berstatus persetujuan:
 // pengajuan siswa/mentor = 'pending' sampai admin menyetujui; baris lama
 // (sebelum migrasi 135, tanpa kolom status) dibaca sebagai 'approved'.
-type FilmClubRow = FilmClub & { status?: 'pending' | 'approved' | 'rejected' | null }
+type FilmClubRow = FilmClub & {
+  status?: 'pending' | 'approved' | 'rejected' | null
+  schools?: { name: string; regency: string | null; province: string | null } | null
+}
 const clubStatus = (c: FilmClubRow): 'pending' | 'approved' | 'rejected' => c.status ?? 'approved'
+
+// (Migrasi 173) Label jujur direktori: hanya 'terverifikasi' yang boleh
+// disebut ekskul film dan punya tombol Gabung. 'menunggu_konfirmasi'
+// bernama tapi status aktifnya belum terkonfirmasi; 'pernah_berkarya'
+// terbukti berkarya/ikut lomba, BUKAN ekskul.
+type ClubCategory = 'terverifikasi' | 'menunggu_konfirmasi' | 'pernah_berkarya'
+const clubCategory = (c: FilmClubRow): ClubCategory => c.category ?? 'terverifikasi'
+const CATEGORY_LABEL: Record<ClubCategory, string> = {
+  terverifikasi: '✓ Ekskul Film Terverifikasi',
+  menunggu_konfirmasi: 'Ekskul Film — Menunggu Konfirmasi',
+  pernah_berkarya: 'Pernah Berkarya Film',
+}
+const CATEGORY_BADGE: Record<ClubCategory, { background: string; color: string }> = {
+  terverifikasi: { background: '#A3E6C4', color: '#172438' },
+  menunggu_konfirmasi: { background: '#FDE68A', color: '#713F12' },
+  pernah_berkarya: { background: '#E2E8F0', color: '#172438' },
+}
 
 export default function SchoolsPage() {
   const { user, profile, refreshProfile } = useAuth()
   const [schools, setSchools] = useState<School[] | null>(null)
   const [clubs, setClubs] = useState<FilmClubRow[] | null>(null)
+  // Direktori nasional ekskul & karya film (migrasi 173): semua baris
+  // approved berkategori, untuk semua peran yang login.
+  const [dirClubs, setDirClubs] = useState<FilmClubRow[]>([])
+  const [dirFilter, setDirFilter] = useState<'all' | ClubCategory>('all')
+  const [dirQuery, setDirQuery] = useState('')
   const [clubMembers, setClubMembers] = useState<Set<string>>(new Set())
   const [memberCounts, setMemberCounts] = useState<Record<string, number>>({})
   const [activities, setActivities] = useState<ClubActivity[]>([])
@@ -71,8 +96,21 @@ export default function SchoolsPage() {
   const scopedToOwnSchool = isSiswa || isMentor
   const ownSchool: School | null = scopedToOwnSchool && schools ? schools[0] ?? null : null
 
+  async function loadDirectory() {
+    const { data, error: dErr } = await supabase
+      .from('film_clubs')
+      .select('*, schools(name, regency, province)')
+      .eq('status', 'approved')
+      .not('category', 'is', null)
+      .order('school_name')
+    // Migrasi 173 belum diterapkan / query gagal: direktori kosong saja,
+    // jangan jatuhkan seluruh halaman Sekolah.
+    setDirClubs(dErr ? [] : ((data ?? []) as FilmClubRow[]))
+  }
+
   async function load() {
     try {
+      void loadDirectory()
       if (scopedToOwnSchool) {
         // Cabang siswa/mentor: satu sekolah (dari profile.school_id) +
         // klub film di sekolah itu saja — bukan 1.000 baris direktori.
@@ -97,9 +135,12 @@ export default function SchoolsPage() {
           own = ((byName ?? [])[0] ?? null) as School | null
         }
         setSchools(own ? [own] : [])
+        // Tanpa sekolah sendiri tidak ada ekskul sekolahmu; baris
+        // school_id null di direktori (sekolah di luar direktori
+        // referensi) hanya tampil di direktori nasional di bawah.
         const { data: cData, error: cErr } = own
           ? await supabase.from('film_clubs').select('*').eq('school_id', own.id).order('name')
-          : await supabase.from('film_clubs').select('*').is('school_id', null).order('name')
+          : { data: [] as FilmClubRow[], error: null }
         if (cErr) throw cErr
         const shownClubs = (cData ?? []) as FilmClubRow[]
         setClubs(shownClubs)
@@ -157,13 +198,14 @@ export default function SchoolsPage() {
   }
 
   useEffect(() => {
-    if (!clubs || clubs.length === 0) return
-    void supabase.from('club_members').select('club_id').in('club_id', clubs.map((c) => c.id)).then(({ data }) => {
+    const ids = [...new Set([...(clubs ?? []), ...dirClubs].map((c) => c.id))]
+    if (ids.length === 0) return
+    void supabase.from('club_members').select('club_id').in('club_id', ids).then(({ data }) => {
       const counts: Record<string, number> = {}
       for (const r of (data ?? []) as { club_id: string }[]) counts[r.club_id] = (counts[r.club_id] ?? 0) + 1
       setMemberCounts(counts)
     })
-  }, [clubs])
+  }, [clubs, dirClubs])
 
   useEffect(() => {
     void load()
@@ -390,17 +432,48 @@ export default function SchoolsPage() {
   // sendiri), pengajuan sendiri yang masih pending/ditolak, dan — untuk
   // admin/founder — semua pengajuan. RLS migrasi 135 membatasi yang sama
   // di server; filter ini menjaga tampilan tetap benar sebelum migrasi.
+  // Section ekskul di atas hanya ekskul terverifikasi (+ pengajuan
+  // pending). Baris menunggu_konfirmasi/pernah_berkarya hanya tampil di
+  // direktori nasional dengan labelnya sendiri, bukan sebagai ekskul
+  // sekolahmu, dan tidak menghalangi pengajuan ekskul baru.
   const visibleClubs = (clubs ?? []).filter(
-    (c) => clubStatus(c) === 'approved' || c.created_by === user?.id || isAdmin || isFounder,
+    (c) =>
+      (clubStatus(c) === 'approved' && clubCategory(c) === 'terverifikasi') ||
+      (clubStatus(c) !== 'approved' && (c.created_by === user?.id || isAdmin || isFounder)),
   )
-  const hasApprovedClub = visibleClubs.some((c) => clubStatus(c) === 'approved')
+  const hasApprovedClub = visibleClubs.some(
+    (c) => clubStatus(c) === 'approved' && clubCategory(c) === 'terverifikasi',
+  )
+  const dirCounts: Record<ClubCategory, number> = {
+    terverifikasi: dirClubs.filter((c) => clubCategory(c) === 'terverifikasi').length,
+    menunggu_konfirmasi: dirClubs.filter((c) => clubCategory(c) === 'menunggu_konfirmasi').length,
+    pernah_berkarya: dirClubs.filter((c) => clubCategory(c) === 'pernah_berkarya').length,
+  }
+  const dirShown = dirClubs
+    .filter((c) => dirFilter === 'all' || clubCategory(c) === dirFilter)
+    .filter((c) => {
+      const q = dirQuery.trim().toLowerCase()
+      if (!q) return true
+      return [c.name, c.school_name, c.schools?.name, c.region, c.schools?.regency, c.schools?.province]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q)
+    })
+    .sort((a, b) => {
+      const order: Record<ClubCategory, number> = { terverifikasi: 0, menunggu_konfirmasi: 1, pernah_berkarya: 2 }
+      return (
+        order[clubCategory(a)] - order[clubCategory(b)] ||
+        (a.school_name ?? a.schools?.name ?? a.name).localeCompare(b.school_name ?? b.schools?.name ?? b.name)
+      )
+    })
   const myPendingClub = visibleClubs.some(
     (c) => clubStatus(c) === 'pending' && c.created_by === user?.id,
   )
   // Tambah aktivitas hanya untuk pembuat klub atau admin, dan hanya pada
   // ekskul yang sudah disetujui.
   const activityClubs = visibleClubs.filter(
-    (c) => clubStatus(c) === 'approved' && (isAdmin || c.created_by === user?.id),
+    (c) => clubStatus(c) === 'approved' && clubCategory(c) === 'terverifikasi' && (isAdmin || c.created_by === user?.id),
   )
 
   return (
@@ -660,6 +733,88 @@ export default function SchoolsPage() {
           </ul>
         )}
       </section>
+
+      {dirClubs.length > 0 && (
+        <section className="section">
+          <h2>Ekskul &amp; Karya Film Sekolah</h2>
+          <p className="muted">
+            {dirCounts.terverifikasi} ekskul film terverifikasi, {dirCounts.menunggu_konfirmasi} menunggu
+            konfirmasi status aktif, dan {dirCounts.pernah_berkarya} sekolah pernah berkarya film.
+            Yang pernah berkarya belum tentu punya ekskul film, jadi tidak dilabeli ekskul.
+          </p>
+          <div className="pill-tabs" role="group" aria-label="Filter direktori ekskul dan karya film">
+            <button type="button" className={dirFilter === 'all' ? 'pill-tab active' : 'pill-tab'} onClick={() => setDirFilter('all')}>
+              Semua ({dirClubs.length})
+            </button>
+            <button type="button" className={dirFilter === 'terverifikasi' ? 'pill-tab active' : 'pill-tab'} onClick={() => setDirFilter('terverifikasi')}>
+              Terverifikasi ({dirCounts.terverifikasi})
+            </button>
+            <button type="button" className={dirFilter === 'menunggu_konfirmasi' ? 'pill-tab active' : 'pill-tab'} onClick={() => setDirFilter('menunggu_konfirmasi')}>
+              Menunggu Konfirmasi ({dirCounts.menunggu_konfirmasi})
+            </button>
+            <button type="button" className={dirFilter === 'pernah_berkarya' ? 'pill-tab active' : 'pill-tab'} onClick={() => setDirFilter('pernah_berkarya')}>
+              Pernah Berkarya ({dirCounts.pernah_berkarya})
+            </button>
+          </div>
+          <input
+            className="search-input"
+            value={dirQuery}
+            onChange={(e) => setDirQuery(e.target.value)}
+            placeholder="Cari sekolah, ekskul, atau daerah…"
+            aria-label="Cari di direktori ekskul dan karya film"
+            style={{ width: '100%', marginBottom: '1rem' }}
+          />
+          {dirShown.length === 0 ? (
+            <p className="empty">Tidak ada yang cocok dengan pencarianmu.</p>
+          ) : (
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: '0.75rem' }}>
+              {dirShown.map((c) => {
+                const cat = clubCategory(c)
+                const schoolName = c.school_name ?? c.schools?.name ?? null
+                const title = cat === 'pernah_berkarya' ? (schoolName ?? c.name) : c.name
+                const wilayah = c.region ?? [c.schools?.regency, c.schools?.province].filter(Boolean).join(', ')
+                const joined = clubMembers.has(c.id)
+                return (
+                  <li
+                    key={c.id}
+                    style={{ background: 'var(--surface,#fff)', border: '1px solid var(--light-grey,#e5e7eb)', borderRadius: 14, padding: '0.9rem 1.1rem' }}
+                  >
+                    <span
+                      style={{
+                        display: 'inline-block', borderRadius: 999, padding: '0.15rem 0.6rem',
+                        fontSize: '0.72rem', fontWeight: 700,
+                        background: CATEGORY_BADGE[cat].background, color: CATEGORY_BADGE[cat].color,
+                      }}
+                    >
+                      {CATEGORY_LABEL[cat]}
+                    </span>
+                    {c.evidence_year && (
+                      <span className="muted" style={{ marginLeft: '0.5rem', fontSize: '0.78rem' }}>{c.evidence_year}</span>
+                    )}
+                    <h3 style={{ margin: '0.45rem 0 0.15rem' }}>{title}</h3>
+                    {cat !== 'pernah_berkarya' && schoolName && <p style={{ margin: 0 }}>{schoolName}</p>}
+                    {wilayah && <p className="muted" style={{ margin: '0.1rem 0' }}>{wilayah}</p>}
+                    {c.description && <p className="muted" style={{ margin: '0.35rem 0 0' }}>{c.description}</p>}
+                    {cat === 'terverifikasi' && (
+                      <p className="muted" style={{ margin: '0.35rem 0 0' }}>{memberCounts[c.id] ?? 0} anggota</p>
+                    )}
+                    {user && !isFounder && cat === 'terverifikasi' && (
+                      <button
+                        type="button"
+                        className={joined ? 'btn btn-secondary btn-small' : 'btn btn-primary btn-small'}
+                        style={{ marginTop: '0.6rem' }}
+                        onClick={() => void toggleClub(c.id, joined)}
+                      >
+                        {joined ? 'Keluar' : 'Gabung'}
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      )}
 
       {user && !isFounder && (
         <>

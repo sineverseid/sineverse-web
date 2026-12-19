@@ -742,6 +742,11 @@ export interface FilmClub {
   description: string | null
   created_by: string | null
   created_at: string
+  // Migrasi 173: label jujur direktori ekskul & karya film.
+  category?: 'terverifikasi' | 'menunggu_konfirmasi' | 'pernah_berkarya' | null
+  school_name?: string | null
+  region?: string | null
+  evidence_year?: string | null
 }
 
 export interface ClubMember {
