@@ -10,7 +10,11 @@ type PdfDoc = {
   numPages: number
   getPage: (n: number) => Promise<{
     getViewport: (p: { scale: number }) => { width: number; height: number }
-    render: (p: { canvas: HTMLCanvasElement; viewport: { width: number; height: number } }) => { promise: Promise<void>; cancel: () => void }
+    render: (p: {
+      canvas: HTMLCanvasElement
+      canvasContext: CanvasRenderingContext2D
+      viewport: { width: number; height: number }
+    }) => { promise: Promise<void>; cancel: () => void }
   }>
   // pdfjs-dist v6: dokumen tidak punya destroy() (itu milik
   // loadingTask); cleanup dijaga typeof supaya unmount preview
@@ -79,12 +83,14 @@ export default function PdfPreview({ url, title }: { url: string; title: string 
         const canvas = canvasRef.current
         canvas.width = Math.floor(viewport.width)
         canvas.height = Math.floor(viewport.height)
-        task = pdfPage.render({ canvas, viewport })
+        const canvasContext = canvas.getContext('2d')
+        if (!canvasContext) throw new Error('canvas context unavailable')
+        task = pdfPage.render({ canvas, canvasContext, viewport })
         await task.promise
         if (!cancelled) setRendered(true)
-        if (!cancelled) setRendered(true)
-      } catch {
+      } catch (err) {
         // Render dibatalkan saat ganti halaman/dokumen bukan error user.
+        if (!cancelled) console.error('[SINEVERSE] Preview PDF gagal dirender:', err)
       }
     })()
     return () => {
