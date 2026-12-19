@@ -41,6 +41,11 @@ export default function AssignmentPage() {
   // mentor course hanya membaca (menilai lewat Antrean Penilaian).
   const [enrolled, setEnrolled] = useState<boolean | null>(null)
   const [isCourseMentor, setIsCourseMentor] = useState(false)
+  // Migrasi 152: proyek kecil mingguan Sineas Muda terkunci sampai
+  // materi lesson pemilik tugas sudah dibuka (lesson_progress
+  // in_progress/completed) — menutup jalan pintas tautan tugas
+  // langsung. Syaratnya dibuka, bukan ditandai selesai.
+  const [materiOpened, setMateriOpened] = useState<boolean | null>(null)
   // Fase 3 SMP: tugas kursus SMP dinilai rubrik empat tingkat, bukan
   // nilai angka/persen. Kolom jenjang belum ada = bukan SMP.
   const [smpAssignment, setSmpAssignment] = useState(false)
@@ -71,6 +76,25 @@ export default function AssignmentPage() {
         }
         if (cancelled) return
         setAssignment(data as AssignmentRow | null)
+        // Migrasi 152: materi lesson pemilik tugas sudah dibuka?
+        // Gagal cek = terkunci (fail-closed); membuka materi lalu
+        // kembali ke sini akan mengecek ulang.
+        if (data) {
+          try {
+            const { data: lpRow, error: lpErr } = await supabase
+              .from('lesson_progress')
+              .select('status')
+              .eq('user_id', currentUser.id)
+              .eq('lesson_id', (data as AssignmentRow).lesson_id)
+              .maybeSingle()
+            if (!cancelled) {
+              const st = (lpRow as { status?: string } | null)?.status
+              setMateriOpened(!lpErr && (st === 'in_progress' || st === 'completed'))
+            }
+          } catch {
+            if (!cancelled) setMateriOpened(false)
+          }
+        }
         // Tentukan course pemilik tugas (untuk path upload storage).
         // Pakai helper RPC migrasi 014; bila gagal, telusuri lewat
         // lesson -> module -> course.
@@ -255,6 +279,11 @@ export default function AssignmentPage() {
     // Migrasi 150: tugas mingguan Sineas Muda adalah proyek kecil nyata —
     // wajib bukti karya berupa file atau tautan karya, bukan teks saja.
     const isWeeklyProject = (currentAssignment.kind ?? 'weekly') === 'weekly' && !smpAssignment
+    // Migrasi 152: proyek kecil terkunci sampai materi dibuka.
+    if (isWeeklyProject && materiOpened !== true) {
+      setNotice('Belajar materinya dulu, lalu proyek kecil ini terbuka.')
+      return
+    }
     if (isWeeklyProject && files.length === 0 && !/https?:\/\//i.test(content)) {
       setNotice('Belum bisa dikirim. Lampirkan file karya, atau tulis tautan karyamu di catatan proses.')
       return
@@ -399,6 +428,13 @@ export default function AssignmentPage() {
         <p className="notice-box">
           Tugas ini hanya bisa dikumpulkan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus, lalu kembali ke sini untuk mengumpulkan tugas.
         </p>
+      ) : (assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment && materiOpened !== true ? (
+        <div className="notice-box">
+          <p>Belajar materinya dulu, lalu proyek kecil ini terbuka.</p>
+          <Link to={`/lesson/${assignment.lesson_id}`} className="btn btn-primary">
+            Buka Materi
+          </Link>
+        </div>
       ) : (
       <form className="form" onSubmit={handleSubmit}>
         <label>
