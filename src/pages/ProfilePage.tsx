@@ -208,6 +208,7 @@ export default function ProfilePage() {
           <>
             {menuItem('/profil/edit', 'user', 'Data Akun')}
             {menuItem('/glosarium', 'book', 'Glosarium')}
+            {menuItem('/suara-siswa', 'message', 'Suara Siswa & Mentor')}
             {menuItem('/karya-smp', 'showcase', 'Karya Saya')}
             {menuItem('/proyek-smp', 'project', 'Proyek Film Solo')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
@@ -219,6 +220,7 @@ export default function ProfilePage() {
           <>
             {menuItem('/profil/edit', 'user', 'Data Akun')}
             {menuItem('/glosarium', 'book', 'Glosarium')}
+            {menuItem('/suara-siswa', 'message', 'Suara Siswa & Mentor')}
             {menuItem('/growth', 'chart', 'Pertumbuhan')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
             {menuItem('/notifikasi/pengaturan', 'settings', 'Pengaturan Notifikasi')}
@@ -229,6 +231,7 @@ export default function ProfilePage() {
           <>
             {menuItem('/profil/edit', 'user', 'Data Akun')}
             {menuItem('/glosarium', 'book', 'Glosarium')}
+            {menuItem('/suara-siswa', 'message', 'Suara Siswa & Mentor')}
             {menuItem('/akademi', 'academy', 'Kursus yang Diampu')}
             {menuItem('/mentor/penilaian', 'grade', 'Antrean Penilaian')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}

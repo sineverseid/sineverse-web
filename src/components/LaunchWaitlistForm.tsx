@@ -4,12 +4,14 @@ import type { FormEvent } from 'react'
 import { joinLaunchWaitlist } from '../lib/launchWaitlist'
 import type { LaunchInterest } from '../lib/launchWaitlist'
 import { friendlyError } from '../lib/friendlyError'
+import { REFERRAL_SOURCES } from '../lib/automation'
 
 export default function LaunchWaitlistForm() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [interest, setInterest] = useState<LaunchInterest>('sineas_muda')
   const [consent, setConsent] = useState(false)
+  const [referralSource, setReferralSource] = useState('')
   const [website, setWebsite] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -30,6 +32,7 @@ export default function LaunchWaitlistForm() {
         interest,
         consent,
         website,
+        referralSource,
       })
       setDone(
         result.already
@@ -88,6 +91,13 @@ export default function LaunchWaitlistForm() {
           <option value="sineas_cilik">Orang tua/wali Sineas Cilik (SMP)</option>
           <option value="sineas_muda">Sineas Muda (SMA/SMK)</option>
           <option value="mentor">Mentor Sineas</option>
+        </select>
+      </label>
+      <label>
+        Tahu SINEVERSE dari mana? (opsional)
+        <select value={referralSource} onChange={(e) => setReferralSource(e.target.value)}>
+          <option value="">Pilih sumber</option>
+          {REFERRAL_SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
       </label>
       <label className="launch-waitlist-consent">

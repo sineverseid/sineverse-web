@@ -18,6 +18,7 @@ export async function joinLaunchWaitlist(input: {
   interest: LaunchInterest
   consent: boolean
   website: string
+  referralSource?: string
 }): Promise<{ already: boolean }> {
   const { data, error } = await supabase.rpc('join_launch_waitlist', {
     p_name: input.name,
@@ -25,6 +26,7 @@ export async function joinLaunchWaitlist(input: {
     p_interest: input.interest,
     p_consent: input.consent,
     p_website: input.website,
+    p_referral_source: input.referralSource || null,
   })
   if (error) throw error
   return { already: Boolean((data as { already?: boolean } | null)?.already) }

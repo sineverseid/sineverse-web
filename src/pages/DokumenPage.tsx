@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { DOKUMEN16 } from '../lib/dokumen16'
 import { supabase } from '../lib/supabase'
 
 // Preview PDF upload mandiri dirender pdf.js di browser (lazy chunk,
@@ -37,7 +36,7 @@ function titleFromUpload(file: string) {
 }
 
 export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
-  const [docs, setDocs] = useState<DocEntry[]>(() => [...DOKUMEN16[role]])
+  const [docs, setDocs] = useState<DocEntry[]>([])
   const [active, setActive] = useState(0)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [pageUrls, setPageUrls] = useState<string[]>([])
@@ -48,23 +47,32 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
   const [uploadFile, setUploadFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadMsg, setUploadMsg] = useState<string | null>(null)
-  const doc = docs[Math.min(active, docs.length - 1)]
+  const doc = docs[Math.min(active, docs.length - 1)] ?? { no: '01', title: 'Memuat…', file: '' }
 
+  // P5 (migrasi 149): daftar dibaca dari metadata internal_documents +
+  // isi storage — dokumen baru cukup unggah, tanpa deploy.
   const refreshUploads = useCallback(async () => {
-    if (role !== 'founder') return
-    const { data, error: listError } = await supabase.storage
-      .from(BUCKET)
-      .list('founder', { limit: 200, sortBy: { column: 'created_at', order: 'asc' } })
-    if (listError || !data) return
-    const staticFiles = new Set<string>(DOKUMEN16.founder.map((d) => d.file))
-    const uploaded = data
-      .filter((f) => f.name.startsWith('upload-') && !staticFiles.has(f.name) && !/-p[12]\.png$/.test(f.name))
-      .map((f, i) => ({
-        no: String(DOKUMEN16.founder.length + i + 1).padStart(2, '0'),
-        title: titleFromUpload(f.name),
-        file: f.name,
-      }))
-    setDocs([...DOKUMEN16.founder, ...uploaded])
+    const [{ data: meta }, { data: files }] = await Promise.all([
+      supabase.from('internal_documents')
+        .select('title, file_name, sort_order, created_at')
+        .eq('scope', role)
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true }),
+      supabase.storage.from(BUCKET)
+        .list(role, { limit: 200, sortBy: { column: 'created_at', order: 'asc' } }),
+    ])
+    const byFile = new Map<string, DocEntry>()
+    for (const m of meta ?? []) {
+      byFile.set(m.file_name, { no: '', title: m.title, file: m.file_name })
+    }
+    for (const f of files ?? []) {
+      if (/-p[12]\.png$/.test(f.name) || byFile.has(f.name)) continue
+      byFile.set(f.name, { no: '', title: titleFromUpload(f.name), file: f.name })
+    }
+    const list = [...byFile.values()].map((d, i) => ({
+      ...d, no: String(i + 1).padStart(2, '0'),
+    }))
+    setDocs(list)
   }, [role])
 
   useEffect(() => { void refreshUploads() }, [refreshUploads])
@@ -76,6 +84,7 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
     setPreviewKind(null)
     setDownloadUrl(null)
     setError(null)
+    if (!doc.file) return
     const path = `${role}/${doc.file}`
     void (async () => {
       const [preview, download] = await Promise.all([
@@ -124,7 +133,14 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
     const filename = `upload-${Date.now()}-${slugify(title)}.${ext}`
     const { error: upError } = await supabase.storage
       .from(BUCKET)
-      .upload(`founder/${filename}`, uploadFile, { upsert: false })
+      .upload(`${role}/${filename}`, uploadFile, { upsert: false })
+    if (!upError) {
+      const { data: auth } = await supabase.auth.getUser()
+      await supabase.from('internal_documents').insert({
+        scope: role, title, file_name: filename,
+        uploaded_by: auth.user?.id ?? null,
+      })
+    }
     setUploading(false)
     if (upError) {
       setUploadMsg(`Upload gagal: ${upError.message}`)
@@ -143,10 +159,10 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
         Dokumen resmi SINEVERSE untuk akun {role === 'founder' ? 'Founder' : 'Admin'}.
         Pilih dokumen untuk preview, lalu unduh bila perlu.
       </p>
-      {role === 'founder' ? (
+      {true ? (
         <div style={{ border: '1px solid #d7dee8', borderRadius: 12, padding: 16, marginBottom: 16, background: '#fff' }}>
           <h2 style={{ marginTop: 0 }}>Upload Dokumen</h2>
-          <p className="muted">Upload PDF atau gambar langsung dari sini. Dokumen tersimpan privat di folder Founder dan langsung muncul di daftar.</p>
+          <p className="muted">Upload PDF atau gambar langsung dari sini. Dokumen tersimpan privat dan langsung muncul di daftar tanpa deploy.</p>
           <label style={{ display: 'block', marginBottom: 10 }}>
             Judul dokumen
             <input

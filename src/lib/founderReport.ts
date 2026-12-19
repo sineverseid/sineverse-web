@@ -14,7 +14,8 @@ export async function getFounderMonthlyReport(month: string): Promise<MonthlyRep
     p_month: `${month}-01`,
   })
   if (error) throw new Error(friendlyError(error, 'Laporan bulanan gagal dimuat.'))
-  return (data ?? {}) as MonthlyReport
+  const { data: auto } = await supabase.rpc('get_founder_automation')
+  return { ...((data ?? {}) as MonthlyReport), auto: auto ?? {} }
 }
 
 export const BULAN_SINGKAT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
@@ -117,7 +118,12 @@ export function buildModel(r: MonthlyReport): ReportModel {
     const nama = String(s.data?.sumber || s.title || 'Lainnya')
     sumberMap.set(nama, (sumberMap.get(nama) ?? 0) + (num(s.data?.pendaftar) ?? 0))
   }
-  const sumber = [...sumberMap.entries()].map(([nama, jumlah]) => ({ nama, jumlah }))
+  const auto = r.auto ?? {}
+  const sumberAuto: { nama: string; jumlah: number }[] = (auto.sumber_trafik ?? [])
+    .filter((x: any) => x.sumber !== 'Belum terisi')
+    .map((x: any) => ({ nama: String(x.sumber), jumlah: Number(x.jumlah ?? 0) }))
+  const sumber = (sumberAuto.length ? sumberAuto
+    : [...sumberMap.entries()].map(([nama, jumlah]) => ({ nama, jumlah })))
     .sort((a, b) => b.jumlah - a.jumlah)
 
   const npsOf = (iso: string) => {
@@ -136,7 +142,11 @@ export function buildModel(r: MonthlyReport): ReportModel {
     if (['Ditolak', 'Dibuat'].includes(p.status ?? '')) continue
     permintaanMap.set(String(p.title), (permintaanMap.get(String(p.title)) ?? 0) + (num(p.data?.jumlah) ?? 1))
   }
-  const permintaan = [...permintaanMap.entries()].map(([nama, jumlah]) => ({ nama, jumlah }))
+  const permintaanAuto: { nama: string; jumlah: number }[] = (auto.permintaan ?? [])
+    .filter((x: any) => x.kind === 'permintaan_kelas' && !['Ditolak','Dibuat'].includes(x.status))
+    .map((x: any) => ({ nama: String(x.nama), jumlah: Number(x.jumlah ?? 1) }))
+  const permintaan = (permintaanAuto.length ? permintaanAuto
+    : [...permintaanMap.entries()].map(([nama, jumlah]) => ({ nama, jumlah })))
     .sort((a, b) => b.jumlah - a.jumlah)
 
   const sistemRec = (rec.sistem ?? []).find((x: any) =>
@@ -180,7 +190,7 @@ export function buildModel(r: MonthlyReport): ReportModel {
   const mentor: ReportModel['mentor'] = (r.mentor ?? []).map((m: any) => ({
     nama: String(m.nama), bidang: String(m.bidang ?? '—'),
     kelas: Number(m.kelas ?? 0), siswa: Number(m.siswa ?? 0),
-    rating: m.rating === null || m.rating === undefined ? null : Number(m.rating),
+    rating: (auto.mentor_rating ?? []).find((x: any) => x.nama === m.nama)?.rating ?? (m.rating === null || m.rating === undefined ? null : Number(m.rating)),
     hariTidakAktif: m.hari_tidak_aktif === null || m.hari_tidak_aktif === undefined ? null : Number(m.hari_tidak_aktif),
   }))
 
@@ -193,7 +203,7 @@ export function buildModel(r: MonthlyReport): ReportModel {
       ? 'Completion rate belum terhitung karena belum ada pendaftaran kelas. '
       : `Completion rate kelas ${pctText(eng.completion_ini)} (sertifikat kelas dibanding pendaftaran kelas). `) +
     (sumber.length === 0
-      ? 'Sumber pendaftar belum dicatat, jadi kanal pertumbuhan belum bisa dinilai.'
+      ? 'Sumber pendaftar belum terisi dari formulir, jadi kanal pertumbuhan belum bisa dinilai.'
       : `Sumber pendaftar terbesar: ${sumber[0].nama}.`)
 
   return {
@@ -216,7 +226,7 @@ export function buildModel(r: MonthlyReport): ReportModel {
       mauIni: Number(eng.mau_ini ?? 0), mauLalu: Number(eng.mau_lalu ?? 0),
       completionIni: eng.completion_ini ?? null, completionLalu: eng.completion_lalu ?? null,
       berhentiIni: eng.berhenti_ini ?? null, berhentiLalu: eng.berhenti_lalu ?? null,
-      npsIni: npsOf(bulanIso), npsLalu: npsOf(laluIso),
+      npsIni: auto.nps?.skor ?? npsOf(bulanIso), npsLalu: auto.nps_lalu?.skor ?? npsOf(laluIso),
       targetMau: targetByKeyword(['mau', 'siswa aktif']),
       targetCompletion: asRate(targetByKeyword(['completion'])),
       targetBerhenti: asRate(targetByKeyword(['berhenti'])),
@@ -232,10 +242,11 @@ export function buildModel(r: MonthlyReport): ReportModel {
     permintaan,
     dampak: r.dampak ?? {},
     sistem: {
-      uptime: parsePct(sistemRec?.data?.uptime),
+      uptime: auto.sistem?.uptime_30_hari === null || auto.sistem?.uptime_30_hari === undefined
+        ? parsePct(sistemRec?.data?.uptime) : Number(auto.sistem.uptime_30_hari) / 100,
       storage: parsePct(sistemRec?.data?.storage),
-      errorKritis: errorMatch ? Number(errorMatch[1] ?? errorMatch[2]) : null,
-      catatanStatus: String(sistemRec?.status ?? ''),
+      errorKritis: auto.sistem?.terakhir?.error_count_24h ?? (errorMatch ? Number(errorMatch[1] ?? errorMatch[2]) : null),
+      catatanStatus: String(auto.sistem?.terakhir?.site_status ?? sistemRec?.status ?? ''),
       tiketTerbuka: Number(r.sistem?.tiket_terbuka ?? 0),
       tiketBaru: Number(r.sistem?.tiket_baru ?? 0),
       tiketSelesai: Number(r.sistem?.tiket_selesai ?? 0),
@@ -371,7 +382,7 @@ export function reportHtml(m: ReportModel): string {
     ['Skor NPS', e.npsLalu === null ? '—' : fmt(e.npsLalu), e.npsIni === null ? '—' : fmt(e.npsIni),
       e.targetNps === null ? '—' : fmt(e.targetNps)],
   ])}
-  <p class="lbf-note">Completion rate = sertifikat kelas terbit dibanding pendaftaran kelas (kumulatif). Berhenti di tengah jalan = terdaftar kelas, belum bersertifikat, tanpa aktivitas bulan itu. NPS ${e.npsIni === null ? 'belum ada survei tercatat untuk bulan ini (catat di menu Engagement & Retensi)' : 'dari catatan survei Founder'}.</p>
+  <p class="lbf-note">Completion rate = sertifikat kelas terbit dibanding pendaftaran kelas (kumulatif). Berhenti di tengah jalan = terdaftar kelas, belum bersertifikat, tanpa aktivitas bulan itu. NPS ${e.npsIni === null ? 'belum ada survei siswa/mentor bulan ini' : 'dari survei siswa & mentor otomatis'}.</p>
 
   <h2 class="lbf-pagebreak">4. Mentor &amp; Kualitas</h2>
   ${m.mentor.length ? tbl(['Mentor', 'Bidang', 'Kelas', 'Siswa', 'Rating'],

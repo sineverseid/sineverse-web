@@ -27,6 +27,7 @@ import {
   monthlyReportCsv, printMonthlyReport, reportHtml, type ReportModel,
 } from '../lib/founderReport'
 import { friendlyError } from '../lib/friendlyError'
+import { getFounderAutomation } from '../lib/automation'
 import {
   fetchSchoolInterests,
   schoolInterestStatusLabel,
@@ -106,13 +107,15 @@ function BarList({ rows, unit }: { rows: { nama: string; nilai: number; meta?: s
 
 interface FieldDef { key: string; label: string; type?: 'text' | 'textarea' | 'number' | 'date' | 'select'; options?: string[]; min?: number; max?: number; step?: string; placeholder?: string }
 
-function RecordCrud({ category, title, emptyText, fields, statuses, titleLabel }: {
+function RecordCrud({ category, title, emptyText, fields, statuses, titleLabel, readOnly, approveStatus }: {
   category: string
   title: string
   emptyText: string
   fields: FieldDef[]
   statuses?: string[]
   titleLabel?: string
+  readOnly?: boolean
+  approveStatus?: string
 }) {
   const [rows, setRows] = useState<FounderRecord[]>([])
   const [editing, setEditing] = useState<FounderRecord | null>(null)
@@ -163,17 +166,30 @@ function RecordCrud({ category, title, emptyText, fields, statuses, titleLabel }
                 </small>
               </div>
               <div className="fm-record-actions">
+                {approveStatus && r.status !== approveStatus ? (
+                  <button type="button" className="btn btn-primary btn-small" onClick={() => void (async () => {
+                    try {
+                      await saveFounderRecord({ id: r.id, category, title: r.title, status: approveStatus, data: r.data ?? {} })
+                      await load(); setMsg('Disetujui Founder.')
+                    } catch (err) { setMsg(friendlyError(err, 'Gagal menyetujui.')) }
+                  })()}>Setujui</button>
+                ) : null}
+                {readOnly ? null : (<>
                 <button type="button" className="btn btn-ghost btn-small" onClick={() => {
                   setEditing(r); setFormTitle(r.title); setFormStatus(r.status ?? statuses?.[0] ?? '')
                   setFormData(r.data ?? {})
                   window.setTimeout(() => formRef.current?.querySelector('input')?.focus(), 50)
                 }}>Ubah</button>
                 <button type="button" className="btn btn-ghost btn-small" onClick={() => void remove(r)}>Hapus</button>
+                </>)}
               </div>
             </li>
           ))}
         </ul>
       )}
+      {readOnly ? <p className="fd-note">Dikelola Admin; Founder memantau{approveStatus ? ' dan menyetujui' : ''}.</p> : null}
+      {msg && readOnly ? <p className="fm-msg" role="status">{msg}</p> : null}
+      {readOnly ? null : (
       <form className="fm-form" onSubmit={submit} ref={formRef}>
         <h3>{editing ? 'Ubah catatan' : 'Tambah catatan'}</h3>
         <label>{titleLabel ?? 'Judul / nama'}
@@ -212,6 +228,7 @@ function RecordCrud({ category, title, emptyText, fields, statuses, titleLabel }
         </div>
         {msg ? <p className="fm-msg" role="status">{msg}</p> : null}
       </form>
+      )}
     </Panel>
   )
 }
@@ -974,11 +991,33 @@ function LaporanBulanan() {
   )
 }
 
+
+/* ---------- Panel otomatis (migrasi 149) ---------- */
+function AutoNote({ children }: { children: ReactNode }) {
+  return <p className="fd-note">{children}</p>
+}
+function AutoList({ rows, empty }: { rows: { nama: string; meta?: string; nilai?: number; unit?: string }[]; empty: string }) {
+  if (!rows.length) return <p className="muted">{empty}</p>
+  return (
+    <ul className="fm-records">
+      {rows.map((r, i) => (
+        <li key={`${r.nama}-${i}`}><div className="fm-record-main">
+          <strong>{r.nama}</strong>
+          {r.nilai !== undefined ? <span className="fd-status is-clear">{fmt(r.nilai)}{r.unit ? ` ${r.unit}` : ''}</span> : null}
+          {r.meta ? <small>{r.meta}</small> : null}
+        </div></li>
+      ))}
+    </ul>
+  )
+}
+const gb = (bytes: unknown) => `${(Number(bytes ?? 0) / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })} GB`
+
 /* ---------- Isi per menu ---------- */
 
 function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; reload: () => void }) {
   const p = ov.pertumbuhan ?? {}; const e = ov.engagement ?? {}
   const d = ov.dampak ?? {}; const k = ov.komunitas ?? {}; const s = ov.sistem ?? {}; const m = ov.moderasi ?? {}
+  const a = ov.auto ?? {}
   switch (slug) {
     case 'pertumbuhan': return (<>
       <Panel title="Pendaftar baru (siswa + mentor)">
@@ -1001,11 +1040,13 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
         <h3 className="fd-subhead">Kabupaten/Kota</h3>
         <BarList rows={(p.sebaran_kabupaten ?? []).map((x: any) => ({ nama: x.kabupaten, nilai: x.siswa }))} unit="siswa" />
       </Panel>
-      <RecordCrud category="sumber_trafik" title="Sumber trafik (catatan Founder)"
-        emptyText="Sumber trafik belum terlacak otomatis. Catat hasil kampanye di sini (IG, TikTok, referral, dll)."
-        fields={[{ key: 'sumber', label: 'Sumber', type: 'select', options: ['Instagram', 'TikTok', 'YouTube', 'Referral', 'Sekolah', 'Lainnya'] },
-          { key: 'periode', label: 'Periode' }, { key: 'pendaftar', label: 'Pendaftar dari sumber ini', type: 'number' },
-          { key: 'catatan', label: 'Catatan', type: 'textarea' }]} />
+      <Panel title="Sumber trafik (otomatis dari formulir daftar)">
+        <h3 className="fd-subhead">Pendaftar akun</h3>
+        <BarList rows={(a.sumber_trafik ?? []).map((x: any) => ({ nama: x.sumber, nilai: x.jumlah }))} unit="pendaftar" />
+        <h3 className="fd-subhead">Daftar tunggu peluncuran</h3>
+        <BarList rows={(a.sumber_daftar_tunggu ?? []).map((x: any) => ({ nama: x.sumber, nilai: x.jumlah }))} unit="orang" />
+        <AutoNote>Kolom “Tahu SINEVERSE dari mana?” di formulir pendaftaran dan daftar tunggu mengisi panel ini otomatis.</AutoNote>
+      </Panel>
     </>)
     case 'engagement': return (<>
       <Panel title="Siswa aktif">
@@ -1024,11 +1065,15 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
           ['Tugas terkumpul', fmt(e.tugas_terkumpul)],
         ]} />
       </Panel>
-      <RecordCrud category="nps" title="NPS & survei kepuasan"
-        emptyText="Belum ada survei NPS. Catat hasil survei di sini (skor 0–10 per responden/periode)."
-        fields={[{ key: 'periode', label: 'Periode (mis. Desember 2026)' }, { key: 'skor', label: 'Skor NPS (-100 s.d. 100)', type: 'number', min: -100, max: 100 },
-          { key: 'responden', label: 'Jumlah responden', type: 'number' },
-          { key: 'catatan', label: 'Catatan', type: 'textarea' }]} />
+      <Panel title="NPS & survei kepuasan (otomatis dari siswa & mentor)">
+        <Stats items={[
+          ['Skor NPS bulan ini', a.nps?.skor === null || a.nps?.skor === undefined ? '—' : fmt(a.nps.skor)],
+          ['Responden', fmt(a.nps?.responden)],
+          ['Rata-rata skor 0–10', a.nps?.rata_rata === null || a.nps?.rata_rata === undefined ? '—' : String(a.nps.rata_rata)],
+          ['NPS bulan lalu', a.nps_lalu?.skor === null || a.nps_lalu?.skor === undefined ? '—' : fmt(a.nps_lalu.skor)],
+        ]} />
+        <AutoNote>Siswa dan mentor mengisi survei bulanan di menu Suara Siswa &amp; Mentor; skor NPS terhitung otomatis.</AutoNote>
+      </Panel>
     </>)
     case 'mentor': {
       const daftar: any[] = ov.mentor?.daftar ?? []; const pipe = ov.mentor?.pipeline ?? {}
@@ -1055,11 +1100,13 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
           ]} />
           <p className="fd-note">Putuskan lamaran di menu <Link to="/founder/menu/persetujuan">Persetujuan</Link>.</p>
         </Panel>
-        <RecordCrud category="mentor_rating" title="Rating mentor (catatan Founder)"
-          titleLabel="Nama mentor (persis seperti di daftar di atas, agar masuk laporan)"
-          emptyText="Rating siswa kini terkumpul otomatis dan tampil di panel KPI sertifikat mentor di atas. Catatan ini hanya penilaian pribadimu untuk laporan bulanan; judul harus nama mentor persis agar terbaca laporan."
-          fields={[{ key: 'rating', label: 'Rating 1–5', type: 'number', min: 1, max: 5, step: '0.1' },
-            { key: 'periode', label: 'Periode' }, { key: 'catatan', label: 'Catatan kualitas', type: 'textarea' }]} />
+        <Panel title="Rating mentor (otomatis dari rating siswa)">
+          <AutoList empty="Belum ada rating siswa untuk mentor."
+            rows={(a.mentor_rating ?? []).map((x: any) => ({
+              nama: x.nama, nilai: Number(x.rating), unit: '/ 5',
+              meta: `${fmt(x.responden)} rating siswa`,
+            }))} />
+        </Panel>
       </>)
     }
     case 'kelas': {
@@ -1071,16 +1118,14 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
             meta: `${(x.jenjang ?? []).join('/').toUpperCase()} · ${fmt(x.sertifikat)} sertifikat · ${fmt(x.daftar_tunggu)} daftar tunggu`,
           }))} unit="peserta" />
         </Panel>
-        <RecordCrud category="permintaan_kelas" title="Permintaan kelas baru dari siswa"
-          emptyText="Belum ada permintaan kelas tercatat."
-          statuses={['Baru', 'Dipertimbangkan', 'Dibuat', 'Ditolak']}
-          fields={[{ key: 'peminta', label: 'Diminta oleh' }, { key: 'jumlah', label: 'Jumlah peminta', type: 'number' },
-            { key: 'catatan', label: 'Catatan', type: 'textarea' }]} />
-        <RecordCrud category="usulan_fitur" title="Usulan fitur (voting Founder)"
-          emptyText="Belum ada usulan fitur tercatat. Catat usulan + jumlah suara di sini."
-          statuses={['Baru', 'Divoting', 'Dikerjakan', 'Selesai', 'Ditolak']}
-          fields={[{ key: 'suara', label: 'Jumlah suara', type: 'number' },
-            { key: 'pengusul', label: 'Pengusul' }, { key: 'catatan', label: 'Catatan', type: 'textarea' }]} />
+        <Panel title="Permintaan kelas & usulan fitur (otomatis + voting siswa)">
+          <AutoList empty="Belum ada permintaan kelas atau usulan fitur dari siswa/mentor."
+            rows={(a.permintaan ?? []).map((x: any) => ({
+              nama: x.nama, nilai: x.jumlah, unit: 'suara',
+              meta: `${x.kind === 'permintaan_kelas' ? 'Permintaan kelas' : 'Usulan fitur'} · ${x.status} · oleh ${x.pengusul ?? '—'}${x.detail ? ` · ${x.detail}` : ''}`,
+            }))} />
+          <AutoNote>Siswa dan mentor mengajukan serta memberi suara di menu Suara Siswa &amp; Mentor; Admin menindaklanjuti statusnya.</AutoNote>
+        </Panel>
       </>)
     }
     case 'dampak': return (<>
@@ -1093,18 +1138,20 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
         <h3 className="fd-subhead">Sertifikat per jenis</h3>
         <BarList rows={(d.sertifikat_per_jenis ?? []).map((x: any) => ({ nama: x.jenis, nilai: x.jumlah }))} />
       </Panel>
-      <RecordCrud category="testimoni" title="Testimoni (bahan laporan/proposal)"
+      <RecordCrud readOnly category="testimoni" title="Testimoni (dikelola Admin)"
         emptyText="Belum ada testimoni tercatat."
         fields={[{ key: 'nama', label: 'Nama' }, { key: 'asal', label: 'Sekolah / asal' },
           { key: 'isi', label: 'Isi testimoni', type: 'textarea' }]} />
     </>)
     case 'alumni': return (
-      <RecordCrud category="alumni" title="Data alumni"
-        emptyText="Belum ada data alumni. Tambahkan lulusan beserta perkembangannya (kerja, freelance, kuliah lanjut)."
-        statuses={['Kerja', 'Freelance', 'Kuliah lanjut', 'Wirausaha', 'Belum diketahui']}
-        fields={[{ key: 'angkatan', label: 'Angkatan / tahun lulus' }, { key: 'sekolah', label: 'Sekolah asal' },
-          { key: 'perkembangan', label: 'Perkembangan sekarang', type: 'textarea' },
-          { key: 'kontak', label: 'Kontak (opsional)' }]} />
+      <Panel title="Data alumni (otomatis dari sertifikat kelulusan)">
+        <AutoList empty="Belum ada lulusan dengan sertifikat kelulusan valid."
+          rows={(a.alumni ?? []).map((x: any) => ({
+            nama: x.nama,
+            meta: `Lulus ${x.tahun}${x.sekolah ? ` · ${x.sekolah}` : ''}${x.status ? ` · ${x.status}` : ''}${x.perkembangan ? ` · ${x.perkembangan}` : ''}`,
+          }))} />
+        <AutoNote>Daftar alumni terisi otomatis saat sertifikat kelulusan terbit. Admin melengkapi perkembangan sekarang; Founder memantau.</AutoNote>
+      </Panel>
     )
     case 'kemitraan': return (<>
       <Panel title="Minat sekolah mitra (dari formulir platform)">
@@ -1117,7 +1164,7 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
             }))} unit="perkiraan siswa" />}
       </Panel>
       <PilotSekolahPanel />
-      <RecordCrud category="kemitraan" title="Partner, sponsor & status proposal"
+      <RecordCrud readOnly approveStatus="Sepakat" category="kemitraan" title="Partner & sponsor (dikelola Admin, Founder menyetujui)"
         emptyText="Belum ada partner/sponsor tercatat."
         statuses={['Prospek', 'Proposal terkirim', 'Negosiasi', 'Sepakat', 'Berjalan', 'Selesai', 'Ditolak']}
         fields={[{ key: 'jenis', label: 'Jenis', type: 'select', options: ['Sekolah', 'Komunitas', 'Sponsor', 'Pemerintah', 'Media', 'Lainnya'] },
@@ -1125,12 +1172,22 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
           { key: 'catatan', label: 'Catatan', type: 'textarea' }]} />
     </>)
     case 'target': return (<>
-      <p className="fd-note" style={{ margin: '0 0 .8rem' }}>Target berstatus Berjalan/Tercapai tampil di bagian Target Bulan Depan laporan bulanan. Angka saat ini untuk total siswa/siswa aktif/kelas/mentor/completion terisi otomatis dari data platform.</p>
+      <Panel title="Angka saat ini (otomatis dari sistem)">
+        <Stats items={[
+          ['Total siswa', fmt(a.target_otomatis?.total_siswa)],
+          ['Siswa aktif 30 hari', fmt(a.target_otomatis?.siswa_aktif_30)],
+          ['Total mentor', fmt(a.target_otomatis?.total_mentor)],
+          ['Total kelas', fmt(a.target_otomatis?.total_kelas)],
+          ['Lulusan', fmt(a.target_otomatis?.lulusan)],
+          ['Sertifikat valid', fmt(a.target_otomatis?.sertifikat)],
+          ['Daftar tunggu', fmt(a.target_otomatis?.daftar_tunggu)],
+        ]} />
+        <AutoNote>Founder hanya menetapkan angka target; angka saat ini tidak diketik lagi.</AutoNote>
+      </Panel>
       <RecordCrud category="target" title="Target per kuartal"
         emptyText="Belum ada target tercatat. Tetapkan target kuartal di sini."
         statuses={['Berjalan', 'Tercapai', 'Meleset', 'Dibatalkan']}
         fields={[{ key: 'kuartal', label: 'Kuartal (mis. Q1 2027)' }, { key: 'angka_target', label: 'Angka target', type: 'number' },
-          { key: 'angka_saat_ini', label: 'Angka saat ini', type: 'number' },
           { key: 'catatan', label: 'Catatan', type: 'textarea' }]} />
       <RecordCrud category="roadmap" title="Roadmap pengembangan fitur"
         emptyText="Belum ada roadmap tercatat."
@@ -1160,16 +1217,14 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
           )}
           <p className="fd-note">Umpan balik jawaban SINEBOT terkumpul: {fmt(f.umpan_balik_ai)}.</p>
         </Panel>
-        <RecordCrud category="feedback" title="Masukan & keluhan (catatan Founder)"
-          emptyText="Catat masukan/keluhan dari luar tiket di sini, kelompokkan per topik."
-          statuses={['Baru', 'Ditindaklanjuti', 'Selesai']}
-          fields={[{ key: 'topik', label: 'Topik' }, { key: 'sumber', label: 'Sumber (siswa/mentor/lainnya)' },
-            { key: 'isi', label: 'Isi masukan', type: 'textarea' }]} />
-        <RecordCrud category="survei" title="Hasil survei kepuasan"
-          emptyText="Belum ada hasil survei tercatat."
-          fields={[{ key: 'periode', label: 'Periode' }, { key: 'skor', label: 'Skor kepuasan', type: 'number' },
-            { key: 'responden', label: 'Responden', type: 'number' },
-            { key: 'catatan', label: 'Temuan utama', type: 'textarea' }]} />
+        <Panel title="Survei kepuasan (otomatis)">
+          <Stats items={[
+            ['Skor NPS bulan ini', a.nps?.skor === null || a.nps?.skor === undefined ? '—' : fmt(a.nps.skor)],
+            ['Responden', fmt(a.nps?.responden)],
+            ['Promoter', fmt(a.nps?.promoter)], ['Detractor', fmt(a.nps?.detractor)],
+          ]} />
+          <AutoNote>Masukan luar tiket diarahkan Admin masuk tiket bantuan; survei diisi siswa/mentor di menu Suara Siswa &amp; Mentor.</AutoNote>
+        </Panel>
       </>)
     }
     case 'catatan-keputusan': return (
@@ -1203,19 +1258,26 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
           ['Film total', fmt(s.film_total)], ['Film tayang', fmt(s.film_tayang)],
           ['Materi pustaka', fmt(s.materi_pustaka)], ['Tiket terbuka', fmt(s.tiket_terbuka)],
         ]} />
-        <p className="fd-note">
-          Uptime, kecepatan loading, dan kapasitas storage video belum terpantau otomatis di platform.
-          Catat hasil pemeriksaan berkala di bawah; jangan menganggap angka di atas sebagai status server.
-        </p>
       </Panel>
-      <RecordCrud category="sistem" title="Catatan pemeriksaan sistem"
-        emptyText="Belum ada catatan pemeriksaan (uptime, error, kecepatan, storage)."
-        statuses={['Sehat', 'Perlu perhatian', 'Bermasalah']}
-        fields={[{ key: 'tanggal', label: 'Tanggal periksa', type: 'date' },
-          { key: 'uptime', label: 'Uptime website (%)', placeholder: 'mis. 99,92' },
-          { key: 'kecepatan', label: 'Kecepatan loading' },
-          { key: 'storage', label: 'Storage video terpakai (%)', placeholder: 'mis. 68' },
-          { key: 'catatan', label: 'Error / catatan', type: 'textarea' }]} />
+      <Panel title="Kesehatan sistem (pemeriksaan otomatis tiap jam)">
+        <Stats items={[
+          ['Status situs terakhir', a.sistem?.terakhir?.site_status ?? '—',
+            a.sistem?.terakhir?.http_status ? `HTTP ${a.sistem.terakhir.http_status}` : undefined],
+          ['Uptime 30 hari', a.sistem?.uptime_30_hari === null || a.sistem?.uptime_30_hari === undefined
+            ? '—' : `${a.sistem.uptime_30_hari}%`],
+          ['Storage terpakai', gb(a.sistem?.terakhir?.storage_bytes),
+            `${fmt(a.sistem?.terakhir?.storage_objects)} file`],
+          ['Error tercatat 24 jam', fmt(a.sistem?.terakhir?.error_count_24h)],
+          ['Pemeriksaan terakhir', tgl(a.sistem?.terakhir?.checked_at)],
+          ['Respons situs', a.sistem?.terakhir?.response_ms === null || a.sistem?.terakhir?.response_ms === undefined
+            ? '—' : `${fmt(a.sistem.terakhir.response_ms)} ms`],
+        ]} />
+        <AutoList empty="Pemeriksaan otomatis pertama sedang berjalan."
+          rows={(a.sistem?.riwayat ?? []).slice(0, 8).map((x: any) => ({
+            nama: `${tgl(x.checked_at)} · ${x.site_status}`,
+            meta: `HTTP ${x.http_status ?? '—'} · storage ${gb(x.storage_bytes)} · error 24 jam ${fmt(x.error_count_24h)}`,
+          }))} />
+      </Panel>
     </>)
     case 'moderasi': return (<>
       <Panel title="Moderasi & keamanan">
@@ -1228,11 +1290,13 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
         ]} />
         <p className="fd-note">Laporan &amp; postingan diputuskan admin / mentor moderator SMP; Founder memantau angka di sini dan antreannya di menu <Link to="/founder/menu/persetujuan">Persetujuan</Link>.</p>
       </Panel>
-      <RecordCrud category="akun_flag" title="Akun ter-flag (catatan Founder)"
-        emptyText="Belum ada akun ter-flag tercatat."
-        statuses={['Diawasi', 'Peringatan', 'Dibatasi', 'Bersih']}
-        fields={[{ key: 'alasan', label: 'Alasan flag', type: 'textarea' },
-          { key: 'tindakan', label: 'Tindakan' }]} />
+      <Panel title="Akun ter-flag (otomatis dari laporan moderasi)">
+        <AutoList empty="Belum ada akun yang dilaporkan."
+          rows={(a.akun_flag ?? []).map((x: any) => ({
+            nama: x.nama, nilai: x.jumlah, unit: 'laporan',
+            meta: `${x.status} · terakhir ${tgl(x.tanggal)}${x.alasan ? ` · ${x.alasan}` : ''}`,
+          }))} />
+      </Panel>
     </>)
     case 'tim': return <Tim ov={ov} reload={reload} />
     case 'laporan': return (<>
@@ -1297,7 +1361,7 @@ export default function FounderMenuPage() {
   const [showNav, setShowNav] = useState(false)
 
   const load = useCallback(async () => {
-    try { setOv(await getFounderOverview()); setError(null) }
+    try { const [ov, auto] = await Promise.all([getFounderOverview(), getFounderAutomation().catch(() => ({}))]); setOv({ ...ov, auto }); setError(null) }
     catch (e) { setError(friendlyError(e, 'Data Founder gagal dimuat.')) }
   }, [])
   useEffect(() => { void load() }, [load])

@@ -63,6 +63,7 @@ export interface RegistrationPayload {
   /** Sekolah manual yang diajukan (null bila memilih dari daftar). */
   schoolManual: { name: string; npsn: string | null } | null
   termsAgreed: boolean
+  referralSource?: string
   /** Fase 1 jenjang (migrasi 090): jenjang siswa (null untuk mentor /
    *  payload lama sebelum fitur ini). */
   jenjang?: Jenjang | null
@@ -213,6 +214,7 @@ async function runCompletion(userId: string, email: string): Promise<CompletionR
   if (payload.province) patch['province'] = payload.province
   if (payload.regency) patch['regency'] = payload.regency
   if (payload.schoolId) patch['school_id'] = payload.schoolId
+  if (payload.referralSource) patch['referral_source'] = payload.referralSource
   if (payload.termsAgreed) patch['terms_agreed_at'] = new Date().toISOString()
   // Fase 1 jenjang (migrasi 090): siswa menyimpan jenjangnya, mentor
   // menyimpan jenjang yang ingin diampu. Bila kolomnya belum ada

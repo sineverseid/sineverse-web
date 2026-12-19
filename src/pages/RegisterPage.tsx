@@ -52,6 +52,7 @@ import type {
 import { friendlyError } from '../lib/friendlyError'
 import { fetchRegistrationOpen } from '../lib/registrationGate'
 import LaunchWaitlistForm from '../components/LaunchWaitlistForm'
+import { REFERRAL_SOURCES } from '../lib/automation'
 
 // Batas tanggal lahir (hari ini) — konstanta modul, bukan hasil render.
 const TODAY = new Date().toISOString().slice(0, 10)
@@ -125,6 +126,7 @@ export default function RegisterPage() {
   const [guardianEmail, setGuardianEmail] = useState('')
   const [guardianPhone, setGuardianPhone] = useState('')
   const [termsAgreed, setTermsAgreed] = useState(false)
+  const [referralSource, setReferralSource] = useState('')
   // Jalur mentor: nilai dari formulir bersama (mode tertanam).
   const [mentorValues, setMentorValues] = useState<MentorApplicationInput | null>(null)
   const [mentorValid, setMentorValid] = useState(false)
@@ -502,6 +504,7 @@ export default function RegisterPage() {
           ? { name: manualSchoolName.trim(), npsn: manualSchoolNpsn.trim() || null }
           : null,
       termsAgreed,
+      referralSource,
       jenjang: isMentorPath ? null : jenjang || null,
       jenjangDiampu: isMentorPath ? jenjangDiampu : [],
       parentGuardian:
@@ -1255,6 +1258,13 @@ export default function RegisterPage() {
             pengelola lewat halaman{' '}
             <Link to="/tentang">Tentang</Link> bila ada yang perlu ditanyakan.
           </div>
+          <label>
+            Tahu SINEVERSE dari mana? (opsional)
+            <select value={referralSource} onChange={(e) => setReferralSource(e.target.value)}>
+              <option value="">Pilih sumber</option>
+              {REFERRAL_SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </label>
           <label className="checkbox-item">
             <input
               type="checkbox"

@@ -62,6 +62,7 @@ const HelpCenterPage = lazy(() => import('./pages/HelpCenterPage'))
 const LessonDetailPage = lazy(() => import('./pages/LessonDetailPage'))
 const LibraryDetailPage = lazy(() => import('./pages/LibraryPage').then((m) => ({ default: m.LibraryDetailPage })))
 const LibraryPage = lazy(() => import('./pages/LibraryPage').then((m) => ({ default: m.LibraryPage })))
+const SuaraSiswaPage = lazy(() => import('./pages/SuaraSiswaPage'))
 const MentorAnnouncementsPage = lazy(() => import('./pages/MentorAnnouncementsPage'))
 const MentorMaterialsPage = lazy(() => import('./pages/MentorMaterialsPage'))
 const MentorPage = lazy(() => import('./pages/MentorPage'))
@@ -278,6 +279,7 @@ export default function App() {
             <Route path="profil/edit" element={<Protected><EditProfilePage /></Protected>} />
             {/* Glosarium menu akun (18 Des 2026) — hanya pengguna login. */}
             <Route path="glosarium" element={<Protected><GlosariumPage /></Protected>} />
+            <Route path="suara-siswa" element={<Protected><SuaraSiswaPage /></Protected>} />
             <Route path="glosarium/:slug" element={<Protected><GlosariumArticlePage /></Protected>} />
             {/* Mentor Workspace (Fase D) — hanya mentor & admin. Siswa tidak
                 bisa mendaftar sebagai mentor dari akun siswa (24 Nov 2026):

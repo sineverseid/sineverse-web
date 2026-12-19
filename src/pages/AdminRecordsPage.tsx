@@ -14,26 +14,22 @@ import {
   saveFounderRecord,
   type FounderRecord,
 } from '../lib/founderMenu'
+import { getFounderAutomation } from '../lib/automation'
+import { supabase } from '../lib/supabase'
 
+// P4 (migrasi 149): Admin mengelola kemitraan, testimoni, feedback.
+// NPS, sumber trafik, rating, sistem, akun flag, permintaan/usulan kini
+// otomatis dari sistem/siswa — tidak diketik Admin lagi.
 const OPERATIONAL: { category: string; label: string }[] = [
-  { category: 'feedback', label: 'Feedback & keluhan' },
-  { category: 'survei', label: 'Survei kepuasan' },
-  { category: 'nps', label: 'NPS' },
+  { category: 'kemitraan', label: 'Kemitraan & sponsor' },
   { category: 'testimoni', label: 'Testimoni' },
-  { category: 'alumni', label: 'Alumni' },
-  { category: 'permintaan_kelas', label: 'Permintaan kelas' },
-  { category: 'usulan_fitur', label: 'Usulan fitur' },
-  { category: 'sumber_trafik', label: 'Sumber trafik' },
-  { category: 'mentor_rating', label: 'Rating mentor' },
-  { category: 'sistem', label: 'Catatan sistem' },
-  { category: 'akun_flag', label: 'Akun ter-flag' },
+  { category: 'feedback', label: 'Feedback & keluhan' },
 ]
 
 const STRATEGIC: { category: string; label: string }[] = [
   { category: 'target', label: 'Target (Founder)' },
   { category: 'roadmap', label: 'Roadmap (Founder)' },
   { category: 'keputusan', label: 'Keputusan strategis (Founder)' },
-  { category: 'kemitraan', label: 'Kemitraan & sponsor (Founder)' },
 ]
 
 export default function AdminRecordsPage() {
@@ -46,6 +42,8 @@ export default function AdminRecordsPage() {
   const [note, setNote] = useState('')
   const [editing, setEditing] = useState<FounderRecord | null>(null)
   const [busy, setBusy] = useState(false)
+  const [auto, setAuto] = useState<Record<string, any>>({})
+  const [alumniEdit, setAlumniEdit] = useState<Record<string, { status: string; perkembangan: string }>>({})
   const [msg, setMsg] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -55,6 +53,7 @@ export default function AdminRecordsPage() {
         STRATEGIC.map(async (c) => [c.category, await listFounderRecords(c.category).catch(() => [])] as const),
       )
       setStrategic(Object.fromEntries(entries))
+      setAuto(await getFounderAutomation().catch(() => ({})))
     } catch (e) {
       setMsg(friendlyError(e, 'Catatan gagal dimuat.'))
     }
@@ -112,7 +111,7 @@ export default function AdminRecordsPage() {
       <PageHeader
         icon="fileText"
         title="Catatan Operasional"
-        subtitle="Admin menginput data operasional; Founder membaca dan memutuskan tindak lanjut. Catatan strategis Founder hanya dibaca di sini untuk eksekusi."
+        subtitle="Admin mengelola kemitraan, testimoni, alumni, dan status usulan siswa; Founder memantau dan menyetujui kemitraan. Data lain terisi otomatis dari sistem."
       />
       {msg && <p className="notice-box">{msg}</p>}
       <div className="pill-tabs" role="tablist" aria-label="Kategori catatan operasional">
@@ -175,6 +174,75 @@ export default function AdminRecordsPage() {
             )}
           </div>
         </form>
+      </section>
+
+      <section className="section">
+        <h2>Alumni (otomatis dari sertifikat kelulusan)</h2>
+        {(auto.alumni ?? []).length === 0 ? <p className="empty">Belum ada alumni.</p> : (
+          <ul className="discussion-list">
+            {(auto.alumni ?? []).map((x: any) => (
+              <li key={x.user_id} className="discussion-item">
+                <p><strong>{x.nama}</strong> · lulus {x.tahun}{x.sekolah ? ` · ${x.sekolah}` : ''}</p>
+                <label>Status sekarang
+                  <select value={alumniEdit[x.user_id]?.status ?? x.status ?? 'Belum diketahui'}
+                    onChange={(e) => setAlumniEdit({ ...alumniEdit, [x.user_id]: {
+                      status: e.target.value,
+                      perkembangan: alumniEdit[x.user_id]?.perkembangan ?? x.perkembangan ?? '',
+                    } })}>
+                    {['Kerja','Freelance','Kuliah lanjut','Wirausaha','Belum diketahui']
+                      .map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </label>
+                <label>Perkembangan sekarang
+                  <textarea rows={2}
+                    value={alumniEdit[x.user_id]?.perkembangan ?? x.perkembangan ?? ''}
+                    onChange={(e) => setAlumniEdit({ ...alumniEdit, [x.user_id]: {
+                      status: alumniEdit[x.user_id]?.status ?? x.status ?? 'Belum diketahui',
+                      perkembangan: e.target.value,
+                    } })} />
+                </label>
+                <button type="button" className="btn btn-primary btn-small"
+                  onClick={() => void (async () => {
+                    const v = alumniEdit[x.user_id] ?? { status: x.status ?? 'Belum diketahui', perkembangan: x.perkembangan ?? '' }
+                    const { data: auth } = await supabase.auth.getUser()
+                    const { error } = await supabase.from('alumni_profiles').upsert({
+                      user_id: x.user_id, status: v.status,
+                      perkembangan: v.perkembangan || null,
+                      updated_by: auth.user?.id ?? null, updated_at: new Date().toISOString(),
+                    })
+                    setMsg(error ? friendlyError(error, 'Alumni gagal disimpan.') : 'Perkembangan alumni tersimpan.')
+                    if (!error) await load()
+                  })()}>Simpan Perkembangan</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="section">
+        <h2>Permintaan Kelas &amp; Usulan Fitur (dari siswa, voting otomatis)</h2>
+        {(auto.permintaan ?? []).length === 0 ? <p className="empty">Belum ada usulan siswa.</p> : (
+          <ul className="discussion-list">
+            {(auto.permintaan ?? []).map((x: any) => (
+              <li key={x.id} className="discussion-item">
+                <p><strong>{x.nama}</strong> · {x.jumlah} suara · oleh {x.pengusul ?? '—'}</p>
+                {x.detail && <p>{x.detail}</p>}
+                <label>Status tindak lanjut
+                  <select value={x.status}
+                    onChange={(e) => void (async () => {
+                      const { error } = await supabase.from('feature_requests')
+                        .update({ status: e.target.value, updated_at: new Date().toISOString() })
+                        .eq('id', x.id)
+                      setMsg(error ? friendlyError(error, 'Status gagal diubah.') : 'Status usulan diperbarui.')
+                      if (!error) await load()
+                    })()}>
+                    {['Baru','Dipertimbangkan','Divoting','Dikerjakan','Dibuat','Selesai','Ditolak']
+                      .map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       <section className="section">
         <h2>Catatan Strategis Founder (baca saja untuk eksekusi)</h2>
