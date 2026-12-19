@@ -926,7 +926,7 @@ interface SiswaHomeProps {
 }
 
 
-/** Quote harian dari Founder (founder_content daily_quote).
+/** Pesan Founder (founder_content daily_quote).
     Sembunyi bila belum diisi Founder. */
 function DailyQuoteCard() {
   const [quote, setQuote] = useState<{ text: string; author: string } | null>(null)
@@ -951,13 +951,13 @@ function DailyQuoteCard() {
         margin: '0 0 1rem', padding: '1rem 1.15rem', borderRadius: 16,
         background: 'linear-gradient(120deg, #172438 55%, #14532d 130%)', color: '#fff',
       }}
-      aria-label="Quote harian dari Founder"
+      aria-label="Kenapa SINEVERSE ada, pesan Founder"
     >
       <figcaption style={{
         fontSize: '.68rem', fontWeight: 800, letterSpacing: '.16em',
         color: '#A3E6C4', marginBottom: '.4rem',
       }}>
-        QUOTE HARIAN
+        KENAPA SINEVERSE ADA
       </figcaption>
       <blockquote style={{ margin: 0, fontSize: '1.05rem', lineHeight: 1.55, fontWeight: 700 }}>
         “{quote.text}”

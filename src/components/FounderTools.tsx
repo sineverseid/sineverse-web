@@ -1,5 +1,5 @@
 // Kelola Founder (13 Des 2026): pengumuman, catatan badge SMP,
-// quote harian, dan unduh laporan dashboard.
+// pesan Founder, dan unduh laporan dashboard.
 // Semua tulis lewat lib/founder (gerbang is_founder() di server).
 import { useEffect, useState, type FormEvent } from 'react'
 import {
@@ -21,7 +21,7 @@ type Audience = 'semua' | 'siswa' | 'mentor'
 const TABS: { key: Tab; label: string }[] = [
   { key: 'pengumuman', label: 'Pengumuman' },
   { key: 'badge', label: 'Catatan Badge' },
-  { key: 'quote', label: 'Quote Harian' },
+  { key: 'quote', label: 'Pesan Founder' },
   { key: 'laporan', label: 'Laporan' },
 ]
 
@@ -147,7 +147,7 @@ export default function FounderTools({
 
   const submitQuote = (e: FormEvent) => {
     e.preventDefault()
-    void run('quote', quoteText.trim() ? 'Quote harian tersimpan.' : 'Quote harian dikosongkan.', () =>
+    void run('quote', quoteText.trim() ? 'Pesan Founder tersimpan.' : 'Pesan Founder dikosongkan.', () =>
       saveFounderContent('daily_quote', { text: quoteText.trim(), author: quoteAuthor.trim() }),
     )
   }
@@ -233,7 +233,7 @@ export default function FounderTools({
             Tampil di Beranda siswa. Kosongkan teks untuk menyembunyikan.
           </p>
           <label>
-            Quote
+            Pesan
             <textarea value={quoteText} onChange={(e) => setQuoteText(e.target.value)} rows={3} maxLength={280} />
           </label>
           <label>
@@ -241,7 +241,7 @@ export default function FounderTools({
             <input value={quoteAuthor} onChange={(e) => setQuoteAuthor(e.target.value)} maxLength={80} />
           </label>
           <button type="submit" className="btn btn-primary" disabled={busy !== null || !quoteLoaded}>
-            {busy === 'quote' ? 'Menyimpan…' : 'Simpan Quote'}
+            {busy === 'quote' ? 'Menyimpan…' : 'Simpan Pesan'}
           </button>
         </form>
       )}
