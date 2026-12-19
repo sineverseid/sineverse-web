@@ -6,6 +6,26 @@ import { useEffect, useRef, useState } from 'react'
 // preview PDF dibuka, worker di-bundle lokal (tanpa CDN eksternal).
 // Signed URL tidak pernah di-log.
 
+// pdfjs-dist v6 memakai Map.getOrInsertComputed (Chrome baru); browser
+// HP lama belum punya, render gagal diam-diam. Polyfill kecil ini
+// dipasang sebelum pdf.js dimuat.
+function installMapPolyfill() {
+  const proto = Map.prototype as unknown as Record<string, unknown>
+  if (typeof proto.getOrInsertComputed !== 'function') {
+    proto.getOrInsertComputed = function (this: Map<unknown, unknown>, key: unknown, compute: (k: unknown) => unknown) {
+      if (!this.has(key)) this.set(key, compute(key))
+      return this.get(key)
+    }
+  }
+  const weak = WeakMap.prototype as unknown as Record<string, unknown>
+  if (typeof weak.getOrInsertComputed !== 'function') {
+    weak.getOrInsertComputed = function (this: WeakMap<object, unknown>, key: object, compute: (k: object) => unknown) {
+      if (!this.has(key)) this.set(key, compute(key))
+      return this.get(key)
+    }
+  }
+}
+
 type PdfDoc = {
   numPages: number
   getPage: (n: number) => Promise<{
@@ -39,6 +59,7 @@ export default function PdfPreview({ url, title }: { url: string; title: string 
     setNumPages(0)
     void (async () => {
       try {
+        installMapPolyfill()
         const [pdfjs, worker] = await Promise.all([
           import('pdfjs-dist'),
           import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
@@ -90,7 +111,10 @@ export default function PdfPreview({ url, title }: { url: string; title: string 
         if (!cancelled) setRendered(true)
       } catch (err) {
         // Render dibatalkan saat ganti halaman/dokumen bukan error user.
-        if (!cancelled) console.error('[SINEVERSE] Preview PDF gagal dirender:', err)
+        if (!cancelled) {
+          console.error('[SINEVERSE] Preview PDF gagal dirender:', err)
+          setStatus('error')
+        }
       }
     })()
     return () => {
