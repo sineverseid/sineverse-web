@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" font-family="Plus Jakarta Sans, Arial, sans-serif">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3350"/><stop offset="1" stop-color="#172438"/></linearGradient>
+<clipPath id="frame"><rect x="40" y="40" width="1120" height="620" rx="18"/></clipPath></defs>
+<rect width="1200" height="800" fill="#172438"/>
+<g clip-path="url(#frame)"><rect x="40" y="40" width="1120" height="620" fill="url(#bg)"/><circle cx="1010" cy="140" r="52" fill="#E8C476" opacity="0.9"/>
+    <g fill="#243b5c"><rect x="90" y="300" width="300" height="360"/><rect x="820" y="340" width="260" height="320"/>
+    <g fill="#A3E6C4" opacity="0.35"><rect x="120" y="340" width="38" height="44"/><rect x="120" y="412" width="38" height="44"/><rect x="120" y="484" width="38" height="44"/><rect x="120" y="556" width="38" height="44"/><rect x="182" y="340" width="38" height="44"/><rect x="182" y="412" width="38" height="44"/><rect x="182" y="484" width="38" height="44"/><rect x="182" y="556" width="38" height="44"/><rect x="244" y="340" width="38" height="44"/><rect x="244" y="412" width="38" height="44"/><rect x="244" y="484" width="38" height="44"/><rect x="244" y="556" width="38" height="44"/><rect x="306" y="340" width="38" height="44"/><rect x="306" y="412" width="38" height="44"/><rect x="306" y="484" width="38" height="44"/><rect x="306" y="556" width="38" height="44"/></g></g>
+    <rect x="40" y="600" width="1120" height="60" fill="#123528"/>
+    <ellipse cx="600" cy="662" rx="230" ry="16" fill="#000" opacity="0.35"/>
+    <g fill="#F5F7FA"><circle cx="600" cy="178.2" r="88.2"/>
+    <path d="M443.2 286.0 Q600 246.8 756.8 286.0 L728.576 599.6 L471.424 599.6 Z"/>
+    <rect x="388.31999999999994" y="286.0" width="53.9" height="333.20000000000005" rx="26.46" transform="rotate(8 443.2 286.0)"/>
+    <rect x="764.64" y="286.0" width="53.9" height="333.20000000000005" rx="26.46" transform="rotate(-8 756.8 286.0)"/>
+    <path d="M474.56 599.6 L580.4 599.6 L531.4 1070 L451.03999999999996 1070 Z"/>
+    <path d="M619.6 599.6 L725.44 599.6 L748.96 1070 L668.6 1070 Z"/></g></g>
+<rect x="40" y="40" width="1120" height="620" rx="18" fill="none" stroke="#A3E6C4" stroke-width="3" opacity="0.55"/>
+<text x="60" y="722" font-size="42" font-weight="800" fill="#F5F7FA">Medium Shot (MS)</text>
+<text x="60" y="764" font-size="27" fill="#A3E6C4">Tokoh dari pinggang ke atas — shot kerja dialog</text></svg>

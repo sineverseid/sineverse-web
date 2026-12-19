@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" font-family="Plus Jakarta Sans, Arial, sans-serif">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3350"/><stop offset="1" stop-color="#172438"/></linearGradient>
+<clipPath id="frame"><rect x="40" y="40" width="1120" height="620" rx="18"/></clipPath></defs>
+<rect width="1200" height="800" fill="#172438"/>
+<g clip-path="url(#frame)"><rect x="40" y="40" width="1120" height="620" fill="url(#bg)"/><circle cx="1010" cy="140" r="52" fill="#E8C476" opacity="0.9"/>
+    <g fill="#243b5c"><rect x="90" y="300" width="300" height="360"/><rect x="820" y="340" width="260" height="320"/>
+    <g fill="#A3E6C4" opacity="0.35"><rect x="120" y="340" width="38" height="44"/><rect x="120" y="412" width="38" height="44"/><rect x="120" y="484" width="38" height="44"/><rect x="120" y="556" width="38" height="44"/><rect x="182" y="340" width="38" height="44"/><rect x="182" y="412" width="38" height="44"/><rect x="182" y="484" width="38" height="44"/><rect x="182" y="556" width="38" height="44"/><rect x="244" y="340" width="38" height="44"/><rect x="244" y="412" width="38" height="44"/><rect x="244" y="484" width="38" height="44"/><rect x="244" y="556" width="38" height="44"/><rect x="306" y="340" width="38" height="44"/><rect x="306" y="412" width="38" height="44"/><rect x="306" y="484" width="38" height="44"/><rect x="306" y="556" width="38" height="44"/></g></g>
+    <rect x="40" y="600" width="1120" height="60" fill="#123528"/>
+    <ellipse cx="600" cy="662" rx="230" ry="16" fill="#000" opacity="0.35"/>
+    <g fill="#F5F7FA"><circle cx="600" cy="172.5" r="112.5"/>
+    <path d="M400.0 310.0 Q600 260.0 800.0 310.0 L764.0 710.0 L436.0 710.0 Z"/>
+    <rect x="330.0" y="310.0" width="68.75" height="425.00000000000006" rx="33.75" transform="rotate(8 400.0 310.0)"/>
+    <rect x="810.0" y="310.0" width="68.75" height="425.00000000000006" rx="33.75" transform="rotate(-8 800.0 310.0)"/>
+    <path d="M440.0 710.0 L575.0 710.0 L512.5 1310 L410.0 1310 Z"/>
+    <path d="M625.0 710.0 L760.0 710.0 L790.0 1310 L687.5 1310 Z"/></g></g>
+<rect x="40" y="40" width="1120" height="620" rx="18" fill="none" stroke="#A3E6C4" stroke-width="3" opacity="0.55"/>
+<text x="60" y="722" font-size="42" font-weight="800" fill="#F5F7FA">Medium Close Up (MCU)</text>
+<text x="60" y="764" font-size="27" fill="#A3E6C4">Tokoh dari dada ke atas — emosi mulai terbaca</text></svg>

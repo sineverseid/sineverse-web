@@ -148,60 +148,60 @@ Pelajar SMP dapat memperkuat dasar lewat Sineas Cilik di SINEVERSE, termasuk mem
 
 Shot size = seberapa besar tokoh tampak di frame. Makin jauh, tempat yang bercerita. Makin dekat, emosi yang bercerita.
 
-![Satu tokoh yang sama dalam lima ukuran gambar](./illustrations/pustaka-foto/shot-latihan.svg)
+![Satu tokoh yang sama dalam lima ukuran gambar](./illustrations/pustaka-glosarium-v2/shot-latihan.svg)
 
 ## Extreme Long Shot (ELS)
 
-![ELS: tokoh sangat kecil di lapangan sekolah yang kosong](./illustrations/pustaka-foto/shot-els.svg)
+![ELS: tokoh sangat kecil di lapangan sekolah yang kosong](./illustrations/pustaka-glosarium-v2/shot-els.svg)
 
 - Tokoh sangat kecil, tempat yang berbicara.
 - Untuk membuka adegan dan menunjukkan kesendirian.
 
 ## Long Shot (LS / Wide Shot)
 
-![LS: tokoh utuh dari kepala sampai kaki](./illustrations/pustaka-foto/shot-ls.svg)
+![LS: tokoh utuh dari kepala sampai kaki](./illustrations/pustaka-glosarium-v2/shot-ls.svg)
 
 - Seluruh tubuh terlihat, ruang di sekitarnya masih lega.
 - Untuk menunjukkan tokoh dan tempatnya.
 
 ## Medium Long Shot (MLS)
 
-![MLS: tokoh dari lutut ke atas](./illustrations/pustaka-foto/shot-mls.svg)
+![MLS: tokoh dari lutut ke atas](./illustrations/pustaka-glosarium-v2/shot-mls.svg)
 
 - Terpotong sebatas lutut ke atas.
 - Nyaman untuk tokoh berjalan sambil berbicara.
 
 ## Medium Shot (MS)
 
-![MS: tokoh dari pinggang ke atas](./illustrations/pustaka-foto/shot-ms.svg)
+![MS: tokoh dari pinggang ke atas](./illustrations/pustaka-glosarium-v2/shot-ms.svg)
 
 - Terpotong sebatas pinggang ke atas.
 - Shot kerja untuk dialog: gerak tangan dan wajah sama-sama terbaca.
 
 ## Medium Close Up (MCU)
 
-![MCU: tokoh dari dada ke atas](./illustrations/pustaka-foto/shot-mcu.svg)
+![MCU: tokoh dari dada ke atas](./illustrations/pustaka-glosarium-v2/shot-mcu.svg)
 
 - Terpotong sebatas dada ke atas.
 - Dialog lebih dekat, emosi mulai terbaca.
 
 ## Close Up (CU)
 
-![CU: wajah memenuhi frame](./illustrations/pustaka-foto/shot-cu.svg)
+![CU: wajah memenuhi frame](./illustrations/pustaka-glosarium-v2/shot-cu.svg)
 
 - Wajah atau satu benda memenuhi frame.
 - Untuk puncak emosi dan detail penting. Contoh: wajah kaget membaca pesan.
 
 ## Extreme Close Up (ECU)
 
-![ECU: hanya mata yang terlihat](./illustrations/pustaka-foto/shot-ecu.svg)
+![ECU: hanya mata yang terlihat](./illustrations/pustaka-glosarium-v2/shot-ecu.svg)
 
 - Hanya sebagian kecil: mata, ujung jari, angka jam.
 - Tekanan paling kuat. Pakai hemat.
 
 ## Latihan cepat
 
-![Latihan: rekam satu kalimat dalam lima ukuran](./illustrations/pustaka-foto/shot-latihan.svg)
+![Latihan: rekam satu kalimat dalam lima ukuran](./illustrations/pustaka-glosarium-v2/shot-latihan.svg)
 
 Rekam satu kalimat, misalnya "Rani akhirnya berani masuk ruang OSIS sendirian", dalam ELS, LS, MS, CU, dan ECU. Putar berurutan: versi mana yang paling bercerita?`,
   },
@@ -214,7 +214,7 @@ Rekam satu kalimat, misalnya "Rani akhirnya berani masuk ruang OSIS sendirian", 
       'Saat dua tokoh berinteraksi, ada garis imajiner yang menghubungkan keduanya — disebut sumbu aksi atau axis line. Kamera harus tetap berada di satu sisi garis itu selama satu rangkaian adegan.',
     body: `## Aturan 180 derajat
 
-![Garis sumbu aksi di antara dua tokoh, kamera tetap di satu sisi](./illustrations/pustaka-foto/aturan-180.svg)
+![Garis sumbu aksi di antara dua tokoh, kamera tetap di satu sisi](./illustrations/pustaka-glosarium-v2/aturan-180.svg)
 
 - Bayangkan garis lurus di antara dua tokoh yang berdialog.
 - Kamera tetap di satu sisi garis itu.
@@ -222,13 +222,13 @@ Rekam satu kalimat, misalnya "Rani akhirnya berani masuk ruang OSIS sendirian", 
 
 ## Kalau garis dilanggar
 
-![Melanggar garis membuat posisi tokoh tampak bertukar](./illustrations/pustaka-foto/aturan-180-langgar.svg)
+![Melanggar garis membuat posisi tokoh tampak bertukar](./illustrations/pustaka-glosarium-v2/aturan-180-langgar.svg)
 
 Posisi tokoh tampak bertukar tiba-tiba. Penonton merasa ada yang salah. Kuasai dulu aturannya, baru langgar dengan alasan.
 
 ## Cara menjaganya di lokasi
 
-![Denah blocking: tandai area kamera yang aman](./illustrations/pustaka-foto/aturan-180-denah.svg)
+![Denah blocking: tandai area kamera yang aman](./illustrations/pustaka-glosarium-v2/aturan-180-denah.svg)
 
 1. **Tentukan sumbu aksi** sebelum kamera dipasang.
 2. **Gambar denah sederhana** dan tandai area kamera aman.
@@ -237,7 +237,7 @@ Posisi tokoh tampak bertukar tiba-tiba. Penonton merasa ada yang salah. Kuasai d
 
 ## Rule of thirds
 
-![Subjek di garis sepertiga, ruang kosong di arah tatapannya](./illustrations/pustaka-foto/rule-of-thirds.svg)
+![Subjek di garis sepertiga, ruang kosong di arah tatapannya](./illustrations/pustaka-glosarium-v2/rule-of-thirds.svg)
 
 - Bagi frame jadi sembilan kotak.
 - Letakkan subjek di garis atau titik potongnya, bukan selalu di tengah.
@@ -245,7 +245,7 @@ Posisi tokoh tampak bertukar tiba-tiba. Penonton merasa ada yang salah. Kuasai d
 
 ## Menggabungkan keduanya
 
-![A menatap kanan, B menatap kiri, komposisi seimbang](./illustrations/pustaka-foto/aturan-gabungan.svg)
+![A menatap kanan, B menatap kiri, komposisi seimbang](./illustrations/pustaka-glosarium-v2/aturan-gabungan.svg)
 
 180 derajat mengatur konsistensi antar-shot. Rule of thirds mengatur komposisi di dalam frame. Dialog yang rapi memakai keduanya.`,
   },

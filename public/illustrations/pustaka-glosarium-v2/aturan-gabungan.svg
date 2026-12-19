@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" font-family="Plus Jakarta Sans, Arial, sans-serif">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3350"/><stop offset="1" stop-color="#172438"/></linearGradient>
+<clipPath id="frame"><rect x="40" y="40" width="1120" height="620" rx="18"/></clipPath></defs>
+<rect width="1200" height="800" fill="#172438"/>
+<g clip-path="url(#frame)"><rect x="40" y="40" width="1120" height="620" fill="url(#bg)"/><rect x="40" y="40" width="560" height="620" fill="#1f3350"/><rect x="600" y="40" width="560" height="620" fill="#1a2c47"/>
+<line x1="110" y1="350" x2="530" y2="350" stroke="#E8C476" stroke-width="6" stroke-dasharray="20 12"/>
+<circle cx="190" cy="350" r="48" fill="#16865E"/><text x="190" y="364" font-size="36" font-weight="800" fill="#fff" text-anchor="middle">A</text>
+<circle cx="450" cy="350" r="48" fill="#2f6fb2"/><text x="450" y="364" font-size="36" font-weight="800" fill="#fff" text-anchor="middle">B</text>
+<rect x="258" y="500" width="124" height="52" rx="10" fill="#A3E6C4"/><text x="320" y="535" font-size="24" font-weight="800" fill="#172438" text-anchor="middle">KAMERA</text>
+<text x="320" y="160" font-size="34" font-weight="800" fill="#F5F7FA" text-anchor="middle">180° — arah terjaga</text>
+<g fill="#F5F7FA"><circle cx="786" cy="268.7" r="38.699999999999996"/>
+    <path d="M717.2 316.0 Q786 298.8 854.8 316.0 L842.4159999999999 453.6 L729.5840000000001 453.6 Z"/>
+    <rect x="693.12" y="316.0" width="23.65" height="146.20000000000002" rx="11.61" transform="rotate(8 717.2 316.0)"/>
+    <rect x="858.24" y="316.0" width="23.65" height="146.20000000000002" rx="11.61" transform="rotate(-8 854.8 316.0)"/>
+    <path d="M730.96 453.6 L777.4 453.6 L755.9 660 L720.64 660 Z"/>
+    <path d="M794.6 453.6 L841.04 453.6 L851.36 660 L816.1 660 Z"/></g>
+<line x1="787" y1="40" x2="787" y2="660" stroke="#E8C476" stroke-width="4" stroke-dasharray="16 10"/><line x1="973" y1="40" x2="973" y2="660" stroke="#E8C476" stroke-width="4" stroke-dasharray="16 10"/>
+<line x1="600" y1="247" x2="1160" y2="247" stroke="#E8C476" stroke-width="4" stroke-dasharray="16 10"/><line x1="600" y1="453" x2="1160" y2="453" stroke="#E8C476" stroke-width="4" stroke-dasharray="16 10"/>
+<text x="880" y="160" font-size="34" font-weight="800" fill="#F5F7FA" text-anchor="middle">Thirds — gambar seimbang</text></g>
+<rect x="40" y="40" width="1120" height="620" rx="18" fill="none" stroke="#A3E6C4" stroke-width="3" opacity="0.55"/>
+<text x="60" y="722" font-size="42" font-weight="800" fill="#F5F7FA">Dua Aturan, Satu Tujuan</text>
+<text x="60" y="764" font-size="27" fill="#A3E6C4">Arah terjaga, gambar seimbang, penonton tidak tersesat</text></svg>

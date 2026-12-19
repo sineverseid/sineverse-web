@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" font-family="Plus Jakarta Sans, Arial, sans-serif">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3350"/><stop offset="1" stop-color="#172438"/></linearGradient>
+<clipPath id="frame"><rect x="40" y="40" width="1120" height="620" rx="18"/></clipPath></defs>
+<rect width="1200" height="800" fill="#172438"/>
+<g clip-path="url(#frame)"><rect x="40" y="40" width="1120" height="620" fill="url(#bg)"/><rect x="40" y="40" width="1120" height="620" fill="#1f3350"/>
+<circle cx="600" cy="330" r="215" fill="#E8B48C"/>
+<path d="M385 330 a215 215 0 0 1 430 0 l0 -70 a215 160 0 0 0 -430 0 Z" fill="#2b2118"/>
+<path d="M330 660 Q600 470 870 660 Z" fill="#16865E"/>
+<circle cx="520" cy="330" r="17" fill="#1c1410"/><circle cx="680" cy="330" r="17" fill="#1c1410"/>
+<path d="M475 285 Q520 268 565 285 M635 285 Q680 268 725 285" stroke="#2b2118" stroke-width="11" fill="none" stroke-linecap="round"/>
+<path d="M600 350 L588 405 Q600 415 614 405" stroke="#c98d5f" stroke-width="9" fill="none" stroke-linecap="round"/>
+<path d="M530 470 Q600 505 670 470" stroke="#8a4b3a" stroke-width="12" fill="none" stroke-linecap="round"/></g>
+<rect x="40" y="40" width="1120" height="620" rx="18" fill="none" stroke="#A3E6C4" stroke-width="3" opacity="0.55"/>
+<text x="60" y="722" font-size="42" font-weight="800" fill="#F5F7FA">Close Up (CU)</text>
+<text x="60" y="764" font-size="27" fill="#A3E6C4">Wajah memenuhi frame — puncak emosi</text></svg>

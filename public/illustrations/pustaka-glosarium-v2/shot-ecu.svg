@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" font-family="Plus Jakarta Sans, Arial, sans-serif">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3350"/><stop offset="1" stop-color="#172438"/></linearGradient>
+<clipPath id="frame"><rect x="40" y="40" width="1120" height="620" rx="18"/></clipPath></defs>
+<rect width="1200" height="800" fill="#172438"/>
+<g clip-path="url(#frame)"><rect x="40" y="40" width="1120" height="620" fill="url(#bg)"/><rect x="40" y="40" width="1120" height="620" fill="#E8B48C"/>
+<path d="M40 40 H1160 V210 Q600 90 40 230 Z" fill="#2b2118"/>
+<path d="M210 380 Q600 120 990 380 Q600 610 210 380 Z" fill="#fff"/>
+<circle cx="600" cy="372" r="132" fill="#4a2f1d"/><circle cx="600" cy="372" r="62" fill="#140d08"/>
+<circle cx="648" cy="322" r="24" fill="#fff"/>
+<path d="M210 380 Q600 120 990 380" stroke="#2b2118" stroke-width="26" fill="none" stroke-linecap="round"/>
+<path d="M300 262 Q600 130 900 262" stroke="#2b2118" stroke-width="34" fill="none" stroke-linecap="round"/></g>
+<rect x="40" y="40" width="1120" height="620" rx="18" fill="none" stroke="#A3E6C4" stroke-width="3" opacity="0.55"/>
+<text x="60" y="722" font-size="42" font-weight="800" fill="#F5F7FA">Extreme Close Up (ECU)</text>
+<text x="60" y="764" font-size="27" fill="#A3E6C4">Hanya satu mata — detail terkecil, tekanan maksimum</text></svg>
