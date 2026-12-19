@@ -31,7 +31,7 @@ function quizKindLabel(kind?: QuizKind): string {
 function questionKindLabel(kind: QuizQuestion['kind']): string {
   if (kind === 'true_false') return 'Benar / Salah'
   if (kind === 'short') return 'Jawaban Singkat'
-  return 'Pilihan Ganda'
+  return 'Multiple Choice'
 }
 
 /** Format detik menjadi MM:SS untuk timer hitung naik. */
@@ -478,7 +478,9 @@ export default function QuizPage() {
           )
         ) : interactive ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', textAlign: 'left' }}>
-            {opts.map((opt, oi) => (
+            {opts.map((opt, oi) => {
+              const selected = answers[q.id] === String(opt)
+              return (
               <label
                 key={String(opt)}
                 style={{
@@ -489,7 +491,8 @@ export default function QuizPage() {
                   textAlign: 'left',
                   lineHeight: 1.5,
                   padding: '0.6rem 0.8rem',
-                  border: '1px solid var(--light-grey)',
+                  border: selected ? '2px solid var(--film-green)' : '1px solid var(--light-grey)',
+                  background: selected ? '#e7f6ee' : '#fff',
                   borderRadius: 8,
                   cursor: 'pointer',
                   boxSizing: 'border-box',
@@ -499,15 +502,16 @@ export default function QuizPage() {
                   type="radio"
                   name={q.id}
                   value={String(opt)}
-                  checked={answers[q.id] === String(opt)}
+                  checked={selected}
                   onChange={() => setAnswers((a) => ({ ...a, [q.id]: String(opt) }))}
                   disabled={blocked || result !== null}
-                  style={{ marginTop: '0.25rem', flexShrink: 0 }}
+                  style={{ marginTop: '0.2rem', flexShrink: 0, width: 20, height: 20, accentColor: 'var(--film-green)' }}
                 />
                 <strong style={{ flexShrink: 0 }}>{String.fromCharCode(65 + oi)}.</strong>
                 <span style={{ flex: 1, textAlign: 'left' }}>{String(opt)}</span>
               </label>
-            ))}
+              )
+            })}
           </div>
         ) : (
           <ul style={{ textAlign: 'left', margin: 0, paddingLeft: '1.25rem', lineHeight: 1.6 }}>
@@ -521,32 +525,74 @@ export default function QuizPage() {
     )
   }
 
-  // (d) Navigasi bawah: PREV di kiri, NEXT (outline) / Kirim Jawaban di kanan.
+  // Navigasi nomor soal ala Mentari: kotak bernomor, hijau terisi =
+  // sudah dijawab, garis hijau tebal = soal yang sedang dibuka,
+  // putih = belum dijawab. Ketuk nomor untuk pindah soal.
+  function renderNumberNav(interactive: boolean) {
+    if (!questions || totalQuestions === 0) return null
+    return (
+      <div style={{ margin: '0 0 1rem' }}>
+        <p className="muted" style={{ margin: '0 0 0.5rem', textAlign: 'left' }}>
+          Navigasi soal{interactive ? ` · ${totalQuestions - liveUnansweredCount} dari ${totalQuestions} sudah dijawab` : ''}
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+          {questions.map((q, i) => {
+            const answered = interactive && isQuestionAnswered(q, answers)
+            const current = i === safeIndex
+            return (
+              <button
+                key={q.id}
+                type="button"
+                aria-label={`Soal ${i + 1}${answered ? ', sudah dijawab' : ', belum dijawab'}${current ? ', sedang dibuka' : ''}`}
+                aria-current={current ? 'true' : undefined}
+                onClick={() => { setValidationMsg(null); setCurrentIndex(i) }}
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: 8,
+                  fontWeight: 700,
+                  fontSize: '0.95rem',
+                  cursor: 'pointer',
+                  border: current ? '3px solid var(--navy)' : '1px solid var(--light-grey)',
+                  background: answered ? 'var(--film-green)' : '#fff',
+                  color: answered ? '#fff' : 'inherit',
+                  boxSizing: 'border-box',
+                }}
+              >
+                {i + 1}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+
+  // (d) Navigasi bawah ala Mentari: PREV di kiri, NEXT / Kirim Jawaban di kanan.
   function renderNav(interactive: boolean) {
     const isLast = safeIndex >= totalQuestions - 1
     return (
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', marginTop: '1rem' }}>
         <button type="button" className="btn btn-ghost" onClick={goPrev} disabled={safeIndex === 0}>
-          ← Sebelumnya
+          ← PREV
         </button>
         {isLast ? (
           interactive ? (
             <button type="submit" className="btn btn-primary" disabled={submitting || blocked || result !== null}>
-              {submitting ? 'Mengirim…' : 'Kirim Jawaban'}
+              {submitting ? 'Mengirim…' : 'KIRIM JAWABAN'}
             </button>
           ) : (
             <button type="button" className="btn btn-ghost" disabled>
-              Berikutnya →
+              NEXT →
             </button>
           )
         ) : (
           <button
             type="button"
-            className="btn btn-ghost"
-            style={{ color: 'var(--film-green)', borderColor: 'var(--film-green)' }}
+            className="btn btn-primary"
             onClick={goNext}
           >
-            Berikutnya →
+            NEXT →
           </button>
         )}
       </div>
@@ -699,7 +745,7 @@ export default function QuizPage() {
                 whiteSpace: 'nowrap',
               }}
             >
-              Waktu pengerjaan: <strong>{formatElapsed(elapsedSeconds)}</strong>
+              Waktu tersisa: <strong>Tanpa batas</strong> · berjalan <strong>{formatElapsed(elapsedSeconds)}</strong>
             </p>
           </div>
           {lessonLabel && <p className="muted">{lessonLabel}</p>}
@@ -722,6 +768,7 @@ export default function QuizPage() {
             {currentQuestion && (
               <>
                 <p className="muted" style={{ textAlign: 'left', margin: '0 0 0.5rem' }}>Soal {safeIndex + 1} dari {totalQuestions}</p>
+                {renderNumberNav(false)}
                 {renderQuestionCard(currentQuestion, safeIndex, false)}
                 {renderNav(false)}
               </>
@@ -736,6 +783,7 @@ export default function QuizPage() {
             {currentQuestion && (
               <>
                 <p className="muted" style={{ margin: 0, textAlign: 'left' }}>Soal {safeIndex + 1} dari {totalQuestions}</p>
+                {renderNumberNav(true)}
                 {renderQuestionCard(currentQuestion, safeIndex, true)}
               </>
             )}
