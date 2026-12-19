@@ -8242,3 +8242,12 @@ button.fd-table-row { min-height: 48px; }
 }
 .final-project-card h3 { margin: 0 0 .4rem; color: #fff; line-height: 1.35; }
 .final-project-card p { margin: 0 0 .8rem; line-height: 1.55; }
+
+/* Materi Inti SINEVERSE: teks terformat + diagram course. */
+.materi-inti { white-space: normal; margin-bottom: 1rem; }
+.materi-inti p { margin: 0 0 0.75rem; line-height: 1.65; }
+.materi-heading { margin: 1.1rem 0 0.45rem; color: var(--navy, #172438); font-size: 1.02rem; }
+.materi-heading:first-child { margin-top: 0; }
+.materi-list { margin: 0 0 0.85rem; padding-left: 1.25rem; line-height: 1.6; }
+.materi-list li { margin-bottom: 0.35rem; }
+.materi-diagram { width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--light-grey); margin-bottom: 1rem; display: block; }

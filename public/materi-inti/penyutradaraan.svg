@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" font-family="Plus Jakarta Sans, Arial, sans-serif">
+<rect width="800" height="450" fill="#F5F7FA"/>
+<rect width="800" height="86" fill="#172438"/>
+<text x="40" y="40" font-size="27" font-weight="700" fill="#fff">Blocking dari Atas</text>
+<text x="40" y="68" font-size="16" fill="#A3E6C4">Posisi aktor dan kamera direncanakan sebelum merekam</text>
+<rect x="90" y="120" width="620" height="270" rx="16" fill="#fff" stroke="#172438" stroke-width="3"/><path d="M400,385 L215,150 L585,150 Z" fill="#A3E6C4" opacity="0.55"/><circle cx="300" cy="205" r="26" fill="#16865E"/><text x="300" y="212" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">A</text><circle cx="500" cy="205" r="26" fill="#172438"/><text x="500" y="212" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">B</text><rect x="362" y="368" width="76" height="42" rx="8" fill="#172438"/><text x="400" y="395" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">KAMERA</text><line x1="300" y1="205" x2="500" y2="205" stroke="#E8B84B" stroke-width="4" stroke-dasharray="8 6"/><text x="400" y="140" font-size="16" font-weight="700" fill="#172438" text-anchor="middle">Garis pandang aktor</text>
+<text x="40" y="425" font-size="14" fill="#172438" opacity="0.65">Diagram SINEVERSE — Materi Inti Sineas Muda</text>
+</svg>

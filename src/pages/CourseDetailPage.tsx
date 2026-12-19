@@ -765,10 +765,11 @@ export default function CourseDetailPage() {
     const resources = (lessonResourcesById[lesson.id] ?? []).filter(
       (r) => !(r.kind === 'reading' && r.title === 'Topik diskusi'),
     )
-    const buku = resources.filter((r) => r.kind === 'reading')
+    const buku = resources.filter((r) => r.kind === 'reading' && r.title.startsWith('Materi Inti SINEVERSE'))
+    const referensi = resources.filter((r) => r.kind === 'link' || (r.kind === 'reading' && r.url))
     const video = resources.filter((r) => r.kind === 'video')
     const ppt = resources.filter((r) => r.kind === 'pdf')
-    const artikel = resources.filter((r) => r.kind === 'link')
+    const artikel = referensi
     const lain = resources.filter((r) => r.kind === 'image' || r.kind === 'file')
     const pretests = courseQuizzes.filter(
       (q) => q.lesson_id === lesson.id && (q.kind ?? 'quiz') === 'pretest',
@@ -901,7 +902,7 @@ export default function CourseDetailPage() {
           quizAction(pretests),
         )}
         {meetingStepCard(
-          lesson.id, 1, 'Buku ISBN', materiDone, lockedMateri, 'Pretest',
+          lesson.id, 1, 'Materi Inti SINEVERSE', materiDone, lockedMateri, 'Pretest',
           buku.length === 0 && !lesson.content ? (
             <p className="no-content">Belum ada konten</p>
           ) : (
@@ -916,7 +917,7 @@ export default function CourseDetailPage() {
           ),
         )}
         {meetingStepCard(
-          lesson.id, 2, 'Video Ajar', materiDone, lockedMateri, 'Pretest',
+          lesson.id, 2, 'Video Pendukung', materiDone, lockedMateri, 'Pretest',
           !lesson.video_url && video.length === 0 ? (
             <p className="no-content">Belum ada konten</p>
           ) : (
@@ -935,15 +936,15 @@ export default function CourseDetailPage() {
         )}
         {meetingStepCard(
           lesson.id, 3, 'Presentasi', materiDone, lockedMateri, 'Pretest',
-          ppt.length === 0 ? <p className="no-content">Belum ada konten</p> : resourceRows(ppt),
+          ppt.length === 0 ? <p className="no-content">Belum ada presentasi untuk pertemuan ini. Materi intinya ada di langkah 2.</p> : resourceRows(ppt),
         )}
         {meetingStepCard(
-          lesson.id, 4, 'Artikel Riset', materiDone, lockedMateri, 'Pretest',
-          artikel.length === 0 ? <p className="no-content">Belum ada konten</p> : resourceRows(artikel),
+          lesson.id, 4, 'Referensi Luar', materiDone, lockedMateri, 'Pretest',
+          artikel.length === 0 ? <p className="no-content">Belum ada referensi luar untuk pertemuan ini.</p> : resourceRows(artikel),
         )}
         {meetingStepCard(
-          lesson.id, 5, 'Materi Lainnya', materiDone, lockedMateri, 'Pretest',
-          lain.length === 0 ? <p className="no-content">Belum ada konten</p> : resourceRows(lain),
+          lesson.id, 5, 'Pendukung Lainnya', materiDone, lockedMateri, 'Pretest',
+          lain.length === 0 ? <p className="no-content">Belum ada pendukung lain untuk pertemuan ini.</p> : resourceRows(lain),
         )}
         {meetingStepCard(
           lesson.id, 6, 'Tugas', tugasDone, lockedTugas, 'Materi',

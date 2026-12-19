@@ -10,11 +10,11 @@ import Icon from './icons'
 /** 11 langkah alur Mentari, dipakai sebagai isi expand tiap pertemuan. */
 export const COURSE_INDEX_STEPS = [
   'Pretest',
-  'Buku ISBN',
-  'Video Ajar',
+  'Materi Inti SINEVERSE',
+  'Video Pendukung',
   'Presentasi',
-  'Artikel Riset',
-  'Materi Lainnya',
+  'Referensi Luar',
+  'Pendukung Lainnya',
   'Penugasan Terstruktur',
   'Tautan Kelas Daring',
   'Forum Diskusi',

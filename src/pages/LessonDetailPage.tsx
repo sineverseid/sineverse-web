@@ -1,6 +1,6 @@
 // SINEVERSE, Halaman lesson — ALUR MENTARI 11 LANGKAH (pilot, RENCANA.md):
-// Pretest → Materi (Buku ISBN → Video Ajar → Power Point → Artikel Riset →
-// Materi Lainnya) → Penugasan Terstruktur → LINK VCON → Forum Diskusi →
+// Pretest → Materi Inti SINEVERSE (buatan sendiri) → Video Pendukung →
+// Presentasi → Referensi Luar → Pendukung Lainnya → Penugasan → LINK VCON → Forum →
 // Posttest → Kuesioner. Tiap langkah terkunci sampai langkah sebelumnya
 // selesai (hanya untuk siswa peserta; admin/mentor tidak dikunci).
 // Embed video (YouTube/Vimeo) atau kartu tautan eksternal, navigasi
@@ -99,6 +99,63 @@ function resourceLabel(r: LessonResource, index?: number): string {
               ? 'Bacaan materi'
               : 'Berkas materi'
   return index !== undefined ? `${base} ${index + 1}` : base
+}
+
+// Diagram buatan SINEVERSE per course Sineas Muda (public/materi-inti/).
+const MATERI_DIAGRAM: Record<string, string> = {
+  'Dasar Sinematografi': 'materi-inti/dasar-sinematografi.svg',
+  'Penulisan Skenario': 'materi-inti/penulisan-skenario.svg',
+  'Pembuatan Storyboard': 'materi-inti/pembuatan-storyboard.svg',
+  Penyutradaraan: 'materi-inti/penyutradaraan.svg',
+  'Editing Film': 'materi-inti/editing-film.svg',
+  'Tata Suara & Musik Film': 'materi-inti/tata-suara-musik.svg',
+  'Film Dokumenter': 'materi-inti/film-dokumenter.svg',
+  'Mengenal Jobdesk Crew Film': 'materi-inti/jobdesk-crew.svg',
+  'Produksi & Manajemen Film': 'materi-inti/produksi-manajemen.svg',
+  'Akting untuk Kamera': 'materi-inti/akting-kamera.svg',
+}
+
+const MATERI_HEADINGS = [
+  'Tujuan', 'Penjelasan', 'Contoh', 'Ringkasan',
+  'Poin Kunci', 'Contoh Nyata', 'Latihan Cepat',
+]
+
+/** Render teks materi inti: judul bagian jadi heading, baris "- " jadi
+ *  daftar, sisanya paragraf. Teks tetap apa adanya dari database. */
+function MateriText({ text }: { text: string }) {
+  const blocks: ReactNode[] = []
+  let list: string[] = []
+  const flush = (key: string) => {
+    if (list.length > 0) {
+      blocks.push(
+        <ul key={key} className="materi-list">
+          {list.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </ul>,
+      )
+      list = []
+    }
+  }
+  text.split(/\n\s*\n/).forEach((para, pi) => {
+    const lines = para.split('\n').map((l) => l.trim()).filter(Boolean)
+    lines.forEach((line, li) => {
+      const heading = MATERI_HEADINGS.find(
+        (h) => line === `${h}:` || line === h,
+      )
+      if (heading) {
+        flush(`l-${pi}-${li}`)
+        blocks.push(<h4 key={`h-${pi}-${li}`} className="materi-heading">{heading}</h4>)
+      } else if (line.startsWith('- ')) {
+        list.push(line.slice(2))
+      } else {
+        flush(`l-${pi}-${li}`)
+        blocks.push(<p key={`p-${pi}-${li}`}>{line}</p>)
+      }
+    })
+  })
+  flush('l-end')
+  return <div className="lesson-content materi-inti">{blocks}</div>
 }
 
 function videoEmbed(url: string): { kind: 'youtube' | 'vimeo' | 'link'; embedUrl?: string } {
@@ -794,18 +851,24 @@ export default function LessonDetailPage() {
   const lockedPosttest = applyLocks && !diskusiDone
   const lockedKuesioner = applyLocks && !posttestDone
 
-  // Perangkat Pembelajaran (langkah 2-6) dipetakan dari lesson_resources
-  // menurut kind (D20): reading → Buku ISBN; video → Video Ajar;
-  // pdf → Power Point; link → Artikel Riset; image/file → Materi Lainnya.
+  // Langkah 2-6: Materi Inti SINEVERSE = lesson.content + resource
+  // reading berjudul "Materi Inti SINEVERSE" (buatan sendiri, tanpa
+  // tautan luar). Video Pendukung = video luar terkurasi. Presentasi =
+  // pdf. Referensi Luar = link + reading bertautan (buku/artikel pihak
+  // lain, label jujur). Pendukung Lainnya = image/file.
   // Resource 'Topik diskusi' disembunyikan di sini (tampil di Forum Diskusi).
   const discussionPrompt = resources.find(
     (r) => r.kind === 'reading' && r.title === 'Topik diskusi',
   )
   const materiResources = resources.filter((r) => r !== discussionPrompt)
-  const bukuResources = materiResources.filter((r) => r.kind === 'reading')
+  const intiResources = materiResources.filter(
+    (r) => r.kind === 'reading' && r.title.startsWith('Materi Inti SINEVERSE'),
+  )
   const videoResources = materiResources.filter((r) => r.kind === 'video')
   const pptResources = materiResources.filter((r) => r.kind === 'pdf')
-  const artikelResources = materiResources.filter((r) => r.kind === 'link')
+  const artikelResources = materiResources.filter(
+    (r) => r.kind === 'link' || (r.kind === 'reading' && r.url),
+  )
   const lainResources = materiResources.filter((r) => r.kind === 'image' || r.kind === 'file')
 
   // Badge peran di forum (D26, keputusan Arif 28 Nov 2026; label diubah
@@ -1632,11 +1695,11 @@ export default function LessonDetailPage() {
             warna tile mengikuti status (D23): hijau = selesai, redup =
             terkunci, putih = terbuka-belum-selesai. */}
         <li className={flowClass(pretestDone, false)} title="Pretest">Pretest</li>
-        <li className={flowClass(materiDone, lockedMateri)} title="Buku ISBN">Buku ISBN</li>
-        <li className={flowClass(materiDone, lockedMateri)} title="Video Ajar">Video Ajar</li>
+        <li className={flowClass(materiDone, lockedMateri)} title="Materi Inti SINEVERSE">Materi Inti</li>
+        <li className={flowClass(materiDone, lockedMateri)} title="Video Pendukung">Video Pendukung</li>
         <li className={flowClass(materiDone, lockedMateri)} title="Presentasi">Presentasi</li>
-        <li className={flowClass(materiDone, lockedMateri)} title="Artikel Riset">Artikel Riset</li>
-        <li className={flowClass(materiDone, lockedMateri)} title="Materi Lainnya">Materi Lainnya</li>
+        <li className={flowClass(materiDone, lockedMateri)} title="Referensi Luar">Referensi Luar</li>
+        <li className={flowClass(materiDone, lockedMateri)} title="Pendukung Lainnya">Pendukung Lainnya</li>
         <li className={flowClass(tugasDone, lockedTugas)} title="Penugasan Terstruktur">Tugas</li>
         <li className={flowClass(vconDone, lockedVcon)} title="Tautan Kelas Daring">Tautan Kelas Daring</li>
         <li className={flowClass(diskusiDone, lockedDiskusi)} title="Forum Diskusi">Forum</li>
@@ -1665,60 +1728,61 @@ export default function LessonDetailPage() {
         </>,
       )}
 
-      {/* (D24.1) Seksi Materi dipecah menjadi 5 kartu (langkah 2–6):
-          Buku ISBN, Video Ajar, Power Point, Artikel Riset, Materi
-          Lainnya. "Tentang Materi" (lesson.content, bacaan) tinggal di
-          kartu Buku ISBN. Kartu kosong menampilkan "No content" ala
-          Mentari. Bila terkunci, tiap kartu menampilkan kotak kunci. */}
+      {/* Langkah 2-6: Materi Inti SINEVERSE (buatan sendiri: teks
+          lesson.content + poin kunci/contoh/latihan + diagram course),
+          lalu pendukung berlabel jujur: Video Pendukung (kanal luar),
+          Presentasi, Referensi Luar (buku/artikel pihak lain),
+          Pendukung Lainnya. Bila terkunci, tiap kartu kotak kunci. */}
       {activityCard(
         1,
-        '2. Buku ISBN',
+        '2. Materi Inti SINEVERSE',
         materiDone,
         lockedMateri,
         lockedMateri ? (
           lockBox('Pretest')
         ) : (
           <>
-            {lesson.content ? (
-              <>
-                <h3>Tentang Materi</h3>
-                <div className="lesson-content">{lesson.content}</div>
-              </>
+            <p className="muted">
+              Materi ini dibuat oleh SINEVERSE untuk pertemuan ini. Baca
+              berurutan, lalu kerjakan latihan cepatnya sebelum proyek kecil.
+            </p>
+            {MATERI_DIAGRAM[courseTitle] ? (
+              <img
+                src={`${import.meta.env.BASE_URL}${MATERI_DIAGRAM[courseTitle]}`}
+                alt={`Diagram ${courseTitle}`}
+                className="materi-diagram"
+              />
             ) : null}
-            {bukuResources.length === 0 && !lesson.content ? (
-              <p className="no-content">Belum ada konten</p>
-            ) : (
-              bukuResources.length > 0 && (
-                <ul className="list">
-                  {bukuResources.map((r, i) => (
-                    <li key={r.id}>
-                      {r.url ? (
-                        <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)}</a>
-                      ) : (
-                        <span>{resourceLabel(r, i)}</span>
-                      )}
-                      {r.kind === 'reading' && r.body ? <p>{r.body}</p> : null}
-                    </li>
-                  ))}
-                </ul>
-              )
+            {lesson.content ? <MateriText text={lesson.content} /> : null}
+            {intiResources.map((r) =>
+              r.body ? <MateriText key={r.id} text={r.body} /> : null,
             )}
+            {!lesson.content && intiResources.length === 0 ? (
+              <p className="no-content">Materi inti pertemuan ini sedang disiapkan.</p>
+            ) : null}
             {resourcesError && <p className="muted">{resourcesError}</p>}
           </>
         ),
       )}
       {activityCard(
         2,
-        '3. Video Ajar',
+        '3. Video Pendukung',
         materiDone,
         lockedMateri,
         lockedMateri ? (
           lockBox('Pretest')
         ) : (
           <>
+            <p className="muted">
+              Video pendukung dari kanal luar yang dipilih SINEVERSE.
+              Materi intinya tetap di langkah 2.
+            </p>
             {!lesson.video_url ? (
               videoResources.length === 0 ? (
-                <p className="no-content">Belum ada konten</p>
+                <p className="no-content">
+                  Belum ada video pendukung untuk pertemuan ini. Materi
+                  intinya ada di langkah 2.
+                </p>
               ) : null
             ) : embed && embed.kind !== 'link' && embed.embedUrl ? (
               <div className="lesson-video">
@@ -1760,7 +1824,10 @@ export default function LessonDetailPage() {
         lockedMateri ? (
           lockBox('Pretest')
         ) : pptResources.length === 0 ? (
-          <p className="no-content">Belum ada konten</p>
+          <p className="no-content">
+            Belum ada presentasi untuk pertemuan ini. Materi intinya ada di
+            langkah 2.
+          </p>
         ) : (
           <ul className="list">
             {pptResources.map((r, i) => (
@@ -1777,37 +1844,42 @@ export default function LessonDetailPage() {
       )}
       {activityCard(
         4,
-        '5. Artikel Riset',
+        '5. Referensi Luar',
         materiDone,
         lockedMateri,
         lockedMateri ? (
           lockBox('Pretest')
         ) : artikelResources.length === 0 ? (
-          <p className="no-content">Belum ada konten</p>
+          <p className="no-content">Belum ada referensi luar untuk pertemuan ini.</p>
         ) : (
-          <ul className="list">
-            {artikelResources.map((r, i) => (
-              <li key={r.id}>
-                {r.url ? (
-                  <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)}</a>
-                ) : (
-                  <span>{resourceLabel(r, i)}</span>
-                )}
-                {r.kind === 'reading' && r.body ? <p>{r.body}</p> : null}
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className="muted">
+              Buku dan artikel dari pihak lain untuk bacaan tambahan.
+              Penulis atau penerbitnya tertulis pada judul tautan.
+            </p>
+            <ul className="list">
+              {artikelResources.map((r, i) => (
+                <li key={r.id}>
+                  {r.url ? (
+                    <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)}</a>
+                  ) : (
+                    <span>{resourceLabel(r, i)}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
         ),
       )}
       {activityCard(
         5,
-        '6. Materi Lainnya',
+        '6. Pendukung Lainnya',
         materiDone,
         lockedMateri,
         lockedMateri ? (
           lockBox('Pretest')
         ) : lainResources.length === 0 ? (
-          <p className="no-content">Belum ada konten</p>
+          <p className="no-content">Belum ada pendukung lain untuk pertemuan ini.</p>
         ) : (
           <ul className="list">
             {lainResources.map((r, i) => (
