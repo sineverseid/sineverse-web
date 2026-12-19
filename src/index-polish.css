@@ -115,3 +115,6 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
 }
 .landing-hero-dots .dot { background: rgba(255,255,255,.45); }
 .landing-hero-dots .dot.active { background: var(--mint); }
+.library-card-title { -webkit-line-clamp: 3; min-height: 3.9em; }
+.page-header { align-items: flex-start; }
+.page-header-icon { margin-top: .2rem; }
