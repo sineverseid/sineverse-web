@@ -10,7 +10,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'offline.html'],
+      // Tanpa includeAssets: file yang sama sudah masuk globPatterns di
+      // bawah; includeAssets membuat entri precache dobel (audit 169).
+      // Ikon manifest tidak di-precache (512+maskable = 193 KB, hanya
+      // diambil browser saat install; pwa-192 tetap lewat globPatterns).
+      includeManifestIcons: false,
       manifest: {
         name: 'SINEVERSE',
         short_name: 'SINEVERSE',
@@ -41,28 +45,32 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // App shell saja (audit 19 Des 2026): sebelumnya 518 file
-        // ter-precache (semua ilustrasi SVG + semua chunk halaman)
-        // sehingga unduhan pertama PWA belasan MB. Sekarang precache
-        // hanya index/offline, ikon, font, dan chunk bersama non-halaman;
-        // chunk *Page-* dan ilustrasi dimuat saat dibutuhkan lalu
-        // disimpan runtime cache di bawah. Supabase API tidak di-cache.
+        // App shell saja. Audit 169: pola lama assets/*.js ikut
+        // mem-precache semua chunk bersama non-halaman (admin, founder,
+        // mentor, pdf preview, dll — total precache 1,4 MB untuk semua
+        // pengunjung termasuk tamu) dan font latin-ext+vietnamese yang
+        // tidak dipakai bahasa Indonesia. Sekarang precache hanya shell
+        // yang dibutuhkan render pertama; chunk lain dimuat saat
+        // dibutuhkan lalu disimpan runtime cache di bawah. Ikon
+        // 512/maskable diambil browser saat install, tidak di-precache.
+        // Supabase API tidak di-cache.
         globPatterns: [
           'index.html',
           'offline.html',
           'favicon.png',
-          'pwa-*.png',
-          'assets/*.js',
-          'assets/*.css',
-          'assets/*.woff2',
+          'pwa-192x192.png',
+          'assets/index-*.js',
+          'assets/supabase-*.js',
+          // Chunk yang di-modulepreload index.html (render pertama):
+          // tanpa ini shell offline bisa gagal memuat bundle utama.
+          'assets/friendlyError-*.js',
+          'assets/smpBadges-*.js',
+          'assets/workbox-window*.js',
+          'assets/index-*.css',
+          'assets/plus-jakarta-sans-latin-[0-9]*.woff2',
         ],
-        // pdf.js hanya untuk preview dokumen Founder/Admin: jangan
-        // precache chunk + worker-nya untuk semua pengguna. FounderHome
-        // juga khusus Founder — chunk-nya tidak untuk semua pengguna.
         globIgnores: [
           'illustrations/**',
-          '**/*Page-*.js',
-          '**/FounderHome-*.js',
           '**/pdf-*.js',
           '**/pdf.worker.min-*.js',
         ],

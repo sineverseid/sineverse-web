@@ -33,7 +33,7 @@ export const MENTOR_NAV: WorkspaceNavEntry[] = [
 ]
 
 // Menu Admin Panel (master prompt §04), dikelompokkan untuk AdminSidebar
-// (refactor navigasi 10 Des 2026): 5 grup, 21 entri. Empat entri menaut ke
+// (refactor navigasi 10 Des 2026): 5 grup, 22 entri. Empat entri menaut ke
 // anchor di /admin (Lamaran Mentor, Klaim Mengampu, Verifikasi Sekolah,
 // Komunitas) — AdminSidebar mencocokkan pathname + hash secara persis.
 // "Terbitkan Sertifikat" dan "Analitik Akademi" TIDAK punya item sendiri:
@@ -86,6 +86,7 @@ export const ADMIN_NAV_GROUPS: WorkspaceNavGroup[] = [
     title: 'Laporan & Pengaturan',
     entries: [
       { to: '/admin/catatan-operasional', label: 'Catatan Operasional', icon: 'fileText' },
+      { to: '/admin/dokumen', label: 'Dokumen Admin', icon: 'fileText' },
       { to: '/admin/analitik', label: 'Analitik', icon: 'chart' },
       { to: '/admin/pengaturan', label: 'Pengaturan', icon: 'settings' },
     ],

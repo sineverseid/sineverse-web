@@ -279,16 +279,20 @@ export default function AssignmentPage() {
     // Migrasi 150: tugas mingguan Sineas Muda adalah proyek kecil nyata —
     // wajib bukti karya berupa file atau tautan karya, bukan teks saja.
     const isWeeklyProject = (currentAssignment.kind ?? 'weekly') === 'weekly' && !smpAssignment
+    // Praktik akhir juga karya nyata: bukti file/tautan + catatan proses
+    // wajib, sama seperti proyek kecil mingguan (bukan teks saja).
+    const needsEvidence =
+      (isWeeklyProject || currentAssignment.kind === 'final_practice') && !smpAssignment
     // Migrasi 152: proyek kecil terkunci sampai materi dibuka.
     if (isWeeklyProject && materiOpened !== true) {
       setNotice('Belajar materinya dulu, lalu proyek kecil ini terbuka.')
       return
     }
-    if (isWeeklyProject && content.trim().length < 10) {
+    if (needsEvidence && content.trim().length < 10) {
       setNotice('Catatan proses wajib diisi minimal 10 karakter. Ceritakan cara kamu membuat karya ini.')
       return
     }
-    if (isWeeklyProject && files.length === 0 && !/https?:\/\//i.test(content)) {
+    if (needsEvidence && files.length === 0 && !/https?:\/\//i.test(content)) {
       setNotice('Belum bisa dikirim. Lampirkan file karya, atau tulis tautan karyamu di catatan proses.')
       return
     }
@@ -336,7 +340,8 @@ export default function AssignmentPage() {
       }
       const uploaded: { path: string; name: string; size: number; url: string }[] = []
       for (const f of files) {
-        const path = `${courseId}/${currentAssignment.id}/${user.id}/v${nextVersion}-${f.name}`
+        const safeName = f.name.replace(/[^a-zA-Z0-9._-]+/g, '_')
+        const path = `${courseId}/${currentAssignment.id}/${user.id}/v${nextVersion}-${safeName}`
         const url = await uploadToBucket('submission-files', path, f)
         if (!url) {
           setNotice('File tidak bisa diunggah. Periksa koneksi lalu coba lagi, atau kirim jawaban teks saja.')
@@ -394,7 +399,7 @@ export default function AssignmentPage() {
 
   return (
     <div className="page">
-      <Link to="/akademi" className="back-link">← Akademi</Link>
+      <Link to={`/lesson/${assignment.lesson_id}`} className="back-link">← Kembali ke Pertemuan</Link>
       <h1>{assignment.title}</h1>
       <p className="muted">
         {smpAssignment
@@ -407,6 +412,11 @@ export default function AssignmentPage() {
       {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment && (
         <p className="notice-box">
           Proyek kecil minggu ini. Buat karya sesuai petunjuk di bawah, lalu kirim file karyamu atau tulis tautan karyamu di catatan proses. Mentor akan menilai dan memberi catatan perbaikan.
+        </p>
+      )}
+      {assignment.kind === 'final_practice' && !smpAssignment && (
+        <p className="notice-box">
+          Praktik akhir kursus ini. Selesaikan semua tugas mingguan dulu, lalu kirim file karyamu atau tulis tautan karyamu di catatan proses. Nilai praktik akhir minimal 70 untuk lulus kursus.
         </p>
       )}
       <section className="section">
@@ -492,11 +502,11 @@ export default function AssignmentPage() {
       ) : (
       <form className="form" onSubmit={handleSubmit}>
         <label>
-          {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'Catatan proses (wajib)' : 'Jawaban (teks)'}
+          {((assignment.kind ?? 'weekly') === 'weekly' || assignment.kind === 'final_practice') && !smpAssignment ? 'Catatan proses (wajib)' : 'Jawaban (teks)'}
           <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={6} placeholder={(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'Ceritakan cara kamu membuat karya ini. Tautan karya juga boleh ditulis di sini.' : 'Tulis jawabanmu di sini…'} />
         </label>
         <label>
-          {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment
+          {((assignment.kind ?? 'weekly') === 'weekly' || assignment.kind === 'final_practice') && !smpAssignment
             ? 'File karya (wajib, kecuali tautan karya sudah ditulis di catatan)'
             : smpAssignment && assignment.evidence_kind === 'foto'
               ? 'File foto (wajib, boleh lebih dari satu)'

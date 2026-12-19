@@ -760,7 +760,11 @@ export default function LessonDetailPage() {
               const subs = await fetchSubmissions(user.id)
               if (!cancelled) {
                 const assignIds = new Set(assigns.map((a) => a.id))
-                setSubmittedAssignment(subs.some((s) => assignIds.has(s.assignment_id)))
+                // Draf tidak dihitung terkumpul (sama seperti halaman kursus/
+                // Akademi + server migrasi 165): langkah berikutnya tetap terkunci.
+                setSubmittedAssignment(
+                  subs.some((s) => assignIds.has(s.assignment_id) && !s.is_draft),
+                )
               }
             } catch {
               if (!cancelled) setSubmittedAssignment(false)
@@ -1242,7 +1246,7 @@ export default function LessonDetailPage() {
           className="btn btn-ghost btn-small"
           onClick={() => { setReplyTo(null); setReplyFile(null) }}
         >
-          Cancel
+          Batal
         </button>
         <button type="submit" className="btn btn-primary btn-small" disabled={posting}>
           Kirim Balasan
@@ -1847,7 +1851,7 @@ export default function LessonDetailPage() {
         <li className={flowClass(kuesionerDone, lockedKuesioner)} title="Kuesioner">Kuesioner</li>
       </ol>
       <p className="muted">
-        Kehadiran pertemuan ini: {attendanceDone ? 'Hadir' : 'Belum (selesaikan Pre Test sampai Post Test)'}
+        Kehadiran pertemuan ini: {attendanceDone ? 'Hadir' : 'Belum (selesaikan Pretest sampai Posttest)'}
       </p>
 
       <p className="muted">Kerjakan berurutan dari nomor 1. Ketuk judul bagian untuk membukanya, hanya satu bagian terbuka dalam satu waktu.</p>
@@ -2086,7 +2090,7 @@ export default function LessonDetailPage() {
               {assignments.map((a) => (
                 <li key={a.id}>
                   <Link to={`/tugas/${a.id}`}><strong>{a.title}</strong></Link>
-                  {a.description ? `, ${a.description}` : ''} (maks. {a.max_score})
+                  {a.description ? `, ${excerpt(a.description, 140)}` : ''} (maks. {a.max_score})
                 </li>
               ))}
             </ul>
@@ -2181,8 +2185,8 @@ export default function LessonDetailPage() {
             <ol>
               <li>Sebelum mengerjakan forum diskusi, pastikan kamu sudah membaca materi.</li>
               <li>
-                Kerjakan pretest, lalu forum diskusi, kemudian posttest supaya presensi
-                terdeteksi otomatis. Jika salah satunya tidak dikerjakan, presensi
+                Kerjakan berurutan dari Pretest sampai Posttest supaya presensi
+                terdeteksi otomatis. Jika salah satu langkah terlewat, presensi
                 tidak akan terdeteksi.
               </li>
               <li>Jangan mengerjakan forum diskusi mepet hari terakhir untuk menghindari error sistem.</li>
@@ -2642,7 +2646,7 @@ export default function LessonDetailPage() {
 
       {plainQuizzes.length > 0 && (
         <section className="section" aria-label="Cek pemahaman">
-          <h2>Cek, Quiz</h2>
+          <h2>Quiz Tambahan</h2>
           {quizError ? (
             <p className="error-box">{quizError}</p>
           ) : (

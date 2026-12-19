@@ -325,22 +325,9 @@ export function ExamPage() {
         p_answers: answers,
       })
       if (rpcErr) {
-        if (isMissingTableError(rpcErr) || String(rpcErr.code) === 'PGRST202') {
-          const { error: insErr } = await supabase.from('exam_attempts').insert({
-            exam_id: currentExam.id,
-            user_id: user.id,
-            score: null,
-            answers,
-            passed: null,
-          })
-          if (insErr) throw insErr
-          setResult({
-            score: null,
-            passed: null,
-            serial: null,
-            note: 'Jawaban tersimpan, nilai belum keluar. Hubungi admin di Pusat Bantuan ya.',
-          })
-        } else throw rpcErr
+        // Audit 169: tidak ada fallback insert langsung — attempt hanya
+        // lewat RPC penilaian (policy insert langsung dicabut di server).
+        throw rpcErr
       } else {
         const row = (Array.isArray(data) ? data[0] : data) as
           | { score: number | null; passed: boolean | null; certificate_serial: string | null; already_issued: boolean | null }

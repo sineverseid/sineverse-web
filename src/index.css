@@ -1,11 +1,13 @@
 /* SINEVERSE — brand styles. Plus Jakarta Sans is self-hosted via
    @fontsource (bundled woff2); no Google Fonts request is ever made, so the
-   font can never block first paint. Mobile-first, no emoji icons. */
-@import '@fontsource/plus-jakarta-sans/400.css';
-@import '@fontsource/plus-jakarta-sans/500.css';
-@import '@fontsource/plus-jakarta-sans/600.css';
-@import '@fontsource/plus-jakarta-sans/700.css';
-@import '@fontsource/plus-jakarta-sans/800.css';
+   font can never block first paint. Mobile-first, no emoji icons.
+   Audit 169: subset latin saja (bahasa Indonesia tidak butuh
+   latin-ext/vietnamese yang ikut ter-bundle + ter-precache). */
+@import '@fontsource/plus-jakarta-sans/latin-400.css';
+@import '@fontsource/plus-jakarta-sans/latin-500.css';
+@import '@fontsource/plus-jakarta-sans/latin-600.css';
+@import '@fontsource/plus-jakarta-sans/latin-700.css';
+@import '@fontsource/plus-jakarta-sans/latin-800.css';
 
 :root {
   --navy: #172438;
@@ -1918,7 +1920,12 @@ p {
 
 @media (max-width: 640px) {
   .flow-strip {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+  }
+  .flow-strip li {
+    font-size: 0.72rem;
+    padding: 0.5rem 0.25rem;
   }
 }
 

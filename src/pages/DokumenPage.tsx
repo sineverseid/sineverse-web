@@ -47,12 +47,14 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
   const [uploadFile, setUploadFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadMsg, setUploadMsg] = useState<string | null>(null)
+  const [listError, setListError] = useState<string | null>(null)
+  const [listLoaded, setListLoaded] = useState(false)
   const doc = docs[Math.min(active, docs.length - 1)] ?? { no: '01', title: 'Memuat…', file: '' }
 
   // P5 (migrasi 149): daftar dibaca dari metadata internal_documents +
   // isi storage — dokumen baru cukup unggah, tanpa deploy.
   const refreshUploads = useCallback(async () => {
-    const [{ data: meta }, { data: files }] = await Promise.all([
+    const [{ data: meta, error: metaError }, { data: files, error: filesError }] = await Promise.all([
       supabase.from('internal_documents')
         .select('title, file_name, sort_order, created_at')
         .eq('scope', role)
@@ -73,6 +75,11 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
       ...d, no: String(i + 1).padStart(2, '0'),
     }))
     setDocs(list)
+    setListLoaded(true)
+    // Gagal baca (mis. izin storage) jangan tampil sebagai "Memuat…" abadi.
+    setListError(metaError && filesError
+      ? 'Daftar dokumen gagal dimuat. Periksa izin akses dokumen, lalu muat ulang halaman.'
+      : null)
   }, [role])
 
   useEffect(() => { void refreshUploads() }, [refreshUploads])
@@ -126,20 +133,37 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
 
   async function handleUpload() {
     if (!uploadFile || uploading) return
+    const ext = (uploadFile.name.split('.').pop() || '').toLowerCase()
+    const allowed: Record<string, string[]> = {
+      pdf: ['application/pdf'],
+      png: ['image/png'],
+      jpg: ['image/jpeg'],
+      jpeg: ['image/jpeg'],
+      webp: ['image/webp'],
+    }
+    if (!allowed[ext] || (uploadFile.type && !allowed[ext].includes(uploadFile.type))) {
+      setUploadMsg('File harus PDF atau gambar (PNG/JPG/WebP).')
+      return
+    }
+    if (uploadFile.size > 25 * 1024 * 1024) {
+      setUploadMsg('File terlalu besar (maksimal 25 MB).')
+      return
+    }
     setUploading(true)
     setUploadMsg(null)
-    const ext = (uploadFile.name.split('.').pop() || 'pdf').toLowerCase()
     const title = uploadTitle.trim() || uploadFile.name.replace(/\.[^.]+$/, '')
     const filename = `upload-${Date.now()}-${slugify(title)}.${ext}`
     const { error: upError } = await supabase.storage
       .from(BUCKET)
       .upload(`${role}/${filename}`, uploadFile, { upsert: false })
+    let metaError: { message: string } | null = null
     if (!upError) {
       const { data: auth } = await supabase.auth.getUser()
-      await supabase.from('internal_documents').insert({
+      const res = await supabase.from('internal_documents').insert({
         scope: role, title, file_name: filename,
         uploaded_by: auth.user?.id ?? null,
       })
+      metaError = res.error
     }
     setUploading(false)
     if (upError) {
@@ -148,7 +172,9 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
     }
     setUploadTitle('')
     setUploadFile(null)
-    setUploadMsg('Dokumen berhasil diupload dan masuk daftar di bawah.')
+    setUploadMsg(metaError
+      ? 'File terupload dan masuk daftar, tetapi judul resmi gagal disimpan; judul tampil dari nama file.'
+      : 'Dokumen berhasil diupload dan masuk daftar di bawah.')
     await refreshUploads()
   }
 
@@ -159,8 +185,7 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
         Dokumen resmi SINEVERSE untuk akun {role === 'founder' ? 'Founder' : 'Admin'}.
         Pilih dokumen untuk preview, lalu unduh bila perlu.
       </p>
-      {true ? (
-        <div style={{ border: '1px solid #d7dee8', borderRadius: 12, padding: 16, marginBottom: 16, background: '#fff' }}>
+      <div style={{ border: '1px solid #d7dee8', borderRadius: 12, padding: 16, marginBottom: 16, background: '#fff' }}>
           <h2 style={{ marginTop: 0 }}>Upload Dokumen</h2>
           <p className="muted">Upload PDF atau gambar langsung dari sini. Dokumen tersimpan privat dan langsung muncul di daftar tanpa deploy.</p>
           <label style={{ display: 'block', marginBottom: 10 }}>
@@ -186,8 +211,9 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
             {uploading ? 'Mengupload…' : 'Upload Dokumen'}
           </button>
           {uploadMsg ? <p className="muted" style={{ marginTop: 10 }}>{uploadMsg}</p> : null}
-        </div>
-      ) : null}
+      </div>
+      {listError ? <p className="muted" role="alert">{listError}</p> : null}
+      {listLoaded && !listError && docs.length === 0 ? <p className="muted">Belum ada dokumen di daftar ini.</p> : null}
       <div style={{ display: 'grid', gap: 12 }}>
         {docs.map((d, i) => (
           <button
@@ -201,9 +227,9 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
           </button>
         ))}
       </div>
-      <h2 style={{ marginTop: 24 }}>Preview: {doc.title}</h2>
+      {docs.length > 0 ? <h2 style={{ marginTop: 24 }}>Preview: {doc.title}</h2> : null}
       {error ? <p className="muted">{error}</p> : null}
-      {!error && !previewUrl ? <p className="muted">Memuat dokumen…</p> : null}
+      {docs.length > 0 && !error && !previewUrl ? <p className="muted">Memuat dokumen…</p> : null}
       {previewUrl ? (
         <>
           {previewKind === 'pdf' ? (

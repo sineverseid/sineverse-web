@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
-import { isSmpStudent } from '../lib/childSafety'
+import { fetchMyAccountConsent, isSmpStudent } from '../lib/childSafety'
 
 export const START_TOUR_EVENT = 'sineverse:start-tour'
 
@@ -15,7 +15,7 @@ type TourStep = { title: string; body: string; selector?: string }
 
 const MUDA_STEPS: TourStep[] = [
   { title: 'Selamat datang di SINEVERSE', body: 'Tur singkat ini mengenalkan menu utama. Kamu bisa melewatinya, dan mengulanginya lagi dari Pusat Bantuan.' },
-  { title: 'Akademi', body: 'Belajar berurutan di sini: Pretest, Materi Inti, Presentasi, Tugas proyek kecil, Forum, Posttest, lalu Kuesioner.', selector: 'a[href="#/akademi/perkenalan"], a[href="#/akademi"]' },
+  { title: 'Akademi', body: 'Belajar berurutan di sini: Pretest, Materi, Tugas proyek kecil, Kelas Daring, Forum, Posttest, lalu Kuesioner.', selector: 'a[href="#/akademi/perkenalan"], a[href="#/akademi"]' },
   { title: 'Proyek', body: 'Karya dan proyek filmmu dikumpulkan di sini. Tugas mingguan wajib bukti karya dan catatan proses.', selector: 'a[href="#/proyek/perkenalan"], a[href="#/proyek"]' },
   { title: 'Komunitas', body: 'Diskusi dan masukan karya bersama pelajar lain, tetap dalam pengawasan mentor.', selector: 'a[href="#/komunitas/perkenalan"], a[href="#/komunitas"]' },
   { title: 'Pustaka & Sertifikat', body: 'Bacaan, glosarium, dan template film ada di Pustaka. Sertifikat terbit otomatis bila semua komponen dinilai dan praktik akhir minimal 70.' },
@@ -63,6 +63,32 @@ export default function PlatformTour() {
   const [step, setStep] = useState(0)
   const [rect, setRect] = useState<DOMRect | null>(null)
   const autoShownFor = useRef<string | null>(null)
+  const nextButtonRef = useRef<HTMLButtonElement | null>(null)
+  // Siswa SMP: tour menu hanya setelah izin orang tua disetujui.
+  // Sebelum itu Belajar/Komunitas masih tertutup gerbang persetujuan,
+  // jadi tour tidak tampil dan penanda selesai tidak terisi — tour
+  // muncul pada login pertama setelah izin aktif. null = belum tahu
+  // (fail-closed untuk SMP), true = boleh tampil.
+  const [consentOk, setConsentOk] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    if (!profile || !isSmpStudent(profile)) {
+      setConsentOk(true)
+      return
+    }
+    setConsentOk(null)
+    fetchMyAccountConsent(profile)
+      .then((result) => {
+        if (!cancelled) setConsentOk(result.state === 'disetujui')
+      })
+      .catch(() => {
+        if (!cancelled) setConsentOk(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [profile])
 
   const steps = useMemo<TourStep[] | null>(() => {
     if (!profile) return null
@@ -78,15 +104,21 @@ export default function PlatformTour() {
 
   // Ulangi dari Pusat Bantuan.
   useEffect(() => {
-    const onStart = () => { if (steps) start() }
+    const onStart = () => { if (steps && consentOk) start() }
     window.addEventListener(START_TOUR_EVENT, onStart)
     return () => window.removeEventListener(START_TOUR_EVENT, onStart)
-  }, [steps, start])
+  }, [steps, start, consentOk])
 
   // Tampil sekali untuk akun baru (tour_completed_at masih null).
   useEffect(() => {
     if (!user || !profile || !steps || open) return
+    if (!consentOk) return
     if (profile.tour_completed_at) return
+    // Cadangan lokal bila penanda server belum tersimpan (mis. migrasi
+    // 166 belum diterapkan): jangan tampilkan tour berulang tiap login.
+    try {
+      if (localStorage.getItem(`sineverse-tour-done-${user.id}`) === '1') return
+    } catch { /* abaikan */ }
     if (autoShownFor.current === user.id) return
     if (['/login', '/register'].includes(location.pathname)) return
     const t = window.setTimeout(() => {
@@ -94,7 +126,7 @@ export default function PlatformTour() {
       start()
     }, 900)
     return () => window.clearTimeout(t)
-  }, [user, profile, steps, open, location.pathname, start])
+  }, [user, profile, steps, open, location.pathname, start, consentOk])
 
   // Sorotan mengikuti elemen target langkah aktif.
   useEffect(() => {
@@ -115,12 +147,26 @@ export default function PlatformTour() {
     setOpen(false)
     if (!user) return
     try { localStorage.setItem(`sineverse-tour-done-${user.id}`, '1') } catch { /* abaikan */ }
+    // Ulangi dari Pusat Bantuan tidak mengubah penanda selesai.
+    if (profile?.tour_completed_at) return
     const { error } = await supabase
       .from('profiles')
       .update({ tour_completed_at: new Date().toISOString() })
       .eq('id', user.id)
     if (!error) void refreshProfile()
-  }, [user, refreshProfile])
+  }, [user, profile?.tour_completed_at, refreshProfile])
+
+  // Fokus ke tombol Lanjut saat tour terbuka/berpindah langkah, dan
+  // Escape = lewati (sama seperti tombol Lewati).
+  useEffect(() => {
+    if (!open) return
+    nextButtonRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') void finish()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open, step, finish])
 
   if (!open || !steps) return null
   const current = steps[step]
@@ -161,6 +207,7 @@ export default function PlatformTour() {
             </button>
           )}
           <button
+            ref={nextButtonRef}
             type="button"
             className="btn btn-primary"
             onClick={() => (last ? void finish() : setStep(step + 1))}

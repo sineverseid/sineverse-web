@@ -116,9 +116,12 @@ export default function SuaraSiswaPage() {
                 <p><strong>{r.title}</strong> · {r.kind === 'permintaan_kelas' ? 'Permintaan kelas' : 'Usulan fitur'} · {r.status}</p>
                 {r.detail && <p>{r.detail}</p>}
                 <button type="button"
-                  className={r.voted ? 'btn btn-primary btn-small' : 'btn btn-ghost btn-small'}
-                  onClick={() => void toggleFeatureVote(r.id, r.voted).then(load)}>
-                  {r.voted ? 'Sudah mendukung' : 'Dukung'} · {r.votes} suara
+                  className={r.voted || r.mine ? 'btn btn-primary btn-small' : 'btn btn-ghost btn-small'}
+                  disabled={r.mine}
+                  onClick={() => void toggleFeatureVote(r.id, r.voted)
+                    .then(load)
+                    .catch((err) => setMsg(friendlyError(err, 'Suara gagal disimpan.')))}>
+                  {r.mine ? 'Usulanmu' : r.voted ? 'Sudah mendukung' : 'Dukung'} · {r.votes} suara
                 </button>
               </li>
             ))}

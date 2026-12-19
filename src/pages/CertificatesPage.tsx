@@ -333,7 +333,8 @@ export function CertificatesPage() {
         // PDF dua halaman: depan + transkrip nilai. Baris transkrip
         // dari snapshot Founder; sertifikat lama dibangun dari
         // sertifikat kursus + mentor kursus yang dimiliki siswa.
-        const order = ['Dasar Sinematografi','Penulisan Skenario','Akting untuk Kamera','Editing Film','Film Dokumenter','Mengenal Jobdesk Crew Film','Pembuatan Storyboard','Penyutradaraan','Produksi & Manajemen Film','Tata Suara & Musik Film']
+        // Urutan kurikulum Sineas Muda (sama seperti katalog Akademi).
+        const order = ['Dasar Sinematografi','Penulisan Skenario','Pembuatan Storyboard','Penyutradaraan','Editing Film','Tata Suara & Musik Film','Film Dokumenter','Mengenal Jobdesk Crew Film','Produksi & Manajemen Film','Akting untuk Kamera']
         const rows = cert.graduation_transcript?.rows ?? [...coursesById.values()]
           .filter((c) => (c.jenjang ?? []).some((j) => j === 'sma' || j === 'smk'))
           .sort((a, b) => order.indexOf(a.title) - order.indexOf(b.title))

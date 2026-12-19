@@ -566,12 +566,19 @@ function ArticleDetailPage({
             [3] Legalitas SINEVERSE:{' '}
             <Link to="/legalitas">https://sineverse.online/#/legalitas</Link>
           </p>
-          <p>
-            [4] Versi artikel beralamat asli:{' '}
-            <a href={`/artikel/${article.slug}/`}>
-              https://sineverse.online/artikel/{article.slug}/
-            </a>
-          </p>
+          {/* Versi statis beralamat asli hanya terbit untuk dua artikel
+              ini; artikel lain belum punya halaman statisnya (tautan
+              /artikel/<slug>/ untuk slug lain = 404). */}
+          {['cara-membuat-film-pendek-untuk-pelajar', 'ekskul-film-di-sekolah'].includes(
+            article.slug,
+          ) ? (
+            <p>
+              [4] Versi artikel beralamat asli:{' '}
+              <a href={`/artikel/${article.slug}/`}>
+                https://sineverse.online/artikel/{article.slug}/
+              </a>
+            </p>
+          ) : null}
           <p>
             Pendaftaran dibuka 1 Januari 2027. Ikut daftar tunggu dari halaman Sineas Cilik atau
             Sineas Muda.

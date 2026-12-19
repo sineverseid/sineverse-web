@@ -24,6 +24,8 @@ export interface FeatureRequest {
   created_at: string
   votes: number
   voted: boolean
+  /** Usulan sendiri: suara pengusul sudah terhitung 1, tidak bisa voting lagi. */
+  mine: boolean
 }
 
 export async function listFeatureRequests(): Promise<FeatureRequest[]> {
@@ -45,6 +47,7 @@ export async function listFeatureRequests(): Promise<FeatureRequest[]> {
     ...r,
     votes: 1 + (counts.get(r.id) ?? 0),
     voted: mine.has(r.id),
+    mine: r.created_by === auth.user?.id,
   })).sort((a, b) => b.votes - a.votes)
 }
 

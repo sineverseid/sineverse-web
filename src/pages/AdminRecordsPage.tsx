@@ -26,6 +26,11 @@ const OPERATIONAL: { category: string; label: string }[] = [
   { category: 'feedback', label: 'Feedback & keluhan' },
 ]
 
+// Status kemitraan yang boleh dipilih Admin. 'Sepakat'/'Berjalan' hanya
+// persetujuan Founder (trigger migrasi 149) — tidak ditawarkan di sini,
+// kecuali catatan lama sudah berstatus itu (tetap tampil, tidak diubah Admin).
+const KEMITRAAN_STATUS = ['Prospek', 'Proposal terkirim', 'Negosiasi', 'Selesai', 'Ditolak']
+
 const STRATEGIC: { category: string; label: string }[] = [
   { category: 'target', label: 'Target (Founder)' },
   { category: 'roadmap', label: 'Roadmap (Founder)' },
@@ -163,7 +168,18 @@ export default function AdminRecordsPage() {
         <form className="form" onSubmit={submit}>
           <h3>{editing ? 'Ubah catatan' : 'Tambah catatan'}</h3>
           <label>Judul / nama<input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} /></label>
-          <label>Status<input value={status} onChange={(e) => setStatus(e.target.value)} placeholder="Opsional" /></label>
+          {category === 'kemitraan' ? (
+            <label>Status
+              <select value={status} onChange={(e) => setStatus(e.target.value)}>
+                <option value="">— pilih —</option>
+                {[...KEMITRAAN_STATUS, ...(status && !KEMITRAAN_STATUS.includes(status) ? [status] : [])]
+                  .map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+              <small className="muted">Status Sepakat/Berjalan hanya disetujui Founder di menu Persetujuan/Kemitraan.</small>
+            </label>
+          ) : (
+            <label>Status<input value={status} onChange={(e) => setStatus(e.target.value)} placeholder="Opsional" /></label>
+          )}
           <label>Catatan<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button type="submit" className="btn btn-primary" disabled={busy}>
@@ -229,11 +245,13 @@ export default function AdminRecordsPage() {
                 <label>Status tindak lanjut
                   <select value={x.status}
                     onChange={(e) => void (async () => {
-                      const { error } = await supabase.from('feature_requests')
+                      const { data: updated, error } = await supabase.from('feature_requests')
                         .update({ status: e.target.value, updated_at: new Date().toISOString() })
                         .eq('id', x.id)
-                      setMsg(error ? friendlyError(error, 'Status gagal diubah.') : 'Status usulan diperbarui.')
-                      if (!error) await load()
+                        .select('id')
+                      const ok = !error && (updated?.length ?? 0) > 0
+                      setMsg(ok ? 'Status usulan diperbarui.' : friendlyError(error, 'Status gagal diubah.'))
+                      if (ok) await load()
                     })()}>
                     {['Baru','Dipertimbangkan','Divoting','Dikerjakan','Dibuat','Selesai','Ditolak']
                       .map((o) => <option key={o} value={o}>{o}</option>)}

@@ -45,6 +45,7 @@ import type {
 } from '../lib/sinebot'
 import { friendlyError } from '../lib/friendlyError'
 import { START_TOUR_EVENT } from '../components/PlatformTour'
+import { fetchMyAccountConsent, isSmpStudent } from '../lib/childSafety'
 
 // Urutan tampil kategori. Nilai di sini HARUS sama persis dengan nilai
 // `category` di seed 049 (mis. 'Akun', bukan 'Akun & Login') — chip yang
@@ -173,6 +174,27 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export default function HelpCenterPage() {
   const { user, profile } = useAuth()
+  // Kartu ulangi tour: siswa SMP hanya setelah izin orang tua
+  // disetujui (tour menu tertutup selama gerbang persetujuan aktif,
+  // sama seperti PlatformTour).
+  const [tourAllowed, setTourAllowed] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    if (!profile || !isSmpStudent(profile)) {
+      setTourAllowed(!!profile)
+      return
+    }
+    fetchMyAccountConsent(profile)
+      .then((result) => {
+        if (!cancelled) setTourAllowed(result.state === 'disetujui')
+      })
+      .catch(() => {
+        if (!cancelled) setTourAllowed(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [profile])
   const role: SinebotRole = profile?.role === 'founder' ? 'admin' : (profile?.role ?? 'guest')
   const [searchParams] = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('q') ?? '')
@@ -590,7 +612,7 @@ export default function HelpCenterPage() {
         subtitle="Cari panduan atau tanya SINEBOT."
       />
 
-      {(profile?.role === 'siswa' || profile?.role === 'mentor') && (
+      {(profile?.role === 'siswa' || profile?.role === 'mentor') && tourAllowed && (
         <section className="section tour-replay-card" aria-label="Tur pengenalan platform">
           <h2>Tur Pengenalan Platform</h2>
           <p className="muted">Lihat lagi sorotan fitur dan fungsi menu sesuai peranmu.</p>

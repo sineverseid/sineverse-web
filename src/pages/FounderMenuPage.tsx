@@ -1187,12 +1187,12 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
       <RecordCrud category="target" title="Target per kuartal"
         emptyText="Belum ada target tercatat. Tetapkan target kuartal di sini."
         statuses={['Berjalan', 'Tercapai', 'Meleset', 'Dibatalkan']}
-        fields={[{ key: 'kuartal', label: 'Kuartal (mis. Q1 2027)' }, { key: 'angka_target', label: 'Angka target', type: 'number' },
+        fields={[{ key: 'kuartal', label: 'Kuartal (mis. Q1 2027)' }, { key: 'angka_target', label: 'Angka target', type: 'number', min: 0 },
           { key: 'catatan', label: 'Catatan', type: 'textarea' }]} />
       <RecordCrud category="roadmap" title="Roadmap pengembangan fitur"
         emptyText="Belum ada roadmap tercatat."
         statuses={['Rencana', 'Dikerjakan', 'Uji coba', 'Selesai', 'Ditunda']}
-        fields={[{ key: 'target_waktu', label: 'Target waktu' }, { key: 'progres', label: 'Progres %', type: 'number' },
+        fields={[{ key: 'target_waktu', label: 'Target waktu' }, { key: 'progres', label: 'Progres %', type: 'number', min: 0, max: 100 },
           { key: 'catatan', label: 'Catatan', type: 'textarea' }]} />
     </>)
     case 'persetujuan': return <Persetujuan />
@@ -1251,7 +1251,17 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
         <FounderTools onlyTab="pengumuman" />
       </Panel>
     </>)
-    case 'sistem': return (<>
+    case 'sistem': {
+      // Baris terbaru hampir selalu 'memeriksa' (hasil ping baru terkumpul
+      // pada pemeriksaan jam berikutnya): status/HTTP/respons yang ditampilkan
+      // adalah pemeriksaan SELESAI terakhir, bukan baris yang sedang jalan.
+      const riwayat: any[] = a.sistem?.riwayat ?? []
+      const selesai = riwayat.find((x) => x.site_status === 'sehat' || x.site_status === 'bermasalah')
+      const terakhirAt = a.sistem?.terakhir?.checked_at
+      const basi = terakhirAt
+        ? Date.now() - new Date(terakhirAt).getTime() > 2 * 3_600_000
+        : false
+      return (<>
       <Panel title="Kondisi platform">
         <Stats items={[
           ['Pengguna total', fmt(s.pengguna_total)], ['Pelajaran', fmt(s.pelajaran)],
@@ -1261,24 +1271,31 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
       </Panel>
       <Panel title="Kesehatan sistem (pemeriksaan otomatis tiap jam)">
         <Stats items={[
-          ['Status situs terakhir', a.sistem?.terakhir?.site_status ?? '—',
-            a.sistem?.terakhir?.http_status ? `HTTP ${a.sistem.terakhir.http_status}` : undefined],
+          ['Status situs terakhir', selesai?.site_status ?? 'memeriksa',
+            selesai?.http_status ? `HTTP ${selesai.http_status}` : undefined],
           ['Uptime 30 hari', a.sistem?.uptime_30_hari === null || a.sistem?.uptime_30_hari === undefined
             ? '—' : `${a.sistem.uptime_30_hari}%`],
           ['Storage terpakai', gb(a.sistem?.terakhir?.storage_bytes),
             `${fmt(a.sistem?.terakhir?.storage_objects)} file`],
           ['Error tercatat 24 jam', fmt(a.sistem?.terakhir?.error_count_24h)],
           ['Pemeriksaan terakhir', tgl(a.sistem?.terakhir?.checked_at)],
-          ['Respons situs', a.sistem?.terakhir?.response_ms === null || a.sistem?.terakhir?.response_ms === undefined
-            ? '—' : `${fmt(a.sistem.terakhir.response_ms)} ms`],
+          ['Respons situs', selesai?.response_ms === null || selesai?.response_ms === undefined
+            ? '—' : `${fmt(selesai.response_ms)} ms`],
         ]} />
+        {basi ? (
+          <p className="fm-msg" role="alert">
+            Pemeriksaan otomatis terakhir lebih dari 2 jam lalu ({tgl(terakhirAt)}).
+            Jadwal pemeriksaan per jam mungkin berhenti; status di atas belum tentu kondisi sekarang.
+          </p>
+        ) : null}
         <AutoList empty="Pemeriksaan otomatis pertama sedang berjalan."
-          rows={(a.sistem?.riwayat ?? []).slice(0, 8).map((x: any) => ({
+          rows={riwayat.slice(0, 8).map((x: any) => ({
             nama: `${tgl(x.checked_at)} · ${x.site_status}`,
             meta: `HTTP ${x.http_status ?? '—'} · storage ${gb(x.storage_bytes)} · error 24 jam ${fmt(x.error_count_24h)}`,
           }))} />
       </Panel>
     </>)
+    }
     case 'moderasi': return (<>
       <Panel title="Moderasi & keamanan">
         <Stats items={[

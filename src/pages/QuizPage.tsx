@@ -132,6 +132,29 @@ export default function QuizPage() {
   const [pSearch, setPSearch] = useState('')
   const [pStatus, setPStatus] = useState<'all' | 'done' | 'not'>('all')
   const [pSort, setPSort] = useState<'name' | 'score' | 'recent'>('name')
+  // Draf jawaban di perangkat ini (per akun + kuis): refresh / aplikasi
+  // tertutup di HP tidak menghapus jawaban yang sudah diisi. Dihapus
+  // setelah jawaban terkirim dan saat kerjakan ulang.
+  const draftKey = user && id ? `sineverse-quiz-draft-${user.id}-${id}` : ''
+  const [draftRestored, setDraftRestored] = useState(false)
+  useEffect(() => {
+    if (!draftKey || draftRestored) return
+    try {
+      const raw = localStorage.getItem(draftKey)
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, string>
+        if (parsed && typeof parsed === 'object') setAnswers(parsed)
+      }
+    } catch { /* draf rusak: abaikan */ }
+    setDraftRestored(true)
+  }, [draftKey, draftRestored])
+  useEffect(() => {
+    if (!draftKey || !draftRestored) return
+    try {
+      if (Object.keys(answers).length === 0) localStorage.removeItem(draftKey)
+      else localStorage.setItem(draftKey, JSON.stringify(answers))
+    } catch { /* abaikan */ }
+  }, [answers, draftKey, draftRestored])
 
   useEffect(() => {
     if (!id || !user) return
@@ -383,8 +406,9 @@ export default function QuizPage() {
       // (D24.14) Durasi pengerjaan (detik, dibulatkan) sejak tampilan
       // soal dibuka. Bila RPC 3-arg belum ada di live (migrasi 087 belum
       // di-apply), coba RPC 2-arg lama supaya submit tetap jalan — durasi
-      // saja yang tidak tercatat. Bila kedua RPC tidak ada, fallback
-      // insert langsung (tanpa durasi, seperti perilaku lama).
+      // saja yang tidak tercatat. Audit 169: tidak ada fallback insert
+      // langsung — attempt skor null di luar RPC membuka kunci langkah
+      // tanpa dinilai; policy insert langsung dicabut di server.
       const durationSeconds =
         questionStartedAt !== null
           ? Math.max(0, Math.round((Date.now() - questionStartedAt) / 1000))
@@ -402,21 +426,7 @@ export default function QuizPage() {
             })
           : res3
       if (rpcErr) {
-        if (isMissingTableError(rpcErr) || String(rpcErr.code) === 'PGRST202') {
-          // RPC penilaian belum ada (migrasi 009 belum dijalankan): simpan
-          // jawaban sebagai percobaan tanpa nilai, jangan karang nilai.
-          const { error: insErr } = await supabase.from('quiz_attempts').insert({
-            quiz_id: currentQuiz.id,
-            user_id: user.id,
-            score: null,
-            answers,
-          })
-          if (insErr) throw insErr
-          setResult({
-            score: null,
-            note: 'Jawabanmu tersimpan, tetapi nilai otomatis belum tersedia. Mentor akan memeriksa jawabanmu.',
-          })
-        } else throw rpcErr
+        throw rpcErr
       } else {
         setResult({
           score: (data as number | null) ?? null,
@@ -425,6 +435,7 @@ export default function QuizPage() {
             : `Nilai kamu: ${data}. Nilai lulus: ${currentQuiz.passing_score}.`,
         })
       }
+      try { if (draftKey) localStorage.removeItem(draftKey) } catch { /* abaikan */ }
       const atts = await fetchQuizAttempts(user.id)
       setAttempts(atts.filter((a) => a.quiz_id === currentQuiz.id))
       // (D23, butir 7) Refetch peserta juga, supaya kartu Detail + List
@@ -470,6 +481,7 @@ export default function QuizPage() {
               value={answers[q.id] ?? ''}
               onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
               placeholder="Tulis jawaban singkat…"
+              aria-label="Jawaban singkat"
               disabled={blocked || result !== null}
               style={{ width: '100%', textAlign: 'left', boxSizing: 'border-box' }}
             />
@@ -482,7 +494,7 @@ export default function QuizPage() {
               const selected = answers[q.id] === String(opt)
               return (
               <label
-                key={String(opt)}
+                key={`${oi}-${String(opt)}`}
                 style={{
                   display: 'flex',
                   gap: '0.6rem',
@@ -516,7 +528,7 @@ export default function QuizPage() {
         ) : (
           <ul style={{ textAlign: 'left', margin: 0, paddingLeft: '1.25rem', lineHeight: 1.6 }}>
             {opts.map((opt, oi) => (
-              <li key={String(opt)} style={{ textAlign: 'left' }}><strong>{String.fromCharCode(65 + oi)}.</strong> {String(opt)}</li>
+              <li key={`${oi}-${String(opt)}`} style={{ textAlign: 'left' }}><strong>{String.fromCharCode(65 + oi)}.</strong> {String(opt)}</li>
             ))}
           </ul>
         )}
@@ -632,7 +644,7 @@ export default function QuizPage() {
           label pertemuan. Tanpa kotak timer — timer hanya tampil dan
           berjalan di tampilan soal (D23). */}
       <div>
-        <Link to="/akademi" className="back-link">← Akademi</Link>
+        <Link to={`/lesson/${quiz.lesson_id}`} className="back-link">← Kembali ke Pertemuan</Link>
         <h1>{displayTitle}</h1>
         {lessonLabel && <p className="muted" style={{ marginBottom: 0 }}>{lessonLabel}</p>}
       </div>
@@ -642,7 +654,7 @@ export default function QuizPage() {
       )}
       <p className="muted">
         {quizKindLabel(quiz.kind)} · Nilai lulus: {quiz.passing_score}
-        {maxAttempts !== null ? ` · Maks. percobaan: ${maxAttempts}` : ' · Tanpa batas percobaan di skema'}
+        {maxAttempts !== null ? ` · Maks. percobaan: ${maxAttempts}` : ' · Boleh diulang'}
         {best !== null ? ` · Nilai terbaikmu: ${best}` : ''}
       </p>
 
@@ -652,6 +664,13 @@ export default function QuizPage() {
       {/* B24: kerjakan ulang bila percobaan masih tersisa — tanpa ini
           input terkunci setelah submit pertama dan hanya reload halaman
           yang bisa mengulang. */}
+      {result && (
+        <p>
+          <Link to={`/lesson/${quiz.lesson_id}`} className="btn btn-primary btn-small">
+            Kembali ke Pertemuan →
+          </Link>
+        </p>
+      )}
       {result && !blocked && enrolled === true && (
         <p>
           <button

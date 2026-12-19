@@ -837,6 +837,9 @@ export default function AkademiPage() {
             </div>
           </>
         )}
+        {/* Tamu belum bisa melihat katalog: kotak cari/filter tidak
+            ditampilkan, cukup ajakan masuk di bawah. */}
+        {user && visibleCourses.length > 0 && (
         <div className="filters">
           <input
             type="search"
@@ -865,6 +868,7 @@ export default function AkademiPage() {
             </div>
           )}
         </div>
+        )}
 
         {!coursesLoaded ? (
           <p className="muted">Memuat kursus…</p>

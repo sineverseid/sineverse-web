@@ -12,17 +12,19 @@
 // Bell menampilkan jumlah belum dibaca (tabel notifications, migrasi 008);
 // bila tabel belum ada, lonceng tampil tanpa angka.
 // Saat belum login: header hanya logo + tombol Masuk (tanpa nav).
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { fetchCommunities, fetchCourses, fetchLibraryItems, fetchUnreadCount, NOTIFICATIONS_READ_EVENT, subscribeToNotifications } from '../lib/supabase'
-import { checkDueReminders } from '../lib/reminders'
 import Icon, { type IconName } from './icons'
 import { BRAND } from '../lib/brand'
-import AdminSidebar from './AdminSidebar'
 import InstallPrompt from './InstallPrompt'
-import SinebotFab from './SinebotFab'
-import PlatformTour from './PlatformTour'
+// Audit 169 (kecepatan): komponen yang tidak dibutuhkan render pertama
+// dimuat malas supaya tidak membebani chunk awal semua pengunjung —
+// sidebar hanya admin, FAB SINEBOT + tour menyusul setelah halaman tampil.
+const AdminSidebar = lazy(() => import('./AdminSidebar'))
+const SinebotFab = lazy(() => import('./SinebotFab'))
+const PlatformTour = lazy(() => import('./PlatformTour'))
 import SmpConsentGate from './SmpConsentGate'
 import { isSmpStudent } from '../lib/childSafety'
 import { useRegistrationOpen } from '../lib/registrationGate'
@@ -46,20 +48,21 @@ type NavEntry = {
 }
 
 // Menu utama, sama persis dengan navItems artefak (urutan dan label).
-// Keempat fitur menaut ke halaman perkenalan publiknya; halaman fitur
-// tetap dijangkau dari tombol di dalam halaman perkenalan itu sendiri.
+// Pengguna login langsung ke halaman fiturnya (tanpa mampir perkenalan
+// tiap ketuk menu); halaman perkenalan hanya untuk tamu (menu tamu +
+// footer + kartu Jelajahi beranda).
 // 10 Des 2026: mentor hanya melihat 7 item (Beranda, Akademi, Komunitas,
 // Acara, Pustaka, Penilaian, Ruang Kerja) — delapan item lain dibatasi
 // ke siswa supaya nav mentor tidak meluber dan tidak bergeser.
 const NAV_ITEMS: NavEntry[] = [
   { to: '/', label: 'Beranda', icon: 'home', end: true },
-  { to: '/akademi/perkenalan', label: 'Akademi', icon: 'academy', activePrefix: '/akademi' },
-  { to: '/proyek/perkenalan', label: 'Proyek', icon: 'project', activePrefix: '/proyek', roles: ['siswa'] },
+  { to: '/akademi', label: 'Akademi', icon: 'academy', activePrefix: '/akademi' },
+  { to: '/proyek', label: 'Proyek', icon: 'project', activePrefix: '/proyek', roles: ['siswa'] },
   { to: '/proyek-akhir', label: 'Proyek Akhir', icon: 'project', roles: ['siswa'] },
   { to: '/kru', label: 'Pencari Kru', icon: 'crew', roles: ['siswa'] },
   { to: '/sekolah', label: 'Sekolah', icon: 'school', roles: ['siswa'] },
-  { to: '/komunitas/perkenalan', label: 'Komunitas', icon: 'community', activePrefix: '/komunitas' },
-  { to: '/showcase/perkenalan', label: 'Etalase', icon: 'showcase', activePrefix: '/showcase', roles: ['siswa', 'founder'] },
+  { to: '/komunitas', label: 'Komunitas', icon: 'community', activePrefix: '/komunitas' },
+  { to: '/showcase', label: 'Etalase', icon: 'showcase', activePrefix: '/showcase', roles: ['siswa', 'founder'] },
   { to: '/acara', label: 'Acara', icon: 'event' },
   { to: '/webinar', label: 'Webinar', icon: 'event', roles: ['siswa', 'mentor', 'admin'] },
   { to: '/growth', label: 'Pertumbuhan', icon: 'growth', roles: ['siswa'] },
@@ -94,17 +97,17 @@ const FOUNDER_NAV_ITEMS: NavEntry[] = [
 ]
 
 // Bottom navigation handphone (artefak): 4 menu utama + Lainnya, per peran.
-// Kunci 'to' harus sama persis dengan NAV_ITEMS (kini rute perkenalan).
+// Kunci 'to' harus sama persis dengan NAV_ITEMS (rute fitur langsung).
 const BOTTOM_NAV: Record<Role, string[]> = {
-  siswa: ['/', '/akademi/perkenalan', '/proyek/perkenalan', '/komunitas/perkenalan'],
-  mentor: ['/', '/akademi/perkenalan', '/mentor/penilaian', '/mentor'],
-  admin: ['/', '/akademi/perkenalan', '/admin', '/komunitas/perkenalan'],
+  siswa: ['/', '/akademi', '/proyek', '/komunitas'],
+  mentor: ['/', '/akademi', '/mentor/penilaian', '/mentor'],
+  admin: ['/', '/akademi', '/admin', '/komunitas'],
   founder: ['/founder', '/founder/menu', '/founder/pengumuman', '/showcase'],
 }
 
 // Topnav desktop siswa (13 item) dirapikan: item utama tetap tampil,
 // item sekunder masuk dropdown "Lainnya" — tidak ada menu yang dihapus,
-// semua rute tetap terjangkau. Utama = Beranda + 4 fitur perkenalan
+// semua rute tetap terjangkau. Utama = Beranda + 4 fitur utama
 // (Akademi, Proyek, Komunitas, Etalase) + Proyek Akhir (tujuan akhir
 // belajar) + Acara + Pustaka (juga dimiliki mentor/admin, konsisten
 // antar peran). Sekunder = Pencari Kru, Sekolah, Pertumbuhan, Mentor,
@@ -283,7 +286,9 @@ export default function Layout() {
     // Fire-and-forget, lalu segarkan lonceng supaya pengingat terlihat.
     if (!remindersCheckedFor.has(user.id)) {
       remindersCheckedFor.add(user.id)
-      void checkDueReminders(user.id)
+      // reminders dimuat dinamis (audit 169): tidak masuk chunk awal.
+      void import('../lib/reminders')
+        .then(({ checkDueReminders }) => checkDueReminders(user.id))
         .then(() => refresh())
         .catch(() => undefined)
     }
@@ -316,9 +321,13 @@ export default function Layout() {
     // menu Academy, Library, dan Community langsung tampil tanpa menunggu
     // jaringan saat pertama kali dibuka. Gagal dimuat di sini tidak apa-apa
     // — halaman tujuan akan mengambilnya sendiri.
-    void fetchCourses().catch(() => undefined)
-    void fetchLibraryItems().catch(() => undefined)
-    void fetchCommunities().catch(() => undefined)
+    // Founder tidak membuka Akademi/Pustaka/Komunitas dari menunya —
+    // jangan panaskan katalog itu untuk akun Founder.
+    if (profile?.role !== 'founder') {
+      void fetchCourses().catch(() => undefined)
+      void fetchLibraryItems().catch(() => undefined)
+      void fetchCommunities().catch(() => undefined)
+    }
     return () => {
       cancelled = true
       document.removeEventListener('visibilitychange', onVisible)
@@ -616,7 +625,9 @@ export default function Layout() {
 
       {showAdminSidebar ? (
         <div className="admin-layout">
-          <AdminSidebar />
+          <Suspense fallback={null}>
+            <AdminSidebar />
+          </Suspense>
           <main className="main">
             <SmpConsentGate>
               <Outlet />
@@ -632,8 +643,10 @@ export default function Layout() {
       )}
 
       <InstallPrompt />
-      <SinebotFab />
-      <PlatformTour />
+      <Suspense fallback={null}>
+        <SinebotFab />
+        <PlatformTour />
+      </Suspense>
 
       {/* Footer (9 Des 2026, dari bedah studioantelope.com): tamu melihat
           4 kolom — Tentang, Jelajahi, Bantuan, Kontak. Tautan sosial media

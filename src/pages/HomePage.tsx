@@ -222,7 +222,7 @@ const HOW_STEPS = [
 const FAQ_ITEMS = [
   {
     q: 'Apakah belajar di SINEVERSE gratis?',
-    a: 'Ya, gratis. Ada materi, video, modul, dan bimbingan Mentor Sineas.',
+    a: 'Ya, gratis. Ada materi, presentasi, tugas praktik, dan bimbingan Mentor Sineas.',
   },
   {
     q: 'Siapa yang bisa bergabung?',
@@ -290,19 +290,27 @@ export default function HomePage() {
   // heuristik tenggat — setelah fetch profil selesai dan profil tetap null,
   // tampilkan error state.
 
+  // Landing hanya untuk tamu (dan pratinjau publik admin): dashboard
+  // pengguna login tidak menjalankan carousel/preload hero sama sekali.
+  const showLanding =
+    !user ||
+    (profile?.role === 'admin' &&
+      new URLSearchParams(window.location.search).get('publik') === '1')
+
   useEffect(() => {
-    if (heroPaused) return
+    if (!showLanding || heroPaused) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const t = window.setInterval(() => {
       setSlide((s) => (s + 1) % HERO_SLIDES.length)
     }, 6000)
     return () => window.clearInterval(t)
-  }, [heroPaused])
+  }, [heroPaused, showLanding])
 
   // Panaskan gambar slide hero lain DI LUAR jalur kritis: 1 detik setelah
   // muat, begitu carousel berpindah (6 detik) gambar sudah di cache dan
   // tidak ada kedip. Muat awal hanya mengunduh slide aktif.
   useEffect(() => {
+    if (!showLanding) return
     const t = window.setTimeout(() => {
       for (const s of HERO_SLIDES) {
         const img = new Image()
@@ -310,9 +318,19 @@ export default function HomePage() {
       }
     }, 1000)
     return () => window.clearTimeout(t)
-  }, [])
+  }, [showLanding])
 
   useEffect(() => {
+    // Tamu: landing statis, tidak membaca courses/announcements sama
+    // sekali (anon memang tidak bisa membaca courses karena RLS, dan
+    // pengumuman tidak tampil di landing) — hemat request di HP tamu.
+    // Bila sesi login baru pulih sesudahnya, effect ini jalan lagi
+    // karena dependensi user berubah.
+    if (!user) {
+      setLoading(false)
+      setDataLoading(false)
+      return
+    }
     let cancelled = false
     async function load() {
       // Semua fetch independen dimulai BERSAMAAN (bukan berurutan):
@@ -943,6 +961,10 @@ function SiswaHome(props: SiswaHomeProps) {
   } = props
 
   const firstName = profileName.trim().split(/\s+/)[0] || ''
+  // Deskripsi kartu dashboard diringkas supaya beranda HP tidak memanjang;
+  // teks penuh tetap ada di halaman tugas/proyek/acara masing-masing.
+  const excerpt = (text: string | null | undefined): string | null =>
+    !text ? null : text.length > 160 ? `${text.slice(0, 160).trimEnd()}…` : text
   const schoolParts: string[] = []
   if (school) schoolParts.push(school)
   if (kelas) schoolParts.push(`Kelas ${kelas}`)
@@ -1086,6 +1108,8 @@ function SiswaHome(props: SiswaHomeProps) {
           src="./sma-header-seragam.svg"
           alt="Pelajar dengan kamera di tripod di lokasi syuting"
           className="dash-hero-photo"
+          fetchPriority="high"
+          decoding="async"
         />
         <div className="dash-hero-shade" aria-hidden="true" />
         <div className="dash-hero-accent" aria-hidden="true" />
@@ -1112,7 +1136,7 @@ function SiswaHome(props: SiswaHomeProps) {
       <DailyQuoteCard />
 
       <nav className="quick-grid" aria-label="Jalan pintas">
-        <Link to="/akademi/perkenalan" className="quick-tile">
+        <Link to="/akademi" className="quick-tile">
           <Icon name="academy" size={24} />
           Akademi
         </Link>
@@ -1128,7 +1152,7 @@ function SiswaHome(props: SiswaHomeProps) {
           <Icon name="library" size={24} />
           Pustaka
         </Link>
-        <Link to="/komunitas/perkenalan" className="quick-tile">
+        <Link to="/komunitas" className="quick-tile">
           <Icon name="community" size={24} />
           Komunitas
         </Link>
@@ -1430,7 +1454,7 @@ function SiswaHome(props: SiswaHomeProps) {
                     {`Tenggat ${fmtDateOnly(a.due_date)}`}
                   </p>
                   <h3>{a.title}</h3>
-                  {a.description && <p>{a.description}</p>}
+                  {excerpt(a.description) && <p>{excerpt(a.description)}</p>}
                   <p>
                     <Link to={`/tugas/${a.id}`}>Kerjakan tugas →</Link>
                   </p>
@@ -1459,7 +1483,7 @@ function SiswaHome(props: SiswaHomeProps) {
                   {schoolName(p.school_id) ? ` · ${schoolName(p.school_id)}` : ''}
                 </p>
                 <h3>{p.title}</h3>
-                {p.description && <p>{p.description}</p>}
+                {excerpt(p.description) && <p>{excerpt(p.description)}</p>}
                 <p>
                   <Link to={`/proyek/${p.id}`}>Lihat Proyek →</Link>
                 </p>
@@ -1472,7 +1496,7 @@ function SiswaHome(props: SiswaHomeProps) {
                   {schoolName(p.school_id) ? ` · ${schoolName(p.school_id)}` : ''}
                 </p>
                 <h3>{p.title} sedang mencari kru</h3>
-                {p.description && <p>{p.description}</p>}
+                {excerpt(p.description) && <p>{excerpt(p.description)}</p>}
                 <p>
                   <Link to={`/proyek/${p.id}`}>Lihat Proyek →</Link>
                 </p>
@@ -1502,7 +1526,7 @@ function SiswaHome(props: SiswaHomeProps) {
                   {e.location ? ` · ${e.location}` : ''}
                 </p>
                 <h3>{e.title}</h3>
-                {e.description && <p>{e.description}</p>}
+                {excerpt(e.description) && <p>{excerpt(e.description)}</p>}
                 <p>
                   <Link to={`/acara/${e.id}`}>Lihat acara →</Link>
                 </p>

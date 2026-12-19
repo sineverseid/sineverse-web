@@ -132,11 +132,20 @@ export function LibraryPage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [category, setCategory] = useState('')
+  const [query, setQuery] = useState('')
 
   useEffect(() => {
     // Jangan query sebelum sesi selesai dipulihkan: sebagai anon RLS
     // mengembalikan 0 baris dan Pustaka tampak kosong padahal login.
     if (authLoading) return
+    // Tamu tidak bisa membaca library_items (RLS authenticated saja):
+    // jangan fetch, langsung tampilkan ajakan masuk — halaman tidak
+    // menggantung di "Memuat Pustaka…" saat jaringan lambat.
+    if (!user) {
+      setItems([])
+      setLoading(false)
+      return
+    }
     let cancelled = false
     async function load() {
       try {
@@ -191,7 +200,14 @@ export function LibraryPage() {
   if (items === null) return <div className="page"><h1>Pustaka</h1><MigrationNotice migration="006" /></div>
 
   const categories = [...new Set(items.map((i) => i.category).filter((c): c is string => !!c))].sort()
-  const filtered = category ? items.filter((i) => i.category === category) : items
+  const q = query.trim().toLowerCase()
+  const filtered = items.filter(
+    (i) =>
+      (!category || i.category === category) &&
+      (!q ||
+        i.title.toLowerCase().includes(q) ||
+        (i.category ?? '').toLowerCase().includes(q)),
+  )
 
   async function toggleBookmark(itemId: string, marked: boolean) {
     if (!user) return
@@ -211,18 +227,32 @@ export function LibraryPage() {
       <PageHeader
         icon="library"
         title="Pustaka"
-        subtitle="Naskah, glosarium, template, dan bacaan pembuatan film, lengkap dengan dasar hukum dan atribusi."
+        subtitle={user ? 'Bacaan dan template film untuk belajar dan produksi.' : 'Bacaan dan template film. Masuk untuk membaca dan mengunduh.'}
       />
       {notice && <p className="notice-box">{notice}</p>}
+      {items.length > 0 && (
+        <div className="filters">
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari bacaan atau template…"
+            aria-label="Cari di Pustaka"
+            className="search-input"
+          />
+        </div>
+      )}
+      {items.length > 0 && (
       <div className="chip-row" style={{ marginBottom: '1rem' }}>
         <button type="button" className={`chip chip-button ${category === '' ? 'chip-active' : ''}`} onClick={() => setCategory('')}>Semua</button>
         {categories.map((c) => (
           <button key={c} type="button" className={`chip chip-button ${category === c ? 'chip-active' : ''}`} onClick={() => setCategory(c)}>{c}</button>
         ))}
       </div>
+      )}
       {filtered.length === 0 ? (
         (user ? (
-          <EmptyState message="Belum ada item Pustaka." />
+          <EmptyState message={items.length === 0 ? 'Belum ada item Pustaka.' : 'Tidak ada yang cocok. Coba kata lain.'} />
         ) : (
           <EmptyState message="Masuk untuk membaca Pustaka SINEVERSE." actionLabel="Masuk" actionTo="/login" />
         ))
@@ -470,7 +500,7 @@ export function LibraryDetailPage() {
         </div>
       ) : null}
       {currentItem.attachment_url && isVideoName(currentItem.attachment_name ?? '') ? (
-        <video src={currentItem.attachment_url} controls style={{ width: '100%', borderRadius: 12, marginBottom: '1rem' }} />
+        <video src={currentItem.attachment_url} controls preload="none" style={{ width: '100%', borderRadius: 12, marginBottom: '1rem' }} />
       ) : currentItem.attachment_url ? (
         <p style={{ margin: '0 0 1rem' }}>
           <a
@@ -517,7 +547,7 @@ export function LibraryDetailPage() {
       {rejected ? (
         <p className="error-box">
           Naskah ini tidak bisa ditampilkan: dasar hukum penggunaannya belum tercatat di SINEVERSE.
-          Admin perlu melengkapi legal_basis item ini sebelum isinya dibuka.
+          Admin perlu melengkapi dasar hukum item ini sebelum isinya dibuka.
         </p>
       ) : (
         <LibraryBody body={currentItem.body ?? 'Belum ada isi untuk item ini.'} />
@@ -526,7 +556,7 @@ export function LibraryDetailPage() {
         <div><dt>Dasar hukum</dt><dd>{currentItem.legal_basis ?? '—'}</dd></div>
         <div><dt>Atribusi</dt><dd>{currentItem.attribution ?? '—'}</dd></div>
         <div><dt>Batas pakai</dt><dd>{currentItem.usage_limits ?? '—'}</dd></div>
-        {currentItem.source_url && <div><dt>Sumber</dt><dd><a href={currentItem.source_url} target="_blank" rel="noreferrer">{currentItem.source_url}</a></dd></div>}
+        {currentItem.source_url && <div><dt>Sumber</dt><dd style={{ overflowWrap: 'anywhere' }}><a href={currentItem.source_url} target="_blank" rel="noreferrer">{currentItem.source_url}</a></dd></div>}
       </dl>
       {user && profile?.role !== 'founder' ? (
         <button type="button" className="btn btn-ghost btn-small" onClick={toggleBookmark}>

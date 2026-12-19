@@ -124,8 +124,8 @@ function buildSystemPrompt(role: string, kbContext: string, isSmp = false): stri
   const roleScope = isSmp
     ? 'Pengguna ini adalah SISWA SMP (anak usia 12-15 tahun) di jalur SMP ' +
       '"Membuat Film Pertamaku": jawab hanya seputar belajar membuat film, ' +
-      'pertemuan/modul, tugas, proyek kelompok, badge, sertifikat penyelesaian, ' +
-      'komunitas sekolahnya, karya, dan cara memakai menu Beranda, Belajar, ' +
+      'pertemuan/modul, tugas, proyek film solo di rumah, badge, sertifikat penyelesaian, ' +
+      'komunitas nasional pelajar SMP yang termoderasi, karya, dan cara memakai menu Beranda, Belajar, ' +
       'Proyek, Karya, Komunitas, Profil.'
     : role === 'guest'
     ? 'Pengguna ini adalah TAMU (belum login): berikan hanya bantuan umum ' +
@@ -1087,6 +1087,36 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Siswa SMP sebelum izin orang tua disetujui: SINEBOT belum dibuka.
+  // Akun menunggu persetujuan hanya untuk halaman status izin; chat
+  // bebas dengan AI sebelum izin aktif melewati gerbang persetujuan.
+  // Balasan tetap (tanpa LLM/KB), mengarahkan ke orang tua/wali.
+  if (isSmpStudent && userId) {
+    const { data: consentRow } = await supabase
+      .from('parent_consents')
+      .select('status')
+      .eq('student_id', userId)
+      .eq('scope', 'akun')
+      .eq('status', 'disetujui')
+      .limit(1)
+      .maybeSingle();
+    if (!consentRow) {
+      return json(req, {
+        reply:
+          'Halo! Akunmu masih menunggu izin orang tua/wali. Minta orang ' +
+          'tua/walimu membuka link persetujuan di email mereka ya. ' +
+          'Setelah izin aktif, kamu bisa belajar dan bertanya di sini. ' +
+          'Kalau ada hal yang membuatmu tidak nyaman, ceritakan ke ' +
+          'orang tua/walimu atau orang dewasa tepercaya.',
+        sources: [],
+        provider: null,
+        conversation_id: requestedConversationId,
+        quota_exhausted: false,
+        fallback: true,
+      }, 200);
+    }
+  }
+
   // Pengguna login WAJIB menyertakan conversation_id (percakapan dibuat
   // lewat endpoint/daftar percakapan, bukan dari chat ini). Tamu boleh null.
   if (userId && !requestedConversationId) {
@@ -1403,7 +1433,14 @@ Deno.serve(async (req) => {
   // --- 10. Sukses ------------------------------------------------------------
   // Penjaga terakhir jalur SMP: alamat email admin tidak pernah sampai ke anak.
   const finalReply = isSmpStudent
-    ? reply.split(ADMIN_EMAIL).join('mentor moderator')
+    ? reply
+      .split(ADMIN_EMAIL).join('mentor moderator')
+      // Tautan luar tidak pernah sampai ke anak (aturan C prompt anak
+      // ditegakkan juga di keluaran): hanya sineverse.online boleh.
+      .replace(/https?:\/\/[^\s)]+/gi, (url) =>
+        /sineverse\.online/i.test(url) ? url : 'sineverse.online')
+      .replace(/\b(?:www\.)?[a-z0-9-]+\.(?:com|net|org|io|id|co|me|link|site|online)\b/gi,
+        (host) => /sineverse\.online/i.test(host) ? host : 'sineverse.online')
     : reply;
   await saveAiMessage(finalReply, sources);
   return json(req, {

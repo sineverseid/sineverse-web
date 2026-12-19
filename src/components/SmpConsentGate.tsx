@@ -62,6 +62,10 @@ const SMP_CLOSED_PREFIXES = [
   '/nilai',
   '/tenggat',
   '/rps',
+  // Survei NPS + voting usulan (rating 0-10, lintas jenjang) dan
+  // Glosarium Sineas Muda bukan menu Sineas Cilik.
+  '/suara-siswa',
+  '/glosarium',
 ]
 const SMP_CLOSED_EXACT = [
   '/showcase',

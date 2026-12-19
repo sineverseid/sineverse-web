@@ -399,7 +399,7 @@ export default function GradingQueuePage() {
       value = Math.min(parsed.reduce((s, p) => s + p.score, 0), row.assignment.max_score)
     } else {
       value = Number(score)
-      if (Number.isNaN(value) || value < 0 || value > row.assignment.max_score) {
+      if (score.trim() === '' || Number.isNaN(value) || value < 0 || value > row.assignment.max_score) {
         setNotice(`Skor harus antara 0 dan ${row.assignment.max_score}.`)
         return
       }
@@ -413,11 +413,12 @@ export default function GradingQueuePage() {
     // submit di-disable selama menyimpan.
     setSaving(true)
     try {
-      const { error: updErr } = await supabase
+      const { data: updated, error: updErr } = await supabase
         .from('submissions')
         .update({ score: value, feedback: feedback.trim(), graded_at: new Date().toISOString() })
         .eq('id', row.submission.id)
-      if (updErr) {
+        .select('id')
+      if (updErr || !updated || updated.length === 0) {
         setNotice('Gagal menyimpan nilai. Coba lagi sebentar lagi.')
         return
       }
@@ -462,18 +463,23 @@ export default function GradingQueuePage() {
    *  belum dinilai (badge "Revisi diminta" di antrean). */
   async function handleRequestRevision(row: QueueRow) {
     if (saving) return
-    if (!feedback.trim()) {
-      setNotice('Tulis catatan perbaikan dulu, supaya siswa tahu yang harus direvisi.')
+    if (row.submission.score !== null) {
+      setNotice('Submission ini sudah dinilai. Ubah nilai lewat Simpan Nilai, bukan Minta Revisi.')
+      return
+    }
+    if (feedback.trim().length < 10) {
+      setNotice('Tulis catatan perbaikan dulu (minimal 10 karakter), supaya siswa tahu yang harus direvisi.')
       return
     }
     setSaving(true)
     try {
-      const { error: updErr } = await supabase
+      const { data: updated, error: updErr } = await supabase
         .from('submissions')
         .update({ feedback: feedback.trim(), graded_at: null })
         .eq('id', row.submission.id)
         .is('score', null)
-      if (updErr) {
+        .select('id')
+      if (updErr || !updated || updated.length === 0) {
         setNotice('Gagal meminta revisi. Coba lagi sebentar lagi.')
         return
       }
@@ -585,9 +591,11 @@ export default function GradingQueuePage() {
           <button type="submit" className="btn btn-primary btn-small" disabled={saving}>
             {saving ? 'Menyimpan…' : 'Simpan Nilai'}
           </button>
-          <button type="button" className="btn btn-secondary btn-small" disabled={saving} onClick={() => void handleRequestRevision(row)}>
-            Minta Revisi
-          </button>
+          {row.submission.score === null && (
+            <button type="button" className="btn btn-secondary btn-small" disabled={saving} onClick={() => void handleRequestRevision(row)}>
+              Minta Revisi
+            </button>
+          )}
           <button type="button" className="btn btn-ghost btn-small" onClick={() => { setGradingId(null); setEditingRow(null) }}>Batal</button>
         </div>
       </form>

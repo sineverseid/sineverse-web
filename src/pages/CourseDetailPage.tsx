@@ -1677,6 +1677,9 @@ export default function CourseDetailPage() {
                 </p>
                 <p style={{ margin: 0, textAlign: 'left', lineHeight: 1.55 }}>{d.body}</p>
                 {replies > 0 && <p className="muted" style={{ margin: '0.5rem 0 0', textAlign: 'left' }}>{replies} balasan</p>}
+                <p style={{ margin: '0.5rem 0 0', textAlign: 'left' }}>
+                  <Link to={`/lesson/${d.lesson_id}`}>Buka forum pertemuan →</Link>
+                </p>
               </li>
             )
           })}
@@ -1874,7 +1877,7 @@ export default function CourseDetailPage() {
         {/* Kursus SMP: guru tampil sebagai "Mentor Sineas" tanpa nama
             pribadi (keputusan 18 Des 2026), sama seperti kartu Topik
             Diskusi di LessonDetailPage. */}
-        {smpCourse && course.mentor_id
+        {(smpCourse || !user) && course.mentor_id
           ? 'Mentor Sineas'
           : mentorFailed
             ? 'gagal dimuat'
