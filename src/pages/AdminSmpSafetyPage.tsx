@@ -31,6 +31,10 @@ import type {
 } from '../lib/childSafety'
 import { targetTypeLabel } from '../lib/moderation'
 import { friendlyError } from '../lib/friendlyError'
+import { fetchCourses, supabase } from '../lib/supabase'
+import { isSmpCourse } from '../lib/jenjang'
+import { fetchSmpBendaWajib } from '../lib/smpStudent'
+import type { Course } from '../lib/types'
 
 export default function AdminSmpSafetyPage() {
   const { user } = useAuth()
@@ -43,6 +47,13 @@ export default function AdminSmpSafetyPage() {
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [checklists, setChecklists] = useState<Record<string, DataDeletionChecklist>>({})
+  // Benda Wajib angkatan (migrasi 163): diumumkan admin/mentor
+  // pengampu; siswa membaca baris aktif dari tabel smp_benda_wajib.
+  const [smpCourses, setSmpCourses] = useState<Course[]>([])
+  const [bendaCourseId, setBendaCourseId] = useState('')
+  const [bendaText, setBendaText] = useState('')
+  const [bendaCatatan, setBendaCatatan] = useState('')
+  const [bendaCurrent, setBendaCurrent] = useState<string | null>(null)
   const [deletionNotes, setDeletionNotes] = useState<Record<string, string>>({})
 
   const load = useCallback(async () => {
@@ -68,6 +79,65 @@ export default function AdminSmpSafetyPage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchCourses()
+      .then((rows) => {
+        if (cancelled) return
+        const smp = rows.filter((c) => isSmpCourse(c))
+        setSmpCourses(smp)
+        if (smp[0]) setBendaCourseId((prev) => prev || smp[0].id)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!bendaCourseId) return
+    let cancelled = false
+    fetchSmpBendaWajib(bendaCourseId)
+      .then((row) => {
+        if (!cancelled) setBendaCurrent(row ? row.benda : null)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [bendaCourseId])
+
+  async function announceBendaWajib() {
+    if (!user || !bendaCourseId || bendaText.trim().length < 2 || busyId) return
+    setBusyId('benda-wajib')
+    setError(null)
+    try {
+      // Nonaktifkan pengumuman lama, lalu catat yang baru sebagai aktif.
+      const { error: offErr } = await supabase
+        .from('smp_benda_wajib')
+        .update({ is_active: false, updated_at: new Date().toISOString() })
+        .eq('course_id', bendaCourseId)
+        .eq('is_active', true)
+      if (offErr) throw offErr
+      const { error: insErr } = await supabase.from('smp_benda_wajib').insert({
+        course_id: bendaCourseId,
+        benda: bendaText.trim(),
+        catatan: bendaCatatan.trim() || null,
+        announced_by: user.id,
+        is_active: true,
+      })
+      if (insErr) throw insErr
+      setBendaCurrent(bendaText.trim())
+      setBendaText('')
+      setBendaCatatan('')
+      setNotice('Benda Wajib diumumkan. Siswa Sineas Cilik melihatnya di Beranda dan halaman Proyek.')
+    } catch (err) {
+      setError(friendlyError(err, 'Gagal mengumumkan Benda Wajib.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   async function act(id: string, fn: () => Promise<string>) {
     if (busyId) return
@@ -102,6 +172,67 @@ export default function AdminSmpSafetyPage() {
             </p>
           ) : (
             <>
+              <section className="section">
+                <h2>Benda Wajib Angkatan</h2>
+                <p className="muted">
+                  Satu benda yang harus muncul di film solo setiap Sineas Cilik,
+                  diumumkan di awal Modul 5. Yang tampil ke siswa adalah pengumuman
+                  aktif terakhir di sini — belum diumumkan berarti siswa melihat
+                  keterangan belum diumumkan.
+                </p>
+                <p>
+                  Saat ini:{' '}
+                  <strong>{bendaCurrent ?? 'belum diumumkan'}</strong>
+                </p>
+                <form
+                  className="form"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    void announceBendaWajib()
+                  }}
+                >
+                  <label>
+                    Kursus Sineas Cilik
+                    <select
+                      value={bendaCourseId}
+                      onChange={(e) => setBendaCourseId(e.target.value)}
+                      required
+                    >
+                      {smpCourses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Benda Wajib
+                    <input
+                      value={bendaText}
+                      onChange={(e) => setBendaText(e.target.value)}
+                      required
+                      maxLength={120}
+                      placeholder="Mis. payung merah"
+                    />
+                  </label>
+                  <label>
+                    Catatan untuk siswa (boleh kosong)
+                    <input
+                      value={bendaCatatan}
+                      onChange={(e) => setBendaCatatan(e.target.value)}
+                      maxLength={300}
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={busyId === 'benda-wajib' || smpCourses.length === 0}
+                  >
+                    Umumkan Benda Wajib
+                  </button>
+                </form>
+              </section>
+
               <section className="section">
                 <h2>Persetujuan Orang Tua/Wali ({consents?.length ?? 0})</h2>
                 <p className="muted">Keputusan hanya oleh orang tua/wali lewat tautan di email mereka. Admin hanya mengirim ulang email atau menarik persetujuan demi keselamatan — token tidak pernah ditampilkan ke admin.</p>

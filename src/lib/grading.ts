@@ -92,6 +92,69 @@ export function renormalizedFinal(parts: GradePart[]): number {
   return present.reduce((a, p) => a + (p.value as number) * p.weight, 0) / totalWeight
 }
 
+/**
+ * Status kelulusan RESMI dari server (migrasi 162). Klien tidak lagi
+ * menyatakan "Lulus" dari hitungan komponennya sendiri: label Lulus
+ * hanya bila sertifikat course valid sudah terbit di server
+ * (certificate_serial terisi). Syarat terpenuhi tetapi sertifikat belum
+ * terbit ditampilkan apa adanya, bukan sebagai lulus.
+ */
+export interface ServerGradeStatus {
+  /** Nilai akhir resmi server; null = komponen wajib belum lengkap. */
+  finalGrade: number | null
+  /** Nilai akhir bila semua syarat sertifikat terpenuhi, else null. */
+  eligibleGrade: number | null
+  /** Serial sertifikat course valid; null = belum terbit. */
+  certificateSerial: string | null
+  /** Skor praktik akhir resmi terendah (submission terbaru). */
+  finalPracticeMin: number | null
+}
+
+export interface ServerGradeVerdict {
+  label: 'Lulus' | 'Syarat lulus terpenuhi' | 'Belum lulus' | 'Belum lengkap'
+  /** true hanya bila sertifikat valid sudah terbit di server. */
+  passed: boolean
+  detail: string | null
+}
+
+export function serverGradeVerdict(
+  status: ServerGradeStatus | null | undefined,
+  passingGrade: number,
+): ServerGradeVerdict {
+  if (!status || status.finalGrade === null) {
+    return { label: 'Belum lengkap', passed: false, detail: null }
+  }
+  if (status.certificateSerial) {
+    return {
+      label: 'Lulus',
+      passed: true,
+      detail: 'Sertifikat kursus sudah terbit.',
+    }
+  }
+  if (status.eligibleGrade !== null) {
+    return {
+      label: 'Syarat lulus terpenuhi',
+      passed: false,
+      detail: 'Sertifikat sedang diproses server.',
+    }
+  }
+  if (status.finalPracticeMin !== null && status.finalPracticeMin < 70) {
+    return {
+      label: 'Belum lulus',
+      passed: false,
+      detail: `Praktik akhir ${status.finalPracticeMin} — wajib minimal 70 untuk sertifikat.`,
+    }
+  }
+  return {
+    label: 'Belum lulus',
+    passed: false,
+    detail:
+      status.finalGrade < passingGrade
+        ? `Nilai akhir di bawah ambang lulus ${passingGrade}.`
+        : 'Syarat sertifikat belum terpenuhi di server.',
+  }
+}
+
 /** Label komponen wajib yang masih kosong (belum dinilai/belum ada). */
 export function missingGradeComponents(
   c: Pick<GradeComponents, 'pretest' | 'posttest' | 'weeklyAssignments' | 'finalPractice' | 'discussion'>,

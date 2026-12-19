@@ -116,17 +116,18 @@ const SISWA_TOPNAV_SECONDARY = new Set([
   '/portofolio',
 ])
 
-// Menu siswa SMP (Fase 7 SMP terbuka nasional): Beranda, Belajar,
-// Komunitas nasional, Proyek, Karya, Pencari Kru, Profil — selaras
-// pengalaman SMA/SMK, bahasa sederhana. Direktori mentor + jam kantor
-// tetap tertutup (kontak bebas); rute tertutup lain di SmpConsentGate.
+// Menu siswa SMP (model film solo, audit 19 Des 2026): Beranda,
+// Belajar, Komunitas nasional, Proyek Film Solo, Karya, Profil.
+// Pencari Kru, proyek kelompok, dan chat proyek TIDAK ada untuk
+// Sineas Cilik — film akhir dibuat sendiri di rumah, tanpa DM.
+// Direktori mentor + jam kantor tetap tertutup (kontak bebas);
+// rute tertutup lain di SmpConsentGate.
 const SMP_NAV_ITEMS: NavEntry[] = [
   { to: '/', label: 'Beranda', icon: 'home', end: true },
   { to: '/akademi', label: 'Belajar', icon: 'academy', activePrefixes: ['/akademi', '/course', '/lesson', '/tugas'] },
   { to: '/komunitas', label: 'Komunitas', icon: 'community', activePrefix: '/komunitas' },
-  { to: '/proyek-smp', label: 'Proyek', icon: 'project', activePrefixes: ['/proyek-smp', '/proyek'] },
+  { to: '/proyek-smp', label: 'Proyek', icon: 'project', activePrefixes: ['/proyek-smp'] },
   { to: '/karya-smp', label: 'Karya', icon: 'showcase', activePrefixes: ['/karya-smp', '/showcase/'] },
-  { to: '/kru', label: 'Pencari Kru', shortLabel: 'Kru', icon: 'crew' },
   { to: '/profil', label: 'Profil', icon: 'user', activePrefix: '/profil' },
 ]
 

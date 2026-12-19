@@ -55,32 +55,13 @@ export async function fetchMySmpBadgeMentorNotes(
   return (data ?? []) as SmpBadgeMentorNote[]
 }
 
-/** Nama + peran penulis catatan badge (mentor/admin) untuk label jujur. */
-export async function fetchBadgeNoteAuthors(
-  ids: string[],
-): Promise<Map<string, { name: string; role: string }>> {
-  const unique = [...new Set(ids.filter(Boolean))]
-  if (unique.length === 0) return new Map()
-  const { data, error } = await supabase
-    .from('public_profiles')
-    .select('id, name, role')
-    .in('id', unique)
-  if (error) return new Map()
-  return new Map(
-    ((data ?? []) as { id: string; name: string | null; role: string }[]).map((r) => [
-      r.id,
-      { name: r.name ?? 'Mentor', role: r.role },
-    ]),
-  )
-}
-
+/** Label penulis catatan badge untuk anak: nama mentor TIDAK
+ *  ditampilkan ke Sineas Cilik (audit 19 Des 2026) — cukup sebutan
+ *  peran "Mentor Sineas" untuk mentor/admin/founder. */
 export function badgeNoteAuthorLabel(
-  author: { name: string; role: string } | undefined,
+  _author?: { name: string; role: string } | undefined,
 ): string {
-  if (!author) return 'Mentormu'
-  if (author.role === 'admin') return `Admin, ${author.name}`
-  if (author.role === 'founder') return `Founder, ${author.name}`
-  return `Mentormu, ${author.name}`
+  return 'Mentor Sineas'
 }
 
 /** Semua catatan mentor satu kursus (untuk UI mentor). */

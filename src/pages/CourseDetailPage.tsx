@@ -41,6 +41,7 @@ import {
   discussionParticipationScore,
 } from '../lib/grading'
 import {
+  acknowledgeLiveClass,
   enrollInCourse,
   fetchAssignmentsForLessons,
   fetchCourse,
@@ -48,6 +49,7 @@ import {
   fetchEnrollment,
   fetchLessonProgress,
   fetchLessonResources,
+  fetchLiveClassAcknowledgements,
   fetchLiveClasses,
   fetchMentorName,
   fetchModules,
@@ -210,6 +212,11 @@ export default function CourseDetailPage() {
   const [mySubmissions, setMySubmissions] = useState<Submission[]>([])
   const [myQResponses, setMyQResponses] = useState<QuestionnaireResponse[]>([])
   const [stepsFailed, setStepsFailed] = useState(false)
+  // Pengakuan Kelas Daring tersimpan (migrasi 164): kunci
+  // `${lessonId}:${liveClassId}` milik siswa ini. Gagal dimuat bukan
+  // fail-open — langkahnya tetap belum selesai sampai siswa mengakui
+  // (klik tautan / tombol catat jadwal), sama seperti halaman lesson.
+  const [myVconAcks, setMyVconAcks] = useState<Set<string>>(new Set())
   // (D24.12) Seksi pertemuan yang sedang dibuka di tab Materi.
   // null = default (pertemuan berikutnya yang belum selesai); '' = semua
   // ditutup. (D24.13) Drawer Course Index memakai state yang sama.
@@ -429,6 +436,27 @@ export default function CourseDetailPage() {
           }
         })()
 
+        const vconAckTask = (async () => {
+          // Pengakuan Kelas Daring tersimpan (migrasi 164) untuk semua
+          // lesson course ini. Gagal (termasuk tabel belum diterapkan)
+          // = belum ada pengakuan terbaca; siswa tetap bisa mengakui
+          // lewat kartu langkahnya, tidak dikunci permanen.
+          if (!user) return
+          try {
+            const lessons = await modulesTask
+            if (lessons.length === 0) return
+            const acks = await fetchLiveClassAcknowledgements(
+              user.id,
+              lessons.map((l) => l.id),
+            )
+            if (!cancelled) {
+              setMyVconAcks(new Set(acks.map((a) => `${a.lesson_id}:${a.live_class_id}`)))
+            }
+          } catch {
+            // Biarkan kosong; pengakuan sesi lewat klik tetap jalan.
+          }
+        })()
+
         const statsTask = (async () => {
           // Baris statistik mentor/admin: Total Siswa (jumlah enrollment
           // course ini) dan Tingkat Selesai (% peserta yang menyelesaikan
@@ -535,7 +563,7 @@ export default function CourseDetailPage() {
             ])
           : Promise.resolve()
 
-        await Promise.all([mentorTask, modulesTask, userTasks, gradesTask, liveTask, listsTask, stepsTask, statsTask])
+        await Promise.all([mentorTask, modulesTask, userTasks, gradesTask, liveTask, listsTask, stepsTask, vconAckTask, statsTask])
       } catch {
         if (!cancelled) setError('Gagal memuat kursus. Periksa koneksi lalu coba lagi.')
       } finally {
@@ -654,6 +682,94 @@ export default function CourseDetailPage() {
   const releaseLabelById = new Map(modules.map((m) => [m.id, m.release_label ?? '']))
   const applyStepLocks = !!user && !isAdmin && course.mentor_id !== user?.id
 
+  // Status langkah satu lesson Sineas Muda — SATU derivasi dipakai
+  // kartu tab Materi, tab Tugas, dan tab Diskusi supaya tab tidak
+  // membuka jalan pintas melewati kunci. Kunci KUMULATIF (cerminan
+  // LessonDetailPage + migrasi 157/164): langkah hanya terbuka
+  // setelah SEMUA langkah sebelumnya selesai, bukan hanya langkah
+  // tepat sebelumnya (data lama bisa punya progres materi tanpa
+  // Pretest, dan itu tidak boleh membuka Tugas). Kelas Daring selesai
+  // bila tidak ada kelas terjadwal mendatang, atau pengakuannya
+  // tersimpan untuk lesson ini (migrasi 164).
+  const lessonStepState = (lesson: Lesson) => {
+    const pretests = courseQuizzes.filter(
+      (q) => q.lesson_id === lesson.id && (q.kind ?? 'quiz') === 'pretest',
+    )
+    const posttests = courseQuizzes.filter(
+      (q) => q.lesson_id === lesson.id && (q.kind ?? 'quiz') === 'posttest',
+    )
+    const lessonAssignments = courseAssignments.filter((a) => a.lesson_id === lesson.id)
+    const questionnaire = lessonQuestionnaires.find((q) => q.lesson_id === lesson.id) ?? null
+    const myCount = user
+      ? courseDiscussions.filter((d) => d.lesson_id === lesson.id && d.user_id === user.id).length
+      : 0
+    const attempted = (list: Quiz[]) =>
+      list.some((q) => myAttempts.some((a) => a.quiz_id === q.id))
+    const pretestDone = pretests.length === 0 || attempted(pretests) || stepsFailed
+    const lessonStatus = lessonProgressById.get(lesson.id)
+    const materiDone = lessonStatus === 'in_progress' || lessonStatus === 'completed'
+    const tugasDone =
+      lessonAssignments.length === 0 ||
+      lessonAssignments.some((a) => mySubmissions.some((s) => s.assignment_id === a.id)) ||
+      stepsFailed
+    const vconAcked = upcomingLive.some((lc) => myVconAcks.has(`${lesson.id}:${lc.id}`))
+    const vconDone = upcomingLive.length === 0 || vconAcked || stepsFailed
+    const diskusiDone = myCount >= 2 || stepsFailed
+    const posttestDone = posttests.length === 0 || attempted(posttests) || stepsFailed
+    const kuesionerDone =
+      questionnaire !== null &&
+      myQResponses.some((r) => r.questionnaire_id === questionnaire.id)
+    const ordered: [string, boolean][] = [
+      ['Pretest', pretestDone],
+      ['Materi', materiDone],
+      ['Tugas', tugasDone],
+      ['Tautan Kelas Daring', vconDone],
+      ['Forum Diskusi', diskusiDone],
+      ['Posttest', posttestDone],
+    ]
+    const firstUnfinished = ordered.find(([, done]) => !done)?.[0] ?? 'langkah sebelumnya'
+    return {
+      pretests,
+      posttests,
+      lessonAssignments,
+      questionnaire,
+      myCount,
+      pretestDone,
+      materiDone,
+      tugasDone,
+      vconDone,
+      diskusiDone,
+      posttestDone,
+      kuesionerDone,
+      firstUnfinished,
+      lockedMateri: applyStepLocks && !pretestDone,
+      lockedTugas: applyStepLocks && !(pretestDone && materiDone),
+      lockedVcon: applyStepLocks && !(pretestDone && materiDone && tugasDone),
+      lockedDiskusi: applyStepLocks && !(pretestDone && materiDone && tugasDone && vconDone),
+      lockedPosttest:
+        applyStepLocks && !(pretestDone && materiDone && tugasDone && vconDone && diskusiDone),
+      lockedKuesioner:
+        applyStepLocks &&
+        !(pretestDone && materiDone && tugasDone && vconDone && diskusiDone && posttestDone),
+    }
+  }
+
+  // Akui Kelas Daring untuk satu lesson: tampil selesai seketika,
+  // lalu simpan ke server (migrasi 164). Gagal simpan diberitahu
+  // jujur — pengakuan sesi ini tetap membuka langkahnya, tetapi
+  // belum tersimpan untuk kunjungan berikutnya.
+  const acknowledgeVcon = (lessonId: string, liveClassId: string) => {
+    const key = `${lessonId}:${liveClassId}`
+    if (myVconAcks.has(key)) return
+    setMyVconAcks((prev) => new Set(prev).add(key))
+    if (!user) return
+    void acknowledgeLiveClass(user.id, lessonId, liveClassId).catch(() => {
+      setNotice(
+        'Pengakuan Kelas Daring belum bisa disimpan ke server. Langkah ini terbuka untuk sesi ini; akui lagi nanti agar tersimpan.',
+      )
+    })
+  }
+
   // Fase 3 SMP: kunci berurutan per pertemuan — pertemuan berikutnya
   // terbuka setelah tugas pertemuan sebelumnya dikumpulkan. Fail-open
   // bila data langkah gagal dimuat (stepsFailed), sama seperti kunci
@@ -766,49 +882,45 @@ export default function CourseDetailPage() {
       (r) => !(r.kind === 'reading' && r.title === 'Topik diskusi'),
     )
     const buku = resources.filter((r) => r.kind === 'reading' && r.title.startsWith('Materi Inti SINEVERSE'))
-    const referensi = resources.filter((r) => r.kind === 'link' || (r.kind === 'reading' && r.url))
+    // Referensi Luar = tautan buku/artikel pihak lain saja. Materi
+    // inti buatan SINEVERSE tidak pernah dilabeli referensi luar,
+    // dan video (kind 'video') tidak dihitung sebagai referensi.
+    const referensi = resources.filter(
+      (r) =>
+        (r.kind === 'link' || (r.kind === 'reading' && r.url)) &&
+        !r.title.startsWith('Materi Inti SINEVERSE'),
+    )
     const video = resources.filter((r) => r.kind === 'video')
     const ppt = resources.filter((r) => r.kind === 'pdf')
     const artikel = referensi
     const lain = resources.filter((r) => r.kind === 'image' || r.kind === 'file')
-    const pretests = courseQuizzes.filter(
-      (q) => q.lesson_id === lesson.id && (q.kind ?? 'quiz') === 'pretest',
-    )
-    const posttests = courseQuizzes.filter(
-      (q) => q.lesson_id === lesson.id && (q.kind ?? 'quiz') === 'posttest',
-    )
-    const lessonAssignments = courseAssignments.filter((a) => a.lesson_id === lesson.id)
-    const questionnaire = lessonQuestionnaires.find((q) => q.lesson_id === lesson.id) ?? null
-    const myCount = user
-      ? courseDiscussions.filter((d) => d.lesson_id === lesson.id && d.user_id === user.id).length
-      : 0
-    const attempted = (list: Quiz[]) =>
-      list.some((q) => myAttempts.some((a) => a.quiz_id === q.id))
     const quizTitle = (q: Quiz) => {
       const kind = q.kind ?? 'quiz'
       return kind === 'pretest' || kind === 'posttest'
         ? `${kind === 'pretest' ? 'Pretest' : 'Posttest'} - Pertemuan ${meetingNumber}`
         : q.title
     }
-    const pretestDone = pretests.length === 0 || attempted(pretests) || stepsFailed
-    const lessonStatus = lessonProgressById.get(lesson.id)
-    const materiDone = lessonStatus === 'in_progress' || lessonStatus === 'completed'
-    const tugasDone =
-      lessonAssignments.length === 0 ||
-      lessonAssignments.some((a) => mySubmissions.some((s) => s.assignment_id === a.id)) ||
-      stepsFailed
-    const vconDone = upcomingLive.length === 0 || stepsFailed
-    const diskusiDone = myCount >= 2 || stepsFailed
-    const posttestDone = posttests.length === 0 || attempted(posttests) || stepsFailed
-    const kuesionerDone =
-      questionnaire !== null &&
-      myQResponses.some((r) => r.questionnaire_id === questionnaire.id)
-    const lockedMateri = applyStepLocks && !pretestDone
-    const lockedTugas = applyStepLocks && !materiDone
-    const lockedVcon = applyStepLocks && !tugasDone
-    const lockedDiskusi = applyStepLocks && !vconDone
-    const lockedPosttest = applyStepLocks && !diskusiDone
-    const lockedKuesioner = applyStepLocks && !posttestDone
+    const {
+      pretests,
+      posttests,
+      lessonAssignments,
+      questionnaire,
+      myCount,
+      pretestDone,
+      materiDone,
+      tugasDone,
+      vconDone,
+      diskusiDone,
+      posttestDone,
+      kuesionerDone,
+      firstUnfinished,
+      lockedMateri,
+      lockedTugas,
+      lockedVcon,
+      lockedDiskusi,
+      lockedPosttest,
+      lockedKuesioner,
+    } = lessonStepState(lesson)
     // Fase 3 SMP: kartu pertemuan sederhana — Materi, Video Pendamping,
     // Tugas Pertemuan, Diskusi. Tanpa pretest/posttest/kuesioner dan
     // tanpa nilai persentase; urutan dijaga kunci per pertemuan.
@@ -898,13 +1010,13 @@ export default function CourseDetailPage() {
       <>
         {meetingStepCard(
           lesson.id, 0, 'Pretest', pretestDone, false, '',
-          pretests.length === 0 ? <p className="no-content">Belum ada konten</p> : quizBody(pretests),
+          pretests.length === 0 ? <p className="no-content">Belum ada pretest untuk pertemuan ini — langkah ini otomatis terpenuhi.</p> : quizBody(pretests),
           quizAction(pretests),
         )}
         {meetingStepCard(
-          lesson.id, 1, 'Materi Inti SINEVERSE', materiDone, lockedMateri, 'Pretest',
+          lesson.id, 1, 'Materi Inti SINEVERSE', materiDone, lockedMateri, firstUnfinished,
           buku.length === 0 && !lesson.content ? (
-            <p className="no-content">Belum ada konten</p>
+            <p className="no-content">Materi inti pertemuan ini sedang disiapkan.</p>
           ) : (
             <>
               {lesson.content ? (
@@ -921,7 +1033,7 @@ export default function CourseDetailPage() {
           video.some((r) => r.title.startsWith('Video Ajar SINEVERSE'))
             ? 'Video Ajar'
             : 'Video Pendukung',
-          materiDone, lockedMateri, 'Pretest',
+          materiDone, lockedMateri, firstUnfinished,
           !lesson.video_url && video.length === 0 ? (
             <p className="no-content">Belum ada video untuk pertemuan ini. Materi intinya ada di langkah 2.</p>
           ) : (
@@ -939,21 +1051,21 @@ export default function CourseDetailPage() {
           ),
         )}
         {meetingStepCard(
-          lesson.id, 3, 'Presentasi', materiDone, lockedMateri, 'Pretest',
+          lesson.id, 3, 'Presentasi', materiDone, lockedMateri, firstUnfinished,
           ppt.length === 0 ? <p className="no-content">Belum ada presentasi untuk pertemuan ini. Materi intinya ada di langkah 2.</p> : resourceRows(ppt),
         )}
         {meetingStepCard(
-          lesson.id, 4, 'Referensi Luar', materiDone, lockedMateri, 'Pretest',
-          artikel.length === 0 ? <p className="no-content">Belum ada referensi luar untuk pertemuan ini.</p> : resourceRows(artikel),
+          lesson.id, 4, 'Referensi Luar', materiDone, lockedMateri, firstUnfinished,
+          artikel.length === 0 ? <p className="no-content">Belum ada referensi luar untuk pertemuan ini. Bahan utamanya materi inti SINEVERSE di langkah 2; referensi luar hanya bacaan pendukung dan belum ditambahkan untuk pertemuan ini.</p> : resourceRows(artikel),
         )}
         {meetingStepCard(
-          lesson.id, 5, 'Pendukung Lainnya', materiDone, lockedMateri, 'Pretest',
-          lain.length === 0 ? <p className="no-content">Belum ada pendukung lain untuk pertemuan ini.</p> : resourceRows(lain),
+          lesson.id, 5, 'Pendukung Lainnya', materiDone, lockedMateri, firstUnfinished,
+          lain.length === 0 ? <p className="no-content">Belum ada pendukung lain untuk pertemuan ini. Bahan utamanya materi inti SINEVERSE di langkah 2.</p> : resourceRows(lain),
         )}
         {meetingStepCard(
-          lesson.id, 6, 'Tugas', tugasDone, lockedTugas, 'Materi',
+          lesson.id, 6, 'Tugas', tugasDone, lockedTugas, firstUnfinished,
           lessonAssignments.length === 0 ? (
-            <p className="no-content">Belum ada konten</p>
+            <p className="no-content">Belum ada tugas untuk pertemuan ini — langkah ini otomatis terpenuhi.</p>
           ) : (
             <ul className="list">
               {lessonAssignments.map((a) => (
@@ -966,9 +1078,9 @@ export default function CourseDetailPage() {
           ),
         )}
         {meetingStepCard(
-          lesson.id, 7, 'Tautan Kelas Daring', vconDone, lockedVcon, 'Tugas',
+          lesson.id, 7, 'Tautan Kelas Daring', vconDone, lockedVcon, firstUnfinished,
           upcomingLive.length === 0 ? (
-            <p className="no-content">Belum ada konten</p>
+            <p className="no-content">Belum ada kelas daring yang dijadwalkan untuk pertemuan ini — langkah ini otomatis terpenuhi.</p>
           ) : (
             <>
               <p>Berikut adalah tautan kelas daring untuk Pertemuan ini</p>
@@ -982,12 +1094,32 @@ export default function CourseDetailPage() {
                     {lc.meet_url ? (
                       <p style={{ margin: 0 }}>
                         Tautan :{' '}
-                        <a href={lc.meet_url} target="_blank" rel="noreferrer">
+                        <a
+                          href={lc.meet_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={() => acknowledgeVcon(lesson.id, lc.id)}
+                        >
                           <Icon name="link" size={16} /> Gabung Kelas Daring
                         </a>
                       </p>
                     ) : (
                       <p className="muted" style={{ margin: 0 }}>Tautan kelas daring belum tersedia.</p>
+                    )}
+                    {myVconAcks.has(`${lesson.id}:${lc.id}`) ? (
+                      <p className="muted" style={{ margin: '0.25rem 0 0' }}>
+                        Sudah kamu akui ✓
+                      </p>
+                    ) : (
+                      <p style={{ margin: '0.25rem 0 0' }}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-small"
+                          onClick={() => acknowledgeVcon(lesson.id, lc.id)}
+                        >
+                          Saya sudah mencatat jadwal ini
+                        </button>
+                      </p>
                     )}
                   </li>
                 ))}
@@ -996,7 +1128,7 @@ export default function CourseDetailPage() {
           ),
         )}
         {meetingStepCard(
-          lesson.id, 8, 'Forum Diskusi', diskusiDone, lockedDiskusi, 'Tautan Kelas Daring',
+          lesson.id, 8, 'Forum Diskusi', diskusiDone, lockedDiskusi, firstUnfinished,
           <p style={{ margin: 0 }}>
             {myCount > 0
               ? `${myCount} tanggapanmu di forum ini (butuh 2 untuk selesai).`
@@ -1007,14 +1139,14 @@ export default function CourseDetailPage() {
           </Link>,
         )}
         {meetingStepCard(
-          lesson.id, 9, 'Posttest', posttestDone, lockedPosttest, 'Forum Diskusi',
-          posttests.length === 0 ? <p className="no-content">Belum ada konten</p> : quizBody(posttests),
+          lesson.id, 9, 'Posttest', posttestDone, lockedPosttest, firstUnfinished,
+          posttests.length === 0 ? <p className="no-content">Belum ada posttest untuk pertemuan ini — langkah ini otomatis terpenuhi.</p> : quizBody(posttests),
           quizAction(posttests),
         )}
         {meetingStepCard(
-          lesson.id, 10, 'Kuesioner', kuesionerDone, lockedKuesioner, 'Posttest',
+          lesson.id, 10, 'Kuesioner', kuesionerDone, lockedKuesioner, firstUnfinished,
           questionnaire === null ? (
-            <p className="no-content">Belum ada konten</p>
+            <p className="no-content">Belum ada kuesioner untuk pertemuan ini.</p>
           ) : (
             <p style={{ margin: 0 }}>Penilaian terhadap mentor dan pembelajaran di pertemuan ini.</p>
           ),
@@ -1394,6 +1526,28 @@ export default function CourseDetailPage() {
     </section>
   )
 
+  // Tab Tugas/Diskusi menghormati kunci kumulatif yang sama dengan
+  // kartu langkah tab Materi — tab bukan jalan pintas. Hanya Sineas
+  // Muda; alur Sineas Cilik tidak diubah. Tugas yang sudah pernah
+  // dikumpulkan tetap bisa dibuka (melihat nilai/catatan mentor).
+  const tabAssignmentLocked = (a: Assignment): string | null => {
+    if (smpCourse || !applyStepLocks) return null
+    if ((a.kind ?? 'weekly') !== 'weekly') return null
+    const lesson = allLessons.find((l) => l.id === a.lesson_id)
+    if (!lesson) return null
+    if (mySubmissions.some((sub) => sub.assignment_id === a.id)) return null
+    const state = lessonStepState(lesson)
+    return state.lockedTugas ? state.firstUnfinished : null
+  }
+  const tabDiscussionLocked = (d: Discussion): string | null => {
+    if (smpCourse || !applyStepLocks) return null
+    if (user && d.user_id === user.id) return null
+    const lesson = allLessons.find((l) => l.id === d.lesson_id)
+    if (!lesson) return null
+    const state = lessonStepState(lesson)
+    return state.lockedDiskusi ? state.firstUnfinished : null
+  }
+
   const tugasPanel = (
     <section className="section" aria-label="Tugas">
       <h2>Tugas</h2>
@@ -1404,6 +1558,21 @@ export default function CourseDetailPage() {
           {courseAssignments.map((a) => {
             const dl = deadlineInfo(a.due_date)
             const lessonTitle = lessonTitleById.get(a.lesson_id)
+            const lockStep = tabAssignmentLocked(a)
+            if (lockStep) {
+              return (
+                <div key={a.id} className="task-card" aria-disabled="true">
+                  <span className="task-icon">
+                    <Icon name="fileText" size={24} />
+                  </span>
+                  <span className="task-body">
+                    <h3>{a.title}</h3>
+                    {lessonTitle && <p>{lessonTitle}</p>}
+                    <p>{`Terkunci. Selesaikan dulu: ${lockStep}.`}</p>
+                  </span>
+                </div>
+              )
+            }
             return (
               <Link key={a.id} to={`/tugas/${a.id}`} className="task-card">
                 <span className="task-icon">
@@ -1432,6 +1601,17 @@ export default function CourseDetailPage() {
         <ul className="discussion-list">
           {topDiscussions.map((d) => {
             const replies = replyCounts.get(d.id) ?? 0
+            const lockStep = tabDiscussionLocked(d)
+            if (lockStep) {
+              const lessonTitle = lessonTitleById.get(d.lesson_id)
+              return (
+                <li key={d.id} className="discussion-item" style={{ textAlign: 'left', padding: '0.9rem 1rem' }}>
+                  <p style={{ margin: 0, textAlign: 'left', lineHeight: 1.55 }}>
+                    {`Diskusi${lessonTitle ? ` ${lessonTitle}` : ''} terkunci. Selesaikan dulu: ${lockStep}.`}
+                  </p>
+                </li>
+              )
+            }
             return (
               <li key={d.id} className="discussion-item" style={{ textAlign: 'left', padding: '0.9rem 1rem' }}>
                 <p className="discussion-meta" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.35rem', margin: '0 0 0.5rem', textAlign: 'left' }}>

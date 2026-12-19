@@ -26,7 +26,7 @@ import {
   uploadCommunityAvatar,
 } from '../lib/communityAvatar'
 import { fmtDateOnly, isMissingTableError } from '../lib/guarded'
-import { moderateSmpContent } from '../lib/childSafety'
+import { isSmpStudent, moderateSmpContent } from '../lib/childSafety'
 import {
   fetchMyModerationPermission,
   logAdminViewPrivateRoom,
@@ -777,6 +777,16 @@ export default function CommunityDetailPage() {
     mentionQuery === null
       ? []
       : members
+          // Anak tidak menyebut nama mentor/admin (nama mereka tidak
+          // ditampilkan ke Sineas Cilik); mentor tetap membaca feed
+          // termoderasi tanpa perlu di-mention.
+          .filter(
+            (m) =>
+              !isSmpStudent(profile) ||
+              (m.profileRole !== 'mentor' &&
+                m.profileRole !== 'admin' &&
+                m.profileRole !== 'founder'),
+          )
           .filter((m) => m.name.toLowerCase().includes(mentionQuery.toLowerCase()))
           .slice(0, 6)
 
@@ -1117,10 +1127,19 @@ export default function CommunityDetailPage() {
     )
   }
 
+  // Nama mentor/admin tidak ditampilkan ke Sineas Cilik (audit
+  // 19 Des 2026): cukup "Mentor Sineas".
+  function displayAuthorName(author: { name?: string | null; role?: string | null } | null | undefined): string {
+    if (isSmpStudent(profile) && (author?.role === 'mentor' || author?.role === 'admin' || author?.role === 'founder')) {
+      return 'Mentor Sineas'
+    }
+    return author?.name ?? 'Anggota'
+  }
+
   /** Satu balasan + anak-anaknya (bertingkat, indent bertambah per tingkat, maks 3). */
   function renderReply(reply: StudentCommunityReply, depth: number) {
     const children = replies.filter((r) => r.parent_id === reply.id)
-    const authorName = reply.author?.name ?? 'Anggota'
+    const authorName = displayAuthorName(reply.author)
     const canDelete = user?.id === reply.user_id || profile?.role === 'admin'
     const indent = Math.min(depth, 3) * 1.25
     const authorIsAdmin = reply.author?.role === 'admin'
@@ -1262,7 +1281,7 @@ export default function CommunityDetailPage() {
   function renderChatRow(p: StudentCommunityPost, inPinned = false) {
     const postReplies = replies.filter((r) => r.post_id === p.id)
     const topReplies = postReplies.filter((r) => !r.parent_id)
-    const authorName = p.author?.name ?? 'Anggota'
+    const authorName = displayAuthorName(p.author)
     const canDeletePost = user?.id === p.user_id || profile?.role === 'admin'
     const authorIsAdmin = p.author?.role === 'admin'
     return (
@@ -1420,7 +1439,7 @@ export default function CommunityDetailPage() {
             <form className="form form-inline" onSubmit={(e) => handleReply(e, p.id)}>
               {replyParent && (
                 <p className="muted" style={{ margin: 0 }}>
-                  Membalas {replyParent.author?.name ?? 'balasan'} ·{' '}
+                  Membalas {displayAuthorName(replyParent.author)} ·{' '}
                   <button type="button" className="btn btn-ghost btn-small" onClick={() => setReplyParent(null)}>
                     Reply ke postingan saja
                   </button>
@@ -1565,7 +1584,7 @@ export default function CommunityDetailPage() {
                   {members.map((m) => (
                     <li key={m.user_id} className="discussion-item">
                       <p>
-                        {m.name}
+                        {displayAuthorName({ name: m.name, role: m.profileRole })}
                         <RoleBadge role={m.profileRole} />
                         {m.role === 'mentor' ? ' · Pembimbing' : ''}
                       </p>

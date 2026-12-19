@@ -72,12 +72,15 @@ export function isSmpCourse(course: Pick<Course, 'jenjang'>): boolean {
 }
 
 /** Bolehkan profil ini melihat kursus ini di katalog? Mentor/admin
- *  selalu boleh; siswa mengikuti jenjangnya (null = Sineas Muda). */
+ *  selalu boleh; siswa mengikuti jenjangnya (null = Sineas Muda) dan
+ *  tidak pernah melihat kursus draf (migrasi 162; RLS courses juga
+ *  menyaring, ini lapis tampilan katalognya). */
 export function courseVisibleForProfile(
   course: Course,
   profile: Profile | null | undefined,
 ): boolean {
   if (!profile || profile.role !== 'siswa') return true
+  if (course.is_published === false) return false
   const jenjang = courseJenjang(course)
   if (isJenjang(profile.jenjang)) return jenjang.includes(profile.jenjang)
   return jenjang.includes('sma') || jenjang.includes('smk')

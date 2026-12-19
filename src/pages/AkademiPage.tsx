@@ -196,12 +196,15 @@ export default function AkademiPage() {
     }
   }, [isAdmin, courses])
 
-  // Kursus Saya (siswa): enrollment saya + lesson selesai saya per
-  // course, dihitung dari enrollments + lesson_progress asli. Satu
-  // query per tabel untuk semua course (bukan satu per course).
+  // Kursus Saya (siswa): enrollment saya + progres per course.
+  // Sineas Muda: lesson selesai dari lesson_progress. Sineas Cilik:
+  // sumber benarnya tugas TERKUMPUL (bukan draf) per pertemuan —
+  // sama seperti Beranda/kunci berurutan (audit 19 Des 2026);
+  // lesson_progress anak tidak menentukan progres Akademi.
   useEffect(() => {
     if (!user || !isSiswa || courses.length === 0) return
     const uid = user.id
+    const smp = profile?.jenjang === 'smp'
     let cancelled = false
     async function loadMine() {
       try {
@@ -220,9 +223,35 @@ export default function AkademiPage() {
         const moduleCourse = new Map(
           ((mods ?? []) as { id: string; course_id: string }[]).map((m) => [m.id, m.course_id]),
         )
-        const completedLessonIds = new Set(
+        let completedLessonIds = new Set(
           ((prog ?? []) as { lesson_id: string }[]).map((p) => p.lesson_id),
         )
+        if (smp) {
+          const [{ data: asg }, { data: subs }] = await Promise.all([
+            supabase.from('assignments').select('id,lesson_id'),
+            supabase
+              .from('submissions')
+              .select('assignment_id,is_draft')
+              .eq('user_id', uid),
+          ])
+          if (cancelled) return
+          const submittedIds = new Set(
+            ((subs ?? []) as { assignment_id: string; is_draft?: boolean | null }[])
+              .filter((s) => !s.is_draft)
+              .map((s) => s.assignment_id),
+          )
+          const byLesson = new Map<string, string[]>()
+          for (const a of (asg ?? []) as { id: string; lesson_id: string }[]) {
+            const list = byLesson.get(a.lesson_id) ?? []
+            list.push(a.id)
+            byLesson.set(a.lesson_id, list)
+          }
+          completedLessonIds = new Set(
+            [...byLesson.entries()]
+              .filter(([, ids]) => ids.length > 0 && ids.every((id) => submittedIds.has(id)))
+              .map(([lessonId]) => lessonId),
+          )
+        }
         const per = new Map<string, { done: number; total: number }>()
         for (const c of courses) per.set(c.id, { done: 0, total: 0 })
         for (const l of (less ?? []) as { id: string; module_id: string }[]) {
@@ -249,7 +278,7 @@ export default function AkademiPage() {
     return () => {
       cancelled = true
     }
-  }, [user?.id, isSiswa, courses])
+  }, [user?.id, isSiswa, courses, profile?.jenjang])
 
   // Jumlah pertemuan tiap course untuk kartu katalog. Satu query per
   // tabel untuk semua course; gagal = kartu tampil tanpa baris ringkas.

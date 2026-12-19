@@ -6,10 +6,12 @@
 //   sudah ada nilainya; komponen kosong = "Belum lengkap".
 //   Lulus bila lengkap dan >= ambang. Ujian kompetensi TIDAK masuk gradebook
 //   (tetap terpisah di ExamsPage).
-// Sumber: quiz_attempts (pretest/posttest, skor terbaik per kuis),
-// submissions (tugas yang sudah dinilai), discussions (partisipasi).
-// Quiz biasa (kind='quiz') tidak lagi masuk nilai. Komponen yang belum
-// ada datanya bernilai null dan ditampilkan "—".
+// Sumber komponen: quiz_attempts (pretest/posttest, skor terbaik per
+// kuis), submissions (tugas yang sudah dinilai), discussions
+// (partisipasi). Quiz biasa/arsip dan tugas data uji tidak masuk nilai.
+// Nilai Akhir + status lulus dari server (migrasi 162,
+// get_my_grade_statuses): "Lulus" hanya bila sertifikat valid sudah
+// terbit di server, bukan dari hitungan klien.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -20,6 +22,8 @@ import {
   buildGradeComponents,
   discussionParticipationScore,
   missingGradeComponents,
+  serverGradeVerdict,
+  type ServerGradeStatus,
 } from '../lib/grading'
 import {
   fetchAssignmentsForLessons,
@@ -27,6 +31,7 @@ import {
   fetchCourses,
   fetchDiscussionsForLessons,
   fetchEnrollments,
+  fetchMyGradeStatuses,
   fetchQuizAttempts,
   fetchQuizzesForLessons,
   fetchSubmissions,
@@ -48,6 +53,8 @@ import { friendlyError } from '../lib/friendlyError'
 interface CourseGrade {
   course: Course
   components: GradeComponents
+  /** Status resmi server (migrasi 162); null = RPC belum tersedia. */
+  server: ServerGradeStatus | null
 }
 
 /** Lima komponen nilai satu course untuk satu pengguna, dari data mentah
@@ -63,10 +70,14 @@ function computeGradeComponents(
 ): GradeComponents {
   const best = bestScoresByQuiz(quizAttempts)
   const pretestIds = new Set(
-    quizzes.filter((q) => q.kind === 'pretest').map((q) => q.id),
+    quizzes
+      .filter((q) => q.kind === 'pretest' && !q.is_archived)
+      .map((q) => q.id),
   )
   const posttestIds = new Set(
-    quizzes.filter((q) => q.kind === 'posttest').map((q) => q.id),
+    quizzes
+      .filter((q) => q.kind === 'posttest' && !q.is_archived)
+      .map((q) => q.id),
   )
   const pretest = avgOrNull(
     [...best.entries()]
@@ -78,22 +89,39 @@ function computeGradeComponents(
       .filter(([id]) => posttestIds.has(id))
       .map(([, score]) => score),
   )
+  // Tugas data uji (counts_toward_grade=false, migrasi 162) tidak masuk
+  // komponen mana pun, sama seperti server.
   const weeklyIds = new Set(
     assignments
-      .filter((a) => (a.kind ?? 'weekly') === 'weekly')
+      .filter(
+        (a) => (a.kind ?? 'weekly') === 'weekly' && a.counts_toward_grade !== false,
+      )
       .map((a) => a.id),
   )
   const finalIds = new Set(
-    assignments.filter((a) => a.kind === 'final_practice').map((a) => a.id),
+    assignments
+      .filter((a) => a.kind === 'final_practice' && a.counts_toward_grade !== false)
+      .map((a) => a.id),
   )
+  // Skor per tugas = submission dinilai terbaru (selaras server), bukan
+  // rata-rata semua versi pengiriman.
+  const latestScored = new Map<string, Submission>()
+  for (const s of submissions) {
+    if (s.score === null) continue
+    const prev = latestScored.get(s.assignment_id)
+    if (!prev || +new Date(s.submitted_at) > +new Date(prev.submitted_at)) {
+      latestScored.set(s.assignment_id, s)
+    }
+  }
+  const latest = [...latestScored.values()]
   const weeklyAssignments = avgOrNull(
-    submissions
-      .filter((s) => weeklyIds.has(s.assignment_id) && s.score !== null)
+    latest
+      .filter((s) => weeklyIds.has(s.assignment_id))
       .map((s) => s.score as number),
   )
   const finalPractice = avgOrNull(
-    submissions
-      .filter((s) => finalIds.has(s.assignment_id) && s.score !== null)
+    latest
+      .filter((s) => finalIds.has(s.assignment_id))
       .map((s) => s.score as number),
   )
   const discussion = discussionParticipationScore(userPosts)
@@ -119,11 +147,26 @@ export default function GradebookPage() {
     let cancelled = false
     async function load() {
       try {
-        const [enrollments, quizAttempts, submissions] = await Promise.all([
-          fetchEnrollments(currentUser.id),
-          fetchQuizAttempts(currentUser.id),
-          fetchSubmissions(currentUser.id),
-        ])
+        const [enrollments, quizAttempts, submissions, serverStatuses] =
+          await Promise.all([
+            fetchEnrollments(currentUser.id),
+            fetchQuizAttempts(currentUser.id),
+            fetchSubmissions(currentUser.id),
+            // RPC migrasi 162; sebelum migrasi diterapkan halaman tetap
+            // jalan, tetapi status tidak pernah dinyatakan lulus.
+            fetchMyGradeStatuses().catch(() => []),
+          ])
+        const serverByCourse = new Map(
+          serverStatuses.map((s) => [
+            s.course_id,
+            {
+              finalGrade: s.final_grade,
+              eligibleGrade: s.eligible_grade,
+              certificateSerial: s.certificate_serial,
+              finalPracticeMin: s.final_practice_min,
+            } satisfies ServerGradeStatus,
+          ]),
+        )
         if (cancelled) return
         const courses = await fetchCourses()
         const byId = new Map(courses.map((c) => [c.id, c]))
@@ -181,6 +224,7 @@ export default function GradebookPage() {
           )
           rows.push({
             course,
+            server: serverByCourse.get(course.id) ?? null,
             components: computeGradeComponents(
               courseQuizzes,
               courseAssignments,
@@ -222,15 +266,16 @@ export default function GradebookPage() {
     )
   }
 
-  // Rata-rata hanya dari kursus yang komponen wajibnya LENGKAP — kursus
-  // belum lengkap belum punya nilai akhir resmi, jadi tidak ikut
-  // rata-rata/predikat (tidak ada "lulus" dari satu komponen).
-  const gradedCourses = grades.filter((g) => g.components.complete)
+  // Rata-rata hanya dari nilai akhir RESMI server (migrasi 162) — kursus
+  // yang komponennya belum lengkap semua belum punya nilai akhir, jadi
+  // tidak ikut rata-rata/predikat.
+  const serverFinals = grades
+    .map((g) => g.server?.finalGrade)
+    .filter((v): v is number => v !== null && v !== undefined)
   const avg =
-    gradedCourses.length > 0
+    serverFinals.length > 0
       ? Math.round(
-          gradedCourses.reduce((sum, g) => sum + g.components.final, 0) /
-            gradedCourses.length,
+          serverFinals.reduce((sum, v) => sum + v, 0) / serverFinals.length,
         )
       : null
   const predikat =
@@ -315,6 +360,7 @@ export default function GradebookPage() {
                     g.components.finalPractice !== null ||
                     g.components.discussion !== null
                   const missing = missingGradeComponents(g.components)
+                  const verdict = serverGradeVerdict(g.server, PASSING_GRADE)
                   return (
                   <tr key={g.course.id}>
                     <td>
@@ -352,21 +398,38 @@ export default function GradebookPage() {
                         : g.components.discussion.toFixed(1)}
                     </td>
                     <td>
-                      <strong>{g.components.complete ? g.components.final.toFixed(1) : '—'}</strong>
+                      <strong>
+                        {g.server?.finalGrade !== null &&
+                        g.server?.finalGrade !== undefined
+                          ? g.server.finalGrade.toFixed(1)
+                          : '—'}
+                      </strong>
                     </td>
                     <td>
                       {!hasAnyGrade ? (
                         <span className="muted">Belum ada nilai</span>
-                      ) : !g.components.complete ? (
+                      ) : verdict.label === 'Belum lengkap' ? (
                         <span className="muted">
                           Belum lengkap
                           <br />
-                          <small>Kurang: {missing.join(', ')}</small>
+                          <small>
+                            {missing.length > 0
+                              ? `Kurang: ${missing.join(', ')}`
+                              : 'Ada komponen yang belum selesai dinilai semua'}
+                          </small>
                         </span>
                       ) : (
-                        <span className={g.components.passed ? 'badge-pass' : 'badge-fail'}>
-                          {g.components.passed ? 'Lulus' : 'Belum lulus'}
-                        </span>
+                        <>
+                          <span className={verdict.passed ? 'badge-pass' : 'badge-fail'}>
+                            {verdict.label}
+                          </span>
+                          {verdict.detail && (
+                            <>
+                              <br />
+                              <small className="muted">{verdict.detail}</small>
+                            </>
+                          )}
+                        </>
                       )}
                     </td>
                   </tr>
@@ -378,7 +441,9 @@ export default function GradebookPage() {
         </>
       )}
       <p className="muted" style={{ fontSize: '0.85rem' }}>
-        — = belum dinilai. Sertifikat terbit otomatis bila lengkap &amp; lulus.
+        — = belum dinilai. Nilai akhir dihitung server; status Lulus hanya
+        tampil bila sertifikat kursus sudah terbit (syaratnya lengkap, nilai
+        akhir &ge; {PASSING_GRADE}, praktik akhir minimal 70).
       </p>
     </div>
   )

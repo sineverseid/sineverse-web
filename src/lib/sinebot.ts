@@ -383,16 +383,20 @@ export async function deleteConversation(id: string): Promise<void> {
   if (error) throw friendlySupabaseError(error)
 }
 
-/** Cari artikel/FAQ di knowledge base (RPC search_sinebot_kb). */
+/** Cari artikel/FAQ di knowledge base (RPC search_sinebot_kb).
+ *  Jenjang diteruskan supaya KB tersaring per jenjang (migrasi 163):
+ *  Sineas Cilik hanya menerima artikel jenjang SMP + umum aman. */
 export async function searchKb(
   query: string,
   role: SinebotRole,
   limit = 10,
+  jenjang?: string | null,
 ): Promise<KbResult[]> {
   const { data, error } = await supabase.rpc('search_sinebot_kb', {
     p_query: query.trim(),
     p_role: role,
     p_limit: limit,
+    p_jenjang: jenjang ?? null,
   })
   if (error) throw friendlySupabaseError(error)
   if (!Array.isArray(data)) return []

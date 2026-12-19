@@ -131,10 +131,21 @@ export default function FilmDetailPage() {
       try {
         // Film dan daftar ulasannya independen (keduanya hanya butuh
         // filmId) — dimuat paralel, bukan film dulu baru ulasan.
-        const [{ data, error: qErr }, { data: revData, error: revErr }] = await Promise.all([
-          supabase.from('films').select('*').eq('id', filmId).maybeSingle(),
-          supabase.from('film_reviews').select('*').eq('film_id', filmId).order('created_at', { ascending: false }),
-        ])
+        const { data, error: qErr } = await supabase
+          .from('films')
+          .select('*')
+          .eq('id', filmId)
+          .maybeSingle()
+        // Karya Sineas Cilik tidak punya ulasan/rating bintang
+        // (audit 19 Des 2026): ulasan tidak dimuat sama sekali.
+        const isSmpFilm = (data as Film | null)?.jenjang === 'smp'
+        const { data: revData, error: revErr } = isSmpFilm
+          ? { data: [], error: null }
+          : await supabase
+              .from('film_reviews')
+              .select('*')
+              .eq('film_id', filmId)
+              .order('created_at', { ascending: false })
         if (qErr) {
           if (isMissingTableError(qErr)) {
             setMissing(true)
@@ -183,7 +194,14 @@ export default function FilmDetailPage() {
           ])
           if (cancelled) return
           // Nama penilai gagal dimuat tidak boleh merusak halaman film.
-          if (f.reviewed_by) setReviewerName(reviewerNames.get(f.reviewed_by) ?? 'Admin')
+          if (f.reviewed_by) {
+            // Nama mentor/admin tidak ditampilkan pada karya anak.
+            setReviewerName(
+              f.jenjang === 'smp'
+                ? 'Mentor Sineas'
+                : (reviewerNames.get(f.reviewed_by) ?? 'Admin'),
+            )
+          }
           setNames(reviewNames)
         }
       } catch {
@@ -257,7 +275,7 @@ export default function FilmDetailPage() {
   const embed = film.film_url ? videoEmbed(film.film_url) : null
   // Formulir ulasan hanya untuk film yang sudah dipublikasikan dan publik,
   // pengunjung yang login, dan bukan pemilik film sendiri.
-  const canReview = film.status === 'published' && film.visibility === 'public' && !!user && !isOwner && !isFounder && !isSmpStudent(profile)
+  const canReview = film.status === 'published' && film.visibility === 'public' && !!user && !isOwner && !isFounder && !isSmpStudent(profile) && film.jenjang !== 'smp'
 
   // Pengunjung (bukan pemilik/admin) yang membuka film draft/ditolak lewat
   // tautan langsung hanya melihat penjelasan, bukan isi film.
@@ -350,6 +368,7 @@ export default function FilmDetailPage() {
     try {
       const result = await requestParentConsent({
         studentId: user.id,
+        studentEmail: profile?.email,
         scope: 'tampil_publik',
         guardian,
         filmId: currentFilm.id,
@@ -418,7 +437,11 @@ export default function FilmDetailPage() {
       <p className="muted">
         {currentFilm.description ?? ''} · {filmStatusLabel(currentFilm.status)} · {visibilityLabel(currentFilm.visibility)}
         {ownerSchool ? ` · ${ownerSchool}` : ''}
-        {avg !== null ? ` · Rata-rata ulasan: ${avg.toFixed(1)} / 5 (${reviews.length} ulasan)` : ' · Belum ada ulasan'}
+        {currentFilm.jenjang === 'smp'
+          ? ''
+          : avg !== null
+            ? ` · Rata-rata ulasan: ${avg.toFixed(1)} / 5 (${reviews.length} ulasan)`
+            : ' · Belum ada ulasan'}
       </p>
       {currentFilm.status === 'rejected' && (isOwner || isAdmin) ? (
         <p className="error-box">
@@ -569,6 +592,7 @@ export default function FilmDetailPage() {
         </section>
       )}
 
+      {currentFilm.jenjang !== 'smp' && (
       <section className="section">
         <h2>Ulasan</h2>
         {reviewsError ? (
@@ -604,6 +628,7 @@ export default function FilmDetailPage() {
         )}
         {canReview && myReview && <p className="muted">Kamu sudah memberi ulasan untuk film ini ({myReview.rating} / 5). Satu ulasan per pengguna.</p>}
       </section>
+      )}
     </div>
   )
 }

@@ -22,6 +22,7 @@ import type {
   LessonResource,
   LibraryItem,
   LiveClass,
+  LiveClassAcknowledgement,
   MentorApplication,
   MentorApplicationInput,
   Module,
@@ -301,6 +302,24 @@ export async function fetchCourseGradebook(courseId: string): Promise<CourseGrad
   })
   if (error) throw error
   return data as CourseGradeBook
+}
+
+/** Status nilai resmi milik sendiri per kursus Sineas Muda (migrasi 162,
+ *  RPC get_my_grade_statuses): nilai akhir + kelayakan sertifikat +
+ *  serial sertifikat valid dari server. Halaman Gradebook pribadi hanya
+ *  menyatakan "Lulus" bila certificate_serial terisi. */
+export interface MyGradeStatus {
+  course_id: string
+  final_grade: number | null
+  eligible_grade: number | null
+  certificate_serial: string | null
+  final_practice_min: number | null
+}
+
+export async function fetchMyGradeStatuses(): Promise<MyGradeStatus[]> {
+  const { data, error } = await supabase.rpc('get_my_grade_statuses')
+  if (error) throw error
+  return (data ?? []) as MyGradeStatus[]
 }
 
 /** Ringkasan publik sebuah course untuk TAMU (logout) — K6. RLS courses
@@ -1665,6 +1684,46 @@ export async function createLiveClass(input: {
     .single()
   if (error) throw error
   return data as LiveClass
+}
+
+/**
+ * Pengakuan Kelas Daring milik satu siswa (migrasi 164), dibatasi ke
+ * lesson yang diberikan bila daftarnya tidak kosong. Melempar error
+ * apa adanya (termasuk tabel belum ada, PGRST205/42P01) supaya
+ * pemanggil bisa membedakan "belum diakui" dari "tabel belum
+ * diterapkan" dan jatuh ke pengakuan sesi lama, bukan mengunci siswa.
+ */
+export async function fetchLiveClassAcknowledgements(
+  userId: string,
+  lessonIds: string[],
+): Promise<LiveClassAcknowledgement[]> {
+  let query = supabase
+    .from('live_class_acknowledgements')
+    .select('*')
+    .eq('user_id', userId)
+  if (lessonIds.length > 0) query = query.in('lesson_id', lessonIds)
+  const { data, error } = await query
+  if (error) throw error
+  return (data ?? []) as LiveClassAcknowledgement[]
+}
+
+/**
+ * Simpan pengakuan Kelas Daring (migrasi 164): idempoten per
+ * (siswa, lesson, kelas live) — klik berulang tidak membuat baris
+ * ganda dan tidak mengubah acknowledged_at pertama.
+ */
+export async function acknowledgeLiveClass(
+  userId: string,
+  lessonId: string,
+  liveClassId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('live_class_acknowledgements')
+    .upsert(
+      { user_id: userId, lesson_id: lessonId, live_class_id: liveClassId },
+      { onConflict: 'user_id,lesson_id,live_class_id', ignoreDuplicates: true },
+    )
+  if (error) throw error
 }
 
 /** Batalkan satu kelas live (mentor course / admin). */

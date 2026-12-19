@@ -4,7 +4,7 @@
 // 13 Des 2026: "buat sama hanya style atau gambar nya yg sesuaikan"):
 // hero foto sapaan, jalan pintas 8 ubin, kartu ring progres, Kursus
 // Aktif, Komunitas, banner pengumuman, Rekomendasi Untukmu, Umpan
-// balik Terbaru, Tugas & Tenggat, Proyekku & Rekrutmen Kru, Acara
+// balik Terbaru, Tugas & Tenggat, Proyek Film Solo, Acara
 // Mendatang. Yang disesuaikan hanya gambar (sampul kursus SMP),
 // teks bahasa anak, dan aturan SMP: tanpa persentase, tanpa nilai,
 // Gambar header khusus (home-hero-film-crew), beda dari sampul kursus.
@@ -15,13 +15,20 @@ import { Link } from 'react-router-dom'
 import Icon from './icons'
 import type { IconName } from './icons'
 import { fmtDate, fmtDateOnly } from '../lib/guarded'
-import { fetchSmpAnnouncements, loadSmpHomeData } from '../lib/smpStudent'
-import type { SmpCourseProgress, SmpHomeData } from '../lib/smpStudent'
+import {
+  fetchSmpAnnouncements,
+  fetchSmpBendaWajib,
+  loadSmpHomeData,
+} from '../lib/smpStudent'
+import type {
+  SmpBendaWajib,
+  SmpCourseProgress,
+  SmpHomeData,
+} from '../lib/smpStudent'
 import type { Announcement, Profile } from '../lib/types'
 import type { SmpBadge } from '../lib/smpBadges'
 import {
   badgeNoteAuthorLabel,
-  fetchBadgeNoteAuthors,
   fetchMySmpBadgeMentorNotes,
   syncSmpBadgeAwards,
   type SmpBadgeAward,
@@ -35,7 +42,6 @@ const QUICK_TILES: { to: string; label: string; icon: IconName }[] = [
   { to: '/komunitas', label: 'Komunitas', icon: 'community' },
   { to: '/proyek-smp', label: 'Proyek', icon: 'project' },
   { to: '/karya-smp', label: 'Karya', icon: 'showcase' },
-  { to: '/kru', label: 'Pencari Kru', icon: 'crew' },
   { to: '/pengumuman', label: 'Pengumuman', icon: 'announcement' },
   { to: '/profil', label: 'Badge', icon: 'chart' },
   { to: '/profil', label: 'Profil', icon: 'user' },
@@ -103,7 +109,7 @@ export default function SmpHome({
   const [selectedBadge, setSelectedBadge] = useState<SmpBadge | null>(null)
   const [badgeAwards, setBadgeAwards] = useState<SmpBadgeAward[]>([])
   const [badgeNotes, setBadgeNotes] = useState<SmpBadgeMentorNote[]>([])
-  const [noteAuthors, setNoteAuthors] = useState<Map<string, { name: string; role: string }>>(new Map())
+  const [bendaWajib, setBendaWajib] = useState<SmpBendaWajib | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -143,13 +149,25 @@ export default function SmpHome({
         if (cancelled) return
         setBadgeAwards(awardRows)
         setBadgeNotes(noteRows)
-        fetchBadgeNoteAuthors(noteRows.map((n) => n.mentor_id))
-          .then((authors) => { if (!cancelled) setNoteAuthors(authors) })
-          .catch(() => undefined)
+        // Nama mentor tidak diambil/ditampilkan ke anak (audit
+        // 19 Des 2026): label penulis cukup "Mentor Sineas".
       })
       .catch(() => {
         // Detail badge tetap tampil tanpa tanggal/catatan mentor.
       })
+    return () => {
+      cancelled = true
+    }
+  }, [primaryCourseId])
+
+  useEffect(() => {
+    if (!primaryCourseId) return
+    let cancelled = false
+    fetchSmpBendaWajib(primaryCourseId)
+      .then((row) => {
+        if (!cancelled) setBendaWajib(row)
+      })
+      .catch(() => undefined)
     return () => {
       cancelled = true
     }
@@ -227,8 +245,8 @@ export default function SmpHome({
             >
               Lanjut Belajar →
             </Link>
-            <Link to="/kru" className="btn btn-outline-light">
-              Cari Kru
+            <Link to="/proyek-smp" className="btn btn-outline-light">
+              Film Solo Saya
             </Link>
           </div>
           {!primary && available && (
@@ -525,7 +543,7 @@ export default function SmpHome({
           </section>
 
           <section className="section">
-            <h2>Proyek &amp; Kru</h2>
+            <h2>Proyek Film Solo</h2>
             <ul className="discussion-list">
               <li className="discussion-item">
                 <p className="discussion-meta">Proyek akhir</p>
@@ -545,8 +563,17 @@ export default function SmpHome({
               </li>
               <li className="discussion-item">
                 <p className="discussion-meta">Benda Wajib</p>
-                <h3>Siapkan Benda Wajib angkatanmu</h3>
-                <p>Benda wajib diumumkan mentor di awal Modul 5 dan harus muncul di film solomu.</p>
+                <h3>
+                  {bendaWajib
+                    ? `Benda Wajib angkatanmu: ${bendaWajib.benda}`
+                    : 'Benda Wajib belum diumumkan'}
+                </h3>
+                <p>
+                  {bendaWajib
+                    ? (bendaWajib.catatan?.trim() ||
+                      'Benda ini harus muncul secara wajar di film solomu.')
+                    : 'Mentor mengumumkan Benda Wajib di awal Modul 5. Belum ada pengumuman tercatat, jadi belum ada benda yang harus kamu siapkan.'}
+                </p>
                 <p>
                   <Link to="/proyek-smp">Lihat Proyek Film Solo →</Link>
                 </p>
@@ -580,11 +607,7 @@ export default function SmpHome({
                   ?.note ?? null)
               : null,
             mentorNoteAuthor: selectedBadge.key
-              ? badgeNoteAuthorLabel(
-                  noteAuthors.get(
-                    badgeNotes.find((n) => n.badge_key === selectedBadge.key)?.mentor_id ?? '',
-                  ),
-                )
+              ? badgeNoteAuthorLabel(undefined)
               : null,
           }}
           onClose={() => setSelectedBadge(null)}

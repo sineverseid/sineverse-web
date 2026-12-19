@@ -11,7 +11,6 @@ import { useEffect, useMemo, useState } from 'react'
 import type { SmpBadge } from '../lib/smpBadges'
 import {
   badgeNoteAuthorLabel,
-  fetchBadgeNoteAuthors,
   fetchMySmpBadgeMentorNotes,
   markSmpBadgeCelebrated,
   syncSmpBadgeAwards,
@@ -32,7 +31,6 @@ export default function SmpBadgeGrid({
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [awards, setAwards] = useState<SmpBadgeAward[]>([])
   const [mentorNotes, setMentorNotes] = useState<SmpBadgeMentorNote[]>([])
-  const [noteAuthors, setNoteAuthors] = useState<Map<string, { name: string; role: string }>>(new Map())
   const [celebratingKey, setCelebratingKey] = useState<string | null>(null)
 
   const earnedKeySignature = useMemo(
@@ -56,9 +54,6 @@ export default function SmpBadgeGrid({
         if (cancelled) return
         setAwards(awardRows)
         setMentorNotes(noteRows)
-        fetchBadgeNoteAuthors(noteRows.map((n) => n.mentor_id))
-          .then((authors) => { if (!cancelled) setNoteAuthors(authors) })
-          .catch(() => undefined)
         const fresh = awardRows.find((a) => a.is_new)
         if (fresh) setCelebratingKey(fresh.badge_key)
       } catch {
@@ -146,11 +141,7 @@ export default function SmpBadgeGrid({
               ? (noteByKey.get(selected.key) ?? null)
               : null,
             mentorNoteAuthor: selected.key
-              ? badgeNoteAuthorLabel(
-                  noteAuthors.get(
-                    mentorNotes.find((n) => n.badge_key === selected.key)?.mentor_id ?? '',
-                  ),
-                )
+              ? badgeNoteAuthorLabel(undefined)
               : null,
           }}
           onClose={() => setSelectedId(null)}

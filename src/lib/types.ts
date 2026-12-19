@@ -136,6 +136,14 @@ export interface Assignment {
   kind?: AssignmentKind
   /** Migrasi 150: tugas mingguan = proyek kecil nyata, wajib bukti karya. */
   mini_project?: boolean
+  /** Migrasi 162: false = tugas data uji/arsip, tidak dihitung nilai
+   *  akhir/gradebook dan tidak tampil ke siswa. Belum ada kolom = true. */
+  counts_toward_grade?: boolean
+  /** Migrasi 163 (audit Sineas Cilik): bukti yang wajib dikumpulkan.
+   *  'teks' = jawaban teks cukup; selain itu tugas foto/video tidak
+   *  bisa dikumpulkan teks saja (UI + trigger server). Kolom belum
+   *  ada = undefined, dibaca sebagai 'teks'. */
+  evidence_kind?: 'teks' | 'foto' | 'video' | 'foto_atau_video' | 'file_atau_tautan'
 }
 
 /** Jenis tugas (migrasi 015). */
@@ -151,6 +159,8 @@ export interface Submission {
   feedback: string | null
   submitted_at: string
   graded_at: string | null
+  /** Migrasi 009: draf tidak dihitung terkumpul (progres/kunci SMP). */
+  is_draft?: boolean | null
 }
 
 // --- 014: rubrik terstruktur + pengiriman multi-file ------------------------
@@ -210,6 +220,8 @@ export interface Quiz {
   // atau 'posttest'. Opsional: kuis lama yang dibuat sebelum 015 dibaca
   // sebagai 'quiz' (pakai q.kind ?? 'quiz' di pemakaian).
   kind?: QuizKind
+  /** Migrasi 162: true = kuis arsip, tidak tampil/bisa dikerjakan siswa. */
+  is_archived?: boolean
 }
 
 /** Jenis kuis (migrasi 015). */
@@ -224,6 +236,22 @@ export interface LiveClass {
   meet_url: string | null
   created_by: string | null
   created_at: string
+}
+
+/**
+ * Pengakuan Kelas Daring tersimpan (migrasi 164): siswa sudah membuka
+ * tautan / mencatat jadwal kelas live untuk satu lesson tertentu.
+ * Kelas live sendiri level course (tanpa lesson_id), tetapi langkah
+ * "Tautan Kelas Daring" ada di tiap lesson, jadi pengakuannya dicatat
+ * per (siswa, lesson, kelas live) — mengakui di Pertemuan 1 tidak
+ * membuka langkah yang sama di Pertemuan 2.
+ */
+export interface LiveClassAcknowledgement {
+  id: string
+  user_id: string
+  lesson_id: string
+  live_class_id: string
+  acknowledged_at: string
 }
 
 /**
@@ -270,6 +298,13 @@ export interface GradeBookParticipant {
   forum: GradeBookActivity & { posts: number; discussion_score: number | null }
   kuesioner: { done: number; total: number }
   materi: { done: number; total: number }
+  /** Migrasi 162: status resmi dari server. Opsional agar halaman tetap
+   *  jalan sebelum migrasi diterapkan — tanpa field ini status tidak
+   *  pernah dinyatakan lulus. */
+  final_grade?: number | null
+  eligible_grade?: number | null
+  certificate_serial?: string | null
+  final_practice_min?: number | null
 }
 
 export interface CourseGradeBook {

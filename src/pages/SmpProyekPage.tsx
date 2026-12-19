@@ -17,8 +17,8 @@ import { isSmpStudent } from '../lib/childSafety'
 import { fetchMyFinalProjects, fetchProjectTasks } from '../lib/finalProjects'
 import type { FinalProject, FinalProjectTask } from '../lib/finalProjects'
 import { fmtDateOnly } from '../lib/guarded'
-import { loadSmpHomeData } from '../lib/smpStudent'
-import type { SmpCourseProgress } from '../lib/smpStudent'
+import { fetchSmpBendaWajib, loadSmpHomeData } from '../lib/smpStudent'
+import type { SmpBendaWajib, SmpCourseProgress } from '../lib/smpStudent'
 
 const STAGE_HINT: Record<number, string> = {
   10: 'Rencana film soloku: ide, naskah, Benda Wajib, jadwal syuting di rumah.',
@@ -40,6 +40,7 @@ export default function SmpProyekPage() {
   const [projects, setProjects] = useState<FinalProject[]>([])
   const [tasks, setTasks] = useState<Map<string, FinalProjectTask[]>>(new Map())
   const [error, setError] = useState<string | null>(null)
+  const [bendaWajib, setBendaWajib] = useState<SmpBendaWajib | null>(null)
 
   useEffect(() => {
     if (!user || !smp) return
@@ -52,6 +53,11 @@ export default function SmpProyekPage() {
         ])
         if (cancelled) return
         setProgress(home.progress[0] ?? null)
+        if (home.progress[0]) {
+          fetchSmpBendaWajib(home.progress[0].course.id)
+            .then((row) => { if (!cancelled) setBendaWajib(row) })
+            .catch(() => undefined)
+        }
         setProjects(myProjects)
         if (myProjects.length > 0) {
           const taskLists = await Promise.all(
@@ -91,7 +97,7 @@ export default function SmpProyekPage() {
   }
 
   const module5 = progress?.lessonStates.filter((s) => s.module.order_index === 5) ?? []
-  const journalSubmissions = (progress?.submissions ?? []).filter((s) =>
+  const journalSubmissions = (progress?.submissions ?? []).filter((s) => !s.is_draft).filter((s) =>
     module5.some((stage) => stage.assignments.some((a) => a.id === s.assignment_id)),
   )
   const deadlines = module5
@@ -124,8 +130,10 @@ export default function SmpProyekPage() {
         </p>
         <ul className="smp-task-list">
           <li>
-            <strong>Benda Wajib:</strong> masukkan benda wajib angkatanmu ke dalam film,
-            diumumkan mentor di awal Modul 5.
+            <strong>Benda Wajib:</strong>{' '}
+            {bendaWajib
+              ? `${bendaWajib.benda} — masukkan benda ini secara wajar ke dalam film solomu.${bendaWajib.catatan?.trim() ? ` ${bendaWajib.catatan.trim()}` : ''}`
+              : 'belum diumumkan. Mentor mengumumkannya di awal Modul 5; belum ada pengumuman tercatat, jadi belum ada benda yang harus kamu siapkan.'}
           </li>
           <li>
             <strong>Izin keluarga:</strong> minta izin orang tua/wali dan keluarga yang

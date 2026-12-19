@@ -1052,6 +1052,7 @@ Deno.serve(async (req) => {
   let userId: string | null = null;
   let role = 'guest';
   let isSmpStudent = false;
+  let profileJenjang: string | null = null;
   // Token session mentah — disimpan agar cabang status Tahap 3 bisa
   // meneruskannya ke RPC get_my_sinebot_status (RPC memakai auth.uid()).
   let sessionToken: string | null = null;
@@ -1076,8 +1077,11 @@ Deno.serve(async (req) => {
     role = dbRole === 'siswa' || dbRole === 'mentor' || dbRole === 'admin'
       ? dbRole
       : 'siswa'; // login tapi tanpa baris profiles yang valid: perlakukan sbg siswa
-    isSmpStudent = role === 'siswa' &&
-      (profile as { jenjang?: unknown } | null)?.jenjang === 'smp';
+    const jenjangRaw = (profile as { jenjang?: unknown } | null)?.jenjang;
+    profileJenjang = jenjangRaw === 'smp' || jenjangRaw === 'sma' || jenjangRaw === 'smk'
+      ? jenjangRaw
+      : null;
+    isSmpStudent = role === 'siswa' && profileJenjang === 'smp';
     if (dbRole !== role) {
       console.warn(`[sinebot] role profiles tak dikenal/absen untuk ${userId}`);
     }
@@ -1317,6 +1321,9 @@ Deno.serve(async (req) => {
       p_query: message,
       p_role: role,
       p_limit: aiSettings.kbResultLimit,
+      // KB tersaring jenjang (migrasi 163): Sineas Cilik hanya
+      // artikel jenjang SMP + umum aman, bukan alur Sineas Muda.
+      p_jenjang: profileJenjang,
     });
     if (kbErr) {
       // Retrieval rusak bukan alasan mematikan chat: perlakukan sebagai

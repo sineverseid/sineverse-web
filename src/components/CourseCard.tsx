@@ -24,7 +24,14 @@ export interface CourseCardProps {
 export default function CourseCard({ course, status, progress, mentorName, metaExtra }: CourseCardProps) {
   const pct =
     progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0
-  const meta = [course.category ?? 'Perfilman', course.level ?? 'Semua level', mentorName ?? null]
+  // Nama mentor tidak ditampilkan pada kursus Sineas Cilik (audit
+  // 19 Des 2026): cukup sebutan peran "Mentor Sineas".
+  const mentorLabel = isSmpCourse(course)
+    ? mentorName
+      ? 'Mentor Sineas'
+      : null
+    : (mentorName ?? null)
+  const meta = [course.category ?? 'Perfilman', course.level ?? 'Semua level', mentorLabel]
     .filter((v): v is string => !!v)
     .join(' • ')
   return (

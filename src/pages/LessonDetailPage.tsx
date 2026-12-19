@@ -17,6 +17,7 @@ import CourseIndexDrawer from '../components/CourseIndexDrawer'
 import Icon from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import {
+  acknowledgeLiveClass,
   fetchAssignmentsForLessons,
   fetchCourse,
   fetchCourseLessons,
@@ -28,6 +29,7 @@ import {
   fetchLessonProgressFor,
   fetchLessonResources,
   fetchLessons,
+  fetchLiveClassAcknowledgements,
   fetchLiveClasses,
   fetchModules,
   fetchProfileNames,
@@ -307,6 +309,10 @@ export default function LessonDetailPage() {
   const [liveClasses, setLiveClasses] = useState<LiveClass[]>([])
   const [liveClassesError, setLiveClassesError] = useState<string | null>(null)
   const [vconAcknowledged, setVconAcknowledged] = useState(false)
+  // Pengakuan Kelas Daring tersimpan di server (migrasi 164): id kelas
+  // live yang sudah diakui siswa untuk lesson ini. vconAcknowledged di
+  // atas tetap sebagai pengakuan sesi bila simpan/muat gagal.
+  const [vconAckedClassIds, setVconAckedClassIds] = useState<Set<string>>(new Set())
   const [attachments, setAttachments] = useState<DiscussionAttachment[]>([])
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null)
   // (D26) Thread topik: dibuka dari baris prompt tabel Topik — kartu
@@ -458,6 +464,7 @@ export default function LessonDetailPage() {
       setLiveClasses([])
       setLiveClassesError(null)
       setVconAcknowledged(false)
+      setVconAckedClassIds(new Set())
       setAttachments([])
       setSelectedThreadId(null)
       setNewPostFile(null)
@@ -620,19 +627,31 @@ export default function LessonDetailPage() {
               const course = await fetchCourse(courseInfo.courseId)
               if (!course || course.mentor_id === user.id) return
               if (isSmpCourse(course)) {
+                // Kunci kumulatif 12 pertemuan (migrasi 163): terbuka
+                // hanya setelah tugas SEMUA pertemuan sebelumnya
+                // terkumpul bukan draf — sama seperti trigger server.
                 const ordered = await fetchCourseLessons(courseInfo.courseId)
                 const idx = ordered.findIndex((x) => x.id === l.id)
                 if (idx <= 0) return
-                const prev = ordered[idx - 1]
-                const prevAssignments = await fetchAssignmentsForLessons([prev.id])
-                if (prevAssignments.length === 0) return
+                const earlier = ordered.slice(0, idx)
+                const earlierAssignments = await fetchAssignmentsForLessons(
+                  earlier.map((x) => x.id),
+                )
+                if (earlierAssignments.length === 0) return
                 const subs = await fetchSubmissions(user.id)
-                const submitted = new Set(subs.map((s) => s.assignment_id))
-                if (!prevAssignments.every((a) => submitted.has(a.id))) {
+                const submitted = new Set(
+                  subs.filter((s) => !s.is_draft).map((s) => s.assignment_id),
+                )
+                const firstOpen = earlier.find((x) =>
+                  earlierAssignments.some(
+                    (a) => a.lesson_id === x.id && !submitted.has(a.id),
+                  ),
+                )
+                if (firstOpen) {
                   seqLocked = true
                   if (!cancelled) {
                     setSequentialLockText(
-                      `Pertemuan ini terkunci. Kumpulkan dulu tugas Pertemuan ${idx} (${prev.title}) untuk membukanya.`,
+                      `Pertemuan ini terkunci. Kumpulkan dulu tugas Pertemuan ${ordered.indexOf(firstOpen) + 1} (${firstOpen.title}) untuk membukanya.`,
                     )
                   }
                 }
@@ -681,6 +700,20 @@ export default function LessonDetailPage() {
             } catch {
               if (!cancelled) setLiveClassesError('Kelas daring gagal dimuat.')
               return [] as LiveClass[]
+            }
+          })(),
+          (async () => {
+            // Pengakuan Kelas Daring tersimpan (migrasi 164) untuk
+            // lesson ini. Gagal (termasuk tabel belum diterapkan) =
+            // belum terbaca; pengakuan sesi lewat klik tetap jalan.
+            if (!user) return
+            try {
+              const acks = await fetchLiveClassAcknowledgements(user.id, [l.id])
+              if (!cancelled) {
+                setVconAckedClassIds(new Set(acks.map((a) => a.live_class_id)))
+              }
+            } catch {
+              // Biarkan kosong.
             }
           })(),
         ])
@@ -895,7 +928,23 @@ export default function LessonDetailPage() {
   const upcomingLive = liveClasses.filter(
     (lc) => lc.scheduled_at && new Date(lc.scheduled_at).getTime() >= Date.now(),
   )
-  const vconDone = upcomingLive.length === 0 || vconAcknowledged || !!liveClassesError
+  const vconDone =
+    upcomingLive.length === 0 ||
+    vconAcknowledged ||
+    upcomingLive.some((lc) => vconAckedClassIds.has(lc.id)) ||
+    !!liveClassesError
+  // Akui Kelas Daring: buka langkahnya seketika, simpan ke server
+  // (migrasi 164). Gagal simpan diberitahu jujur lewat notice.
+  const acknowledgeVcon = (liveClassId: string) => {
+    setVconAcknowledged(true)
+    setVconAckedClassIds((prev) => new Set(prev).add(liveClassId))
+    if (!user || !lesson) return
+    void acknowledgeLiveClass(user.id, lesson.id, liveClassId).catch(() => {
+      setNotice(
+        'Pengakuan Kelas Daring belum bisa disimpan ke server. Langkah ini terbuka untuk sesi ini; akui lagi nanti agar tersimpan.',
+      )
+    })
+  }
   const myDiscussionCount = user
     ? discussions.filter((d) => d.user_id === user.id).length
     : 0
@@ -956,7 +1005,9 @@ export default function LessonDetailPage() {
   const videoStepLabel = videoAjarResources.length > 0 ? 'Video Ajar' : 'Video Pendukung'
   const pptResources = materiResources.filter((r) => r.kind === 'pdf')
   const artikelResources = materiResources.filter(
-    (r) => r.kind === 'link' || (r.kind === 'reading' && r.url),
+    (r) =>
+      (r.kind === 'link' || (r.kind === 'reading' && r.url)) &&
+      !r.title.startsWith('Materi Inti SINEVERSE'),
   )
   const lainResources = materiResources.filter((r) => r.kind === 'image' || r.kind === 'file')
 
@@ -1967,7 +2018,7 @@ export default function LessonDetailPage() {
         lockedMateri ? (
           lockBox(firstUnfinished)
         ) : artikelResources.length === 0 ? (
-          <p className="no-content">Belum ada referensi luar untuk pertemuan ini.</p>
+          <p className="no-content">Belum ada referensi luar untuk pertemuan ini. Bahan utamanya materi inti SINEVERSE di langkah 2; referensi luar hanya bacaan pendukung dan belum ditambahkan untuk pertemuan ini.</p>
         ) : (
           <>
             <p className="muted">
@@ -1996,7 +2047,7 @@ export default function LessonDetailPage() {
         lockedMateri ? (
           lockBox(firstUnfinished)
         ) : lainResources.length === 0 ? (
-          <p className="no-content">Belum ada pendukung lain untuk pertemuan ini.</p>
+          <p className="no-content">Belum ada pendukung lain untuk pertemuan ini. Bahan utamanya materi inti SINEVERSE di langkah 2.</p>
         ) : (
           <ul className="list">
             {lainResources.map((r, i) => (
@@ -2054,7 +2105,7 @@ export default function LessonDetailPage() {
           ) : liveClassesError ? (
             <p className="error-box">{liveClassesError}</p>
           ) : upcomingLive.length === 0 ? (
-            <p className="empty">Tidak ada kelas daring — lanjut ke Forum Diskusi.</p>
+            <p className="empty">Belum ada kelas daring yang dijadwalkan untuk pertemuan ini — langkah ini otomatis terpenuhi, lanjut ke Forum Diskusi.</p>
           ) : (
             <>
               <p>Berikut adalah tautan kelas daring untuk Pertemuan ini</p>
@@ -2079,13 +2130,28 @@ export default function LessonDetailPage() {
                             href={url}
                             target="_blank"
                             rel="noreferrer"
-                            onClick={() => setVconAcknowledged(true)}
+                            onClick={() => acknowledgeVcon(lc.id)}
                           >
                             <Icon name="link" size={16} /> {joinLabel}
                           </a>
                         </p>
                       ) : (
                         <p className="muted" style={{ margin: 0 }}>Tautan kelas daring belum tersedia.</p>
+                      )}
+                      {vconAckedClassIds.has(lc.id) ? (
+                        <p className="muted" style={{ margin: '0.25rem 0 0' }}>
+                          Sudah kamu akui ✓
+                        </p>
+                      ) : (
+                        <p style={{ margin: '0.25rem 0 0' }}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-small"
+                            onClick={() => acknowledgeVcon(lc.id)}
+                          >
+                            Saya sudah mencatat jadwal ini
+                          </button>
+                        </p>
                       )}
                     </li>
                   )

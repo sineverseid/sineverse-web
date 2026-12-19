@@ -2,6 +2,8 @@
 // Hanya tampil untuk siswa terdaftar; satu rating per mentor per kursus,
 // bisa diubah. Server (RLS mentor_ratings) yang menggerbang.
 import { useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
+import { isSmpStudent } from '../lib/childSafety'
 import { friendlyError } from '../lib/friendlyError'
 import { fetchProfileNames, supabase } from '../lib/supabase'
 
@@ -20,6 +22,10 @@ export default function MentorRatingForm({
   mainMentorId: string | null
   studentId: string
 }) {
+  const { profile } = useAuth()
+  // Sineas Cilik tidak memberi rating bintang ke mentor dan nama
+  // mentor tidak ditampilkan ke anak (audit 19 Des 2026).
+  const smp = isSmpStudent(profile)
   const [teachers, setTeachers] = useState<Teacher[]>([])
   const [mine, setMine] = useState<Record<string, number>>({})
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -27,6 +33,7 @@ export default function MentorRatingForm({
   const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
+    if (smp) return
     let cancelled = false
     async function load() {
       const { data: coRows } = await supabase
@@ -65,7 +72,7 @@ export default function MentorRatingForm({
     return () => {
       cancelled = true
     }
-  }, [courseId, mainMentorId, studentId])
+  }, [courseId, mainMentorId, studentId, smp])
 
   async function rate(mentorId: string, rating: number) {
     setBusyId(mentorId)
@@ -92,7 +99,7 @@ export default function MentorRatingForm({
     }
   }
 
-  if (teachers.length === 0) return null
+  if (smp || teachers.length === 0) return null
 
   return (
     <section className="section" aria-label="Rating mentor">

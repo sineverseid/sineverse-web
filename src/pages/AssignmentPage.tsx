@@ -284,9 +284,42 @@ export default function AssignmentPage() {
       setNotice('Belajar materinya dulu, lalu proyek kecil ini terbuka.')
       return
     }
+    if (isWeeklyProject && content.trim().length < 10) {
+      setNotice('Catatan proses wajib diisi minimal 10 karakter. Ceritakan cara kamu membuat karya ini.')
+      return
+    }
     if (isWeeklyProject && files.length === 0 && !/https?:\/\//i.test(content)) {
       setNotice('Belum bisa dikirim. Lampirkan file karya, atau tulis tautan karyamu di catatan proses.')
       return
+    }
+    // Migrasi 163: tugas Sineas Cilik yang meminta foto/video tidak
+    // bisa dikumpulkan teks saja (trigger server menegakkan hal sama).
+    if (smpAssignment) {
+      const kind = currentAssignment.evidence_kind ?? 'teks'
+      const isPhoto = (f: File) =>
+        f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)
+      const isVideo = (f: File) =>
+        f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(f.name)
+      if (kind === 'foto' && !files.some(isPhoto)) {
+        setNotice('Tugas ini meminta foto. Lampirkan file fotonya ya, teks saja belum cukup.')
+        return
+      }
+      if (kind === 'video' && !files.some(isVideo)) {
+        setNotice('Tugas ini meminta video. Lampirkan file videonya ya, teks saja belum cukup.')
+        return
+      }
+      if (kind === 'foto_atau_video' && !files.some((f) => isPhoto(f) || isVideo(f))) {
+        setNotice('Tugas ini meminta foto atau klip video. Lampirkan filenya ya, teks saja belum cukup.')
+        return
+      }
+      if (
+        kind === 'file_atau_tautan' &&
+        files.length === 0 &&
+        !/https?:\/\//i.test(content)
+      ) {
+        setNotice('Lampirkan file filmmu, atau tulis tautan filmnya di jawaban. Teks saja belum cukup.')
+        return
+      }
     }
     setBusy(true)
     setNotice(null)
@@ -377,10 +410,31 @@ export default function AssignmentPage() {
         </p>
       )}
       <section className="section">
-        <h2>Deskripsi &amp; Rubrik</h2>
-        <div className="lesson-content">
-          {assignment.rubric ?? assignment.description ?? 'Belum ada deskripsi/rubrik untuk tugas ini.'}
-        </div>
+        {smpAssignment ? (
+          <>
+            <h2>Deskripsi &amp; Rubrik</h2>
+            <div className="lesson-content">
+              {assignment.rubric ?? assignment.description ?? 'Belum ada deskripsi/rubrik untuk tugas ini.'}
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Sineas Muda: instruksi dan rubrik dua hal berbeda —
+                rubrik tidak boleh menutup instruksi tugas. Keduanya
+                ditampilkan apa adanya; yang kosong dinyatakan jujur,
+                tidak digantikan teks lain. */}
+            <h2>Instruksi Tugas</h2>
+            <div className="lesson-content">
+              {assignment.description ?? 'Belum ada instruksi tertulis untuk tugas ini.'}
+            </div>
+            {assignment.rubric && (
+              <>
+                <h3>Rubrik Penilaian</h3>
+                <div className="lesson-content">{assignment.rubric}</div>
+              </>
+            )}
+          </>
+        )}
         {rubric && rubric.criteria.length > 0 && (
           <div>
             <h3>{rubric.rubric.title}</h3>
@@ -442,8 +496,31 @@ export default function AssignmentPage() {
           <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={6} placeholder={(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'Ceritakan cara kamu membuat karya ini. Tautan karya juga boleh ditulis di sini.' : 'Tulis jawabanmu di sini…'} />
         </label>
         <label>
-          {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'File karya (wajib, kecuali tautan karya sudah ditulis di catatan)' : 'File jawaban (opsional, boleh lebih dari satu)'}
-          <input type="file" multiple onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+          {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment
+            ? 'File karya (wajib, kecuali tautan karya sudah ditulis di catatan)'
+            : smpAssignment && assignment.evidence_kind === 'foto'
+              ? 'File foto (wajib, boleh lebih dari satu)'
+              : smpAssignment && assignment.evidence_kind === 'video'
+                ? 'File video (wajib)'
+                : smpAssignment && assignment.evidence_kind === 'foto_atau_video'
+                  ? 'File foto atau klip video (wajib)'
+                  : smpAssignment && assignment.evidence_kind === 'file_atau_tautan'
+                    ? 'File film (wajib, kecuali tautan film sudah ditulis di jawaban)'
+                    : 'File jawaban (opsional, boleh lebih dari satu)'}
+          <input
+            type="file"
+            multiple
+            accept={
+              smpAssignment && assignment.evidence_kind === 'foto'
+                ? 'image/*'
+                : smpAssignment && assignment.evidence_kind === 'video'
+                  ? 'video/*'
+                  : smpAssignment && assignment.evidence_kind === 'foto_atau_video'
+                    ? 'image/*,video/*'
+                    : undefined
+            }
+            onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+          />
         </label>
         {files.length > 0 && (
           <ul>

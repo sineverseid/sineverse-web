@@ -74,7 +74,11 @@ async function loadCourseProgress(
     fetchCourseLessons(course.id),
   ])
   const assignments = await fetchAssignmentsForLessons(lessons.map((l) => l.id))
-  const submittedIds = new Set(submissions.map((s) => s.assignment_id))
+  // Sumber benar progres Sineas Cilik = tugas TERKUMPUL (bukan draf,
+  // bukan lesson_progress). Draf tidak membuka pertemuan berikutnya.
+  const submittedIds = new Set(
+    submissions.filter((s) => !s.is_draft).map((s) => s.assignment_id),
+  )
   const modules = mods.map((m) => ({
     ...m,
     lessons: lessons.filter((l) => l.module_id === m.id),
@@ -102,12 +106,16 @@ async function loadCourseProgress(
       locked: false,
     }
   })
-  // Kunci berurutan Fase 3: pertemuan i terkunci bila tugas pertemuan
-  // sebelumnya belum semua terkumpul (pertemuan tanpa tugas tidak
-  // mengunci, sama seperti penegakan di halaman pelajaran).
-  for (let i = 1; i < lessonStates.length; i += 1) {
-    const prev = lessonStates[i - 1]
-    lessonStates[i].locked = prev.assignments.length > 0 && !prev.submitted
+  // Kunci berurutan 12 pertemuan (kumulatif, cermin trigger server
+  // migrasi 163): pertemuan i terkunci bila ADA pertemuan sebelumnya
+  // yang tugasnya belum semua terkumpul (pertemuan tanpa tugas tidak
+  // mengunci).
+  let earlierUnsubmitted = false
+  for (let i = 0; i < lessonStates.length; i += 1) {
+    lessonStates[i].locked = earlierUnsubmitted
+    if (lessonStates[i].assignments.length > 0 && !lessonStates[i].submitted) {
+      earlierUnsubmitted = true
+    }
   }
 
   const nextLesson =
@@ -312,4 +320,34 @@ export function smpFilmDisplayStatus(
     hint: 'Hanya kamu dan mentor moderator yang bisa melihat karya ini. Buka karya untuk meminta izin tampil publik.',
     tone: 'privat',
   }
+}
+
+// ---------------------------------------------------------------------------
+// Benda Wajib angkatan (migrasi 163): sumber data jujur dari tabel
+// smp_benda_wajib yang diumumkan admin/mentor pengampu kursus SMP.
+// Belum ada baris aktif = belum diumumkan (null) — UI menyatakan itu
+// apa adanya, tidak mengarang benda. Tabel belum ada (migrasi belum
+// diterapkan) juga null.
+// ---------------------------------------------------------------------------
+
+export interface SmpBendaWajib {
+  id: string
+  course_id: string
+  benda: string
+  catatan: string | null
+  announced_at: string
+}
+
+export async function fetchSmpBendaWajib(
+  courseId: string,
+): Promise<SmpBendaWajib | null> {
+  const { data, error } = await supabase
+    .from('smp_benda_wajib')
+    .select('id,course_id,benda,catatan,announced_at')
+    .eq('course_id', courseId)
+    .eq('is_active', true)
+    .order('announced_at', { ascending: false })
+    .limit(1)
+  if (error) return null
+  return ((data ?? [])[0] as SmpBendaWajib | undefined) ?? null
 }

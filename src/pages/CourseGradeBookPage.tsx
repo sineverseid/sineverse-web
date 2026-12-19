@@ -13,16 +13,20 @@
 //
 // Data ASLI dari RPC get_course_gradebook (migrasi 088): mentor/admin
 // melihat semua peserta, siswa hanya barisnya sendiri (dibatasi di RPC).
-// Nilai Akhir memakai rumus yang sama dengan "Nilai Saya"
-// (lib/grading.buildGradeComponents — Pretest 5% + Posttest 15% + Tugas
-// mingguan 30% + Tugas praktik akhir 40% + Diskusi 10%; nilai akhir +
-// lulus HANYA bila kelima komponen wajib ada nilainya, komponen kosong
-// = "Belum lengkap"). "—" = belum ada nilai, bukan 0.
+// Nilai Akhir + status lulus dari server (migrasi 162: final_grade,
+// eligible_grade, certificate_serial per peserta). Klien tidak
+// menghitung lulus; "Lulus" hanya bila sertifikat valid sudah terbit.
+// Komponen klien hanya untuk daftar yang belum dinilai.
+// "—" = belum ada nilai, bukan 0.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { GRADEBOOK_WEIGHTS, PASSING_GRADE } from '../lib/brand'
-import { buildGradeComponents, missingGradeComponents } from '../lib/grading'
+import {
+  buildGradeComponents,
+  missingGradeComponents,
+  serverGradeVerdict,
+} from '../lib/grading'
 import { fetchCourse, fetchCourseGradebook } from '../lib/supabase'
 import { downloadXlsx, type XlsxCell } from '../lib/xlsx'
 import type {
@@ -52,7 +56,24 @@ function finalFor(p: GradeBookParticipant) {
     GRADEBOOK_WEIGHTS,
     PASSING_GRADE,
   )
-  return { hasAnyGrade, components, missing: missingGradeComponents(components) }
+  // Migrasi 162: nilai akhir + status lulus dari server, bukan hitungan
+  // klien. Komponen di atas hanya untuk daftar yang belum dinilai.
+  const verdict = serverGradeVerdict(
+    {
+      finalGrade: p.final_grade ?? null,
+      eligibleGrade: p.eligible_grade ?? null,
+      certificateSerial: p.certificate_serial ?? null,
+      finalPracticeMin: p.final_practice_min ?? null,
+    },
+    PASSING_GRADE,
+  )
+  return {
+    hasAnyGrade,
+    components,
+    missing: missingGradeComponents(components),
+    verdict,
+    serverFinal: p.final_grade ?? null,
+  }
 }
 
 function scorePill(avg: number | null, label: string) {
@@ -164,7 +185,7 @@ export default function CourseGradeBookPage() {
         'Status',
       ],
       ...book.participants.map((p) => {
-        const { hasAnyGrade, components, missing } = finalFor(p)
+        const { hasAnyGrade, missing, verdict, serverFinal } = finalFor(p)
         return [
           p.name ?? '—',
           p.province ?? '—',
@@ -182,14 +203,16 @@ export default function CourseGradeBookPage() {
           p.forum.discussion_score,
           `${p.kuesioner.done}/${p.kuesioner.total}`,
           `${p.materi.done}/${p.materi.total}`,
-          components.complete ? components.final : null,
+          serverFinal,
           !hasAnyGrade
             ? 'Belum ada nilai'
-            : !components.complete
-              ? `Belum lengkap (belum dinilai: ${missing.join(', ')})`
-              : components.passed
-                ? 'Lulus'
-                : 'Belum lulus',
+            : verdict.label === 'Belum lengkap'
+              ? missing.length > 0
+                ? `Belum lengkap (belum dinilai: ${missing.join(', ')})`
+                : 'Belum lengkap (ada komponen yang belum selesai dinilai semua)'
+              : verdict.detail
+                ? `${verdict.label} — ${verdict.detail}`
+                : verdict.label,
         ] as XlsxCell[]
       }),
     ]
@@ -234,7 +257,7 @@ export default function CourseGradeBookPage() {
         <p className="empty">Belum ada peserta di kursus ini. Siswa yang mendaftar akan tampil di sini.</p>
       ) : (
         book.participants.map((p) => {
-          const { hasAnyGrade, components, missing } = finalFor(p)
+          const { hasAnyGrade, missing, verdict, serverFinal } = finalFor(p)
           return (
             <section key={p.user_id} className="activity-card" aria-label={p.name ?? 'Peserta'}>
               <p
@@ -297,20 +320,30 @@ export default function CourseGradeBookPage() {
                       <td>
                         {!hasAnyGrade ? (
                           <span className="muted">—</span>
-                        ) : !components.complete ? (
+                        ) : serverFinal === null ? (
                           <span className="muted">
                             Belum lengkap
                             <br />
-                            <small>Belum dinilai: {missing.join(', ')}</small>
+                            <small>
+                              {missing.length > 0
+                                ? `Belum dinilai: ${missing.join(', ')}`
+                                : 'Ada komponen yang belum selesai dinilai semua'}
+                            </small>
                           </span>
                         ) : (
                           <>
-                            <strong>{components.final.toFixed(1)}</strong>{' '}
+                            <strong>{serverFinal.toFixed(1)}</strong>{' '}
                             <span
-                              className={components.passed ? 'badge-pass' : 'badge-fail'}
+                              className={verdict.passed ? 'badge-pass' : 'badge-fail'}
                             >
-                              {components.passed ? 'Lulus' : 'Belum lulus'}
+                              {verdict.label}
                             </span>
+                            {verdict.detail && (
+                              <>
+                                <br />
+                                <small className="muted">{verdict.detail}</small>
+                              </>
+                            )}
                           </>
                         )}
                       </td>
@@ -336,10 +369,12 @@ export default function CourseGradeBookPage() {
       </p>
       <p className="muted">
         Nilai Akhir = Pretest 5% + Posttest 15% + Tugas mingguan 30% + Tugas
-        praktik akhir 40% + Diskusi 10%. Nilai akhir dan status lulus hanya
-        tampil bila semua komponen wajib sudah dinilai; sebelum itu statusnya
-        &ldquo;Belum lengkap&rdquo;. Lulus bila lengkap dan &ge; {PASSING_GRADE}.
-        Sertifikat kursus terbit otomatis begitu syarat itu terpenuhi.
+        praktik akhir 40% + Diskusi 10%, dihitung server. Nilai akhir hanya
+        tampil bila semua komponen wajib sudah dinilai semua; sebelum itu
+        statusnya &ldquo;Belum lengkap&rdquo;. Status &ldquo;Lulus&rdquo; hanya
+        tampil bila sertifikat kursus sudah terbit di server — syaratnya
+        lengkap, nilai akhir &ge; {PASSING_GRADE}, dan praktik akhir minimal
+        70.
       </p>
     </div>
   )

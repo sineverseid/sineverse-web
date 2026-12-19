@@ -283,7 +283,7 @@ export default function HelpCenterPage() {
     let cancelled = false
     setSearching(true)
     const timer = window.setTimeout(() => {
-      searchKb(q, role)
+      searchKb(q, role, 10, profile?.jenjang ?? null)
         .then((rows) => {
           if (!cancelled) {
             setSearchResults(rows)
@@ -306,7 +306,7 @@ export default function HelpCenterPage() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [query, role])
+  }, [query, role, profile?.jenjang])
 
   // Riwayat percakapan — hanya untuk pengguna login.
   useEffect(() => {

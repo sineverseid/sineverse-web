@@ -34,14 +34,15 @@ const ALLOWED_PREFIXES = [
 
 // Ruang kontak bebas yang tetap tertutup untuk siswa SMP walau
 // persetujuan sudah disetujui: direktori mentor dan jam kantor
-// (kontak bebas 1-1). Fase 7: komunitas nasional SMP, pencari kru,
-// dan proyek film solo dibuka; diskusi proyek pra-moderasi,
-// tanpa DM 1-1.
-const SMP_BLOCKED_PREFIXES = ['/mentors', '/jam-kantor']
+// (kontak bebas 1-1). Model film solo (audit 19 Des 2026):
+// Pencari Kru, proyek kelompok (/proyek, termasuk chat proyek
+// /proyek/:id/chat), dan DM tidak ada untuk Sineas Cilik —
+// proyek akhir dibuat sendiri di rumah (/proyek-smp).
+const SMP_BLOCKED_PREFIXES = ['/mentors', '/jam-kantor', '/kru', '/proyek']
 
-// Fase 7 SMP terbuka: menu Beranda, Belajar, Komunitas, Proyek,
-// Karya, Pencari Kru, Profil. Rute di luar menu tetap tertutup untuk
-// akses langsung via URL — Sekolah, Pertumbuhan, Mentor, Portofolio,
+// Menu Sineas Cilik: Beranda, Belajar, Komunitas, Proyek (solo),
+// Karya, Profil. Rute di luar menu tetap tertutup untuk akses
+// langsung via URL — Sekolah, Pertumbuhan, Mentor, Portofolio,
 // Acara, Pustaka, Etalase umum, Proyek Akhir, kompetisi, ujian,
 // nilai, tenggat, RPS, dan halaman perkenalan publik.
 // Detail karya /showcase/:id TETAP terbuka (formulir izin tampil
@@ -78,7 +79,7 @@ function isSmpClosedRoute(path: string): boolean {
 export default function SmpConsentGate({ children }: { children: ReactNode }) {
   const { profile } = useAuth()
   const location = useLocation()
-  const [state, setState] = useState<AccountConsentState | null>(null)
+  const [state, setState] = useState<AccountConsentState | { state: 'gagal' } | null>(null)
   const [guardian, setGuardian] = useState<GuardianInput>({
     name: '',
     relation: '',
@@ -102,9 +103,10 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
         if (!cancelled) setState(result)
       })
       .catch(() => {
-        // Gagal membaca status tidak boleh mengunci siswa selamanya;
-        // RLS server tetap menegakkan gerbang sebenarnya.
-        if (!cancelled) setState({ state: 'belum_aktif' })
+        // Fail-closed (audit 19 Des 2026): status izin yang tidak
+        // terbaca TIDAK membuka Belajar/Komunitas. Siswa melihat
+        // halaman coba lagi; RLS server menegakkan hal yang sama.
+        if (!cancelled) setState({ state: 'gagal' })
       })
     return () => {
       cancelled = true
@@ -124,6 +126,27 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
   }
 
   const path = location.pathname
+  if (state.state === 'gagal') {
+    if (ALLOWED_PREFIXES.some((p) => path.startsWith(p))) return <>{children}</>
+    return (
+      <div className="page">
+        <h1>Status Izin Belum Terbaca</h1>
+        <p className="notice-box">
+          Kami belum bisa memeriksa izin orang tua/walimu. Demi keamananmu,
+          Belajar dan Komunitas menunggu sampai status izin terbaca.
+        </p>
+        <p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => window.location.reload()}
+          >
+            Coba Lagi
+          </button>
+        </p>
+      </div>
+    )
+  }
   // Rute tertutup Fase 4 berlaku untuk siswa SMP yang persetujuannya
   // aktif, dan juga selama migrasi 091 belum diterapkan (belum_aktif):
   // menu SMP tetap ramping 7, jadi rute di luar menu tidak dibuka
@@ -136,7 +159,7 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
       <div className="page">
         <h1>Halaman ini tertutup</h1>
         <p className="notice-box">
-          Demi keamananmu, pakai menu ini: Beranda, Belajar, Komunitas, Proyek, Karya, Pencari Kru, Profil. Ngobrol di Komunitas. Ada mentor yang menjaga.
+          Demi keamananmu, pakai menu ini: Beranda, Belajar, Komunitas, Proyek, Karya, Profil. Film akhirmu dibuat sendiri di rumah. Ngobrol di Komunitas, ada mentor yang menjaga.
         </p>
         <p>
           <Link to="/" className="btn btn-primary">
@@ -158,10 +181,8 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
       </div>
     )
   }
-  if (state.state === 'belum_aktif') {
-    return <>{children}</>
-  }
-
+  // 'belum_aktif' (tabel persetujuan tidak terbaca) TIDAK membuka
+  // akses: perlakukan seperti belum diminta (formulir di bawah).
   if (state.state === 'disetujui') return <>{children}</>
   if (ALLOWED_PREFIXES.some((p) => path.startsWith(p))) return <>{children}</>
 
@@ -177,11 +198,21 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
       setError('Isi nama, hubungan, dan email orang tua/wali.')
       return
     }
+    // Anak tidak boleh menyetujui dirinya: email wali tidak boleh
+    // sama dengan email akun siswa (server menegakkan hal yang sama).
+    if (
+      profile.email &&
+      guardian.email.trim().toLowerCase() === profile.email.trim().toLowerCase()
+    ) {
+      setError('Email orang tua/wali harus berbeda dari email akunmu. Minta orang tua/walimu memakai email mereka sendiri.')
+      return
+    }
     setBusy(true)
     setError(null)
     try {
       const result = await requestParentConsent({
         studentId: profile.id,
+        studentEmail: profile.email,
         scope: 'akun',
         guardian,
       })

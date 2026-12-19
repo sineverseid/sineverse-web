@@ -161,7 +161,19 @@ export async function requestParentConsent(input: {
   guardian: GuardianInput
   filmId?: string | null
   allChildrenConsented?: boolean
+  /** Email akun siswa: email wali tidak boleh sama (anak tidak
+   *  menyetujui dirinya). Server menegakkan hal yang sama. */
+  studentEmail?: string | null
 }): Promise<{ consentId: string; emailOk: boolean; emailError: string | null }> {
+  if (
+    input.studentEmail &&
+    input.guardian.email.trim().toLowerCase() ===
+      input.studentEmail.trim().toLowerCase()
+  ) {
+    throw new Error(
+      'Email orang tua/wali harus berbeda dari email akun siswa.',
+    )
+  }
   const { data, error } = await supabase.rpc('request_parent_consent', {
     p_student_id: input.studentId,
     p_scope: input.scope,
