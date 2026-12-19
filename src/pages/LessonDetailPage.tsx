@@ -1612,22 +1612,20 @@ export default function LessonDetailPage() {
           dipakai seluruh halaman ini (Pretest/Forum/Kuesioner). Sebelumnya
           memakai order_index mentah (Orientasi = 0 -> "Materi 0", dan
           selalu selisih 1 dari Pertemuan). */}
-      <p className="muted">Materi {meetingNumber ?? lesson.order_index}</p>
-      <h1>
-        {lesson.lesson_code ? `${lesson.lesson_code}, ` : ''}
-        {lesson.title}
-      </h1>
-      <p>
-        <span className={`chip ${status === 'completed' ? 'chip-success' : ''}`}>
+      <div className="course-summary-chips" aria-label="Ringkasan pertemuan">
+        <span>Pertemuan {meetingNumber ?? lesson.order_index}</span>
+        <span>
           {!user
             ? 'Masuk untuk melacak progres'
             : status === 'completed'
-              ? 'Selesai'
+              ? 'Selesai ✓'
               : status === 'in_progress'
                 ? 'Sedang dipelajari'
                 : 'Belum dimulai'}
         </span>
-      </p>
+        <span>11 langkah berurutan</span>
+      </div>
+      <h1>{lesson.title}</h1>
 
       <ol className="flow-strip" aria-label="Alur belajar Mentari">
         {/* 11 langkah Mentari (RENCANA.md §2): status dari derivasi nyata;

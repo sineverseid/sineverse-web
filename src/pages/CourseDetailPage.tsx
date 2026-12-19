@@ -1636,6 +1636,14 @@ export default function CourseDetailPage() {
         {week ? ` · ${week}` : ''} · Mentor:{' '}
         {mentorFailed ? 'gagal dimuat' : (mentorName ?? 'Belum ditugaskan')}
       </p>
+      {allLessons.length > 0 && (
+        <div className="course-summary-chips" aria-label="Ringkasan kursus">
+          <span>{allLessons.length} pertemuan</span>
+          {week && <span>{week}</span>}
+          <span>Belajar berurutan</span>
+          {finalAssignment && <span>1 proyek akhir</span>}
+        </div>
+      )}
       {enrolled && allLessons.length > 0 && (
         // LC5: progres diringkas jadi satu baris (teks + bar) — sebelumnya
         // kartu putih besar yang isinya hanya "0 dari 11 materi · 0%"
