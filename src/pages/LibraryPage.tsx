@@ -233,8 +233,8 @@ export function LibraryPage() {
                 <Link to={`/pustaka/${it.id}`}>
                   <LibraryThumb item={it} />
                   <div className="course-card-body library-card-body">
-                  <span className="library-cat">{it.category ?? 'Pustaka'}</span>
                   <h3 className="library-card-title">{it.title}</h3>
+                  <span className="library-cat">{it.category ?? 'Pustaka'}</span>
                   {it.attachment_url && (
                     <p className="muted library-card-note">
                       {isVideoName(it.attachment_name ?? '') ? 'Video' : 'Lampiran'}
