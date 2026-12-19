@@ -141,11 +141,13 @@ function MateriText({ text }: { text: string }) {
     const lines = para.split('\n').map((l) => l.trim()).filter(Boolean)
     lines.forEach((line, li) => {
       const heading = MATERI_HEADINGS.find(
-        (h) => line === `${h}:` || line === h,
+        (h) => line === `${h}:` || line === h || line.startsWith(`${h}: `),
       )
       if (heading) {
         flush(`l-${pi}-${li}`)
         blocks.push(<h4 key={`h-${pi}-${li}`} className="materi-heading">{heading}</h4>)
+        const rest = line.slice(heading.length + 1).trim()
+        if (rest) blocks.push(<p key={`p-${pi}-${li}`}>{rest}</p>)
       } else if (line.startsWith('- ')) {
         list.push(line.slice(2))
       } else {

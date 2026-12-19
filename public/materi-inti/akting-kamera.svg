@@ -4,5 +4,5 @@
 <text x="40" y="40" font-size="27" font-weight="700" fill="#fff">Eyeline: Arah Pandang Aktor</text>
 <text x="40" y="68" font-size="16" fill="#A3E6C4">Lihat ke lawan main, bukan ke lensa, kecuali diminta</text>
 <circle cx="230" cy="245" r="62" fill="#A3E6C4"/><circle cx="208" cy="232" r="8" fill="#172438"/><circle cx="252" cy="232" r="8" fill="#172438"/><path d="M205,272 q25,18 50,0" stroke="#172438" stroke-width="4" fill="none"/><rect x="540" y="200" width="150" height="92" rx="12" fill="#172438"/><circle cx="615" cy="246" r="30" fill="#fff"/><circle cx="615" cy="246" r="15" fill="#16865E"/><line x1="300" y1="232" x2="530" y2="232" stroke="#E8B84B" stroke-width="4" stroke-dasharray="9 7"/><text x="415" y="205" font-size="17" font-weight="700" fill="#172438" text-anchor="middle">Arah pandang</text><text x="230" y="345" font-size="18" font-weight="700" fill="#172438" text-anchor="middle">Aktor</text><text x="615" y="330" font-size="18" font-weight="700" fill="#172438" text-anchor="middle">Kamera HP</text>
-<text x="40" y="425" font-size="14" fill="#172438" opacity="0.65">Diagram SINEVERSE — Materi Inti Sineas Muda</text>
+<text x="760" y="438" text-anchor="end" font-size="14" fill="#172438" opacity="0.65">Diagram SINEVERSE — Materi Inti Sineas Muda</text>
 </svg>
