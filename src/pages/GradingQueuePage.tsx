@@ -511,7 +511,7 @@ export default function GradingQueuePage() {
           {rows.map((f) => (
             <li key={f.id}>
               <a
-                href={signedUrls[f.id] ?? supabase.storage.from('submission-files').getPublicUrl(f.file_path).data.publicUrl}
+                href={signedUrls[f.id]}
                 target="_blank"
                 rel="noreferrer"
               >

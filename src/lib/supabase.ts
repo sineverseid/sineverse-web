@@ -448,18 +448,36 @@ export async function fetchLessonResources(lessonId: string): Promise<LessonReso
     .order('created_at', { ascending: true })
   if (error) throw error
   const rows = (data ?? []) as LessonResource[]
-  // Bucket lesson-resources PRIVAT (migrasi 170): file di bucket hanya
-  // bisa dibuka lewat tautan sementara bertanda tangan untuk pengguna
-  // login yang berhak. URL publik lama di kolom url diganti di sini.
-  const paths = rows.map((r) => r.file_path).filter((x): x is string => !!x)
-  if (paths.length > 0) {
+  return signLessonResourceUrls(rows)
+}
+
+/** Path objek bucket privat dari file_path, atau diturunkan dari URL
+ *  publik lama di kolom url (baris lama file_path-nya kosong). */
+export function lessonResourcePath(r: { file_path?: string | null; url?: string | null }): string | null {
+  if (r.file_path) return r.file_path
+  const marker = '/object/public/lesson-resources/'
+  const i = (r.url ?? '').indexOf(marker)
+  if (i < 0) return null
+  try { return decodeURIComponent((r.url as string).slice(i + marker.length).split('?')[0]) } catch { return null }
+}
+
+/** Bucket lesson-resources PRIVAT (migrasi 170): ganti URL publik lama
+ *  dengan tautan sementara bertanda tangan 1 jam untuk pengguna login
+ *  yang berhak. Bila tanda tangan gagal (tidak berhak), url dikosongkan
+ *  supaya tidak membuka URL publik lama yang ditolak "Bucket not found".
+ *  Dipakai halaman siswa, mentor, admin, dan Course Builder. */
+export async function signLessonResourceUrls<T extends { file_path?: string | null; url?: string | null }>(rows: T[]): Promise<T[]> {
+  const paths = [...new Set(rows.map(lessonResourcePath).filter((x): x is string => !!x))]
+  const byPath = new Map<string, string>()
+  for (let i = 0; i < paths.length; i += 100) {
     const { data: signed } = await supabase.storage
       .from('lesson-resources')
-      .createSignedUrls(paths, 3600)
-    const byPath = new Map((signed ?? []).map((x) => [x.path, x.signedUrl]))
-    for (const r of rows) {
-      if (r.file_path && byPath.get(r.file_path)) r.url = byPath.get(r.file_path) as string
-    }
+      .createSignedUrls(paths.slice(i, i + 100), 3600)
+    for (const x of signed ?? []) if (x.signedUrl && x.path) byPath.set(x.path, x.signedUrl)
+  }
+  for (const r of rows) {
+    const path = lessonResourcePath(r)
+    if (path) r.url = byPath.get(path) ?? null
   }
   return rows
 }

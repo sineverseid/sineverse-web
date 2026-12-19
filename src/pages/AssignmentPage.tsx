@@ -211,7 +211,7 @@ export default function AssignmentPage() {
     setFilesBySubmission(Object.fromEntries(entries))
     // Signed URL per file (bucket submission-files privat): tautan
     // unduhan yang bisa dibuka pemilik / mentor course / admin sesuai
-    // policy SELECT. Gagal membuat signed URL = jatuh ke getPublicUrl.
+    // policy SELECT. Gagal membuat signed URL = tautan tidak ditampilkan (bucket privat).
     const allFiles = entries.flatMap(([, rows]) => rows)
     const signed = await Promise.all(
       allFiles.map(async (f) => {
@@ -236,7 +236,7 @@ export default function AssignmentPage() {
           {rows.map((f) => (
             <li key={f.id}>
               <a
-                href={signedUrls[f.id] ?? supabase.storage.from('submission-files').getPublicUrl(f.file_path).data.publicUrl}
+                href={signedUrls[f.id]}
                 target="_blank"
                 rel="noreferrer"
               >

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { fetchCourses, supabase } from '../lib/supabase'
+import { fetchCourses, lessonResourcePath, signLessonResourceUrls, supabase } from '../lib/supabase'
 import { deleteLessonFile } from '../lib/lessonResources'
 import type { Course, Lesson, LessonResource } from '../lib/types'
 import PageHeader from '../components/PageHeader'
@@ -91,7 +91,7 @@ export default function MentorMaterialsPage() {
         .select('*')
         .in('lesson_id', lessonRows.map((l) => l.id))
         .order('created_at')
-      const resourceRows = (res ?? []) as LessonResource[]
+      const resourceRows = await signLessonResourceUrls((res ?? []) as LessonResource[])
       const byLesson = new Map<string, LessonResource[]>()
       for (const r of resourceRows) {
         const list = byLesson.get(r.lesson_id) ?? []
@@ -132,7 +132,7 @@ export default function MentorMaterialsPage() {
     setEditingId(r.id)
     setEditTitle(r.title)
     setEditKind(r.kind)
-    setEditUrl(r.url ?? '')
+    setEditUrl(lessonResourcePath(r) ? '' : (r.url ?? ''))
     setEditBody(r.body ?? '')
     setNotice(null)
   }

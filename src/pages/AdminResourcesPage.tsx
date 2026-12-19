@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { fetchCourses, supabase } from '../lib/supabase'
+import { fetchCourses, signLessonResourceUrls, supabase } from '../lib/supabase'
 import { deleteLessonFile } from '../lib/lessonResources'
 import type { Lesson, LessonResource, Module } from '../lib/types'
 import PageHeader from '../components/PageHeader'
@@ -69,7 +69,7 @@ export default function AdminResourcesPage() {
           .in('lesson_id', lessonRows.map((l) => l.id))
           .order('created_at', { ascending: false })
         if (resErr) throw resErr
-        resources = (res ?? []) as LessonResource[]
+        resources = await signLessonResourceUrls((res ?? []) as LessonResource[])
       }
       const out: ResourceRow[] = resources.map((r) => {
         const lesson = lessonById.get(r.lesson_id)

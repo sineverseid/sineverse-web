@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { createLiveClass, deleteLiveClass, fetchCourse, fetchLiveClasses, fetchModules, fetchRubricForAssignment, invalidateCatalogCache, saveRubric, supabase, updateCourseAccessMode } from '../lib/supabase'
+import { createLiveClass, deleteLiveClass, fetchCourse, fetchLiveClasses, fetchModules, fetchRubricForAssignment, invalidateCatalogCache, saveRubric, signLessonResourceUrls, supabase, updateCourseAccessMode } from '../lib/supabase'
 import { acceptForKind, deleteLessonFile, fileMatchesKind, formatFileSize, kindForFile, titleFromFileName, uploadLessonFile, validateLessonFile } from '../lib/lessonResources'
 import type { Assignment, AssignmentKind, CompetencyExam, Course, Lesson, LessonResource, LiveClass, Module, Quiz, QuizKind } from '../lib/types'
 import WorkspaceNav from '../components/WorkspaceNav'
@@ -214,7 +214,7 @@ export default function CourseBuilderPage() {
     if (aData !== null) setAssignments((aData ?? []) as Assignment[])
     if (resData !== null) {
       const resMap: Record<string, LessonResource[]> = {}
-      for (const r of (resData ?? []) as LessonResource[]) {
+      for (const r of await signLessonResourceUrls((resData ?? []) as LessonResource[])) {
         if (!resMap[r.lesson_id]) resMap[r.lesson_id] = []
         resMap[r.lesson_id].push(r)
       }
@@ -285,7 +285,7 @@ export default function CourseBuilderPage() {
         .order('created_at', { ascending: true })
       if (cancelled) return
       setEditResourcesLoading(false)
-      if (!error) setEditResources((data ?? []) as LessonResource[])
+      if (!error) setEditResources(await signLessonResourceUrls((data ?? []) as LessonResource[]))
     }
     void loadMedia()
     return () => {
@@ -571,7 +571,7 @@ export default function CourseBuilderPage() {
       if (row) {
         setTopicExistingId(row.id)
         setTopicBody(row.body ?? '')
-        if (row.url || row.file_path) setTopicAttachment({ url: row.url, file_path: row.file_path })
+        if (row.url || row.file_path) { const [signed] = await signLessonResourceUrls([row]); setTopicAttachment({ url: signed.url, file_path: row.file_path }) }
       }
     } catch (err) {
       fail(err)
@@ -1087,7 +1087,7 @@ export default function CourseBuilderPage() {
       .select('*')
       .eq('lesson_id', lessonId)
       .order('created_at', { ascending: true })
-    if (!error) setEditResources((data ?? []) as LessonResource[])
+    if (!error) setEditResources(await signLessonResourceUrls((data ?? []) as LessonResource[]))
   }
 
   /** File terpilih di seksi Media lesson: validasi + pratinjau. */

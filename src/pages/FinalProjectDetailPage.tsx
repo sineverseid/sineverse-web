@@ -72,10 +72,23 @@ export default function FinalProjectDetailPage() {
   const [members, setMembers] = useState<FinalProjectMember[]>([])
   const [tasks, setTasks] = useState<FinalProjectTask[]>([])
   const [files, setFiles] = useState<FinalProjectFile[]>([])
+  const [fileUrls, setFileUrls] = useState<Record<string, string>>({})
   const [reviews, setReviews] = useState<FinalProjectReview[]>([])
   const [names, setNames] = useState<Map<string, string>>(new Map())
   const [mentors, setMentors] = useState<MentorOption[]>([])
   const [tab, setTab] = useState<Tab>('ringkasan')
+  // Bucket project-files privat: berkas dibuka lewat tautan bertanda tangan.
+  useEffect(() => {
+    if (files.length === 0) { setFileUrls({}); return }
+    let cancelled = false
+    void supabase.storage.from('project-files').createSignedUrls(files.map((f) => f.file_path), 3600)
+      .then(({ data }) => {
+        if (cancelled) return
+        const byPath = new Map((data ?? []).flatMap((x) => x.path && x.signedUrl ? [[x.path, x.signedUrl] as const] : []))
+        setFileUrls(Object.fromEntries(files.flatMap((f) => { const u = byPath.get(f.file_path); return u ? [[f.id, u]] : [] })))
+      })
+    return () => { cancelled = true }
+  }, [files])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -808,7 +821,7 @@ export default function FinalProjectDetailPage() {
           ) : (
             <ul>
               {files.map((f) => {
-                const url = supabase.storage.from('project-files').getPublicUrl(f.file_path).data.publicUrl
+                const url = fileUrls[f.id]
                 return (
                   <li key={f.id}>
                     <a href={url} target="_blank" rel="noreferrer">{f.file_name}</a>
