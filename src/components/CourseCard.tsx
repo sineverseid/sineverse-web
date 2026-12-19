@@ -16,9 +16,12 @@ export interface CourseCardProps {
   status?: CourseStatus | null
   progress?: { done: number; total: number } | null
   mentorName?: string | null
+  // Baris ringkas ala katalog course: "11 pertemuan • Minggu 1–2 •
+  // Proyek akhir". Disusun pemanggil dari data asli; kosong = tidak tampil.
+  metaExtra?: string | null
 }
 
-export default function CourseCard({ course, status, progress, mentorName }: CourseCardProps) {
+export default function CourseCard({ course, status, progress, mentorName, metaExtra }: CourseCardProps) {
   const pct =
     progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0
   const meta = [course.category ?? 'Perfilman', course.level ?? 'Semua level', mentorName ?? null]
@@ -37,6 +40,7 @@ export default function CourseCard({ course, status, progress, mentorName }: Cou
       <div className="dash-course-body">
         <h3>{course.title}</h3>
         <p className="dash-course-meta">{meta}</p>
+        {metaExtra && <p className="dash-course-meta dash-course-meta-extra">{metaExtra}</p>}
         {progress && progress.total > 0 && (
           <div
             className="progress-track"

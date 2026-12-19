@@ -8196,3 +8196,49 @@ button.fd-table-row { min-height: 48px; }
 .library-figure { margin: .7rem 0 1.1rem; }
 .library-figure img { width: 100%; display: block; aspect-ratio: 3 / 2; object-fit: cover; background: #172438; border-radius: 12px; }
 .library-figure figcaption { font-size: .85rem; color: var(--muted, #5b6b7f); text-align: center; margin-top: .4rem; line-height: 1.45; }
+
+/* --- Katalog course ringkas (adaptasi gaya Domestika, 19 Des 2026) ---
+   Daftar course/pertemuan tertutup, judul satu topik, jumlah pertemuan
+   dan proyek akhir terlihat sejak awal. Isi kurikulum tidak berubah. */
+.course-summary-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin: .6rem 0 .8rem; }
+.course-summary-chips span {
+  background: var(--mint-soft, #e7f6ee); color: var(--navy, #172438);
+  border-radius: 999px; padding: .3rem .75rem;
+  font-size: .85rem; font-weight: 700; white-space: nowrap;
+}
+.dash-course-meta-extra { color: var(--film-green, #16865e); font-weight: 700; }
+.meeting-section { padding: .85rem 1rem; margin-bottom: .7rem; }
+.meeting-num {
+  flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--navy, #172438); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: .95rem;
+}
+.meeting-section-head .meeting-section-title { font-size: 1rem; line-height: 1.35; }
+.meeting-chevron { flex: 0 0 auto; font-size: 1.1rem; color: var(--muted); }
+@media (max-width: 640px) {
+  .meeting-section-head .section-pill { display: none; }
+  .meeting-num { width: 30px; height: 30px; font-size: .88rem; }
+}
+.learn-details {
+  background: #fff; border: 1px solid var(--light-grey, #d8e0ea);
+  border-radius: 12px; padding: .9rem 1rem; margin: 1rem 0;
+}
+.learn-details summary { font-weight: 800; color: var(--navy, #172438); cursor: pointer; }
+.learn-details .learn-list { margin-top: .8rem; }
+.learn-num {
+  flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--mint-soft, #e7f6ee); color: var(--film-green, #16865e);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: .8rem; margin-top: .05rem;
+}
+.final-project-card {
+  background: var(--navy, #172438); color: #fff;
+  border-radius: 14px; padding: 1rem 1.1rem; margin: 1rem 0;
+}
+.final-project-label {
+  margin: 0 0 .3rem; text-transform: uppercase; letter-spacing: .08em;
+  font-size: .78rem; font-weight: 800; color: var(--mint, #a3e6c4);
+}
+.final-project-card h3 { margin: 0 0 .4rem; color: #fff; line-height: 1.35; }
+.final-project-card p { margin: 0 0 .8rem; line-height: 1.55; }

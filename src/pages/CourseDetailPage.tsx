@@ -1224,23 +1224,42 @@ export default function CourseDetailPage() {
     </div>
   ) : null
 
-  // "Yang akan kamu pelajari": semua judul lesson asli di course ini.
+  // "Yang akan kamu pelajari": semua judul lesson asli di course ini,
+  // tertutup secara bawaan supaya halaman ringkas di HP.
   const learnList =
     allLessons.length > 0 ? (
-      <>
-        <h3>Yang akan kamu pelajari</h3>
+      <details className="learn-details">
+        <summary>Yang akan kamu pelajari · {allLessons.length} pertemuan</summary>
         <ul className="learn-list">
-          {allLessons.map((l) => (
+          {allLessons.map((l, i) => (
             <li key={l.id} className="learn-item">
-              <span className="learn-check">
-                <Icon name="check" size={13} />
-              </span>
+              <span className="learn-num" aria-hidden="true">{i + 1}</span>
               <span>{l.title}</span>
             </li>
           ))}
         </ul>
-      </>
+      </details>
     ) : null
+
+  // Proyek akhir course ini (praktik akhir), ditampilkan jelas sejak
+  // awal seperti katalog course pada umumnya. SMP punya bagian badge
+  // sendiri, jadi kartu ini hanya untuk Sineas Muda.
+  const finalAssignment = smpCourse
+    ? null
+    : (courseAssignments.find((a) => a.kind === 'final_practice') ?? null)
+  const finalProjectCard = finalAssignment ? (
+    <div className="final-project-card">
+      <p className="final-project-label">Proyek Akhir</p>
+      <h3>{finalAssignment.title}</h3>
+      <p>
+        Karya penutup kursus ini. Baca petunjuknya sejak awal, kerjakan setelah
+        pertemuan terakhir.
+      </p>
+      <Link to={`/tugas/${finalAssignment.id}`} className="btn btn-primary btn-small">
+        Lihat Proyek Akhir ›
+      </Link>
+    </div>
+  ) : null
 
   const deskripsiPanel = (
     <section className="section" aria-label="Deskripsi">
@@ -1268,6 +1287,7 @@ export default function CourseDetailPage() {
       )}
       {enrollBlock}
       {learnList}
+      {finalProjectCard}
       {enrolled && profile?.role === 'siswa' && user && (
         <MentorRatingForm courseId={course.id} mainMentorId={course.mentor_id} studentId={user.id} />
       )}
@@ -1282,13 +1302,19 @@ export default function CourseDetailPage() {
   // bawah tab, seperti sekarang). Pengelompokan modul lama
   // (Orientasi/Section 1/Section 2 sebagai grup) diganti daftar datar
   // per pertemuan; nama grup modul tetap tampil sebagai pil di header.
-  const expandedMeetingId =
-    expandedLessonId === ''
-      ? null
-      : (expandedLessonId ?? nextLesson?.id ?? allLessons[0]?.id ?? null)
+  // Daftar pertemuan tertutup secara bawaan (ringkas di HP); siswa
+  // mengetuk satu pertemuan untuk membukanya, satu terbuka dalam satu
+  // waktu. Indeks Kursus tetap bisa membuka pertemuan tertentu.
+  const expandedMeetingId = expandedLessonId === '' ? null : expandedLessonId
   const materiPanel = (
     <section className="section" aria-label="Materi">
       <h2>Kurikulum</h2>
+      <div className="course-summary-chips" aria-label="Ringkasan kurikulum">
+        <span>{allLessons.length} pertemuan</span>
+        <span>Kerjakan berurutan</span>
+        {finalAssignment && <span>1 proyek akhir</span>}
+      </div>
+      <p className="muted">Ketuk satu pertemuan untuk melihat isinya.</p>
       {enrolled && sectionSummaries.length > 0 && (
         <p className="muted">{sectionSummaries.join(' · ')}</p>
       )}
@@ -1332,17 +1358,17 @@ export default function CourseDetailPage() {
                 aria-expanded={isOpen}
                 disabled={locked}
               >
+                <span className="meeting-num" aria-hidden="true">{meetingNumber}</span>
                 <span className="meeting-section-titles">
-                  <span className="meeting-section-title">Pertemuan {meetingNumber}</span>
+                  <span className="meeting-section-title">{l.title}</span>
                   <span className="meeting-subtitle">
-                    {l.lesson_code ? `${l.lesson_code}, ` : ''}
-                    {l.title}
-                    {done ? ' ✓' : ''}
+                    Pertemuan {meetingNumber}
+                    {done ? ' · Selesai ✓' : locked ? ' · Terkunci' : ''}
                     {releaseLabelById.get(l.module_id) ? ` · ${releaseLabelById.get(l.module_id)}` : ''}
                   </span>
                 </span>
                 <span className="section-pill">{moduleLabelById.get(l.module_id) ?? 'Bagian'}</span>
-                <span aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                <span className="meeting-chevron" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
               </button>
               {locked && (
                 <p className="muted" style={{ marginBottom: 0 }}>
@@ -1359,6 +1385,7 @@ export default function CourseDetailPage() {
           )
         })
       )}
+      {finalProjectCard}
     </section>
   )
 
