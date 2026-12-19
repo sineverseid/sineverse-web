@@ -1,15 +1,14 @@
 // SINEVERSE — Upload + pratinjau inline materi lesson (migrasi 062).
 //
 // Form "Tambah Materi Lesson" di CourseBuilderPage dan seksi "Media lesson"
-// di form edit lesson memakai modul ini. Bucket PUBLIK 'lesson-resources'
-// (seperti film-posters): file materi memang ditujukan untuk dilihat siswa;
-// path memakai UUID acak sehingga tidak bisa ditebak. Konvensi path:
+// di form edit lesson memakai modul ini. Bucket PRIVAT 'lesson-resources' (migrasi 170): file materi hanya bisa
+// dibuka siswa login yang berhak lewat tautan sementara bertanda tangan. Konvensi path:
 // lesson/<lesson_id>/<user_id>/<uuid>-<nama-file> (wajib — kebijakan
 // storage migrasi 062 memeriksa folder ke-3 = auth.uid()).
 //
 // Pola yang ditiru (ATM): upload mentorGroup.ts — upload DULU baru insert
 // baris, sanitize nama file, upsert false, contentType. Bedanya: bucket
-// ini publik, jadi URL diambil dari getPublicUrl (bukan signed URL).
+// ini privat, jadi URL pratinjau diambil dari createSignedUrl.
 // Cek magic byte gambar/PDF memakai ulang checkTicketAttachmentContent
 // dari lib/sinebot (temuan LMP-04 Tahap 6).
 import { checkTicketAttachmentContent, sanitizeTicketFileName } from './attachmentValidation'
@@ -17,7 +16,7 @@ import { friendlyError } from './friendlyError'
 import { supabase } from './supabase'
 import type { LessonResource } from './types'
 
-/** Bucket publik materi lesson (migrasi 062). */
+/** Bucket privat materi lesson (migrasi 062, diprivatkan 170). */
 export const LESSON_RESOURCES_BUCKET = 'lesson-resources'
 
 /** Batas ukuran upload materi lesson. */
@@ -116,7 +115,7 @@ function randomId(): string {
 }
 
 /**
- * Unggah file materi ke bucket publik. Kembalikan URL publik + path
+ * Unggah file materi ke bucket privat. Kembalikan URL bertanda tangan + path
  * storage (path disimpan ke lesson_resources.file_path). Error dilempar
  * sebagai LessonResourceError berbahasa Indonesia.
  */
@@ -142,8 +141,10 @@ export async function uploadLessonFile(
       friendlyError(error, 'File gagal diunggah.', { context: true }),
     )
   }
-  const { data } = supabase.storage.from(LESSON_RESOURCES_BUCKET).getPublicUrl(path)
-  return { url: data.publicUrl, path }
+  const { data } = await supabase.storage
+    .from(LESSON_RESOURCES_BUCKET)
+    .createSignedUrl(path, 3600)
+  return { url: data?.signedUrl ?? '', path }
 }
 
 /** Hapus file dari bucket (best-effort — abaikan bila sudah tidak ada). */

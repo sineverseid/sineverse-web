@@ -6,9 +6,8 @@
 // download untuk lampirannya.
 //
 // Pola yang ditiru (ATM): lessonResources.ts — upload DULU baru insert
-// baris, sanitize nama file, upsert false, contentType, bucket PUBLIK
-// (file diskusi memang ditujukan untuk dilihat peserta lesson; path memakai
-// UUID acak sehingga tidak bisa ditebak). Konvensi path:
+// baris, sanitize nama file, upsert false, contentType, bucket PRIVAT (migrasi 170):
+// lampiran hanya bisa dibuka peserta lesson login lewat tautan sementara. Konvensi path:
 // discussion/<lesson_id>/<user_id>/<uuid>-<nama-file> (wajib — kebijakan
 // storage migrasi 086 memeriksa folder ke-3 = auth.uid()).
 // Bedanya dengan lessonResources: pengunggah di sini peserta lesson (siswa
@@ -20,7 +19,7 @@ import { friendlyError } from './friendlyError'
 import { supabase } from './supabase'
 import type { DiscussionAttachment } from './types'
 
-/** Bucket publik lampiran diskusi (migrasi 086). */
+/** Bucket privat lampiran diskusi (migrasi 086, diprivatkan 170). */
 export const DISCUSSION_ATTACHMENTS_BUCKET = 'discussion-attachments'
 
 /** Batas ukuran lampiran diskusi: 20 MB (sama dengan batas tugas Mentari). */
@@ -76,7 +75,7 @@ function randomId(): string {
 /**
  * Unggah lampiran untuk satu postingan diskusi yang SUDAH dibuat, lalu
  * catat barisnya di discussion_attachments. Kembalikan baris lampiran
- * (dengan URL publik). Error dilempar sebagai DiscussionAttachmentError
+ * (dengan URL bertanda tangan). Error dilempar sebagai DiscussionAttachmentError
  * berbahasa Indonesia.
  */
 export async function uploadDiscussionAttachment(
@@ -97,9 +96,9 @@ export async function uploadDiscussionAttachment(
       friendlyError(upErr, 'Lampiran gagal diunggah.', { context: true }),
     )
   }
-  const { data: urlData } = supabase.storage
+  const { data: urlData } = await supabase.storage
     .from(DISCUSSION_ATTACHMENTS_BUCKET)
-    .getPublicUrl(path)
+    .createSignedUrl(path, 3600)
   const { data, error: insErr } = await supabase
     .from('discussion_attachments')
     .insert({
@@ -116,7 +115,7 @@ export async function uploadDiscussionAttachment(
     void supabase.storage.from(DISCUSSION_ATTACHMENTS_BUCKET).remove([path]).catch(() => undefined)
     throw new DiscussionAttachmentError('generic', 'Lampiran gagal dicatat. Coba lagi.')
   }
-  return { ...(data as DiscussionAttachment), url: urlData.publicUrl }
+  return { ...(data as DiscussionAttachment), url: urlData?.signedUrl ?? '' }
 }
 
 /** Hapus lampiran (baris + file di bucket, best-effort). */

@@ -447,7 +447,21 @@ export async function fetchLessonResources(lessonId: string): Promise<LessonReso
     .eq('lesson_id', lessonId)
     .order('created_at', { ascending: true })
   if (error) throw error
-  return (data ?? []) as LessonResource[]
+  const rows = (data ?? []) as LessonResource[]
+  // Bucket lesson-resources PRIVAT (migrasi 170): file di bucket hanya
+  // bisa dibuka lewat tautan sementara bertanda tangan untuk pengguna
+  // login yang berhak. URL publik lama di kolom url diganti di sini.
+  const paths = rows.map((r) => r.file_path).filter((x): x is string => !!x)
+  if (paths.length > 0) {
+    const { data: signed } = await supabase.storage
+      .from('lesson-resources')
+      .createSignedUrls(paths, 3600)
+    const byPath = new Map((signed ?? []).map((x) => [x.path, x.signedUrl]))
+    for (const r of rows) {
+      if (r.file_path && byPath.get(r.file_path)) r.url = byPath.get(r.file_path) as string
+    }
+  }
+  return rows
 }
 
 /** Mode akses course (migrasi 013): 'direct' atau 'sequential'.
@@ -934,11 +948,13 @@ export async function fetchDiscussionAttachments(
     throw error
   }
   const rows = (data ?? []) as DiscussionAttachment[]
-  for (const row of rows) {
-    const { data: urlData } = supabase.storage
+  // Bucket discussion-attachments PRIVAT (migrasi 170): tautan sementara.
+  if (rows.length > 0) {
+    const { data: signed } = await supabase.storage
       .from('discussion-attachments')
-      .getPublicUrl(row.file_path)
-    row.url = urlData.publicUrl
+      .createSignedUrls(rows.map((r) => r.file_path), 3600)
+    const byPath = new Map((signed ?? []).map((x) => [x.path, x.signedUrl]))
+    for (const row of rows) row.url = byPath.get(row.file_path) ?? ''
   }
   return rows
 }
