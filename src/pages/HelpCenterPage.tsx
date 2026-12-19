@@ -44,6 +44,7 @@ import type {
   TicketStatus,
 } from '../lib/sinebot'
 import { friendlyError } from '../lib/friendlyError'
+import { START_TOUR_EVENT } from '../components/PlatformTour'
 
 // Urutan tampil kategori. Nilai di sini HARUS sama persis dengan nilai
 // `category` di seed 049 (mis. 'Akun', bukan 'Akun & Login') — chip yang
@@ -588,6 +589,20 @@ export default function HelpCenterPage() {
         title="Pusat Bantuan"
         subtitle="Cari panduan atau tanya SINEBOT."
       />
+
+      {(profile?.role === 'siswa' || profile?.role === 'mentor') && (
+        <section className="section tour-replay-card" aria-label="Tur pengenalan platform">
+          <h2>Tur Pengenalan Platform</h2>
+          <p className="muted">Lihat lagi sorotan fitur dan fungsi menu sesuai peranmu.</p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => window.dispatchEvent(new Event(START_TOUR_EVENT))}
+          >
+            Mulai Tur Lagi
+          </button>
+        </section>
+      )}
 
       <div className="sinebot-search" role="search">
         <Icon name="search" size={20} />

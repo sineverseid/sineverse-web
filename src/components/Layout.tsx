@@ -22,6 +22,7 @@ import { BRAND } from '../lib/brand'
 import AdminSidebar from './AdminSidebar'
 import InstallPrompt from './InstallPrompt'
 import SinebotFab from './SinebotFab'
+import PlatformTour from './PlatformTour'
 import SmpConsentGate from './SmpConsentGate'
 import { isSmpStudent } from '../lib/childSafety'
 import { useRegistrationOpen } from '../lib/registrationGate'
@@ -632,6 +633,7 @@ export default function Layout() {
 
       <InstallPrompt />
       <SinebotFab />
+      <PlatformTour />
 
       {/* Footer (9 Des 2026, dari bedah studioantelope.com): tamu melihat
           4 kolom — Tentang, Jelajahi, Bantuan, Kontak. Tautan sosial media

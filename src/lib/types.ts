@@ -44,6 +44,8 @@ export interface Profile {
   interests?: string[] | null
   availability?: string | null
   is_open_to_crew?: boolean | null
+  /** Migrasi 166: tour guide selesai/dilewati. null = akun baru. */
+  tour_completed_at?: string | null
   created_at: string
 }
 

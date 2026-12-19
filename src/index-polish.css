@@ -118,3 +118,43 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
 .library-card-title { -webkit-line-clamp: 3; min-height: 3.9em; }
 .page-header { align-items: flex-start; }
 .page-header-icon { margin-top: .2rem; }
+
+/* Tour guide platform siswa & mentor baru (19 Des 2026). */
+.platform-tour { position: fixed; inset: 0; z-index: 1200; }
+.platform-tour-dim { position: absolute; inset: 0; background: rgba(10, 18, 30, .62); }
+.platform-tour-spot {
+  position: fixed; border-radius: 14px; pointer-events: none;
+  border: 3px solid var(--mint, #a3e6c4);
+  box-shadow: 0 0 0 9999px rgba(10, 18, 30, .62);
+  transition: top .25s ease, left .25s ease, width .25s ease, height .25s ease;
+}
+.platform-tour-card {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  width: min(430px, calc(100vw - 32px));
+  background: #fff; color: var(--navy, #172438);
+  border-radius: 18px; padding: 1.1rem 1.2rem 1rem;
+  box-shadow: 0 18px 48px rgba(10, 18, 30, .35);
+}
+.platform-tour-count {
+  margin: 0 0 .35rem; font-size: .78rem; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--film-green, #16865e);
+}
+.platform-tour-card h2 { margin: 0 0 .45rem; font-size: 1.25rem; line-height: 1.3; }
+.platform-tour-card p { margin: 0; line-height: 1.55; }
+.platform-tour-dots { display: flex; gap: 6px; margin: .9rem 0; }
+.platform-tour-dots span {
+  width: 8px; height: 8px; border-radius: 999px; background: #d8e0ea;
+}
+.platform-tour-dots span.is-active { width: 22px; background: var(--film-green, #16865e); }
+.platform-tour-actions { display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; }
+.platform-tour-actions .btn { min-height: 44px; }
+.tour-replay-card {
+  background: var(--mint-soft, #e7f6ee); border: 1px solid #cdeeda;
+  border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: 1rem;
+}
+.tour-replay-card h2 { margin: 0 0 .35rem; }
+.tour-replay-card p { margin: 0 0 .8rem; }
+@media (min-width: 769px) {
+  .platform-tour-card { bottom: 32px; }
+}
