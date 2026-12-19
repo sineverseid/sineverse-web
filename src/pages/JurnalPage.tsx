@@ -290,7 +290,7 @@ Kenapa sebuah cut berhasil atau gagal. Emosi penonton peringkat pertama, jauh di
 
 ![The Filmmaker's Handbook karya Ascher dan Pincus](./illustrations/pustaka-foto/membaca-handbook.svg)
 
-Kamus produksi: kamera, pencahayaan, suara, pascaproduksi, distribusi. Buka bab yang relevan saat timmu menghadapi masalah teknis.
+Kamus produksi: kamera, pencahayaan, suara, pasca-produksi, distribusi. Buka bab yang relevan saat timmu menghadapi masalah teknis.
 
 ## Langkah lanjutan
 

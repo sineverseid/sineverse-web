@@ -37,7 +37,7 @@ export const FINAL_PROJECT_STEPS: { step: number; title: string; hint: string }[
   { step: 3, title: 'Menyusun storyboard', hint: 'Panel visual per adegan — unggah sebagai berkas.' },
   { step: 4, title: 'Membentuk tim produksi', hint: 'Undang anggota lintas sekolah.' },
   { step: 5, title: 'Menentukan sutradara dan kru', hint: 'Bagi jobdesk tiap anggota tim.' },
-  { step: 6, title: 'Menyusun production plan', hint: 'Shot list dan jadwal produksi.' },
+  { step: 6, title: 'Menyusun rencana produksi', hint: 'Shot list dan jadwal produksi.' },
   { step: 7, title: 'Melaksanakan shooting', hint: 'Produksi sesuai jadwal.' },
   { step: 8, title: 'Editing dan sound design', hint: 'Rough cut, final cut, tata suara.' },
   { step: 9, title: 'Menyelesaikan film', hint: 'Film final siap dinilai.' },
