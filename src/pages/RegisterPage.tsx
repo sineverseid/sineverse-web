@@ -413,7 +413,7 @@ export default function RegisterPage() {
     if (!termsAgreed) return 'Centang persetujuan Syarat & Ketentuan dan Kebijakan Privasi.'
     if (isMentorPath) {
       if (!mentorValid || !mentorValues) {
-        return 'Lengkapi lamaran mentor: profesi, minimal satu bidang keahlian, pengalaman, alasan, dan centang pernyataan sukarela.'
+        return 'Lengkapi lamaran mentor dan centang pernyataan sukarela.'
       }
     } else {
       if (!jenjang) return 'Pilih jenjang sekolah kamu (SMP, SMA, atau SMK).'
@@ -434,7 +434,7 @@ export default function RegisterPage() {
         let age = now.getFullYear() - dob.getFullYear()
         if (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())) age -= 1
         if (age < 12) {
-          return 'Sineas Cilik untuk usia 12 tahun ke atas. Kalau usiamu belum 12 tahun, tunggu dulu ya — kami senang kamu tertarik belajar film.'
+          return 'Sineas Cilik untuk usia 12+. Belum 12? Tunggu dulu ya.'
         }
         if (guardianName.trim().length < 2) return 'Isi nama orang tua/wali kamu.'
         if (!guardianRelation) return 'Pilih hubungan orang tua/wali dengan kamu.'
@@ -669,8 +669,7 @@ export default function RegisterPage() {
                   {registeredRole === 'mentor' && (
                     <>
                       {' '}
-                      Lamaran mentor kamu sudah dikirim dan menunggu persetujuan admin; sampai
-                      disetujui, akunmu berperan sebagai anggota.
+                      Lamaran mentor terkirim, menunggu admin. Sementara, akunmu jadi anggota.
                     </>
                   )}
                   {completion?.photoUploaded && (
@@ -707,7 +706,7 @@ export default function RegisterPage() {
           <p className="login-eyebrow">YOUR WORLD OF FILMMAKING</p>
           <h1 className="login-title">SINEVERSE</h1>
           <p className="login-desc">
-            Platform nasional untuk pelajar Indonesia: belajar film di Akademi, berdiskusi di setiap pelajaran, membuat proyek lintas sekolah, dan memamerkan karya di Etalase.
+            Belajar film, diskusi, buat proyek, dan pamer karya bareng pelajar se-Indonesia.
           </p>
           <p className="login-slogan-pill">{BRAND.slogan}</p>
           <img
@@ -721,9 +720,7 @@ export default function RegisterPage() {
             <p className="registration-closed-badge">Segera Meluncur</p>
             <h2>Adegan Pertamamu Sedang Disiapkan</h2>
             <p>
-              Sesuatu yang seru sedang dibangun di balik layar untuk pelajar
-              Indonesia yang ingin belajar membuat film. Platform masih dalam
-              tahap pengembangan. Mohon maaf, pendaftaran belum dibuka.
+              Pendaftaran belum dibuka. Ikut daftar tunggu, kami kabari saat meluncur.
             </p>
             <LaunchWaitlistForm />
             <p className="muted">
@@ -755,7 +752,7 @@ export default function RegisterPage() {
         <p className="login-eyebrow">YOUR WORLD OF FILMMAKING</p>
         <h1 className="login-title">SINEVERSE</h1>
         <p className="login-desc">
-          Platform nasional untuk pelajar Indonesia: belajar film di Akademi, berdiskusi di setiap pelajaran, membuat proyek lintas sekolah, dan memamerkan karya di Etalase.
+          Belajar film, diskusi, buat proyek, dan pamer karya bareng pelajar se-Indonesia.
         </p>
         <p className="login-slogan-pill">{BRAND.slogan}</p>
         <img
@@ -785,8 +782,7 @@ export default function RegisterPage() {
           <h2>{isMentorPath ? 'Daftar sebagai Mentor (Pengajar)' : 'Daftar sebagai Pelajar'}</h2>
           {isMentorPath ? (
             <p className="muted">
-              Buat akun, verifikasi email, lamaran terkirim otomatis. Mengajar setelah
-              diverifikasi admin.
+              Buat akun dan verifikasi email. Mengajar setelah diverifikasi admin.
             </p>
           ) : (
             <p className="muted">
@@ -1013,8 +1009,7 @@ export default function RegisterPage() {
               <fieldset>
                 <legend>Jenjang yang ingin kamu ampu (opsional)</legend>
                 <p className="muted">
-                  Penanda untuk admin saat membagi kursus — pengajuan mengampu tetap
-                  lewat halaman kursus seperti biasa.
+                  Penanda untuk admin. Pengajuan mengampu tetap lewat halaman kursus.
                 </p>
                 {JENJANG_OPTIONS.map((o) => (
                   <label key={o.value} className="checkbox-item">
@@ -1090,7 +1085,7 @@ export default function RegisterPage() {
                     />
                   </label>
                   <p className="muted">
-                    Sekolahmu diajukan ke admin. Kamu tetap bisa belajar sambil menunggu.
+                    Sekolahmu diajukan ke admin. Kamu tetap bisa belajar.
                   </p>
                   <button
                     type="button"
@@ -1192,9 +1187,8 @@ export default function RegisterPage() {
               {jenjang === 'smp' && (
                 <>
                   <div className="notice-box">
-                    <strong>Persetujuan orang tua/wali wajib untuk pelajar SMP.</strong>{' '}
-                    Link persetujuan dikirim ke email orang tua/walimu setelah verifikasi
-                    email. Akun aktif setelah mereka menyetujui. Baca{' '}
+                    <strong>Izin orang tua/wali wajib untuk SMP.</strong>{' '}
+                    Link izin dikirim ke email mereka. Akun aktif setelah disetujui. Baca{' '}
                     <Link to="/panduan-orang-tua">Panduan Orang Tua</Link>.
                   </div>
                   <label>
@@ -1252,10 +1246,7 @@ export default function RegisterPage() {
           )}
 
           <div className="notice-box">
-            <strong>Data kamu aman.</strong> Tidak pernah meminta NIK, KTP, alamat rumah, atau
-            dokumen sensitif. Data hanya untuk akun belajar, ditampilkan seperlunya. Di bawah
-            18 tahun? Pastikan orang tua/wali tahu pendaftaran ini — mereka bisa menghubungi
-            pengelola lewat halaman{' '}
+            <strong>Data kamu aman.</strong> Kami tidak meminta NIK, KTP, atau alamat rumah. Data hanya untuk akun belajar. Di bawah 18 tahun? Pastikan orang tua/wali tahu. Hubungi pengelola lewat{' '}
             <Link to="/tentang">Tentang</Link> bila ada yang perlu ditanyakan.
           </div>
           <label>

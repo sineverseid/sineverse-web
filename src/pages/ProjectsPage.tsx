@@ -175,11 +175,11 @@ export default function ProjectsPage() {
       <PageHeader
         icon="project"
         title="Proyek"
-        subtitle="Buat film bareng kru dari berbagai sekolah."
+        subtitle="Buat film bareng kru sekolah lain."
       />
       {notice && <p className="notice-box">{notice}</p>}
       {projects.length === 0 ? (
-        <EmptyState message="Belum ada proyek. Buat proyek pertamamu lewat formulir Buat Proyek Baru di bawah, lalu cari kru untuk bergabung." />
+        <EmptyState message="Belum ada proyek. Buat yang pertama di bawah, lalu cari kru." />
       ) : (
         <ul className="course-list">
           {projects.map((p) => {
@@ -231,13 +231,13 @@ export default function ProjectsPage() {
             {templatesFailed ? (
               <p className="muted">Template gagal dimuat.</p>
             ) : (
-              templates.length === 0 && <p className="muted">Belum ada template proyek yang tersedia. Buat proyek dari awal, atau hubungi admin bila template seharusnya ada.</p>
+              templates.length === 0 && <p className="muted">Belum ada template. Buat dari awal saja.</p>
             )}
             <label>
               Mode akses
               <select value={mode} onChange={(e) => setMode(e.target.value as ProjectAccessMode)} style={{ fontFamily: 'inherit', padding: '0.65rem 0.8rem', borderRadius: 8, border: '1px solid var(--light-grey)' }}>
-                <option value="open">Terbuka, siapa saja bisa gabung</option>
-                <option value="approval">Persetujuan, pemilik menyetujui permintaan gabung</option>
+                <option value="open">Terbuka — siapa saja bisa gabung</option>
+                <option value="approval">Persetujuan pemilik</option>
                 <option value="invite_only">Undangan saja</option>
               </select>
             </label>

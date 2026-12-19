@@ -99,10 +99,10 @@ const TICKET_CATEGORIES: { value: TicketCategory; label: string }[] = [
 ]
 
 const TICKET_PRIORITIES: { value: TicketPriority; label: string; hint: string }[] = [
-  { value: 'low', label: 'Rendah', hint: 'Tidak mendesak, bisa menunggu.' },
-  { value: 'medium', label: 'Sedang', hint: 'Perlu ditangani dalam beberapa hari.' },
-  { value: 'high', label: 'Tinggi', hint: 'Mengganggu aktivitas belajarmu.' },
-  { value: 'critical', label: 'Kritis', hint: 'Platform tidak bisa dipakai sama sekali.' },
+  { value: 'low', label: 'Rendah', hint: 'Bisa menunggu.' },
+  { value: 'medium', label: 'Sedang', hint: 'Perlu ditangani segera.' },
+  { value: 'high', label: 'Tinggi', hint: 'Mengganggu belajarmu.' },
+  { value: 'critical', label: 'Kritis', hint: 'Tidak bisa dipakai sama sekali.' },
 ]
 
 const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
@@ -294,7 +294,7 @@ export default function HelpCenterPage() {
           if (!cancelled) {
             setSearchResults([])
             setSearchError(
-              friendlyError(err, 'Pencarian tidak bisa dilakukan saat ini. Coba lagi sebentar lagi.'),
+              friendlyError(err, 'Pencarian gagal. Coba lagi ya.'),
             )
           }
         })
@@ -320,7 +320,7 @@ export default function HelpCenterPage() {
       .catch((err: unknown) => {
         if (!cancelled) {
           setHistoryError(
-            friendlyError(err, 'Riwayat percakapan tidak bisa dimuat. Coba lagi nanti.'),
+            friendlyError(err, 'Riwayat gagal dimuat. Coba lagi ya.'),
           )
         }
       })
@@ -377,7 +377,7 @@ export default function HelpCenterPage() {
       setTickets(await listMyTickets())
     } catch (err: unknown) {
       setTicketsError(
-        friendlyError(err, 'Daftar tiket tidak bisa dimuat. Coba lagi nanti.'),
+        friendlyError(err, 'Tiket gagal dimuat. Coba lagi ya.'),
       )
     } finally {
       setTicketsLoading(false)
@@ -403,7 +403,7 @@ export default function HelpCenterPage() {
       setTicketDetail(await getTicket(id))
     } catch (err: unknown) {
       setDetailError(
-        friendlyError(err, 'Detail tiket tidak bisa dimuat. Coba lagi nanti.'),
+        friendlyError(err, 'Detail tiket gagal dimuat. Coba lagi ya.'),
       )
     } finally {
       setDetailLoading(false)
@@ -476,7 +476,7 @@ export default function HelpCenterPage() {
         ticketPriority,
         ticketFile,
       )
-      setFormSuccess('Tiket berhasil dibuat. Admin akan menindaklanjutinya — pantau balasannya di bawah.')
+      setFormSuccess('Tiket terkirim. Cek balasannya di bawah ya.')
       setTicketSubject('')
       setTicketDescription('')
       setTicketPageContext('')
@@ -488,7 +488,7 @@ export default function HelpCenterPage() {
       await openTicketDetail(id)
     } catch (err: unknown) {
       setFormError(
-        friendlyError(err, 'Tiket tidak bisa dibuat. Coba lagi sebentar lagi.'),
+        friendlyError(err, 'Tiket gagal dibuat. Coba lagi ya.'),
       )
     } finally {
       setFormBusy(false)
@@ -512,7 +512,7 @@ export default function HelpCenterPage() {
       await openTicketDetail(selectedTicketId)
     } catch (err: unknown) {
       setReplyError(
-        friendlyError(err, 'Balasan tidak bisa dikirim. Coba lagi sebentar lagi.'),
+        friendlyError(err, 'Balasan gagal terkirim. Coba lagi ya.'),
       )
     } finally {
       setReplyBusy(false)
@@ -529,7 +529,7 @@ export default function HelpCenterPage() {
       window.open(url, '_blank', 'noopener,noreferrer')
     } catch (err: unknown) {
       setDetailError(
-        friendlyError(err, 'Lampiran tidak bisa dibuka. Coba lagi nanti.'),
+        friendlyError(err, 'Lampiran gagal dibuka. Coba lagi ya.'),
       )
     } finally {
       setAttachmentBusy(null)
@@ -543,7 +543,7 @@ export default function HelpCenterPage() {
       setConversations((rows) => rows.filter((c) => c.id !== id))
     } catch (err: unknown) {
       setHistoryError(
-        friendlyError(err, 'Percakapan tidak bisa dihapus. Coba lagi nanti.'),
+        friendlyError(err, 'Percakapan gagal dihapus. Coba lagi ya.'),
       )
     }
   }
@@ -586,7 +586,7 @@ export default function HelpCenterPage() {
       <PageHeader
         icon="message"
         title="Pusat Bantuan"
-        subtitle="Cari panduan, baca FAQ, atau tanya SINEBOT."
+        subtitle="Cari panduan atau tanya SINEBOT."
       />
 
       <div className="sinebot-search" role="search">
@@ -599,7 +599,7 @@ export default function HelpCenterPage() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Misalnya: cara mengumpulkan tugas"
+          placeholder="Contoh: cara kumpul tugas"
           autoComplete="off"
         />
       </div>
@@ -635,7 +635,7 @@ export default function HelpCenterPage() {
             <p className="muted">Mencari panduan…</p>
           ) : searchResults && searchResults.length === 0 ? (
             <p className="muted">
-              Tidak ketemu. Coba kata kunci lain, atau hubungi admin.
+              Tidak ketemu. Coba kata lain ya.
             </p>
           ) : (
             <ul className="sinebot-article-list">
@@ -665,7 +665,7 @@ export default function HelpCenterPage() {
       ) : kbLoading ? (
         <p className="muted">Memuat panduan…</p>
       ) : kbEmpty ? (
-        <EmptyState message="Panduan sedang disiapkan. Tanya SINEBOT lewat tombol chat, atau hubungi admin." />
+        <EmptyState message="Panduan belum siap. Tanya SINEBOT ya." />
       ) : (
         <>
           {filteredArticles.length > 0 && (
@@ -697,7 +697,7 @@ export default function HelpCenterPage() {
 
           {filteredFaqs.length > 0 && (
             <section className="section" aria-label="Pertanyaan yang sering ditanyakan">
-              <h2>Pertanyaan yang Sering Ditanyakan</h2>
+              <h2>Sering Ditanyakan</h2>
               <ul className="sinebot-article-list">
                 {filteredFaqs.map((f) => (
                   <li key={f.id}>
@@ -724,8 +724,7 @@ export default function HelpCenterPage() {
 
           {filteredArticles.length === 0 && filteredFaqs.length === 0 && (
             <p className="muted">
-              Belum ada panduan pada kategori ini. Coba kategori lain, atau cari dengan kata
-              kunci.
+              Belum ada di kategori ini. Coba kategori lain ya.
             </p>
           )}
         </>
@@ -740,8 +739,7 @@ export default function HelpCenterPage() {
             <p className="error-box">{historyError}</p>
           ) : conversations.length === 0 ? (
             <p className="muted">
-              Belum ada percakapan. Buka chat SINEBOT lewat tombol di kanan bawah untuk mulai
-              bertanya.
+              Belum ada percakapan. Buka SINEBOT di kanan bawah ya.
             </p>
           ) : (
             <ul className="sinebot-history-list">
@@ -773,8 +771,7 @@ export default function HelpCenterPage() {
           )
         ) : (
           <p className="muted">
-            <Link to="/login">Masuk</Link> untuk menyimpan dan melihat riwayat percakapanmu
-            dengan SINEBOT.
+            <Link to="/login">Masuk</Link> untuk melihat riwayat SINEBOT-mu.
           </p>
         )}
       </section>
@@ -791,8 +788,7 @@ export default function HelpCenterPage() {
             <form className="form" onSubmit={(e) => void handleCreateTicket(e)}>
               <h3>Buat Tiket</h3>
               <p className="muted">
-                Tiket dikirim atas nama akunmu yang sedang login
-                {user.email ? ` (${user.email})` : ''} — tidak perlu mengisi nama atau email.
+                Tiket atas nama akunmu{user.email ? ` (${user.email})` : ''}. Nama & email tidak perlu diisi.
               </p>
               <label>
                 Kategori
@@ -814,7 +810,7 @@ export default function HelpCenterPage() {
                   type="text"
                   value={ticketSubject}
                   onChange={(e) => setTicketSubject(e.target.value)}
-                  placeholder="Ringkasan singkat masalahmu"
+                  placeholder="Masalahmu apa?"
                   maxLength={200}
                   disabled={formBusy}
                   required
@@ -826,7 +822,7 @@ export default function HelpCenterPage() {
                 <textarea
                   value={ticketDescription}
                   onChange={(e) => setTicketDescription(e.target.value)}
-                  placeholder="Jelaskan masalahmu sedetail mungkin: apa yang terjadi, kapan, dan langkah apa yang sudah kamu coba."
+                  placeholder="Ceritakan masalahnya: apa, kapan, sudah coba apa?"
                   rows={5}
                   maxLength={2000}
                   disabled={formBusy}
@@ -840,7 +836,7 @@ export default function HelpCenterPage() {
                   type="text"
                   value={ticketPageContext}
                   onChange={(e) => setTicketPageContext(e.target.value)}
-                  placeholder="Misalnya: halaman Tugas kelas Sinematografi"
+                  placeholder="Contoh: halaman Tugas"
                   maxLength={200}
                   disabled={formBusy}
                 />
@@ -872,7 +868,7 @@ export default function HelpCenterPage() {
                   disabled={formBusy}
                 />
                 <span className="muted">
-                  Hanya JPG, PNG, WebP, atau PDF, maksimal 5 MB.
+                  JPG, PNG, WebP, atau PDF. Maks. 5 MB.
                 </span>
               </label>
               {(ticketFile || ticketFileError) && (
@@ -966,7 +962,7 @@ export default function HelpCenterPage() {
                     <h4>Balasan</h4>
                     {ticketDetail.messages.length === 0 ? (
                       <p className="muted">
-                        Belum ada balasan. Admin akan membalas tiketmu di sini.
+                        Belum dibalas. Balasan admin muncul di sini.
                       </p>
                     ) : (
                       <ul className="sinebot-ticket-replies">
@@ -1009,8 +1005,7 @@ export default function HelpCenterPage() {
                     )}
                     {ticketDetail.ticket.status === 'closed' ? (
                       <p className="muted">
-                        Tiket ini sudah Ditutup dan tidak bisa dibalas. Bila masalahmu belum
-                        selesai, buat tiket baru.
+                        Tiket sudah ditutup. Masih bermasalah? Buat tiket baru ya.
                       </p>
                     ) : (
                       <form className="form" onSubmit={(e) => void handleReplyTicket(e)}>
@@ -1019,7 +1014,7 @@ export default function HelpCenterPage() {
                           <textarea
                             value={replyText}
                             onChange={(e) => setReplyText(e.target.value)}
-                            placeholder="Tulis balasanmu untuk admin…"
+                            placeholder="Balas admin…"
                             rows={4}
                             maxLength={2000}
                             disabled={replyBusy}
@@ -1036,7 +1031,7 @@ export default function HelpCenterPage() {
                             disabled={replyBusy}
                           />
                           <span className="muted">
-                            Hanya JPG, PNG, WebP, atau PDF, maksimal 5 MB.
+                            JPG, PNG, WebP, atau PDF. Maks. 5 MB.
                           </span>
                         </label>
                         {(replyFile || replyFileError) && (
@@ -1079,8 +1074,7 @@ export default function HelpCenterPage() {
               <p className="error-box">{ticketsError}</p>
             ) : tickets.length === 0 ? (
               <p className="muted">
-                Belum ada tiket. Bila SINEBOT belum bisa membantumu, buat tiket di atas dan
-                admin akan menindaklanjutinya.
+                Belum ada tiket. Buat di atas kalau butuh bantuan admin.
               </p>
             ) : (
               <ul className="sinebot-article-list">
@@ -1113,7 +1107,7 @@ export default function HelpCenterPage() {
           </>
         ) : (
           <p className="muted">
-            <Link to="/login">Masuk</Link> untuk membuat tiket dukungan.
+            <Link to="/login">Masuk</Link> untuk buat tiket.
           </p>
         )}
       </section>
@@ -1123,7 +1117,7 @@ export default function HelpCenterPage() {
         <div>
           <h2>Butuh bantuan manusia?</h2>
           <p className="muted">
-            SINEBOT belum bisa menjawab? Email tim SINEVERSE.
+            SINEBOT belum bisa bantu? Email kami ya.
           </p>
         </div>
         <a className="btn btn-primary" href={sinebotAdminMailto('Butuh bantuan SINEVERSE')}>

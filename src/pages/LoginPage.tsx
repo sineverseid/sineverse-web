@@ -113,7 +113,7 @@ export default function LoginPage() {
     }
     // Pesan generik dengan sengaja: tidak membocorkan apakah email terdaftar.
     setResetNotice(
-      'Jika email itu terdaftar, kode verifikasi 8 digit telah dikirim ke email kamu. Kode berlaku 1 jam — periksa kotak masuk (dan folder spam).',
+      'Kalau email terdaftar, kode 8 digit dikirim. Berlaku 1 jam, cek inbox dan spam.',
     )
     setForgotStep(2)
   }
@@ -185,7 +185,7 @@ export default function LoginPage() {
         <p className="login-eyebrow">YOUR WORLD OF FILMMAKING</p>
         <h1 className="login-title">SINEVERSE</h1>
         <p className="login-desc">
-          Platform nasional untuk pelajar Indonesia: belajar film di Akademi, berdiskusi di setiap pelajaran, membuat proyek lintas sekolah, dan memamerkan karya di Etalase.
+          Belajar film, diskusi, buat proyek, dan pamer karya bareng pelajar se-Indonesia.
         </p>
         <p className="login-slogan-pill">{BRAND.slogan}</p>
         <img
@@ -262,7 +262,7 @@ export default function LoginPage() {
             {resetDone ? (
               <>
                 <p className="notice-box">
-                  Kata sandi kamu berhasil diubah. Silakan masuk dengan password baru.
+                  Password diubah. Masuk pakai password baru.
                 </p>
                 <button
                   type="button"
@@ -275,8 +275,7 @@ export default function LoginPage() {
             ) : forgotStep === 1 ? (
               <>
                 <p className="muted">
-                  Masukkan email yang kamu pakai saat mendaftar (siswa maupun mentor). Kami akan
-                  mengirim kode verifikasi 8 digit ke email itu.
+                  Masukkan email daftarmu. Kami kirim kode 8 digit.
                 </p>
                 <label>
                   Email Terdaftar

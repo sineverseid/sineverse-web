@@ -69,38 +69,36 @@ export default function AboutPage({ section }: { section: AboutSection }) {
       {section === 'tentang' && (
         <div className="about-body">
           <p>
-            Platform belajar film dan komunitas untuk pelajar se-Indonesia. Setiap anak muda
-            punya cerita yang layak diceritakan.
+            Belajar film bareng pelajar se-Indonesia. Ceritamu layak jadi film.
           </p>
           <h2>Latar Belakang</h2>
           <p>
-            Banyak pelajar suka film, tapi belum punya ruang terarah untuk belajar dari dasar,
-            berlatih dengan bimbingan mentor, dan berkarya lewat film solo karyanya sendiri. SINEVERSE mengisi ruang itu.
+            Banyak pelajar suka film, tapi bingung mulai dari mana. Di sini kamu belajar dari dasar, dibimbing mentor, lalu buat film solo.
           </p>
           <h2>Visi</h2>
-          <p>Generasi muda Indonesia yang melek film dan percaya diri bercerita lewat karya.</p>
+          <p>Pelajar Indonesia yang berani bercerita lewat film.</p>
           <h2>Misi</h2>
           <ul>
-            <li>Belajar film gratis dan terstruktur, dasar sampai lanjutan.</li>
-            <li>Komunitas pembuat film muda lintas sekolah dan daerah.</li>
-            <li>Ruang berkarya nyata: film solo dengan umpan balik komunitas termoderasi.</li>
+            <li>Belajar film gratis, dasar sampai lanjutan.</li>
+            <li>Komunitas pelajar film lintas daerah.</li>
+            <li>Buat film solo, dapat masukan komunitas termoderasi.</li>
           </ul>
           <h2>Tujuan</h2>
-          <p>Belajar terarah, praktik lewat tugas dan proyek nyata, apresiasi karya anggota.</p>
+          <p>Belajar, praktik, lalu karyamu diapresiasi.</p>
           <h2>Siapa yang Dapat Bergabung</h2>
           <ul>
             <li>Pelajar se-Indonesia, pemula atau yang sudah berkarya.</li>
-            <li>Pendaftaran dibuka saat launching 1 Januari 2027 — sekarang ikut daftar tunggu dulu.</li>
+            <li>Daftar dibuka 1 Januari 2027. Sekarang ikut daftar tunggu.</li>
             <li>Sineas Muda (SMA/SMK): proyek akhir film individu.</li>
-            <li>Sineas Cilik (SMP): film solo di rumah, akun aktif setelah persetujuan orang tua/wali.</li>
-            <li>Mentor/praktisi: bergabung setelah diverifikasi admin.</li>
+            <li>Sineas Cilik (SMP): film solo di rumah. Akun aktif setelah izin orang tua/wali.</li>
+            <li>Mentor: ikut setelah diverifikasi admin.</li>
           </ul>
           <h2>Manfaat</h2>
           <ul>
             <li>Materi + bimbingan mentor.</li>
-            <li>Proyek akhir film solo + umpan balik komunitas termoderasi.</li>
+            <li>Film solo + masukan komunitas termoderasi.</li>
             <li>Portofolio + sertifikat.</li>
-            <li>Jaringan pembuat film muda se-Indonesia.</li>
+            <li>Teman pelajar film se-Indonesia.</li>
           </ul>
           <h2>Kontak</h2>
           <p>

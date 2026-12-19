@@ -39,7 +39,7 @@ import EmptyState from '../components/EmptyState'
 import { friendlyError } from '../lib/friendlyError'
 
 const KURIKULUM_INTRO =
-  'Sepuluh kursus dasar perfilman, 20 minggu. Pilih kursus untuk mulai belajar.'
+  '10 kursus, 20 minggu. Pilih satu untuk mulai.'
 
 export default function AkademiPage() {
   const { user, profile, loading: authLoading } = useAuth()
@@ -518,11 +518,11 @@ export default function AkademiPage() {
           isAdmin
             ? adminStats === null
               ? 'Progres Akademi, Memuat statistik…'
-              : `Progres Akademi, ${courses.length} kursus · ${adminTotals.enrollments} pendaftaran · ${adminTotals.withoutMentor} tanpa mentor.`
+              : `${courses.length} kursus · ${adminTotals.enrollments} pendaftaran · ${adminTotals.withoutMentor} tanpa mentor.`
             : isMentor
               ? `Kursus yang kamu ampu, ${myCourses.length} kursus.`
               : profile?.jenjang
-                ? profile.jenjang === 'smp' ? 'Belajar film pertamamu.' : `Kursus jenjang ${jenjangLabel(profile.jenjang)}, ${visibleCourses.length} kursus.`
+                ? profile.jenjang === 'smp' ? 'Belajar film pertamamu.' : `${jenjangLabel(profile.jenjang)} · ${visibleCourses.length} kursus.`
                 : '10 Kursus Dasar Perfilman'
         }
       />
@@ -623,7 +623,7 @@ export default function AkademiPage() {
             <h2>Pengajuan Mentor</h2>
           </div>
           <p className="muted">
-            Kursus yang belum memiliki mentor. Ajukan untuk mengampu dari halaman kursus.
+            Belum ada mentornya. Ajukan dari halaman kursus.
           </p>
           <ol className="kurikulum-list">
             {mentorlessCourses.map((c, i) => {
@@ -678,8 +678,8 @@ export default function AkademiPage() {
             <EmptyState
               message={
                 profile?.jenjang === 'smp'
-                  ? 'Kamu belum mengambil kursus apa pun. Ambil kursus SMP yang tersedia di daftar Semua Kursus di bawah ini.'
-                  : 'Kamu belum mengambil kursus apa pun. Lihat rekomendasi di bawah ini.'
+                  ? 'Belum ada kursus. Pilih di Semua Kursus di bawah.'
+                  : 'Belum ada kursus. Lihat rekomendasi di bawah.'
               }
             />
           ) : (
@@ -879,11 +879,11 @@ export default function AkademiPage() {
                   : isMentor
                     ? 'Kamu belum mengampu kursus apa pun.'
                     : profile?.jenjang === 'smp'
-                      ? 'Belum ada kursus SMP yang cocok dengan pencarianmu. Coba kosongkan pencarian untuk melihat kursus SMP yang tersedia.'
+                      ? 'Tidak ada yang cocok. Kosongkan pencarian untuk melihat semua.'
                       : profile?.jenjang
                         ? `Belum ada kursus untuk jenjang ${jenjangLabel(profile.jenjang)}.`
                         : 'Belum ada kursus yang tersedia.'
-                : 'Tidak ada kursus yang cocok dengan pencarian kamu.'
+                : 'Tidak ada yang cocok. Coba kata lain.'
             }
             actionLabel={!user && visibleCourses.length === 0 ? 'Masuk' : undefined}
             actionTo={!user && visibleCourses.length === 0 ? '/login' : undefined}

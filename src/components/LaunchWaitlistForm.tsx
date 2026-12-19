@@ -36,8 +36,8 @@ export default function LaunchWaitlistForm() {
       })
       setDone(
         result.already
-          ? 'Email ini sudah ada di daftar tunggu. Tenang, kamu tetap akan kami kabari saat pendaftaran dibuka.'
-          : 'Berhasil. Kamu sudah masuk daftar tunggu, email konfirmasi sedang kami kirim. Sampai jumpa di adegan pertama.',
+          ? 'Emailmu sudah di daftar tunggu. Kami kabari saat daftar dibuka.'
+          : 'Berhasil masuk daftar tunggu. Cek email konfirmasimu.',
       )
     } catch (err) {
       setError(friendlyError(err, 'Daftar tunggu gagal disimpan. Coba lagi sebentar lagi.'))
@@ -54,9 +54,7 @@ export default function LaunchWaitlistForm() {
     <form className="launch-waitlist-form" onSubmit={handleSubmit}>
       <h3>Jadilah yang pertama tahu</h3>
       <p className="muted">
-        Tinggalkan emailmu, kami kabari begitu pintu SINEVERSE dibuka. Form ini
-        untuk orang tua/wali, pelajar SMA/SMK, dan calon mentor. Mohon jangan
-        mengisi data anak.
+        Tinggalkan email, kami kabari saat dibuka. Untuk orang tua/wali, pelajar SMA/SMK, dan calon mentor. Jangan isi data anak.
       </p>
       <label>
         Nama

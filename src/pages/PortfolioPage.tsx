@@ -204,9 +204,9 @@ export default function PortfolioPage() {
       visibility,
     })
     // P47: pesan ramah berbahasa Indonesia, bukan pesan mentah Supabase.
-    if (insErr) setNotice('Gagal menambahkan item portofolio. Coba lagi sebentar lagi.')
+    if (insErr) setNotice('Gagal menambah karya. Coba lagi.')
     else {
-      setNotice('Item portofolio ditambahkan.')
+      setNotice('Karya ditambahkan.')
       setTitle('')
       setDesc('')
       const { data } = await supabase.from('portfolio_items').select('*').eq('user_id', user.id).order('created_at', { ascending: false })
@@ -245,7 +245,7 @@ export default function PortfolioPage() {
           <section className="section">
             <h2>Pembelajaran Berjalan <span className="muted" style={{ fontSize: '0.8rem', fontWeight: 500 }}>· privat</span></h2>
             {inProgress.length === 0 ? (
-              <p className="empty">Tidak ada yang berjalan.</p>
+              <p className="empty">Belum ada kursus berjalan.</p>
             ) : (
               <ul style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', listStyle: 'none', margin: 0, padding: 0 }}>
                 {inProgress.map((t) => (

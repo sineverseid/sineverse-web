@@ -67,7 +67,7 @@ function deadlineText(deadlineAt: string | null | undefined): string | null {
   if (days > 1) return `Batas review Founder: ${when} (${days} hari lagi).`
   if (days === 1) return `Batas review Founder: ${when} (besok).`
   if (days === 0) return `Batas review Founder: hari ini (${when}).`
-  return `Batas review Founder sudah lewat ${Math.abs(days)} hari (${when}) — pengajuanmu tetap dalam antrean review.`
+  return `Batas review lewat ${Math.abs(days)} hari (${when}) — tetap antre.`
 }
 
 const TYPE_LABEL: Record<Certificate['type'], string> = {
@@ -370,9 +370,8 @@ export function CertificatesPage() {
         title="Sertifikat Saya"
         subtitle={
           <>
-            Enam jenis sertifikat SINEVERSE: Kursus, Ujian Kompetensi, Karya, Apresiasi Mentor,
-            Kelulusan Akademi, dan Acara.{' '}
-            <Link to="/sertifikat/verifikasi">Verifikasi sertifikat berdasarkan nomor serial →</Link>
+            Kursus, Ujian, Karya, Mentor, Kelulusan, Acara.{' '}
+            <Link to="/sertifikat/verifikasi">Verifikasi via nomor serial →</Link>
           </>
         }
       />
@@ -380,10 +379,8 @@ export function CertificatesPage() {
         <div className="discussion-item" style={{ borderLeft: '4px solid var(--green, #16865e)', background: '#fff', marginBottom: '1rem' }}>
           <h3>Progres Sertifikat Kursus</h3>
           <p className="muted">
-            Sertifikat kursus <strong>terbit otomatis</strong> begitu semua komponen wajib
-            (pretest, posttest, tugas mingguan, tugas praktik akhir, diskusi) sudah dinilai
-            dan nilai akhirmu mencapai ambang lulus — kamu tidak menunggu mentor
-            menerbitkannya.
+            <strong>Terbit otomatis</strong> setelah semua komponen dinilai dan nilai
+            akhirmu lulus.
           </p>
           {courseQueue.map((item) => (
             <p key={item.id}>
@@ -395,11 +392,10 @@ export function CertificatesPage() {
                 </>
               ) : item.final_grade !== null && item.final_grade !== undefined ? (
                 <>
-                  nilai akhir {Number(item.final_grade).toFixed(1)} — sertifikat terbit
-                  otomatis bila ambang lulus tercapai; muat ulang halaman ini untuk melihatnya.
+                  nilai akhir {Number(item.final_grade).toFixed(1)} — muat ulang halaman untuk melihat sertifikatnya.
                 </>
               ) : (
-                <>komponen wajibmu belum lengkap, jadi sertifikatnya belum terbit.</>
+                <>komponen belum lengkap, sertifikat belum terbit.</>
               )}
             </p>
           ))}
@@ -410,11 +406,10 @@ export function CertificatesPage() {
           <h3>Sertifikat Kelulusan Sineas Muda</h3>
           {graduation.request_status === 'pending' ? (
             <p>
-              Kamu sudah menyelesaikan {graduation.completed} dari {graduation.required} kursus.
-              Pengajuan sertifikat kelulusanmu <strong>otomatis terkirim dan sedang direview Founder</strong> —
-              Founder memeriksa nilaimu lalu menandatangani sertifikatnya secara digital.
+              {graduation.completed} dari {graduation.required} kursus selesai.
+              Pengajuanmu <strong>sedang direview Founder</strong> untuk tanda tangan digital.
               {deadlineText(graduation.deadline_at) ? <> {deadlineText(graduation.deadline_at)}</> : null}
-              {' '}Kamu akan menerima notifikasi begitu terbit.
+              {' '}Kami kabari saat terbit.
             </p>
           ) : graduation.request_status === 'rejected' ? (
             <p>
@@ -423,10 +418,8 @@ export function CertificatesPage() {
             </p>
           ) : (
             <p>
-              Progres kelulusanmu {graduation.completed} dari {graduation.required} kursus.
-              Begitu seluruh kursus selesai, pengajuan sertifikat kelulusan otomatis masuk ke Founder
-              untuk review nilai dan tanda tangan digital dengan batas waktu dari sistem —
-              kamu tidak perlu mengajukan manual.
+              {graduation.completed} dari {graduation.required} kursus selesai.
+              Semua selesai? Pengajuan otomatis ke Founder — tidak perlu daftar manual.
             </p>
           )}
         </div>
@@ -437,8 +430,7 @@ export function CertificatesPage() {
               peran — mentor/admin tidak punya nilai akhir sebagai siswa. */}
           {profile?.role === 'mentor' ? (
             <>
-              Belum ada sertifikat. Sertifikat mentor diterbitkan Founder berdasarkan KPI mengampu — sertifikat
-              yang kamu terima akan tampil di sini.
+              Belum ada sertifikat. Sertifikat mentor dari Founder (berdasar KPI) tampil di sini.
             </>
           ) : profile?.role === 'admin' ? (
             <>
@@ -446,15 +438,11 @@ export function CertificatesPage() {
             </>
           ) : profile?.role === 'siswa' && profile?.jenjang === 'smp' ? (
             <>
-              Belum ada sertifikat. Di Sineas Cilik kamu dinilai dengan rubrik dan badge, bukan
-              angka persen. Setelah semua tugas kursusmu terkumpul dan film solo pertamamu
-              selesai, mentor atau admin menerbitkan sertifikat penyelesaian untukmu —
-              sertifikat itu akan tampil di sini dan bisa kamu unduh.
+              Belum ada sertifikat. Selesaikan semua tugas + film solo; sertifikatmu tampil di sini untuk diunduh.
             </>
           ) : (
             <>
-              Belum ada sertifikat. Selesaikan semua komponen wajib sebuah kursus dan capai
-              nilai lulus — sertifikat kursusnya terbit otomatis dan tampil di sini.
+              Belum ada sertifikat. Selesaikan kursus dan lulus — sertifikat terbit otomatis di sini.
             </>
           )}
         </p>
@@ -489,7 +477,7 @@ export function CertificatesPage() {
                 </button>
                 <p className="muted" style={{ marginTop: '0.5rem' }}>
                   {c.type === 'mentor'
-                    ? 'Kode QR verifikasi (juga tercetak di dokumen; verifikasi bisa lewat nomor serial):'
+                    ? 'Pindai QR atau pakai nomor serial:'
                     : 'Pindai kode QR untuk verifikasi:'}
                 </p>
                 <QrCode value={verificationLinkForCert(c)} />
@@ -682,8 +670,7 @@ export function VerifyCertificatePage() {
     <div className="page page-narrow">
       <h1>Verifikasi Sertifikat</h1>
       <p className="muted">
-        Pindai kode QR pada sertifikat, atau masukkan nomor serial (mis. SVS-CRS-2026-0001) untuk memeriksa
-        keasliannya. Verifikasi tidak memerlukan akun.
+        Pindai QR atau masukkan nomor serial (mis. SVS-CRS-2026-0001). Tanpa akun.
       </p>
       <form className="form" onSubmit={handleVerify}>
         <label>
@@ -738,7 +725,7 @@ export function VerifyCertificatePage() {
           </button>
           <p className="muted" style={{ marginTop: '0.5rem' }}>
             {result.type === 'mentor'
-              ? 'Kode QR verifikasi (juga tercetak di dokumen; verifikasi bisa lewat nomor serial):'
+              ? 'Pindai QR atau pakai nomor serial:'
               : 'Pindai kode QR untuk verifikasi:'}
           </p>
           <QrCode value={verificationLinkForCert(certificateFromVerification(result))} />

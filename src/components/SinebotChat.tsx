@@ -75,7 +75,7 @@ const QUICK_PROMPTS_BY_ROLE: Record<SinebotRole, readonly string[]> = {
 } as const
 
 const WELCOME_TEXT =
-  'Halo! Aku SINEBOT, asisten pembuatan film SINEVERSE. Tanya apa saja seputar kelas, tugas, sertifikat, atau kendala saat memakai platform ini.'
+  'Halo! Aku SINEBOT. Tanya soal kelas, tugas, atau sertifikat ya.'
 
 /** Sineas Cilik (keputusan Founder 12 Des 2026): SINEBOT tetap tampil untuk
  *  siswa SMP dengan penyesuaian anak — pertanyaan cepat sederhana dan
@@ -239,7 +239,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
       .catch((err: unknown) => {
         if (!cancelled) {
           setHistoryError(
-            friendlyError(err, 'Riwayat percakapan tidak bisa dimuat. Coba lagi nanti.'),
+            friendlyError(err, 'Riwayat gagal dimuat. Coba lagi ya.'),
           )
         }
       })
@@ -280,7 +280,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
           setError(
             new SinebotError(
               'generic',
-              'Pesan percakapan ini tidak bisa dimuat. Coba lagi sebentar lagi.',
+              'Pesan gagal dimuat. Coba lagi ya.',
             ),
           )
         }
@@ -351,7 +351,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
       if (activeId === id) startNewConversation()
     } catch (err: unknown) {
       setHistoryError(
-        friendlyError(err, 'Percakapan tidak bisa dihapus. Coba lagi nanti.'),
+        friendlyError(err, 'Percakapan gagal dihapus. Coba lagi ya.'),
       )
     }
   }
@@ -439,7 +439,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
         setError(
           new SinebotError(
             'quota_exhausted',
-            'Kuota jawaban AI hari ini sudah habis, tapi pertanyaanmu tetap tersimpan. Hubungi admin bila pertanyaanmu mendesak.',
+            'Kuota hari ini habis. Pertanyaanmu tersimpan. Mendesak? Hubungi admin ya.',
           ),
         )
       }
@@ -454,7 +454,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
         setError(
           new SinebotError(
             'generic',
-            'SINEBOT sedang mengalami kendala. Coba lagi sebentar lagi.',
+            'SINEBOT lagi bermasalah. Coba lagi ya.',
           ),
         )
       }
@@ -473,7 +473,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
       setError(
         err instanceof SinebotError
           ? err
-          : new SinebotError('generic', 'Umpan balik tidak bisa dikirim. Coba lagi nanti.'),
+          : new SinebotError('generic', 'Gagal terkirim. Coba lagi ya.'),
       )
     } finally {
       setFeedbackBusy(null)
@@ -540,7 +540,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
           ) : historyError ? (
             <p className="error-box">{historyError}</p>
           ) : conversations.length === 0 ? (
-            <p className="muted">Belum ada percakapan. Mulai percakapan baru untuk bertanya ke SINEBOT.</p>
+            <p className="muted">Belum ada percakapan.</p>
           ) : (
             <ul className="sinebot-history-list">
               {conversations.map((c) => (
@@ -606,8 +606,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
                     </div>
                     {ticketingDisabled && (
                       <p className="muted">
-                        Pembuatan tiket sedang dinonaktifkan admin — hubungi admin di
-                        admin@sineverse.online.
+                        Tiket lagi mati. Email admin@sineverse.online ya.
                       </p>
                     )}
                   </div>
@@ -644,10 +643,10 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
                     {m.sender === 'ai' && user && m.persistedId && (
                       <div className="sinebot-feedback">
                         {feedbackSent.has(m.persistedId) ? (
-                          <span className="muted">Terima kasih atas umpan balikmu.</span>
+                          <span className="muted">Makasih ya.</span>
                         ) : (
                           <>
-                            <span className="muted">Apakah jawaban ini membantu?</span>
+                            <span className="muted">Membantu?</span>
                             <button
                               type="button"
                               className="sinebot-feedback-btn"
@@ -699,8 +698,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
                 )}
                 {ticketingDisabled ? (
                   <p className="muted">
-                    Pembuatan tiket sedang dinonaktifkan admin — hubungi admin di
-                    admin@sineverse.online.
+                    Tiket lagi mati. Email admin@sineverse.online ya.
                   </p>
                 ) : (
                   <button
@@ -739,7 +737,7 @@ export default function SinebotChat({ open, onClose }: { open: boolean; onClose:
               <Link to="/login" onClick={onClose}>
                 Login
               </Link>{' '}
-              untuk menyimpan riwayat percakapan dan bantuan seputar akunmu.
+              untuk simpan riwayat & bantuan akun.
             </p>
           )}
         </>

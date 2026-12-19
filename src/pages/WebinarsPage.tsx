@@ -86,7 +86,7 @@ export default function WebinarsPage() {
     if (!selected) {
       return (
         <div className="page">
-          <PageHeader icon="event" title="Webinar tidak ditemukan" subtitle="Acara ini mungkin sudah ditutup atau tautannya berubah." />
+          <PageHeader icon="event" title="Webinar tidak ditemukan" subtitle="Acara mungkin sudah ditutup." />
           <Link className="btn btn-primary" to="/webinar">Lihat Daftar Webinar &amp; Seminar</Link>
         </div>
       )
@@ -101,7 +101,7 @@ export default function WebinarsPage() {
       <PageHeader
         icon="event"
         title="Daftar Webinar & Seminar"
-        subtitle="Full online, terbuka untuk umum tanpa akun. Daftar, bayar, tautan masuk dikirim lewat email."
+        subtitle="Online, untuk umum, tanpa akun. Tautan masuk dikirim via email."
       />
       {error && <p className="error-box">{error}</p>}
 
@@ -132,7 +132,7 @@ export default function WebinarsPage() {
           <p className="muted">
             {query
               ? 'Coba kata pencarian lain.'
-              : <>Webinar &amp; seminar berikutnya sedang disiapkan. Pantau halaman ini, atau hubungi <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>.</>}
+              : <>Webinar berikutnya sedang disiapkan. Hubungi <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>.</>}
           </p>
         </div>
       )}
@@ -183,8 +183,7 @@ export default function WebinarsPage() {
       )}
 
       <p className="muted webinar-note">
-        Peserta yang hadir menerima sertifikat acara resmi SINEVERSE yang dapat
-        dicek di <Link to="/sertifikat/verifikasi">halaman verifikasi sertifikat</Link>.
+        Yang hadir dapat sertifikat. Cek di <Link to="/sertifikat/verifikasi">verifikasi sertifikat</Link>.
       </p>
     </div>
   )
@@ -227,7 +226,7 @@ function DetailView({ webinar: w }: { webinar: PublicWebinar }) {
             <p><strong>Tanggal Acara :</strong> {formatWebinarDate(w.starts_at)}
               {w.ends_at && <> — {formatWebinarDate(w.ends_at)}</>}</p>
             <p><strong>Batas Daftar &amp; Bayar :</strong> {formatWebinarDate(w.starts_at)} (sebelum acara dimulai)</p>
-            <p><strong>Tempat :</strong> Online — tautan masuk dikirim lewat email setelah pembayaran terkonfirmasi.</p>
+            <p><strong>Tempat :</strong> Online. Tautan dikirim via email setelah bayar terkonfirmasi.</p>
           </section>
 
           <section className="card webinar-detail-card">
@@ -281,7 +280,7 @@ function RegisterView({ webinar: w }: { webinar: PublicWebinar }) {
   return (
     <div className="page webinar-page">
       <Link to={`/webinar/${w.id}`} className="webinar-back">← Detail Acara</Link>
-      <PageHeader icon="event" title="Daftar Acara" subtitle="Full online. Isi data, lalu pembayaran manual dikonfirmasi admin." />
+      <PageHeader icon="event" title="Daftar Acara" subtitle="Online. Isi data, bayar, admin konfirmasi." />
 
       {done ? (
         <div className="notice-box" role="status">
@@ -292,11 +291,11 @@ function RegisterView({ webinar: w }: { webinar: PublicWebinar }) {
             <>
               <p>Total pembayaran <strong>{formatRupiah(done.amountIdr)}</strong>. Status: menunggu konfirmasi admin.</p>
               {done.paymentInstructions && <p style={{ whiteSpace: 'pre-wrap' }}>{done.paymentInstructions}</p>}
-              <p>Setelah membayar, balas email konfirmasi dengan bukti transfer. Tautan masuk dikirim admin lewat email setelah pembayaran terkonfirmasi.</p>
+              <p>Sudah bayar? Balas email dengan bukti transfer. Tautan dikirim setelah terkonfirmasi.</p>
             </>
           )}
           {done.paymentStatus === 'terkonfirmasi' && (
-            <p>Tempatmu terkonfirmasi. Tautan masuk akan dikirim admin lewat email sebelum acara dimulai.</p>
+            <p>Terkonfirmasi. Tautan dikirim via email sebelum acara.</p>
           )}
         </div>
       ) : (

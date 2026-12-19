@@ -819,7 +819,7 @@ export default function CourseDetailPage() {
     if (!user) return
     void acknowledgeLiveClass(user.id, lessonId, liveClassId).catch(() => {
       setNotice(
-        'Pengakuan Kelas Daring belum bisa disimpan ke server. Langkah ini terbuka untuk sesi ini; akui lagi nanti agar tersimpan.',
+        'Belum tersimpan. Langkah ini terbuka sekarang; akui lagi nanti.',
       )
     })
   }
@@ -1039,7 +1039,7 @@ export default function CourseDetailPage() {
             <p style={{ margin: 0 }}>
               {myCount > 0
                 ? `Kamu sudah ikut diskusi pertemuan ini (${myCount} tanggapan).`
-                : 'Ceritakan hasil praktikmu dan tanggapi temanmu. Komentar tampil setelah dilihat mentor moderator.'}
+                : 'Ceritakan praktikmu, tanggapi temanmu. Komentar tampil setelah diperiksa mentor.'}
             </p>,
             <Link to={`/lesson/${lesson.id}`} className="btn btn-primary btn-small">
               DISKUSI ›
@@ -1068,7 +1068,7 @@ export default function CourseDetailPage() {
       <>
         {meetingStepCard(
           lesson.id, 0, 'Pretest', pretestDone, false, '',
-          pretests.length === 0 ? <p className="no-content">Belum ada pretest untuk pertemuan ini — langkah ini otomatis terpenuhi.</p> : quizBody(pretests),
+          pretests.length === 0 ? <p className="no-content">Belum ada pretest. Langkah ini otomatis selesai.</p> : quizBody(pretests),
           quizAction(pretests),
         )}
         {meetingStepCard(
@@ -1093,7 +1093,7 @@ export default function CourseDetailPage() {
             : 'Video Pendukung',
           materiDone, lockedMateri, firstUnfinished,
           !lesson.video_url && video.length === 0 ? (
-            <p className="no-content">Belum ada video untuk pertemuan ini. Materi intinya ada di langkah 2.</p>
+            <p className="no-content">Belum ada video. Baca materi inti di langkah 2.</p>
           ) : (
             <>
               {lesson.video_url ? (
@@ -1110,20 +1110,20 @@ export default function CourseDetailPage() {
         )}
         {meetingStepCard(
           lesson.id, 3, 'Presentasi', materiDone, lockedMateri, firstUnfinished,
-          ppt.length === 0 ? <p className="no-content">Belum ada presentasi untuk pertemuan ini. Materi intinya ada di langkah 2.</p> : resourceRows(ppt),
+          ppt.length === 0 ? <p className="no-content">Belum ada presentasi. Baca materi inti di langkah 2.</p> : resourceRows(ppt),
         )}
         {meetingStepCard(
           lesson.id, 4, 'Referensi Luar', materiDone, lockedMateri, firstUnfinished,
-          artikel.length === 0 ? <p className="no-content">Belum ada referensi luar untuk pertemuan ini. Bahan utamanya materi inti SINEVERSE di langkah 2; referensi luar hanya bacaan pendukung dan belum ditambahkan untuk pertemuan ini.</p> : resourceRows(artikel),
+          artikel.length === 0 ? <p className="no-content">Belum ada referensi luar. Bahan utama ada di materi inti langkah 2.</p> : resourceRows(artikel),
         )}
         {meetingStepCard(
           lesson.id, 5, 'Pendukung Lainnya', materiDone, lockedMateri, firstUnfinished,
-          lain.length === 0 ? <p className="no-content">Belum ada pendukung lain untuk pertemuan ini. Bahan utamanya materi inti SINEVERSE di langkah 2.</p> : resourceRows(lain),
+          lain.length === 0 ? <p className="no-content">Belum ada pendukung lain. Baca materi inti di langkah 2.</p> : resourceRows(lain),
         )}
         {meetingStepCard(
           lesson.id, 6, 'Tugas', tugasDone, lockedTugas, firstUnfinished,
           lessonAssignments.length === 0 ? (
-            <p className="no-content">Belum ada tugas untuk pertemuan ini — langkah ini otomatis terpenuhi.</p>
+            <p className="no-content">Belum ada tugas. Langkah ini otomatis selesai.</p>
           ) : (
             <ul className="list">
               {lessonAssignments.map((a) => (
@@ -1138,10 +1138,10 @@ export default function CourseDetailPage() {
         {meetingStepCard(
           lesson.id, 7, 'Tautan Kelas Daring', vconDone, lockedVcon, firstUnfinished,
           upcomingLive.length === 0 ? (
-            <p className="no-content">Belum ada kelas daring yang dijadwalkan untuk pertemuan ini — langkah ini otomatis terpenuhi.</p>
+            <p className="no-content">Belum ada kelas daring. Langkah ini otomatis selesai.</p>
           ) : (
             <>
-              <p>Berikut adalah tautan kelas daring untuk Pertemuan ini</p>
+              <p>Tautan kelas daring pertemuan ini:</p>
               <ul className="list">
                 {upcomingLive.map((lc) => (
                   <li key={lc.id}>
@@ -1198,7 +1198,7 @@ export default function CourseDetailPage() {
         )}
         {meetingStepCard(
           lesson.id, 9, 'Posttest', posttestDone, lockedPosttest, firstUnfinished,
-          posttests.length === 0 ? <p className="no-content">Belum ada posttest untuk pertemuan ini — langkah ini otomatis terpenuhi.</p> : quizBody(posttests),
+          posttests.length === 0 ? <p className="no-content">Belum ada posttest. Langkah ini otomatis selesai.</p> : quizBody(posttests),
           quizAction(posttests),
         )}
         {meetingStepCard(
@@ -1206,7 +1206,7 @@ export default function CourseDetailPage() {
           questionnaire === null ? (
             <p className="no-content">Belum ada kuesioner untuk pertemuan ini.</p>
           ) : (
-            <p style={{ margin: 0 }}>Penilaian terhadap mentor dan pembelajaran di pertemuan ini.</p>
+            <p style={{ margin: 0 }}>Nilai mentor dan pembelajaran pertemuan ini.</p>
           ),
           questionnaire === null ? undefined : (
             <Link to={`/lesson/${lesson.id}`} className="btn btn-primary btn-small">
@@ -1224,7 +1224,7 @@ export default function CourseDetailPage() {
     // (Tombolnya sendiri sudah disembunyikan untuk admin; RLS yang
     // menegakkan bila ada yang memanggil langsung.)
     if (profile?.role === 'admin' || profile?.role === 'founder') {
-      setNotice('Founder/Admin hanya memantau kursus dan tidak dapat mengambil kursus sebagai peserta.')
+      setNotice('Founder/Admin hanya memantau, tidak ikut sebagai peserta.')
       return
     }
     const c = course
@@ -1318,7 +1318,7 @@ export default function CourseDetailPage() {
         })
         setClaimed(true)
         setMyClaim({ id: (inserted as { id: string } | null)?.id ?? '', status: 'pending', decision_note: null })
-        setNotice('Pengajuan mengampu terkirim. Setelah disetujui admin, kamu menunggu penugasan admin sebelum bisa mengampu kursus ini.')
+        setNotice('Pengajuan terkirim. Tunggu persetujuan dan penugasan admin.')
       }
     } catch {
       setNotice('Gagal mengirim pengajuan mengampu. Periksa koneksi lalu coba lagi.')
@@ -1333,9 +1333,7 @@ export default function CourseDetailPage() {
     <div className="enroll-block">
       {isAdmin ? (
         <p className="muted">
-          Kamu masuk sebagai {isFounder ? 'Founder' : 'admin'} (mode lihat saja).
-          {isFounder ? ' Founder' : ' Admin'} hanya memantau dan pratinjau kursus,
-          tidak mengambil kursus sebagai peserta.
+          Mode lihat saja. Kamu hanya memantau kursus ini.
         </p>
       ) : isCourseMentor ? (
         <p className="muted">
@@ -1344,8 +1342,7 @@ export default function CourseDetailPage() {
       ) : noMentor ? (
         <>
           <p className="muted">
-            Kursus ini belum memiliki mentor. Ikuti daftar tunggu, kamu akan diberi tahu
-            saat mentor ditugaskan.
+            Belum ada mentor. Ikut daftar tunggu; kami kabari saat mentor siap.
           </p>
           <div className="form-actions">
             <button
@@ -1447,7 +1444,7 @@ export default function CourseDetailPage() {
       <p className="final-project-label">Proyek Akhir</p>
       <h3>{finalAssignment.title}</h3>
       <p>
-        Karya penutup kursus ini. Baca petunjuknya sejak awal, kerjakan setelah
+        Karya penutup kursus. Baca petunjuknya dari awal, kerjakan setelah
         pertemuan terakhir.
       </p>
       <Link to={`/tugas/${finalAssignment.id}`} className="btn btn-primary btn-small">
@@ -1699,31 +1696,31 @@ export default function CourseDetailPage() {
         <>
           <ul>
             <li>
-              Pretest (5%):{' '}
+              Pretest:{' '}
               {gradeComponents.pretest === null
                 ? 'belum ada nilai'
                 : gradeComponents.pretest.toFixed(1)}
             </li>
             <li>
-              Posttest (15%):{' '}
+              Posttest:{' '}
               {gradeComponents.posttest === null
                 ? 'belum ada nilai'
                 : gradeComponents.posttest.toFixed(1)}
             </li>
             <li>
-              Tugas mingguan (30%):{' '}
+              Tugas mingguan:{' '}
               {gradeComponents.weeklyAssignments === null
                 ? 'belum ada nilai'
                 : gradeComponents.weeklyAssignments.toFixed(1)}
             </li>
             <li>
-              Tugas praktik akhir (40%):{' '}
+              Tugas praktik akhir:{' '}
               {gradeComponents.finalPractice === null
                 ? 'belum ada nilai'
                 : gradeComponents.finalPractice.toFixed(1)}
             </li>
             <li>
-              Diskusi (10%):{' '}
+              Diskusi:{' '}
               {gradeComponents.discussion === null
                 ? 'belum ada nilai'
                 : gradeComponents.discussion.toFixed(1)}
@@ -1739,13 +1736,13 @@ export default function CourseDetailPage() {
                 </span>
               </>
             ) : hasAnyGrade ? (
-              'belum lengkap — semua komponen wajib harus dinilai dulu'
+              'belum lengkap — tunggu semua komponen dinilai'
             ) : (
               'belum ada nilai'
             )}
           </p>
           <p className="muted">
-            Nilai akhir hanya tampil bila semua komponen wajib sudah dinilai;{' '}
+            Nilai akhir tampil setelah semua komponen dinilai;{' '}
             <Link to="/nilai">lihat semua nilai kamu di Gradebook</Link>.
           </p>
         </>
@@ -1759,21 +1756,18 @@ export default function CourseDetailPage() {
     <section className="section" aria-label="Badge dan Rubrik">
       <h2>Badge Kamu</h2>
       <p>
-        Di kursus ini kamu tidak dinilai dengan angka persen. Setiap modul yang tugasnya lengkap
-        memberimu badge, dan film solo pertamamu dinilai dengan rubrik empat tingkat:{' '}
+        Tidak ada nilai persen di sini. Modul lengkap = badge. Film solomu dinilai rubrik 4 tingkat:{' '}
         {Object.values(SMP_RUBRIC_LEVELS).join(' · ')}.
       </p>
       <SmpBadgeGrid badges={smpBadges} courseId={course.id} />
       {smpFinalAssignment && (
         <p style={{ marginTop: '1rem' }}>
-          Rubrik lengkap proyek akhir bisa kamu baca sejak awal di halaman{' '}
-          <Link to={`/tugas/${smpFinalAssignment.id}`}>{smpFinalAssignment.title}</Link>, supaya
-          kamu tahu apa yang dinilai sebelum mulai syuting di rumah.
+          Baca rubrik proyek akhir dari awal di{' '}
+          <Link to={`/tugas/${smpFinalAssignment.id}`}>{smpFinalAssignment.title}</Link>, biar tahu yang dinilai sebelum syuting.
         </p>
       )}
       <p className="muted">
-        Setelah semua tugas terkumpul dan film solo pertamamu selesai, mentor atau admin
-        menerbitkan sertifikat penyelesaian kursus ini untukmu. Sertifikatmu tampil di halaman{' '}
+        Semua tugas + film solo selesai? Mentor/admin menerbitkan sertifikatmu di{' '}
         <Link to="/sertifikat">Sertifikat Saya</Link>.
       </p>
     </section>
@@ -1784,7 +1778,7 @@ export default function CourseDetailPage() {
       <h2>Kelas Daring</h2>
       {liveError && <p className="error-box">{liveError}</p>}
       {liveClasses.length === 0 ? (
-        <p className="empty">Belum ada kelas daring yang dijadwalkan untuk kursus ini. Jadwalnya akan tampil di sini.</p>
+        <p className="empty">Belum ada kelas daring. Jadwal tampil di sini.</p>
       ) : (
         <ul>
           {liveClasses.map((lc) => (
@@ -1988,7 +1982,7 @@ export default function CourseDetailPage() {
             <section className="section" aria-label="Kelas Daring">
               <h2>Kelas Daring</h2>
               <p className="muted">
-                Kelas daring dan tautan Meet hanya tersedia untuk siswa yang terdaftar di kursus ini.
+                Kelas daring hanya untuk siswa kursus ini.
                 {!user ? (
                   <>
                     {' '}

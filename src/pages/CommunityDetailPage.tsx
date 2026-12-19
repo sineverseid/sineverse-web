@@ -665,8 +665,8 @@ export default function CommunityDetailPage() {
     await logAudit('community.seeking_mentor', 'communities', community.id, { seeking_mentor: next })
     setNotice(
       next
-        ? 'Komunitas ini sekarang ditandai sedang mencari pembimbing. Mentor akan melihatnya di halaman Komunitas.'
-        : 'Penanda "Mencari pembimbing" dimatikan untuk komunitas ini.',
+        ? 'Ditandai mencari pembimbing. Mentor melihatnya di halaman Komunitas.'
+        : 'Penanda "Mencari pembimbing" dimatikan.',
     )
   }
 
@@ -688,7 +688,7 @@ export default function CommunityDetailPage() {
     setEditUploading(false)
     if (!url) {
       setEditAvatarError(
-        'Foto belum terunggah: penyimpanan foto komunitas belum tersedia. Coba lagi nanti atau hubungi admin.',
+        'Foto gagal terunggah. Coba lagi atau hubungi admin.',
       )
       return
     }
@@ -829,7 +829,7 @@ export default function CommunityDetailPage() {
         file,
       })
       if (post.moderation_status === 'menunggu') {
-        setNotice('Postinganmu masuk antrean moderasi mentor moderator/admin dan tampil setelah disetujui.')
+        setNotice('Postinganmu diperiksa mentor/admin dulu, lalu tampil.')
       }
       setPostCategory('General Discussion')
       setBody('')
@@ -869,7 +869,7 @@ export default function CommunityDetailPage() {
         mentionedUserIds: mentionedInText(replyBody, mentionedReplyIds),
       })
       if (reply.moderation_status === 'menunggu') {
-        setNotice('Balasanmu masuk antrean moderasi mentor moderator/admin dan tampil setelah disetujui.')
+        setNotice('Balasanmu diperiksa mentor/admin dulu, lalu tampil.')
       }
       setReplyBody('')
       setReplyTo(null)
@@ -893,7 +893,7 @@ export default function CommunityDetailPage() {
     if (updErr) {
       setNotice(
         updErr.message.includes('only an admin')
-          ? 'Hanya admin, pembuat komunitas, atau mentor yang diberi wewenang yang bisa menyematkan postingan.'
+          ? 'Hanya admin, pembuat, atau mentor berwenang yang bisa menyematkan.'
           : 'Gagal mengubah sematan. Coba lagi nanti.',
       )
     } else await reloadFeed(currentCommunity.id)
@@ -1561,7 +1561,7 @@ export default function CommunityDetailPage() {
         )}
         {realtimeOk === false && (
           <p className="notice-box" style={{ margin: '0.75rem 1rem 0' }}>
-            Pembaruan langsung tidak aktif — muat ulang halaman untuk melihat postingan terbaru.
+            Pembaruan langsung mati — muat ulang untuk yang terbaru.
           </p>
         )}
 
@@ -1593,7 +1593,7 @@ export default function CommunityDetailPage() {
                 </ul>
               )
             ) : (
-              <p className="muted">Gabung ke komunitas ini untuk melihat daftar anggotanya.</p>
+              <p className="muted">Gabung untuk melihat anggota.</p>
             )}
             {canManageSeeking && (
               <p style={{ margin: '0.9rem 0 0' }}>
@@ -1606,7 +1606,7 @@ export default function CommunityDetailPage() {
                   Mencari pembimbing
                 </label>
                 <span className="muted">
-                  {' '}Bila aktif, komunitas ini tampil di "Komunitas Mencari Pembimbing" untuk mentor.
+                  {' '}Tampil untuk mentor bila aktif.
                 </span>
               </p>
             )}
@@ -1662,7 +1662,7 @@ export default function CommunityDetailPage() {
 
         {!canReadFeed && (
           <div style={{ padding: '1rem', background: '#fff' }}>
-            <p className="empty">{profile?.role === 'founder' ? 'Founder hanya memantau komunitas (mode lihat saja).' : 'Gabung untuk membaca dan menulis di feed.'}</p>
+            <p className="empty">{profile?.role === 'founder' ? 'Founder hanya memantau.' : 'Gabung untuk membaca dan menulis.'}</p>
             {user && profile?.role !== 'admin' && profile?.role !== 'founder' && (
               <button
                 type="button"
@@ -1673,7 +1673,7 @@ export default function CommunityDetailPage() {
                 {joining ? 'Bergabung…' : 'Gabung'}
               </button>
             )}
-            {!user && <p className="muted">Masuk dulu untuk bergabung ke komunitas ini.</p>}
+            {!user && <p className="muted">Masuk dulu untuk gabung.</p>}
           </div>
         )}
 

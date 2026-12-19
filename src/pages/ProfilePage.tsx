@@ -283,13 +283,12 @@ export default function ProfilePage() {
             <h2>Badge Saya</h2>
           </div>
           {smpBadgeError ? (
-            <p className="muted">Badge belum bisa dimuat. Coba muat ulang halaman ini.</p>
+            <p className="muted">Badge gagal dimuat. Muat ulang, ya.</p>
           ) : smpBadgeGroups === null ? (
             <p className="muted">Memuat badge…</p>
           ) : smpBadgeGroups.length === 0 ? (
             <p className="muted">
-              Kamu belum mengambil kursus SMP. Badge modul dan proyek akhir akan tampil di sini
-              setelah kamu mulai belajar.
+              Belum ada kursus. Badge tampil di sini setelah kamu mulai.
             </p>
           ) : (
             smpBadgeGroups.map((g) => (
@@ -312,8 +311,7 @@ export default function ProfilePage() {
               <p className="muted">Memuat sertifikat…</p>
             ) : certificates.length === 0 ? (
               <p className="muted">
-                Sertifikat penyelesaianmu terbit setelah semua tugas kursus SMP terkumpul,
-                termasuk film solo pertamamu. Terus semangat, satu pertemuan setiap minggu!
+                Selesaikan semua tugas + film solo untuk dapat sertifikat. Semangat!
               </p>
             ) : (
               <ul className="smp-certificate-list">
@@ -341,19 +339,16 @@ export default function ProfilePage() {
               <p className="muted">Memuat status persetujuan…</p>
             ) : consentState.state === 'belum_aktif' ? (
               <p>
-                Sistem persetujuan orang tua sedang disiapkan. Akunmu akan meminta persetujuan
-                orang tua/wali begitu sistemnya aktif.
+                Sistem izin orang tua/wali sedang disiapkan.
               </p>
             ) : (
               <p>
                 Status persetujuan akunmu:{' '}
-                <strong>{consentStatusLabel(consentState.state)}</strong>. Persetujuan ini
-                yang membuat akun SMP-mu aktif belajar dan berkarya dengan aman.
+                <strong>{consentStatusLabel(consentState.state)}</strong>. Izin ini membuat akunmu aktif dan aman.
               </p>
             )}
             <p className="muted">
-              Data pribadi orang tua/walimu tidak ditampilkan di sini dan tidak terlihat siswa
-              lain. Nomor HP dan data kontakmu juga tidak tampil publik.
+              Data orang tua/wali dan kontakmu tidak tampil untuk siswa lain.
             </p>
             <p>
               <Link to="/panduan-orang-tua">Panduan Orang Tua</Link> ·{' '}

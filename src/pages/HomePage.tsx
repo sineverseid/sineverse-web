@@ -94,19 +94,19 @@ const VALUES = [
     img: './value-learn.webp',
     icon: 'book' as IconName,
     title: 'LEARN',
-    desc: 'Akses pembelajaran perfilman gratis, mulai dari dasar hingga lanjutan.',
+    desc: 'Belajar film gratis, dari dasar sampai lanjutan.',
   },
   {
     img: './value-create.webp',
     icon: 'film' as IconName,
     title: 'CREATE',
-    desc: 'Kembangkan ide, kreativitas, dan kemampuan untuk menghasilkan karya film.',
+    desc: 'Ubah idemu jadi karya film.',
   },
   {
     img: './value-collaborate.webp',
     icon: 'community' as IconName,
     title: 'COLLABORATE',
-    desc: 'Terhubung dengan pembuat film muda dari berbagai sekolah dan daerah.',
+    desc: 'Bertemu pelajar film dari banyak daerah.',
   },
 ]
 
@@ -200,12 +200,12 @@ const HOW_STEPS = [
   {
     n: '1',
     title: 'Ikut daftar tunggu',
-    desc: 'Pendaftaran dibuka saat launching 1 Januari 2027. Ikut daftar tunggu gratis sekarang — tanpa syarat pengalaman membuat film.',
+    desc: 'Daftar dibuka 1 Januari 2027. Ikut daftar tunggu gratis, tanpa pengalaman film.',
   },
   {
     n: '2',
     title: 'Belajar 20 minggu',
-    desc: 'Sineas Muda: 10 kursus, materi + video + Quiz + tugas praktik. Sineas Cilik: 12 pertemuan film pertamamu.',
+    desc: 'Sineas Muda: 10 kursus + Quiz + tugas praktik. Sineas Cilik: 12 pertemuan.',
   },
   {
     n: '3',
@@ -222,23 +222,23 @@ const HOW_STEPS = [
 const FAQ_ITEMS = [
   {
     q: 'Apakah belajar di SINEVERSE gratis?',
-    a: 'Ya, gratis. Materi, video, modul, dan bimbingan Mentor Sineas — dari dasar sampai lanjutan.',
+    a: 'Ya, gratis. Ada materi, video, modul, dan bimbingan Mentor Sineas.',
   },
   {
     q: 'Siapa yang bisa bergabung?',
-    a: 'Pelajar se-Indonesia, pemula atau yang sudah berkarya. Pendaftaran dibuka saat launching 1 Januari 2027 — sekarang ikut daftar tunggu dulu. Sineas Cilik (SMP): akun aktif setelah persetujuan orang tua/wali. Mentor bergabung setelah diverifikasi admin.',
+    a: 'Pelajar se-Indonesia, pemula boleh ikut. Daftar dibuka 1 Januari 2027, sekarang ikut daftar tunggu. Sineas Cilik aktif setelah izin orang tua/wali. Mentor diverifikasi admin.',
   },
   {
     q: 'Bagaimana sistem belajarnya?',
-    a: 'Sineas Muda: 10 kursus dalam 20 minggu (2 minggu per kursus) — materi, video, diskusi, Quiz, tugas praktik. Sineas Cilik: 12 pertemuan membuat film pendek solo di rumah.',
+    a: 'Sineas Muda: 10 kursus, 20 minggu, ada Quiz dan tugas praktik. Sineas Cilik: 12 pertemuan, buat film solo di rumah.',
   },
   {
     q: 'Bagaimana penilaian dan kelulusan?',
-    a: 'Dari karyamu: tugas praktik, tugas akhir, Quiz, dan diskusi. Karya praktik paling menentukan — bukan hafalan. Selesai 20 minggu dan memenuhi syarat = sertifikat.',
+    a: 'Dari tugas praktik, tugas akhir, Quiz, dan diskusi. Praktik paling penting, bukan hafalan. Selesai 20 minggu dan lulus syarat = sertifikat.',
   },
   {
     q: 'Apakah ada sertifikat?',
-    a: 'Ya, setelah memenuhi syarat kelulusan. Keasliannya bisa dicek di halaman Verifikasi Sertifikat.',
+    a: 'Ya, kalau lulus. Keasliannya bisa dicek di Verifikasi Sertifikat.',
   },
   {
     q: 'Apakah perlu pengalaman membuat film sebelumnya?',
@@ -599,7 +599,7 @@ export default function HomePage() {
               <p className="landing-hero-eyebrow">YOUR WORLD OF FILMMAKING</p>
               <h1 className="landing-hero-title">Temukan Dunia Kreatifmu di Balik Layar.</h1>
               <p className="landing-hero-sub">
-                Platform belajar dan komunitas perfilman bagi pelajar Indonesia.
+                Belajar dan berkarya film bareng pelajar se-Indonesia.
               </p>
               <div className="landing-hero-actions">
                 <Link to="/register" className="btn btn-hero">
@@ -655,8 +655,7 @@ export default function HomePage() {
             </div>
             <div className="landing-about-body">
               <p className="landing-about-desc">
-                SINEVERSE adalah ruang belajar, berkarya, dan berkolaborasi bagi generasi muda
-                pecinta film di Indonesia.
+                Ruang belajar dan berkarya untuk pelajar pecinta film di Indonesia.
               </p>
               <img
                 src="./clapperboard-mint.webp"
@@ -682,16 +681,15 @@ export default function HomePage() {
                   ))}
                 </div>
                 <h3>Visi</h3>
-                <p>Generasi muda Indonesia yang melek film dan percaya diri bercerita lewat karya.</p>
+                <p>Pelajar Indonesia yang berani bercerita lewat film.</p>
                 <h3>Misi</h3>
                 <ul>
-                  <li>Belajar film gratis dan terstruktur, dasar sampai lanjutan.</li>
-                  <li>Komunitas pembuat film muda lintas sekolah dan daerah.</li>
-                  <li>Ruang kolaborasi nyata menghasilkan karya.</li>
+                  <li>Belajar film gratis, dasar sampai lanjutan.</li>
+                  <li>Komunitas pelajar film lintas daerah.</li>
+                  <li>Ruang berkarya bareng.</li>
                 </ul>
                 <p>
-                  Pelajar se-Indonesia bisa bergabung. Sineas Cilik perlu persetujuan orang
-                  tua/wali; Mentor Sineas diverifikasi admin.
+                  Pelajar se-Indonesia bisa ikut. Sineas Cilik perlu izin orang tua/wali. Mentor diverifikasi admin.
                 </p>
                 <p>
                   <Link to="/tentang">Baca halaman Tentang SINEVERSE</Link>
@@ -712,10 +710,9 @@ export default function HomePage() {
                 <p className="jenjang-card-tag">Sineas Cilik · SMP · Terbuka Nasional</p>
                 <h3>Membuat Film Pertamaku</h3>
                 <p>
-                  12 pertemuan: cerita, kamera HP, editing, film pendek solo di rumah. Komunitas
-                  nasional termoderasi, tanpa DM.
+                  12 pertemuan: cerita, kamera HP, editing, film solo di rumah. Komunitas termoderasi, tanpa DM.
                 </p>
-                <p>Gratis. Pendaftaran dibuka 1 Januari 2027, akun aktif setelah orang tua/wali menyetujui.</p>
+                <p>Gratis. Daftar dibuka 1 Januari 2027. Akun aktif setelah izin orang tua/wali.</p>
                 <Link to="/sineas-cilik" className="btn btn-primary">
                   Lihat Sineas Cilik
                   <span aria-hidden="true"> →</span>
@@ -724,8 +721,8 @@ export default function HomePage() {
               <article className="jenjang-card">
                 <p className="jenjang-card-tag">Sineas Muda · SMA/SMK</p>
                 <h3>Belajar Film dari Nol sampai Produksi</h3>
-                <p>10 kursus dalam 20 minggu: sinematografi sampai produksi dan akting.</p>
-                <p>Gratis. Pendaftaran dibuka saat peluncuran 1 Januari 2027.</p>
+                <p>10 kursus, 20 minggu: kamera sampai akting.</p>
+                <p>Gratis. Daftar dibuka 1 Januari 2027.</p>
                 <Link to="/sineas-muda" className="btn btn-primary">
                   Lihat Sineas Muda
                   <span aria-hidden="true"> →</span>
@@ -742,7 +739,7 @@ export default function HomePage() {
           <section className="landing-courses" aria-label="10 Kursus SINEVERSE">
             <h2>Belajar Film dari Nol sampai Produksi</h2>
             <p className="landing-section-sub">
-              10 kursus selama 20 minggu — 2 minggu per kursus, dari pengenalan kamera sampai akting di depan kamera.
+              10 kursus, 20 minggu. Dari kamera sampai akting.
             </p>
             <div className="course-grid">
               {LANDING_COURSES.map((c, i) => (
@@ -831,7 +828,7 @@ export default function HomePage() {
           <section className="landing-cta" aria-label="Ajakan bergabung">
             <div className="landing-cta-text">
               <h2>Satu Ruang, Banyak Cerita.</h2>
-              <p>Bergabunglah bersama komunitas pembuat film muda Indonesia.</p>
+              <p>Gabung komunitas pelajar film Indonesia.</p>
               {/* Manfaat keanggotaan (sumber: AboutPage "Manfaat") — tamu
                   tahu apa yang didapat sebelum menekan tombol gabung. */}
               <ul className="landing-benefits">

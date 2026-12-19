@@ -389,7 +389,7 @@ export default function EditProfilePage() {
               </ul>
             )}
             {!selectedSchool && regencyName && !schoolSearching && schoolQuery.trim().length >= 2 && schoolResults.length === 0 && (
-              <p className="muted">Tidak ditemukan di {regencyName}.</p>
+              <p className="muted">Tidak ketemu di {regencyName}. Coba isi manual.</p>
             )}
             <button
               type="button"
@@ -441,7 +441,7 @@ export default function EditProfilePage() {
                 checkbox tampil sebagai informasi, tidak bisa diubah di
                 sini dan tidak dikirim saat menyimpan profil. */}
             <p className="muted" style={{ margin: '0 0 0.5rem' }}>
-              Jenjang yang kamu ampu diatur oleh admin. Hubungi admin bila perlu diubah.
+              Diatur admin. Hubungi admin untuk mengubah.
             </p>
             {JENJANG_OPTIONS.map((o) => (
               <label key={o.value} className="checkbox-item">

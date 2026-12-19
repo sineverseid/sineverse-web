@@ -496,7 +496,7 @@ export default function NotificationsPage() {
   if (!user) {
     return (
       <div className="page">
-        <PageHeader icon="bell" title="Notifikasi" subtitle="Pemberitahuan untuk akunmu." />
+        <PageHeader icon="bell" title="Notifikasi" subtitle="Untuk akunmu." />
         <p className="empty">
           <Link to="/login">Masuk</Link> untuk melihat notifikasi.
         </p>
@@ -522,7 +522,7 @@ export default function NotificationsPage() {
       />
       {realtimeError && (
         <p className="notice-box">
-          Notifikasi realtime tidak tersambung — muat ulang halaman untuk melihat yang terbaru.
+          Koneksi langsung mati — muat ulang untuk yang terbaru.
         </p>
       )}
       {notice && <p className="notice-box">{notice}</p>}
@@ -578,10 +578,10 @@ export default function NotificationsPage() {
               checked={clearScope === 'all'}
               onChange={() => setClearScope('all')}
             />
-            Semua notifikasi ({items.length} notifikasi, termasuk yang belum dibaca)
+            Semua ({items.length}, termasuk belum dibaca)
           </label>
           <p className="muted">
-            Hanya daftar notifikasi yang dihapus. Pesan, tugas, dan tiket aslinya tetap tersimpan.
+            Hanya daftar ini yang dihapus. Pesan/tugas/tiket tetap ada.
           </p>
           <div className="notif-dialog-actions">
             <button
@@ -630,7 +630,7 @@ export default function NotificationsPage() {
       {items.length === 0 ? (
         <p className="empty">Belum ada notifikasi.</p>
       ) : filtered.length === 0 ? (
-        <p className="empty">Tidak ada notifikasi yang cocok dengan pencarian atau filter.</p>
+        <p className="empty">Tidak ada yang cocok.</p>
       ) : (
         groups.map((g) => (
           <section key={g.key}>
@@ -734,7 +734,7 @@ export default function NotificationsPage() {
         </div>
       )}
       {!hasMore && items.length > 0 && (
-        <p className="muted notif-end">Semua notifikasi sudah dimuat.</p>
+        <p className="muted notif-end">Sudah semua.</p>
       )}
     </div>
   )

@@ -674,11 +674,11 @@ export default function Layout() {
                   <li><Link to="/jurnal">Jurnal</Link></li>
                   <li>
                     <a href="/artikel/cara-membuat-film-pendek-untuk-pelajar/">
-                      Artikel: Film Pendek Pelajar
+                      Film Pendek Pelajar
                     </a>
                   </li>
                   <li>
-                    <a href="/artikel/ekskul-film-di-sekolah/">Artikel: Ekskul Film di Sekolah</a>
+                    <a href="/artikel/ekskul-film-di-sekolah/">Ekskul Film di Sekolah</a>
                   </li>
                   <li><Link to="/webinar">Webinar Umum</Link></li>
                 </ul>
@@ -694,7 +694,7 @@ export default function Layout() {
               <div className="footer-col">
                 <h3>Kontak</h3>
                 <p>
-                  Email pengelola platform:{' '}
+                  Email pengelola:{' '}
                   <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>
                 </p>
               </div>

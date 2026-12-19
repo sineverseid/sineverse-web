@@ -473,7 +473,7 @@ export default function CommunitiesPage() {
       if (isMentor) {
         if (seekRes.error) {
           setSeeking([])
-          setSeekingError('Daftar komunitas yang mencari pembimbing gagal dimuat. Coba muat ulang halaman ini.')
+          setSeekingError('Gagal memuat. Coba muat ulang.')
         } else {
           setSeeking(((seekRes.data ?? []) as Community[]).filter((c) => !mineSet.has(c.id)))
           setSeekingError(null)
@@ -592,9 +592,7 @@ export default function CommunitiesPage() {
       // Keanggotaan pembimbing sudah tersimpan; penanda seeking gagal
       // dimatikan (mis. migrasi 011 belum diterapkan), beri tahu,
       // jangan diam.
-      setNotice(
-        `Kamu kini menjadi pembimbing "${communityName}", tetapi penanda "Mencari pembimbing" gagal dimatikan. Coba lagi nanti.`,
-      )
+      setNotice(`Kamu jadi pembimbing "${communityName}". Penanda pencariannya gagal dimatikan; coba lagi nanti.`)
     } else {
       setNotice(`Kamu kini menjadi pembimbing komunitas "${communityName}".`)
     }
@@ -628,7 +626,7 @@ export default function CommunitiesPage() {
     setAvatarUploading(false)
     if (!url) {
       setAvatarError(
-        'Foto belum terunggah: penyimpanan foto komunitas belum tersedia. Coba lagi nanti atau hubungi admin.',
+        'Foto gagal terunggah. Coba lagi atau hubungi admin.',
       )
       return
     }
@@ -645,7 +643,7 @@ export default function CommunitiesPage() {
       (p) => p.status === 'pending' && p.name.trim().toLowerCase() === name.trim().toLowerCase(),
     )
     if (duplicatePending) {
-      setNotice(`Usulan "${name.trim()}" sudah kamu ajukan dan masih menunggu persetujuan admin.`)
+      setNotice(`Usulan "${name.trim()}" masih menunggu admin.`)
       return
     }
     setProposing(true)
@@ -672,7 +670,7 @@ export default function CommunitiesPage() {
         setProposalAvatars((m) => new Map(m).set(proposalId, proposeCoverUrl))
       }
       setNotice(
-        'Usulan komunitas terkirim. Admin akan meninjau. Bila disetujui, komunitas dibuat dan kamu langsung menjadi anggotanya.' +
+        'Usulan terkirim. Jika disetujui, kamu langsung jadi anggota.' +
           (proposeCoverUrl
             ? ' Pilihan avatarmu akan dipakai bila admin menyetujui.'
             : ''),
@@ -746,8 +744,8 @@ export default function CommunitiesPage() {
         invalidateCatalogCache()
         setNotice(
           memErr
-            ? `Komunitas "${p.name}" dibuat, tetapi pengusul gagal langsung menjadi anggota. Coba tambahkan manual dari halaman detail komunitas.`
-            : `Komunitas "${p.name}" dibuat dan pengusul langsung menjadi anggotanya.`,
+            ? `Komunitas "${p.name}" dibuat. Tambahkan pengusul manual dari halaman detail.`
+            : `Komunitas "${p.name}" dibuat; pengusul jadi anggota.`,
         )
       } else {
         setNotice('Usulan komunitas ditolak.')
@@ -924,7 +922,7 @@ export default function CommunitiesPage() {
             <Link to="/admin">Panel Admin →</Link>
           </div>
           {items.length === 0 ? (
-            <EmptyState message="Belum ada komunitas. Komunitas yang disetujui admin akan tampil di sini." />
+            <EmptyState message="Belum ada komunitas." />
           ) : (
             <ul className="discussion-list">
               {items.map((c) => (
@@ -992,20 +990,19 @@ export default function CommunitiesPage() {
         <PageHeader
           icon="community"
           title="Komunitas"
-          subtitle="Komunitas yang kamu ikuti dan komunitas lain yang bisa kamu ikuti."
+          subtitle="Komunitasmu dan komunitas lain."
         />
         {notice && <p className="notice-box">{notice}</p>}
 
         <section className="section">
           <h2>Komunitas Mencari Pembimbing ({seeking.length})</h2>
           <p className="muted">
-            Komunitas yang sedang membutuhkan pembimbing. Jadi pembimbing berarti kamu membimbing
-            diskusi dan karya anggota komunitas itu.
+            Bimbing diskusi dan karya anggotanya.
           </p>
           {seekingError ? (
             <p className="error-box">{seekingError}</p>
           ) : seeking.length === 0 ? (
-            <p className="empty">Tidak ada komunitas yang sedang mencari pembimbing saat ini.</p>
+            <p className="empty">Tidak ada yang mencari pembimbing.</p>
           ) : (
             <ul className="course-list">
               {seeking.map((c) => (
@@ -1173,12 +1170,12 @@ export default function CommunitiesPage() {
         <PageHeader
           icon="community"
           title="Komunitas Sineas Cilik"
-          subtitle="Ruang belajar dan berkenalan pelajar SMP dari seluruh Indonesia, diawasi mentor moderator. Tanpa pesan pribadi."
+          subtitle="Pelajar SMP se-Indonesia, diawasi mentor. Tanpa pesan pribadi."
         />
         {notice && <p className="notice-box">{notice}</p>}
         {mineSchool.length === 0 ? (
           <p className="empty">
-            Komunitas nasional pelajar SMP sedang disiapkan. Baca{' '}
+            Komunitas Sineas Cilik sedang disiapkan. Baca{' '}
             <Link to="/aturan-komunitas-smp">Aturan Komunitas Sineas Cilik</Link>.
           </p>
         ) : (
@@ -1228,11 +1225,11 @@ export default function CommunitiesPage() {
       <PageHeader
         icon="community"
         title="Komunitas"
-        subtitle="Bergabung dengan komunitas pembuat film pelajar di seluruh Indonesia."
+        subtitle="Komunitas film pelajar se-Indonesia."
       />
       {notice && <p className="notice-box">{notice}</p>}
       {items.length === 0 ? (
-        <EmptyState message="Belum ada komunitas yang disetujui. Usulan komunitas ditinjau admin — pantau lagi nanti." />
+        <EmptyState message="Belum ada komunitas. Usulan ditinjau admin." />
       ) : (
         <ul className="course-list">
           {items.map((c) => (

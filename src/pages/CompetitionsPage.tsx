@@ -124,7 +124,7 @@ export function CompetitionsPage() {
       // SMP baru benar-benar terpisah setelah 094 aktif — beri tahu.
       ;({ error: insErr } = await supabase.from('competitions').insert(baseRow))
       if (!insErr && jenjangChoice === 'smp') {
-        setNotice('Kompetisi dibuat sebagai draf, tetapi kategori SMP belum aktif. Jangan dibuka untuk siswa SMP sebelum kategori jenjang aktif — hubungi admin.')
+        setNotice('Draf dibuat, tapi kategori SMP belum aktif. Hubungi admin, jangan dibuka dulu.')
         setTitle('')
         setDescription('')
         setDeadline('')
@@ -136,7 +136,7 @@ export function CompetitionsPage() {
       setNotice('Gagal membuat kompetisi. Coba lagi nanti.')
       return
     }
-    setNotice('Kompetisi dibuat sebagai draf. Atur kategori, kriteria, dan juri dari halaman detail, lalu ubah status menjadi "dibuka".')
+    setNotice('Draf dibuat. Atur kategori, kriteria, dan juri, lalu buka kompetisinya.')
     setTitle('')
     setDescription('')
     setDeadline('')
@@ -360,7 +360,7 @@ export function CompetitionDetailPage() {
     profile?.role !== 'siswa'
       ? null
       : isSmpStudent && !isSmpOnlyCompetition(currentComp)
-        ? 'Kategori kompetisi ini bukan untuk siswa SMP. Siswa SMP hanya dapat mengikuti kategori Film Pendek SMP.'
+        ? 'Bukan untuk SMP. Siswa SMP hanya bisa ikut Film Pendek SMP.'
         : !isSmpStudent && isSmpOnlyCompetition(currentComp)
           ? 'Kategori Film Pendek SMP khusus untuk siswa SMP.'
           : null
@@ -373,7 +373,7 @@ export function CompetitionDetailPage() {
     e.preventDefault()
     if (!user) return
     if (!canSubmit) {
-      setNotice('Pengiriman karya hanya dibuka saat kompetisi berstatus "dibuka" dan sebelum tenggat.')
+      setNotice('Karya hanya bisa dikirim saat kompetisi dibuka dan belum tenggat.')
       return
     }
     if (jenjangBlocked) {
@@ -564,7 +564,7 @@ export function CompetitionDetailPage() {
         .order('rank')
       if (insErr) throw insErr
       setWinners((data ?? []) as CompetitionWinner[])
-      setNotice('Pemenang ditetapkan dari skor juri dan tercatat di log audit. Founder hanya melihat hasil.')
+      setNotice('Pemenang dari skor juri, tercatat di log audit.')
     } catch (err) {
       setNotice(friendlyError(err, 'Gagal menetapkan pemenang.', { context: true }))
     } finally {
@@ -641,10 +641,7 @@ export function CompetitionDetailPage() {
       <p>{currentComp.description ?? ''}</p>
       {isSmpOnlyCompetition(currentComp) && (
         <p className="notice-box">
-          Kategori ini khusus siswa SMP yang akunnya aktif (persetujuan orang tua/wali sudah
-          disetujui). Karya dinilai dari proses dan hasil: jurnal proses kelompok ikut
-          dikumpulkan bersama filmnya. Penayangan karya ke publik memerlukan izin orang tua
-          per karya, terpisah dari izin mengikuti kompetisi.
+          Khusus SMP dengan akun aktif (izin orang tua/wali sudah disetujui). Kirim film + jurnal proses kelompok. Tayang publik perlu izin orang tua per karya, terpisah dari izin ikut kompetisi.
         </p>
       )}
       {notice && <p className="notice-box">{notice}</p>}
@@ -667,9 +664,7 @@ export function CompetitionDetailPage() {
               </select>
             </label>
             <p className="muted">
-              Alur: Draf → Dibuka (karya bisa dikirim sampai tenggat) → Penjurian (juri menilai)
-              → Selesai (skor terlihat peserta). Kompetisi yang tenggatnya lewat tetap harus
-              diubah statusnya di sini secara manual.
+              Alur: Draf → Dibuka (kirim karya) → Penjurian → Selesai (skor tampil). Lewat tenggat? Ubah status manual.
             </p>
             <button type="submit" className="btn btn-primary btn-small" disabled={busy || !newStatus || newStatus === currentComp.status}>
               Ubah Status
@@ -791,7 +786,7 @@ export function CompetitionDetailPage() {
         <section className="section">
           <h2>Tetapkan Pemenang dari Skor Juri (Admin)</h2>
           {rankedSubs.length === 0 ? (
-            <p className="muted">Belum ada skor juri. Pemenang ditetapkan admin dari total skor tertinggi (maksimal 3) dan tercatat di log audit.</p>
+            <p className="muted">Belum ada skor juri. Admin menetapkan maks. 3 pemenang dari skor tertinggi.</p>
           ) : (
             <>
               <ol>
@@ -885,7 +880,7 @@ export function CompetitionDetailPage() {
                     <p>Total skor juri: {totalFor(s.id)} (terlihat karena kompetisi sudah selesai)</p>
                   )}
                   {!scoresVisible && mine && (
-                    <p className="muted">Skor juri disembunyikan sampai kompetisi berstatus selesai.</p>
+                    <p className="muted">Skor tampil setelah kompetisi selesai.</p>
                   )}
                   {isJudge && currentComp.status === 'penjurian' && criteria.length > 0 && (
                     <form className="form form-inline" onSubmit={(e) => handleScore(e, s)}>
@@ -915,7 +910,7 @@ export function CompetitionDetailPage() {
           </ul>
         )}
         {isJudge && currentComp.status !== 'penjurian' && (
-          <p className="muted">Penilaian juri hanya dibuka saat kompetisi berstatus penjurian.</p>
+          <p className="muted">Juri menilai saat status penjurian.</p>
         )}
       </section>
     </div>

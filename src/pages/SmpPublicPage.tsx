@@ -10,7 +10,7 @@ const MODULES: { title: string; weeks: string; desc: string }[] = [
   { title: 'Modul 2 — Menulis Cerita', weeks: 'Minggu 3–4', desc: 'Ide dari sekitarmu, jadi cerita sederhana.' },
   { title: 'Modul 3 — Kamera HP', weeks: 'Minggu 5–7', desc: 'Ambil gambar dan suara yang jelas pakai HP.' },
   { title: 'Modul 4 — Editing Dasar', weeks: 'Minggu 8–9', desc: 'Potong, susun, beri musik dan teks.' },
-  { title: 'Modul 5 — Produksi Film Solo', weeks: 'Minggu 10–12', desc: 'Buat film pendekmu sendiri di rumah dan tayangkan berizin.' },
+  { title: 'Modul 5 — Produksi Film Solo', weeks: 'Minggu 10–12', desc: 'Buat film solo di rumah, tayang berizin.' },
 ]
 
 const SAFETY_POINTS: { title: string; desc: string }[] = [
@@ -26,13 +26,11 @@ export default function SmpPublicPage() {
       <p className="muted">SINEVERSE — Sineas Cilik</p>
       <h1>Belajar Film untuk SMP — Sineas Cilik</h1>
       <p className="smp-public-lead">
-        Kursus film gratis untuk pelajar SMP: membuat film pertamamu, online bareng pelajar se-Indonesia. Cukup pakai HP.
+        Kursus film gratis untuk SMP. Buat film pertamamu online, cukup pakai HP.
       </p>
       <div className="notice-box">
         <p>
-          <strong>Gratis</strong>, usia <strong>12+</strong>. Pendaftaran dibuka saat
-          peluncuran <strong>1 Januari 2027</strong> — isi daftar tunggu sekarang.
-          Akun aktif setelah izin orang tua/wali.
+          <strong>Gratis</strong>, usia <strong>12+</strong>. Daftar dibuka <strong>1 Januari 2027</strong>. Isi daftar tunggu sekarang. Akun aktif setelah izin orang tua/wali.
         </p>
       </div>
       <p>
@@ -53,7 +51,7 @@ export default function SmpPublicPage() {
             </article>
           ))}
         </div>
-        <p className="muted">Dibimbing Mentor Sineas. Selesai modul dapat badge, selesai semua dapat sertifikat. Film akhir dibuat solo di rumah, tanpa perlu bertemu orang asing.</p>
+        <p className="muted">Dibimbing Mentor Sineas. Selesai modul dapat badge, selesai semua dapat sertifikat. Film akhir solo di rumah, tanpa ketemu orang asing.</p>
       </section>
 
       <section className="section" aria-label="Keamanan anak">

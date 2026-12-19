@@ -121,26 +121,23 @@ export function ExamsPage() {
       <PageHeader
         icon="exam"
         title="Ujian Kompetensi"
-        subtitle="Ujian kompetensi dibuka setelah sertifikat kursusnya valid. Lulus ujian menerbitkan sertifikat ujian."
+        subtitle="Terbuka setelah sertifikat kursusmu valid. Lulus = dapat sertifikat ujian."
       />
       {exams.length === 0 ? (
-        <EmptyState message="Belum ada ujian kompetensi. Ujian akan tampil di sini setelah admin membukanya." />
+        <EmptyState message="Belum ada ujian. Nanti muncul di sini ya." />
       ) : (
         <>
           {/* K5: empty-state sadar-peran — ujian ADA tapi tidak tersedia
               untuk peran ini mendapat pesan yang tepat, bukan "Belum ada". */}
           {isAdmin ? (
             <p className="notice-box">
-              Kamu masuk sebagai admin (mode pantau). Admin tidak mengikuti ujian kompetensi —
-              soal hanya bisa dibaca.
+              Mode pantau admin. Soal hanya bisa dibaca.
             </p>
           ) : (
             user &&
             !anyAvailable && (
               <p className="notice-box">
-                Belum ada ujian yang bisa kamu ikuti. Ujian kompetensi hanya terbuka setelah
-                sertifikat kursus terkait valid — selesaikan kursusnya sampai sertifikatnya
-                terbit otomatis, lalu kembali ke sini.
+                Belum ada ujian untukmu. Selesaikan kursus sampai sertifikatnya valid, lalu balik ke sini ya.
               </p>
             )
           )}
@@ -155,13 +152,13 @@ export function ExamsPage() {
                   : access === 'preview'
                     ? 'Pratinjau mentor — soal hanya bisa dibaca.'
                     : access === 'open'
-                      ? 'Sertifikat kursusmu valid — ujian bisa diikuti.'
+                      ? 'Bisa diikuti.'
                       : access === 'cert-locked'
-                        ? 'Selesaikan kursus ini dulu: ujian dibuka setelah sertifikat kursusnya valid.'
+                        ? 'Selesaikan kursus ini dulu ya.'
                         : access === 'unlinked'
-                          ? 'Belum terhubung ke kursus — belum bisa diikuti.'
+                          ? 'Belum bisa diikuti.'
                           : access === 'locked'
-                            ? 'Perlu terdaftar dan menyelesaikan kursus terkait (sertifikat kursus valid) untuk mengikuti ujian ini.'
+                            ? 'Daftar & selesaikan kursusnya dulu ya.'
                             : ''
               return (
                 <li key={ex.id} className="course-card">
@@ -299,25 +296,25 @@ export function ExamPage() {
     if (!user || !questions || !currentExam) return
     // K5: admin tidak boleh ikut ujian (RPC 022 juga menolak — ini pesan jelasnya).
     if (isAdmin) {
-      setResult({ score: null, passed: null, serial: null, note: 'Kamu masuk sebagai admin (mode pantau). Admin tidak mengikuti ujian kompetensi.' })
+      setResult({ score: null, passed: null, serial: null, note: 'Mode pantau admin. Admin tidak ikut ujian.' })
       return
     }
     if (isCourseMentor) {
-      setResult({ score: null, passed: null, serial: null, note: 'Kamu mentor kursus ini (pratinjau). Pratinjau tidak tercatat sebagai percobaan.' })
+      setResult({ score: null, passed: null, serial: null, note: 'Pratinjau mentor. Tidak tercatat sebagai percobaan.' })
       return
     }
     if (enrolled === false) {
-      setResult({ score: null, passed: null, serial: null, note: 'Ujian ini hanya bisa diikuti setelah kamu terdaftar dan menyelesaikan kursusnya. Daftar dulu di halaman kursus.' })
+      setResult({ score: null, passed: null, serial: null, note: 'Daftar & selesaikan kursusnya dulu ya.' })
       return
     }
     if (hasCourseCert !== true) {
-      setResult({ score: null, passed: null, serial: null, note: 'Ujian kompetensi dibuka setelah sertifikat kursusnya valid. Selesaikan semua komponen wajib kursus ini sampai sertifikatnya terbit otomatis, lalu kembali ke sini.' })
+      setResult({ score: null, passed: null, serial: null, note: 'Selesaikan kursus sampai sertifikatnya valid, lalu balik ke sini ya.' })
       return
     }
     // Ujian tanpa course tidak bisa dikerjakan — tidak ada sertifikat
     // kursus yang bisa jadi gerbangnya, jadi submit diblokir.
     if (currentExam.course_id === null) {
-      setResult({ score: null, passed: null, serial: null, note: 'Ujian ini belum terhubung ke kursus, jadi belum bisa dikerjakan. Admin perlu menghubungkannya ke kursus dulu.' })
+      setResult({ score: null, passed: null, serial: null, note: 'Ujian belum siap. Tunggu admin ya.' })
       return
     }
     setSubmitting(true)
@@ -341,7 +338,7 @@ export function ExamPage() {
             score: null,
             passed: null,
             serial: null,
-            note: 'Jawabanmu tersimpan, tetapi penilaian dan sertifikat belum bisa diterbitkan. Hubungi admin lewat Pusat Bantuan.',
+            note: 'Jawaban tersimpan, nilai belum keluar. Hubungi admin di Pusat Bantuan ya.',
           })
         } else throw rpcErr
       } else {
@@ -355,8 +352,8 @@ export function ExamPage() {
           note:
             row?.passed === true
               ? row?.already_issued === true
-                ? `Selamat, kamu lulus dengan nilai ${row.score}. Sertifikat ujianmu sudah pernah terbit: ${row.certificate_serial ?? '—'}.`
-                : `Selamat, kamu lulus dengan nilai ${row.score}. Sertifikat ujian diterbitkan: ${row.certificate_serial ?? '—'}.`
+                ? `Lulus! Nilai ${row.score}. Sertifikatmu: ${row.certificate_serial ?? '—'}.`
+                : `Lulus! Nilai ${row.score}. Sertifikatmu: ${row.certificate_serial ?? '—'}.`
               : `Nilai kamu: ${row?.score ?? '—'}. Nilai lulus: ${currentExam.passing_score}.`,
         })
         // Fase 2 (migrasi 076) — beri tahu peserta, hanya bila sertifikat
@@ -369,7 +366,7 @@ export function ExamPage() {
             'nilai',
             'certificate',
             `Sertifikat ujian terbit: "${currentExam.title}"`,
-            `Selamat, kamu lulus dengan nilai ${row.score}. Sertifikat ujian diterbitkan: ${row.certificate_serial}.`,
+            `Lulus! Nilai ${row.score}. Sertifikatmu: ${row.certificate_serial}.`,
             { certificate_serial: row.certificate_serial, certificate_type: 'exam', exam_id: currentExam.id },
           ).catch(() => undefined)
         }
@@ -408,8 +405,8 @@ export function ExamPage() {
         {exam.description ?? ''}
         {' '}Nilai lulus: {exam.passing_score}
         {exam.max_attempts !== null ? ` · Maks. percobaan: ${exam.max_attempts}` : ''}
-        {exam.course_id === null ? ' · Ujian ini belum terhubung ke kursus — belum bisa diikuti.' : ''}
-        {passed ? ' · Kamu sudah lulus ujian ini.' : ''}
+        {exam.course_id === null ? ' · Belum bisa diikuti.' : ''}
+        {passed ? ' · Sudah lulus.' : ''}
       </p>
       {result && (
         <p className="notice-box">
@@ -419,15 +416,12 @@ export function ExamPage() {
       )}
       {exam.course_id === null && !isAdmin && !isCourseMentor && (
         <p className="error-box">
-          Ujian ini belum terhubung ke kursus, jadi belum bisa dikerjakan. Admin perlu
-          menghubungkannya ke kursus dulu.
+          Ujian belum siap. Tunggu admin ya.
         </p>
       )}
       {exam.course_id !== null && !isAdmin && !isCourseMentor && enrolled !== false && hasCourseCert === false && (
         <p className="notice-box">
-          <strong>Selesaikan kursusnya dulu.</strong> Ujian kompetensi ini hanya terbuka
-          setelah sertifikat kursusnya valid. Sertifikat kursus terbit otomatis begitu semua
-          komponen wajib lengkap dan nilai akhirmu mencapai ambang lulus — cek progresmu di{' '}
+          <strong>Selesaikan kursusnya dulu.</strong> Ujian terbuka setelah sertifikat kursus valid. Cek progres di{' '}
           <Link to="/nilai">Gradebook</Link> dan <Link to="/sertifikat">Sertifikat Saya</Link>,
           lalu kembali ke sini.
         </p>
@@ -448,7 +442,7 @@ export function ExamPage() {
           </button>
         </p>
       )}
-      {blocked && <p className="error-box">Batas percobaan ujian ini sudah tercapai ({exam.max_attempts} kali).</p>}
+      {blocked && <p className="error-box">Kesempatan habis ({exam.max_attempts} kali).</p>}
       {/* "Belum ada soal" hanya untuk yang boleh melihat soal (admin /
           mentor course / siswa bersertifikat kursus valid). Yang belum
           lolos gerbang melihat pesan gerbangnya. */}
@@ -457,13 +451,13 @@ export function ExamPage() {
       ) : previewError ? (
         <p className="notice-box">{previewError}</p>
       ) : (questions ?? []).length === 0 && (isAdmin || isCourseMentor || hasCourseCert === true) ? (
-        <p className="empty">Belum ada soal untuk ujian ini. Mentor menambahkan soal lewat Penyusun Kursus.</p>
+        <p className="empty">Soal belum ada.</p>
       ) : isAdmin || isCourseMentor ? (
         <>
           <p className="muted">
             {isAdmin
-              ? 'Kamu masuk sebagai admin (mode pantau): soal hanya bisa dibaca, tidak bisa dijawab.'
-              : 'Kamu mentor kursus ini (pratinjau): soal hanya bisa dibaca — pratinjau tidak tercatat sebagai percobaan.'}
+              ? 'Mode pantau admin: soal hanya bisa dibaca.'
+              : 'Pratinjau mentor: soal hanya bisa dibaca.'}
           </p>
           <ol>
             {(questions ?? []).map((q) => (
@@ -482,13 +476,11 @@ export function ExamPage() {
         </>
       ) : enrolled === false ? (
         <p className="notice-box">
-          Ujian ini hanya bisa diikuti setelah kamu terdaftar dan menyelesaikan kursusnya
-          (sertifikat kursus valid). Daftar dulu di halaman kursus, lalu kembali ke sini.
+          Daftar & selesaikan kursusnya dulu, lalu balik ke sini ya.
         </p>
       ) : hasCourseCert !== true ? (
         <p className="notice-box">
-          Soal ujian belum dibuka untukmu. Selesaikan kursus ini sampai sertifikat kursusnya
-          valid, lalu ujian kompetensi ini bisa diikuti.
+          Soal belum terbuka. Selesaikan kursusnya dulu ya.
         </p>
       ) : (
         <form className="form" onSubmit={handleSubmit}>

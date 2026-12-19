@@ -209,7 +209,7 @@ export default function CourseGradeBookPage() {
             : verdict.label === 'Belum lengkap'
               ? missing.length > 0
                 ? `Belum lengkap (belum dinilai: ${missing.join(', ')})`
-                : 'Belum lengkap (ada komponen yang belum selesai dinilai semua)'
+                : 'Belum lengkap (ada komponen belum dinilai)'
               : verdict.detail
                 ? `${verdict.label} — ${verdict.detail}`
                 : verdict.label,
@@ -226,8 +226,8 @@ export default function CourseGradeBookPage() {
         title={`Gradebook — ${book.course_title}`}
         subtitle={
           book.viewer_scope === 'all'
-            ? `Rekap nilai per aktivitas untuk ${book.participants.length} peserta (${book.lessons_total} pertemuan). Mentor/admin melihat semua peserta.`
-            : `Rekap nilaimu per aktivitas (${book.lessons_total} pertemuan). Hanya nilaimu sendiri yang ditampilkan di sini.`
+            ? `${book.participants.length} peserta · ${book.lessons_total} pertemuan.`
+            : `Nilaimu saja · ${book.lessons_total} pertemuan.`
         }
       />
 
@@ -254,7 +254,7 @@ export default function CourseGradeBookPage() {
       </div>
 
       {book.participants.length === 0 ? (
-        <p className="empty">Belum ada peserta di kursus ini. Siswa yang mendaftar akan tampil di sini.</p>
+        <p className="empty">Belum ada peserta.</p>
       ) : (
         book.participants.map((p) => {
           const { hasAnyGrade, missing, verdict, serverFinal } = finalFor(p)
@@ -327,7 +327,7 @@ export default function CourseGradeBookPage() {
                             <small>
                               {missing.length > 0
                                 ? `Belum dinilai: ${missing.join(', ')}`
-                                : 'Ada komponen yang belum selesai dinilai semua'}
+                                : 'Ada komponen belum dinilai'}
                             </small>
                           </span>
                         ) : (
@@ -357,24 +357,18 @@ export default function CourseGradeBookPage() {
       )}
 
       <p className="muted">
-        x/y = pertemuan yang selesai / pertemuan yang punya aktivitas itu. Tanda
-        &ldquo;—&rdquo; berarti belum ada nilai (bukan 0). Materi = pertemuan yang
-        sudah dibuka. Kuesioner menilai mentor, bukan materi.
+        x/y = selesai / total aktivitas. &ldquo;—&rdquo; = belum dinilai, bukan 0. Kuesioner menilai mentor.
       </p>
       <p className="muted">
         {book.vcon_scheduled > 0
           ? `${book.vcon_scheduled} kelas daring terjadwal di kursus ini. `
           : ''}
-        Kolom Tautan Kelas Daring tidak ditampilkan karena kehadiran tidak tercatat.
+        Tautan kelas daring tidak ditampilkan; kehadiran tidak tercatat.
       </p>
       <p className="muted">
-        Nilai Akhir = Pretest 5% + Posttest 15% + Tugas mingguan 30% + Tugas
-        praktik akhir 40% + Diskusi 10%, dihitung server. Nilai akhir hanya
-        tampil bila semua komponen wajib sudah dinilai semua; sebelum itu
-        statusnya &ldquo;Belum lengkap&rdquo;. Status &ldquo;Lulus&rdquo; hanya
-        tampil bila sertifikat kursus sudah terbit di server — syaratnya
-        lengkap, nilai akhir &ge; {PASSING_GRADE}, dan praktik akhir minimal
-        70.
+        Nilai akhir dihitung server dan tampil setelah semua komponen dinilai.
+        Lulus tampil setelah sertifikat terbit (lengkap, nilai akhir &ge; {PASSING_GRADE},
+        praktik akhir ≥ 70).
       </p>
     </div>
   )

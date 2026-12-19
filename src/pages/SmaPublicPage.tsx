@@ -21,7 +21,7 @@ const COURSES: { title: string; desc: string }[] = [
 const POINTS: { title: string; desc: string }[] = [
   { title: 'Gratis untuk pelajar', desc: 'Belajar film online tanpa biaya kursus.' },
   { title: 'Dibimbing Mentor Sineas', desc: 'Materi, tugas praktik, dan masukan mentor.' },
-  { title: 'Sertifikat terverifikasi', desc: 'Sertifikat course dan kelulusan bisa dicek keasliannya.' },
+  { title: 'Sertifikat terverifikasi', desc: 'Keaslian sertifikat bisa dicek.' },
   { title: 'Komunitas sineas pelajar', desc: 'Bertemu pelajar film dari berbagai daerah.' },
 ]
 
@@ -31,14 +31,11 @@ export default function SmaPublicPage() {
       <p className="muted">SINEVERSE — Sineas Muda</p>
       <h1>Kursus Film Gratis untuk SMA/SMK</h1>
       <p className="smp-public-lead">
-        Belajar film online dari nol sampai produksi, bareng pelajar SMA/SMK
-        se-Indonesia. Cukup pakai HP atau laptop.
+        Belajar film online dari nol. Cukup HP atau laptop.
       </p>
       <div className="notice-box">
         <p>
-          <strong>Gratis</strong> untuk pelajar SMA/SMK. Pendaftaran dibuka saat
-          peluncuran <strong>1 Januari 2027</strong> — isi daftar tunggu sekarang,
-          kami kabari begitu dibuka.
+          <strong>Gratis</strong> untuk SMA/SMK. Daftar dibuka <strong>1 Januari 2027</strong>. Isi daftar tunggu, kami kabari saat dibuka.
         </p>
       </div>
       <p>
@@ -72,8 +69,7 @@ export default function SmaPublicPage() {
           ))}
         </div>
         <p className="muted">
-          Tiap course ada materi, Quiz, dan tugas praktik. Selesai course dapat
-          sertifikat; selesai semua dapat sertifikat kelulusan.
+          Tiap course: materi, Quiz, tugas praktik. Selesai course dapat sertifikat, selesai semua dapat sertifikat kelulusan.
         </p>
         <p>
           <Link to="/akademi/perkenalan">Lihat Akademi SINEVERSE</Link> ·{' '}

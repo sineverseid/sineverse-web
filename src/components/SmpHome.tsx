@@ -319,7 +319,7 @@ export default function SmpHome({
                 Lihat Semua →
               </Link>
             </div>
-            <p className="muted">Kurikulum masih dikembangkan. Nanti ada pembaruan.</p>
+            <p className="muted">Masih dikembangkan; nanti ada pembaruan.</p>
             {primary ? (
               <div style={{ display: 'grid', gap: '0.75rem' }}>
                 <Link to={`/course/${primary.course.id}`} className="dash-course">
@@ -357,7 +357,7 @@ export default function SmpHome({
             ) : available ? (
               <div className="empty-card">
                 <h3>{available.title}</h3>
-                <p>12 pertemuan. Dari kenal film sampai berbagi karya.</p>
+                <p>12 pertemuan, sampai berbagi karya.</p>
                 <p>
                   <Link to={`/course/${available.id}`} className="btn btn-primary">
                     Mulai Kursus
@@ -367,7 +367,7 @@ export default function SmpHome({
             ) : (
               <div className="empty-card">
                 <h3>Kursus belum tampil</h3>
-                <p>Cek menu Belajar. Pastikan izin orang tua/wali sudah selesai.</p>
+                <p>Cek menu Belajar dan izin orang tua/wali.</p>
                 <p>
                   <Link to="/akademi" className="btn btn-primary">
                     Buka Belajar
@@ -382,8 +382,7 @@ export default function SmpHome({
               <h2>Komunitas</h2>
             </div>
             <p>
-              Ngobrol dan belajar bareng Sineas Cilik se-Indonesia. Aman: semua
-              postingan diperiksa, tanpa pesan pribadi.
+              Bareng Sineas Cilik se-Indonesia. Semua postingan diperiksa; tanpa pesan pribadi.
             </p>
             <p>
               <Link to="/komunitas" className="btn btn-primary">
@@ -430,7 +429,7 @@ export default function SmpHome({
                       Pertemuan {nextLesson.meetingNumber} dari {total} ·{' '}
                       {nextLesson.module.title}
                     </p>
-                    <p className="dash-course-meta">Pertemuan berikutnya. Lanjut, ya.</p>
+                    <p className="dash-course-meta">Lanjut, ya.</p>
                   </div>
                   <span className="dash-course-play">
                     <Icon name="play" size={20} />
@@ -492,7 +491,7 @@ export default function SmpHome({
             {feedback.length === 0 ? (
               <div className="empty-card">
                 <h3>Belum ada masukan</h3>
-                <p>Masukan mentor akan tampil di sini.</p>
+                <p>Nanti tampil di sini.</p>
               </div>
             ) : (
               <ul className="discussion-list">
@@ -517,7 +516,7 @@ export default function SmpHome({
             {tasks.length === 0 ? (
               <div className="empty-card">
                 <h3>Tidak ada tugas</h3>
-                <p>Tugas berikutnya tampil di sini.</p>
+                <p>Nanti tampil di sini.</p>
               </div>
             ) : (
               <ul className="discussion-list">
@@ -550,12 +549,12 @@ export default function SmpHome({
                 <h3>Film Solo Pertamamu</h3>
                 <p>
                   {module5.length === 0
-                    ? 'Di akhir kursus: buat film pendek 1–3 menit sendiri di rumah pakai HP.'
+                    ? 'Buat film 1–3 menit sendiri di rumah pakai HP.'
                     : module5Done >= module5.length
                       ? 'Film solomu selesai. Rayakan di Etalase SMP!'
                       : module5Started
                         ? `Produksi berjalan: ${module5Done} dari ${module5.length} tahap selesai.`
-                        : 'Mulai di Modul 5 (Pertemuan 10–12). Selesaikan modul sebelumnya dulu.'}
+                        : 'Mulai Modul 5 (Pertemuan 10–12), setelah modul sebelumnya.'}
                 </p>
                 <p>
                   <Link to="/proyek-smp">Lihat Proyek →</Link>
@@ -571,8 +570,8 @@ export default function SmpHome({
                 <p>
                   {bendaWajib
                     ? (bendaWajib.catatan?.trim() ||
-                      'Benda ini harus muncul secara wajar di film solomu.')
-                    : 'Mentor mengumumkan Benda Wajib di awal Modul 5. Belum ada pengumuman tercatat, jadi belum ada benda yang harus kamu siapkan.'}
+                      'Benda ini harus muncul wajar di filmmu.')
+                    : 'Diumumkan mentor di awal Modul 5. Belum perlu menyiapkan apa pun.'}
                 </p>
                 <p>
                   <Link to="/proyek-smp">Lihat Proyek Film Solo →</Link>
@@ -585,7 +584,7 @@ export default function SmpHome({
             <div className="dash-section-head">
               <h2>Acara</h2>
             </div>
-            <p className="empty">Belum ada acara SMP. Nanti tampil di sini.</p>
+            <p className="empty">Belum ada acara.</p>
           </section>
 
           <p className="muted smp-home-safety">

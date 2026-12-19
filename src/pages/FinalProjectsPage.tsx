@@ -163,8 +163,7 @@ export default function FinalProjectsPage() {
       <div className="page">
         <h1>Halaman ini tertutup</h1>
         <p className="notice-box">
-          Proyek Akhir ini untuk Sineas Muda. Film pertamamu dibuat sendiri di rumah lewat
-          menu Proyek.
+          Ini untuk Sineas Muda. Film pertamamu dibuat di rumah lewat menu Proyek.
         </p>
         <p>
           <Link to="/proyek-smp" className="btn btn-primary">
@@ -182,7 +181,7 @@ export default function FinalProjectsPage() {
       <PageHeader
         icon="project"
         title="Proyek Akhir"
-        subtitle="Film pendek akhir Akademi dalam 10 langkah: kelulusan individual, dinilai mentor, lalu dipublikasikan ke Etalase. Kru lokal hanya opsional dan harus berizin tertulis — tanpa kru pun proyek tetap bisa selesai."
+        subtitle="Film akhir 10 langkah, dinilai mentor, tampil di Etalase. Kru lokal opsional, wajib izin tertulis."
       />
       {notice && <p className="notice-box">{notice}</p>}
 
@@ -191,8 +190,8 @@ export default function FinalProjectsPage() {
           <h2>{profile?.role === 'admin' ? 'Proyek untuk Direview' : 'Proyek yang Kamu Dampingi'}</h2>
           <p className="muted">
             {profile?.role === 'admin'
-              ? 'Proyek akhir yang sudah dikirim siswa untuk dinilai. Buka proyek untuk menilai dan mengubah statusnya.'
-              : 'Proyek akhir siswa yang memilihmu sebagai mentor pendamping. Buka proyek untuk menilai dan mengubah statusnya.'}
+              ? 'Proyek siswa yang menunggu penilaian.'
+              : 'Siswa yang memilihmu sebagai pendamping.'}
           </p>
           {review.length === 0 ? (
             <p className="empty">Belum ada proyek untuk direview.</p>
@@ -213,17 +212,17 @@ export default function FinalProjectsPage() {
       ) : (
         !user ? (
         <p className="notice-box">
-          <Link to="/login">Masuk</Link> untuk mendaftarkan Proyek Akhir dan melihat proyekmu.
+          <Link to="/login">Masuk</Link> untuk daftar dan melihat proyekmu.
         </p>
       ) : profile?.role === 'founder' ? (
-        <p className="notice-box">Founder hanya memantau Proyek Akhir (mode lihat saja).</p>
+        <p className="notice-box">Founder hanya memantau.</p>
       ) : (
       <>
       <p className="notice-box">
         {completedCount === null
-          ? 'Jumlah kursus yang kamu selesaikan belum bisa dimuat.'
-          : `Kamu sudah menyelesaikan ${completedCount} dari 10 kursus (sertifikat kursus).`}
-        {' '}Proyek Akhir disarankan setelah menyelesaikan 10 kursus, tapi pendaftaran tetap dibuka.
+          ? 'Progres kursus belum bisa dimuat.'
+          : `${completedCount} dari 10 kursus selesai.`}
+        {' '}Idealnya setelah 10 kursus, tapi boleh daftar sekarang.
       </p>
 
       <section className="section">
@@ -272,7 +271,7 @@ export default function FinalProjectsPage() {
       <section className="section">
         <h2>Proyek Saya ({mine.length})</h2>
         {mine.length === 0 ? (
-          <p className="empty">Belum ada Proyek Akhir. Daftarkan proyek film akhirmu di sini.</p>
+          <p className="empty">Belum ada proyek. Daftarkan di atas.</p>
         ) : (
           <ul>
             {mine.map((p) => (

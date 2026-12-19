@@ -65,7 +65,7 @@ export default function InstallPrompt() {
       <div className="install-banner" role="region" aria-label="Pasang aplikasi">
         <div>
           <strong>Pasang Aplikasi SINEVERSE</strong>
-          <p>Akses belajar pembuatan film lebih cepat, langsung dari layar utama.</p>
+          <p>Buka lebih cepat dari layar utama.</p>
         </div>
         <div className="install-actions">
           <button
@@ -93,7 +93,7 @@ export default function InstallPrompt() {
         <div>
           <strong>Pasang Aplikasi SINEVERSE</strong>
           <p>
-            Ketuk tombol Bagikan di Safari, lalu pilih &ldquo;Tambah ke Layar Utama&rdquo;.
+            Ketuk Bagikan, lalu &ldquo;Tambah ke Layar Utama&rdquo;.
           </p>
         </div>
         <button type="button" className="btn btn-ghost" onClick={dismiss}>

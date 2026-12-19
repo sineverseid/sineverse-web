@@ -415,7 +415,7 @@ export default function GradebookPage() {
                           <small>
                             {missing.length > 0
                               ? `Kurang: ${missing.join(', ')}`
-                              : 'Ada komponen yang belum selesai dinilai semua'}
+                              : 'Ada komponen belum dinilai'}
                           </small>
                         </span>
                       ) : (
@@ -441,9 +441,7 @@ export default function GradebookPage() {
         </>
       )}
       <p className="muted" style={{ fontSize: '0.85rem' }}>
-        — = belum dinilai. Nilai akhir dihitung server; status Lulus hanya
-        tampil bila sertifikat kursus sudah terbit (syaratnya lengkap, nilai
-        akhir &ge; {PASSING_GRADE}, praktik akhir minimal 70).
+        — = belum dinilai. Lulus tampil setelah sertifikat terbit (lengkap, nilai akhir &ge; {PASSING_GRADE}, praktik akhir ≥ 70).
       </p>
     </div>
   )

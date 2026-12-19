@@ -295,7 +295,7 @@ export default function SchoolsPage() {
     // B52: siswa/mentor tanpa sekolah tidak boleh membuat klub "yatim"
     // (school_id null) yang lalu muncul untuk semua pengguna tanpa sekolah.
     if (scopedToOwnSchool && !ownSchool) {
-      setNotice('Atur sekolahmu dulu sebelum membuat klub film — klub harus terikat ke sekolahmu.')
+      setNotice('Atur sekolahmu dulu sebelum buat klub film.')
       return
     }
     // Admin memilih sekolah lewat select; tanpa pilihan, klub juga yatim.
@@ -322,7 +322,7 @@ export default function SchoolsPage() {
       // diam-diam menerbitkan tanpa persetujuan — beri pesan jujur.
       const msg = String((error as { message?: string }).message ?? '')
       if (/status/.test(msg) && /(column|schema|PGRST204)/i.test(msg + String((error as { code?: string }).code ?? ''))) {
-        setNotice('Pengajuan ekskul belum bisa dikirim — sistem persetujuan admin belum aktif. Coba lagi nanti.')
+        setNotice('Sistem persetujuan admin belum aktif. Coba lagi nanti.')
       } else {
         setNotice(friendlyError(error, 'Gagal mengajukan ekskul film.', { context: true }))
       }
@@ -330,7 +330,7 @@ export default function SchoolsPage() {
       setNotice(
         isAdminUser
           ? 'Klub film dibuat.'
-          : 'Pengajuan ekskul film terkirim — menunggu persetujuan admin. Ekskul tampil untuk semua siswa sekolahmu setelah disetujui.',
+          : 'Pengajuan terkirim. Ekskul tampil setelah disetujui admin.',
       )
       setClubName('')
       setClubDesc('')
@@ -361,7 +361,7 @@ export default function SchoolsPage() {
       const chosen = new Date(actDate)
       chosen.setHours(0, 0, 0, 0)
       if (chosen < today) {
-        setNotice('Tanggal aktivitas tidak boleh di masa lalu. Pilih hari ini atau tanggal berikutnya.')
+        setNotice('Pilih tanggal hari ini atau setelahnya.')
         return
       }
     }
@@ -430,7 +430,7 @@ export default function SchoolsPage() {
                 <div style={{ padding: '1.1rem 1.25rem' }}>
                   <h3>{profile.school}</h3>
                   <p className="muted">Sekolahmu belum terdaftar di data referensi.</p>
-                  <p className="muted">Minta admin memverifikasi pengajuan sekolahmu, atau perbarui sekolah di profil.</p>
+                  <p className="muted">Minta admin memverifikasi, atau ubah di profil.</p>
                   <p><Link to="/profil/edit" className="btn btn-secondary btn-small">Perbarui Sekolah di Profil →</Link></p>
                 </div>
               </li>
@@ -565,12 +565,11 @@ export default function SchoolsPage() {
           {schoolSearching && <p className="muted">Mencari sekolah…</p>}
           {!schoolSearching && searchProvince && !regencyName && schoolQuery.trim().length < 2 && (
             <p className="muted">
-              Memilih provinsi saja belum cukup untuk mencari — pilih kabupaten/kota atau ketik
-              minimal 2 huruf nama/NPSN sekolah.
+              Pilih kabupaten/kota, atau ketik min. 2 huruf nama/NPSN.
             </p>
           )}
           {!schoolSearching && (schoolQuery.trim().length >= 2 || regencyName) && (searchResults ?? []).length === 0 && (
-            <p className="empty">Tidak ada sekolah terverifikasi yang cocok dengan filter.</p>
+            <p className="empty">Tidak ada sekolah yang cocok.</p>
           )}
           {(searchResults ?? []).length > 0 && (
             <ul className="course-list">
@@ -613,7 +612,7 @@ export default function SchoolsPage() {
           <EmptyState
             message={
               scopedToOwnSchool
-                ? 'Sekolahmu belum punya ekskul film. Ajukan di bawah — pengajuanmu menunggu persetujuan admin.'
+                ? 'Sekolahmu belum punya ekskul film. Ajukan di bawah.'
                 : 'Belum ada klub film.'
             }
           />
@@ -675,7 +674,7 @@ export default function SchoolsPage() {
           <section className="section">
             <h2>{scopedToOwnSchool ? 'Ajukan Ekskul Film' : 'Buat Klub Film'}</h2>
             {scopedToOwnSchool && (
-              <p className="muted">Pengajuanmu menunggu persetujuan admin sebelum tampil untuk semua siswa sekolahmu.</p>
+              <p className="muted">Tampil setelah disetujui admin.</p>
             )}
             <form className="form" onSubmit={handleCreateClub}>
               <label>
@@ -704,7 +703,7 @@ export default function SchoolsPage() {
           </section>
           ) : (
             <p className="muted">
-              Atur sekolahmu dulu di <Link to="/profil/edit">Edit Profil</Link> sebelum membuat klub film.
+              Atur sekolahmu di <Link to="/profil/edit">Edit Profil</Link> dulu.
             </p>
           )}
           {activityClubs.length > 0 ? (

@@ -285,7 +285,7 @@ export default function ShowcasePage() {
     else {
       setNotice(
         smp
-          ? 'Karya tersimpan privat. Untuk tampil publik, buka karya ini lalu minta izin tampil orang tua/wali khusus karya tersebut.'
+          ? 'Karya tersimpan privat. Untuk tayang publik, minta izin orang tua/wali khusus karya ini.'
           : 'Film dikirim untuk dinilai admin. Setelah disetujui, film akan tampil di Etalase.',
       )
       setTitle('')
@@ -341,7 +341,7 @@ export default function ShowcasePage() {
     }
     await logAudit('film.resubmitted', 'films', film.id, { title: film.title })
     setNotice(
-      'Film dikirim ulang untuk dinilai admin. Status kembali menjadi draf dan menunggu penilaian.',
+      'Film dikirim ulang. Status jadi draf, menunggu penilaian admin.',
     )
     await load()
   }
@@ -407,7 +407,7 @@ export default function ShowcasePage() {
       <PageHeader
         icon="showcase"
         title="Etalase"
-        subtitle={smp ? "Karya pelajar SMP hanya tampil publik dengan izin orang tua/wali per karya." : "Film karya pelajar dari seluruh Indonesia."}
+        subtitle={smp ? "Karya SMP tayang publik hanya dengan izin orang tua/wali per karya." : "Film pelajar se-Indonesia."}
       />
       {notice && <p className="notice-box">{notice}</p>}
 
@@ -415,8 +415,7 @@ export default function ShowcasePage() {
         <section className="section" aria-label="Film perlu dinilai">
           <h2>Perlu Dinilai ({pending.length})</h2>
           <p className="muted">
-            Film baru yang menunggu penilaian admin. Hanya film yang disetujui yang tampil di
-            Etalase untuk siswa dan mentor.
+            Film baru menunggu penilaian. Hanya yang disetujui tampil di Etalase.
           </p>
           {pending.length === 0 ? (
             <p className="empty">Tidak ada film yang menunggu penilaian.</p>
@@ -606,7 +605,7 @@ export default function ShowcasePage() {
               </div>
             )}
             {films.length === 0 ? (
-              <EmptyState message={isFounder ? "Belum ada film yang tayang di Etalase. Karya yang menunggu keputusan ada di menu Persetujuan." : "Belum ada film yang dipublikasikan. Film yang lolos kurasi akan tampil di sini — publikasikan film pertamamu lewat formulir Publikasikan Film di bawah."} />
+              <EmptyState message={isFounder ? "Belum ada film tayang. Cek menu Persetujuan." : "Belum ada film tayang. Publikasikan filmmu di bawah."} />
             ) : shownFilms.length === 0 ? (
               <EmptyState message="Belum ada Pilihan Founder. Film pilihan Founder akan tampil di sini." />
             ) : (
@@ -634,7 +633,7 @@ export default function ShowcasePage() {
             </label>
             {!filmUrl.trim() && (
               <p className="notice-box">
-                Film tanpa tautan tidak bisa ditonton, admin hanya bisa menilai dari judul dan deskripsi.
+                Tanpa tautan, film tidak bisa ditonton admin.
               </p>
             )}
             <label>
@@ -655,14 +654,12 @@ export default function ShowcasePage() {
             {posterError && <p className="error-box">{posterError}</p>}
             {!posterFile && !posterError && (
               <p className="muted">
-                Poster wajib diisi dengan poster film buatanmu sendiri (bukan ilustrasi).
+                Wajib poster buatanmu sendiri, bukan ilustrasi.
               </p>
             )}
             {smp ? (
               <p className="notice-box">
-                Karya pelajar SMP selalu mulai <strong>privat</strong>. Setelah tersimpan, buka
-                karya tersebut untuk meminta izin tampil publik kepada orang tua/wali —
-                izin berlaku per karya dan bisa ditarik kapan pun.
+                Karya SMP mulai <strong>privat</strong>. Minta izin tayang publik ke orang tua/wali per karya. Izin bisa ditarik kapan pun.
               </p>
             ) : (
               <label>

@@ -84,7 +84,7 @@ export default function AnnouncementsPage() {
       const url = await signedAnnouncementUrl(a.attachment_path)
       window.open(url, '_blank', 'noopener,noreferrer')
     } catch (err) {
-      setNotice(friendlyError(err, 'Lampiran tidak bisa dibuka saat ini.'))
+      setNotice(friendlyError(err, 'Lampiran gagal dibuka. Coba lagi ya.'))
     }
   }
 
@@ -110,7 +110,7 @@ export default function AnnouncementsPage() {
     if (!user) return
     const reason = reportReason.trim()
     if (reason === '') {
-      setReportError('Tulis alasan laporan dulu.')
+      setReportError('Tulis alasannya dulu ya.')
       return
     }
     setReportSending(true)
@@ -119,7 +119,7 @@ export default function AnnouncementsPage() {
       await reportContent('announcement', a.id, reason)
       setReportTargetId(null)
       setReportReason('')
-      setNotice('Laporan terkirim. Admin akan meninjaunya.')
+      setNotice('Laporan terkirim. Makasih ya.')
     } catch (err) {
       setReportError(friendlyError(err, 'Gagal mengirim laporan.'))
     } finally {
@@ -136,7 +136,7 @@ export default function AnnouncementsPage() {
       <PageHeader icon="announcement" title="Pengumuman" />
       {notice && <p className="notice-box">{notice}</p>}
       {items.length === 0 ? (
-        <EmptyState message={profile?.role === 'founder' ? "Belum ada pengumuman terbit. Terbitkan dari halaman Pengumuman Founder." : "Belum ada pengumuman. Pengumuman baru dari admin atau mentor akan tampil di sini."} />
+        <EmptyState message={profile?.role === 'founder' ? "Belum ada pengumuman. Terbitkan dari Pengumuman Founder." : "Belum ada pengumuman. Nanti muncul di sini ya."} />
       ) : (
         <ul className="discussion-list">
           {items.map((a) => (
@@ -207,7 +207,7 @@ export default function AnnouncementsPage() {
                       value={reportReason}
                       onChange={(e) => setReportReason(e.target.value)}
                       rows={2}
-                      placeholder="Contoh: pengumuman ini berisi konten yang tidak pantas…"
+                      placeholder="Kenapa dilaporkan?"
                       style={{ display: 'block', width: '100%', marginTop: '0.35rem' }}
                     />
                   </label>

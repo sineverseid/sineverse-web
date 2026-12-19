@@ -131,10 +131,10 @@ export default function DeadlinesPage() {
         <PageHeader
           icon="clock"
           title="Tenggat Saya"
-          subtitle="Tugas terjadwal dari kursus yang sudah kamu mulai belajar, diurutkan dari tenggat terdekat."
+          subtitle="Tugasmu, dari tenggat terdekat."
         />
         <p className="empty">
-          Masuk dulu untuk melihat tenggat tugasmu. <Link to="/login">Masuk →</Link>
+          Masuk dulu untuk melihat tenggatmu. <Link to="/login">Masuk →</Link>
         </p>
       </div>
     )
@@ -210,10 +210,10 @@ export default function DeadlinesPage() {
       <PageHeader
         icon="clock"
         title="Tenggat Saya"
-        subtitle="Tugas terjadwal dari kursus yang sudah kamu mulai belajar, diurutkan dari tenggat terdekat."
+        subtitle="Tugasmu, dari tenggat terdekat."
       />
       {aktif.length === 0 && done.length === 0 ? (
-        <EmptyState message="Belum ada tugas terjadwal dari kursus yang sudah kamu mulai belajar. Mulai belajar di Akademi, lalu tugas terjadwalmu akan tampil di sini." actionLabel="Lihat Akademi" actionTo="/akademi" />
+        <EmptyState message="Belum ada tugas. Mulai belajar di Akademi." actionLabel="Lihat Akademi" actionTo="/akademi" />
       ) : (
         <>
           <div className="pill-tabs" role="tablist" aria-label="Filter tugas">
@@ -252,7 +252,7 @@ export default function DeadlinesPage() {
               )}
               {aktif.length === 0 && (
                 <p className="empty">
-                  Tidak ada tugas aktif terjadwal dari kursus yang sudah kamu mulai belajar.
+                  Tidak ada tugas aktif.
                 </p>
               )}
             </>

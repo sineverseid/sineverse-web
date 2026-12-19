@@ -43,10 +43,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Dasar Sinematografi',
     desc: 'Pengenalan kamera, komposisi, pencahayaan, dan bahasa visual film.',
     learn: [
-      'Baca gambar seperti bahasa: kenapa satu shot tegang, shot lain tenang. Kamera, lensa, cahaya, fokus, jarak, dan sudut — semua dipraktikkan, cukup HP.',
+      'Kenapa shot bisa terasa tegang atau tenang? Latihan kamera, cahaya, fokus, dan sudut. Cukup HP.',
     ],
     outcome:
-      'Shot hasil potretanmu sendiri + analisis visualnya. Cukup HP.',
+      'Shot buatanmu + analisisnya. Cukup HP.',
   },
   {
     slug: 'penulisan-skenario',
@@ -54,10 +54,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Penulisan Skenario',
     desc: 'Belajar menulis cerita, struktur tiga babak, dan format naskah film.',
     learn: [
-      'Ide jadi premis tajam, struktur tiga babak, karakter dengan konflik nyata, dialog yang hidup. Di akhir: naskah film pendekmu sendiri, siap produksi.',
+      'Ubah ide jadi cerita, karakter, dan dialog. Hasilnya naskah film pendek siap produksi.',
     ],
     outcome:
-      'Naskah film pendek dari ide sampai revisi: logline, sinopsis, karakter, dialog, format benar.',
+      'Naskah film pendek lengkap, dari logline sampai dialog.',
   },
   {
     slug: 'pembuatan-storyboard',
@@ -65,10 +65,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Pembuatan Storyboard',
     desc: 'Mengubah naskah menjadi gambar panel demi panel sebagai panduan syuting.',
     learn: [
-      'Ubah naskah jadi panel gambar: shot, angle, kontinuitas, shot list. Tidak perlu jago menggambar — yang penting idemu terbaca.',
+      'Ubah naskah jadi gambar panel dan shot list. Tidak perlu jago gambar.',
     ],
     outcome:
-      'Storyboard lengkap + shot list, siap jadi panduan shooting dan dipresentasikan.',
+      'Storyboard + shot list siap syuting.',
   },
   {
     slug: 'penyutradaraan',
@@ -76,10 +76,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Penyutradaraan',
     desc: 'Memimpin proses kreatif: mengarahkan pemain, kamera, dan kru di lokasi syuting.',
     learn: [
-      'Ubah naskah jadi visi, arahkan aktor, atur blocking dan kamera. Di akhir: simulasi menyutradarai satu adegan penuh.',
+      'Arahkan aktor, blocking, dan kamera dalam simulasi satu adegan.',
     ],
     outcome:
-      'Simulasi penyutradaraan satu adegan: visi, blocking, shot plan, pengarahan kru — lalu dievaluasi.',
+      'Simulasi menyutradarai satu adegan, lalu dievaluasi.',
   },
   {
     slug: 'editing-film',
@@ -87,10 +87,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Editing Film',
     desc: 'Merangkai gambar dan suara menjadi cerita yang utuh dengan ritme yang tepat.',
     learn: [
-      'Rangkai gambar jadi cerita: ritme potongan, kontinuitas, suara, color grading. Aplikasi gratis di HP.',
+      'Susun gambar, suara, dan warna jadi cerita. Pakai aplikasi gratis di HP.',
     ],
     outcome:
-      'Film pendek final hasil editmu: ritme pas, suara rapi, file siap ditonton. Cukup HP.',
+      'Film pendek hasil editmu, siap ditonton. Cukup HP.',
   },
   {
     slug: 'tata-suara-musik-film',
@@ -98,10 +98,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Tata Suara & Musik Film',
     desc: 'Merekam, menata, dan memilih suara serta musik untuk memperkuat cerita.',
     learn: [
-      'Suara adalah separuh film. Rekam dialog jernih, ambience, Foley dari benda sekitarmu, lalu mixing sampai sinkron.',
+      'Rekam dialog jernih dan Foley dari benda sekitar, lalu mixing.',
     ],
     outcome:
-      'Sound design satu adegan: dialog bersih, Foley buatanmu, musik, mixing seimbang.',
+      'Suara satu adegan: dialog, Foley, musik, mixing.',
   },
   {
     slug: 'film-dokumenter',
@@ -109,10 +109,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Film Dokumenter',
     desc: 'Menceritakan kisah nyata: riset, observasi, dan wawancara di lapangan.',
     learn: [
-      'Temukan kisah nyata di sekitarmu: riset, verifikasi fakta, wawancara, observasi lapangan yang etis dan berizin.',
+      'Cari kisah nyata, cek fakta, wawancara, dan observasi berizin.',
     ],
     outcome:
-      'Film dokumenter pendek dari kisah nyata pilihanmu, dipresentasikan di kelas.',
+      'Film dokumenter pendek pilihanmu, dipresentasikan di kelas.',
   },
   {
     slug: 'mengenal-jobdesk-crew-film',
@@ -120,10 +120,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Mengenal Jobdesk Crew Film',
     desc: 'Mengenal peran dan tanggung jawab setiap kru dalam produksi film.',
     learn: [
-      'Kenali semua departemen produksi: kamera, cahaya, suara, artistik, jadwal, anggaran. Lewat simulasi, temukan peran yang cocok untukmu.',
+      'Kenali peran kamera, cahaya, suara, artistik, jadwal, dan anggaran lewat simulasi.',
     ],
     outcome:
-      'Peta peran kru produksi yang kamu kuasai + pengalaman simulasi pembagian tugas.',
+      'Peta peran kru + pengalaman simulasi.',
   },
   {
     slug: 'produksi-manajemen-film',
@@ -131,10 +131,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Produksi & Manajemen Film',
     desc: 'Merencanakan jadwal, anggaran, dan logistik produksi film dari awal sampai akhir.',
     learn: [
-      'Urus film dari balik layar: breakdown naskah, anggaran, jadwal, lokasi, perizinan, memimpin kru.',
+      'Atur anggaran, jadwal, lokasi, izin, dan kru film.',
     ],
     outcome:
-      'Rencana produksi lengkap: breakdown, anggaran, jadwal, lokasi — bekal memimpin produksimu.',
+      'Rencana produksi lengkap untuk filmmu.',
   },
   {
     slug: 'akting-untuk-kamera',
@@ -142,10 +142,10 @@ export const PUBLIC_COURSES: PublicCourse[] = [
     title: 'Akting untuk Kamera',
     desc: 'Teknik akting di depan kamera: ekspresi, blocking, dan konsistensi adegan.',
     learn: [
-      'Akting jujur di depan kamera: karakter, ekspresi, dialog jelas, konsistensi antar-take. Termasuk casting dan audition.',
+      'Latihan karakter, ekspresi, dan dialog di depan kamera. Ada casting juga.',
     ],
     outcome:
-      'Satu adegan film yang kamu perankan di depan kamera, lalu dievaluasi.',
+      'Satu adegan aktingmu, lalu dievaluasi.',
   },
 ]
 
@@ -163,7 +163,7 @@ export function CoursePublicPage() {
     return (
       <div className="page">
         <h1>Kursus tidak ditemukan</h1>
-        <p className="muted">Alamat kursus yang kamu buka tidak ada di SINEVERSE.</p>
+        <p className="muted">Kursus ini tidak ada.</p>
         <p>
           <Link to="/" className="btn btn-primary">
             Lihat semua kursus
@@ -208,8 +208,8 @@ export function CoursePublicPage() {
         <h3>Siap membuat filmmu sendiri?</h3>
         <p>
           {registrationOpen
-            ? 'Sineas Muda, gratis, tanpa pengalaman sebelumnya. Daftar dan mulai minggu ini.'
-            : 'Sineas Muda, gratis, tanpa pengalaman sebelumnya. Pendaftaran dibuka saat launching 1 Januari 2027 — ikut daftar tunggu sekarang.'}
+            ? 'Sineas Muda gratis, pemula boleh ikut. Daftar sekarang.'
+            : 'Sineas Muda gratis, pemula boleh ikut. Daftar dibuka 1 Januari 2027, ikut daftar tunggu sekarang.'}
         </p>
         <Link to="/register" className="btn btn-primary">
           {registrationOpen ? 'Daftar Gratis' : 'Ikut Daftar Tunggu'}
