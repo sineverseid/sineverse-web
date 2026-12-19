@@ -945,6 +945,15 @@ export default function LessonDetailPage() {
     (r) => r.kind === 'reading' && r.title.startsWith('Materi Inti SINEVERSE'),
   )
   const videoResources = materiResources.filter((r) => r.kind === 'video')
+  // Video Ajar = video buatan SINEVERSE sendiri (mp4 di storage, diputar
+  // langsung di kartu). Video Pendukung = video kanal luar terkurasi.
+  const videoAjarResources = videoResources.filter((r) =>
+    r.title.startsWith('Video Ajar SINEVERSE'),
+  )
+  const videoPendukungResources = videoResources.filter(
+    (r) => !r.title.startsWith('Video Ajar SINEVERSE'),
+  )
+  const videoStepLabel = videoAjarResources.length > 0 ? 'Video Ajar' : 'Video Pendukung'
   const pptResources = materiResources.filter((r) => r.kind === 'pdf')
   const artikelResources = materiResources.filter(
     (r) => r.kind === 'link' || (r.kind === 'reading' && r.url),
@@ -1776,7 +1785,7 @@ export default function LessonDetailPage() {
             terkunci, putih = terbuka-belum-selesai. */}
         <li className={flowClass(pretestDone, false)} title="Pretest">Pretest</li>
         <li className={flowClass(materiDone, lockedMateri)} title="Materi Inti SINEVERSE">Materi Inti</li>
-        <li className={flowClass(materiDone, lockedMateri)} title="Video Pendukung">Video Pendukung</li>
+        <li className={flowClass(materiDone, lockedMateri)} title={videoStepLabel}>{videoStepLabel}</li>
         <li className={flowClass(materiDone, lockedMateri)} title="Presentasi">Presentasi</li>
         <li className={flowClass(materiDone, lockedMateri)} title="Referensi Luar">Referensi Luar</li>
         <li className={flowClass(materiDone, lockedMateri)} title="Pendukung Lainnya">Pendukung Lainnya</li>
@@ -1846,53 +1855,79 @@ export default function LessonDetailPage() {
       )}
       {activityCard(
         2,
-        '3. Video Pendukung',
+        `3. ${videoStepLabel}`,
         materiDone,
         lockedMateri,
         lockedMateri ? (
           lockBox(firstUnfinished)
         ) : (
           <>
-            <p className="muted">
-              Video pendukung dari kanal luar yang dipilih SINEVERSE.
-              Materi intinya tetap di langkah 2.
-            </p>
-            {!lesson.video_url ? (
-              videoResources.length === 0 ? (
-                <p className="no-content">
-                  Belum ada video pendukung untuk pertemuan ini. Materi
-                  intinya ada di langkah 2.
+            {videoAjarResources.length > 0 ? (
+              <>
+                <p className="muted">
+                  Video ajar buatan SINEVERSE untuk pertemuan ini. Tonton
+                  langsung di sini, lalu lanjut ke presentasi dan tugasnya.
                 </p>
-              ) : null
-            ) : embed && embed.kind !== 'link' && embed.embedUrl ? (
-              <div className="lesson-video">
-                <iframe
-                  src={embed.embedUrl}
-                  title={`Video: ${lesson.title}`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
-            ) : (
-              <p>
-                <a href={lesson.video_url} target="_blank" rel="noreferrer" className="btn-mint">
-                  Buka Video (tautan eksternal)
-                </a>
+                {videoAjarResources.map((r) =>
+                  r.url ? (
+                    <div key={r.id} style={{ marginBottom: 16 }}>
+                      <p style={{ margin: '0 0 8px' }}><strong>{resourceLabel(r)}</strong></p>
+                      <video
+                        src={r.url}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        style={{ width: '100%', borderRadius: 14, background: '#0a101c' }}
+                      />
+                    </div>
+                  ) : null,
+                )}
+              </>
+            ) : null}
+            {videoAjarResources.length === 0 && !lesson.video_url && videoPendukungResources.length === 0 ? (
+              <p className="no-content">
+                Belum ada video untuk pertemuan ini. Materi intinya ada di
+                langkah 2.
               </p>
-            )}
-            {videoResources.length > 0 && (
-              <ul className="list">
-                {videoResources.map((r, i) => (
-                  <li key={r.id}>
-                    {r.url ? (
-                      <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)} (Video)</a>
-                    ) : (
-                      <span>{resourceLabel(r, i)} (Video)</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
+            ) : null}
+            {lesson.video_url || videoPendukungResources.length > 0 ? (
+              <>
+                <p className="muted">
+                  Video pendukung dari kanal luar yang dipilih SINEVERSE.
+                </p>
+                {lesson.video_url ? (
+                  embed && embed.kind !== 'link' && embed.embedUrl ? (
+                    <div className="lesson-video">
+                      <iframe
+                        src={embed.embedUrl}
+                        title={`Video: ${lesson.title}`}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    </div>
+                  ) : (
+                    <p>
+                      <a href={lesson.video_url} target="_blank" rel="noreferrer" className="btn-mint">
+                        Buka Video (tautan eksternal)
+                      </a>
+                    </p>
+                  )
+                ) : null}
+                {videoPendukungResources.length > 0 && (
+                  <ul className="list">
+                    {videoPendukungResources.map((r, i) => (
+                      <li key={r.id}>
+                        {r.url ? (
+                          <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)} (Video)</a>
+                        ) : (
+                          <span>{resourceLabel(r, i)} (Video)</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : null}
           </>
         ),
       )}

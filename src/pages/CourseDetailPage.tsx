@@ -917,9 +917,13 @@ export default function CourseDetailPage() {
           ),
         )}
         {meetingStepCard(
-          lesson.id, 2, 'Video Pendukung', materiDone, lockedMateri, 'Pretest',
+          lesson.id, 2,
+          video.some((r) => r.title.startsWith('Video Ajar SINEVERSE'))
+            ? 'Video Ajar'
+            : 'Video Pendukung',
+          materiDone, lockedMateri, 'Pretest',
           !lesson.video_url && video.length === 0 ? (
-            <p className="no-content">Belum ada konten</p>
+            <p className="no-content">Belum ada video untuk pertemuan ini. Materi intinya ada di langkah 2.</p>
           ) : (
             <>
               {lesson.video_url ? (
