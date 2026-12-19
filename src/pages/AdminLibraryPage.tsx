@@ -83,6 +83,12 @@ export default function AdminLibraryPage() {
   const [coverPreview, setCoverPreview] = useState<string | null>(null)
   const [pdfFile, setPdfFile] = useState<File | null>(null)
   const [pdfUrl, setPdfUrl] = useState('')
+  const [templateFile, setTemplateFile] = useState<File | null>(null)
+  const [templateUrl, setTemplateUrl] = useState('')
+  const [exampleFile, setExampleFile] = useState<File | null>(null)
+  const [exampleUrl, setExampleUrl] = useState('')
+  const [examplePdfFile, setExamplePdfFile] = useState<File | null>(null)
+  const [examplePdfUrl, setExamplePdfUrl] = useState('')
   const [sourceUrl, setSourceUrl] = useState('')
   const [legalBasis, setLegalBasis] = useState('')
   const [attribution, setAttribution] = useState('Redaksi SINEVERSE')
@@ -177,6 +183,12 @@ export default function AdminLibraryPage() {
     if (pdfFile && fileExtension(pdfFile.name) !== 'pdf') {
       setNotice('File PDF Pustaka harus berformat PDF.'); return
     }
+    if (category === 'Template' && !templateFile && !templateUrl.trim()) {
+      setNotice('Kategori Template wajib punya dokumen template kosong yang bisa diunduh siswa. Unggah file atau tempel tautannya.'); return
+    }
+    if (examplePdfFile && fileExtension(examplePdfFile.name) !== 'pdf') {
+      setNotice('File contoh PDF harus berformat PDF.'); return
+    }
 
     setUploading(true)
     try {
@@ -193,6 +205,25 @@ export default function AdminLibraryPage() {
       if (pdfFile) {
         pdfToSave = await uploadPublic(LIBRARY_FILES_BUCKET, pdfFile)
         pdfNameToSave = pdfFile.name
+      }
+
+      let templateToSave: string | null = templateUrl.trim() || null
+      let templateNameToSave: string | null = templateToSave ? 'Template kosong' : null
+      if (templateFile) {
+        templateToSave = await uploadPublic(LIBRARY_FILES_BUCKET, templateFile)
+        templateNameToSave = templateFile.name
+      }
+      let exampleToSave: string | null = exampleUrl.trim() || null
+      let exampleNameToSave: string | null = exampleToSave ? 'Contoh terisi' : null
+      if (exampleFile) {
+        exampleToSave = await uploadPublic(LIBRARY_FILES_BUCKET, exampleFile)
+        exampleNameToSave = exampleFile.name
+      }
+      let examplePdfToSave: string | null = examplePdfUrl.trim() || null
+      let examplePdfNameToSave: string | null = examplePdfToSave ? 'Contoh PDF' : null
+      if (examplePdfFile) {
+        examplePdfToSave = await uploadPublic(LIBRARY_FILES_BUCKET, examplePdfFile)
+        examplePdfNameToSave = examplePdfFile.name
       }
 
       const bodyParts: string[] = []
@@ -214,6 +245,12 @@ export default function AdminLibraryPage() {
         image_url: coverToSave,
         attachment_url: pdfToSave,
         attachment_name: pdfNameToSave,
+        template_url: templateToSave,
+        template_name: templateNameToSave,
+        example_url: exampleToSave,
+        example_name: exampleNameToSave,
+        example_pdf_url: examplePdfToSave,
+        example_pdf_name: examplePdfNameToSave,
       })
       if (insErr) throw insErr
 
@@ -222,6 +259,8 @@ export default function AdminLibraryPage() {
       setTitle(''); setIntro(''); setChapters([newChapter()])
       setCoverUrl(''); setCoverFile(null); setCoverPreview(null)
       setPdfFile(null); setPdfUrl(''); setSourceUrl(''); setLegalBasis('')
+      setTemplateFile(null); setTemplateUrl(''); setExampleFile(null); setExampleUrl('')
+      setExamplePdfFile(null); setExamplePdfUrl('')
       await load()
     } catch (err) {
       setNotice(friendlyError(err, 'Gagal menambah materi Pustaka.', { context: true }))
@@ -230,14 +269,17 @@ export default function AdminLibraryPage() {
     }
   }
 
-  async function handleDelete(id: string, itemTitle: string, itemImageUrl: string | null, itemAttachmentUrl: string | null) {
-    if (!window.confirm(`Hapus "${itemTitle}" dari Pustaka? Tindakan ini tidak bisa dibatalkan.`)) return
-    const { error: delErr } = await supabase.from('library_items').delete().eq('id', id)
+  async function handleDelete(item: LibraryItem) {
+    if (!window.confirm(`Hapus "${item.title}" dari Pustaka? Tindakan ini tidak bisa dibatalkan.`)) return
+    const { error: delErr } = await supabase.from('library_items').delete().eq('id', item.id)
     if (delErr) { setNotice(friendlyError(delErr, 'Gagal menghapus materi Pustaka.', { context: true })); return }
-    await removeLibraryObject(itemImageUrl, LIBRARY_IMAGES_BUCKET)
-    await removeLibraryObject(itemAttachmentUrl, LIBRARY_FILES_BUCKET)
+    await removeLibraryObject(item.image_url, LIBRARY_IMAGES_BUCKET)
+    await removeLibraryObject(item.attachment_url, LIBRARY_FILES_BUCKET)
+    await removeLibraryObject(item.template_url, LIBRARY_FILES_BUCKET)
+    await removeLibraryObject(item.example_url, LIBRARY_FILES_BUCKET)
+    await removeLibraryObject(item.example_pdf_url, LIBRARY_FILES_BUCKET)
     invalidateCatalogCache()
-    setNotice(`"${itemTitle}" dihapus dari Pustaka.`)
+    setNotice(`"${item.title}" dihapus dari Pustaka.`)
     await load()
   }
 
@@ -258,7 +300,7 @@ export default function AdminLibraryPage() {
       <PageHeader
         icon="library"
         title="Kelola Pustaka"
-        subtitle="Pustaka dibuat oleh Admin. Format: judul, kategori, isi detail per bab dengan gambar contoh, PDF Pustaka, dasar hukum dan atribusi."
+        subtitle="Pustaka dibuat oleh Admin. Format: judul, kategori, isi detail per bab dengan gambar contoh, dokumen unduhan template kosong dan contoh terisi, PDF Pustaka, dasar hukum dan atribusi."
       />
       {notice && <p className="notice-box">{notice}</p>}
       {loading && <p className="muted">Memuat Pustaka…</p>}
@@ -362,8 +404,45 @@ export default function AdminLibraryPage() {
                 + Tambah bab
               </button>
 
+              <div>
+                <p style={{ fontWeight: 600, margin: '0 0 0.35rem' }}>6. Dokumen unduhan template</p>
+                <p style={hint}>Untuk kategori Template: template kosong wajib ada agar siswa bisa mengunduh dan mengisi untuk produksinya. Contoh terisi dan contoh PDF memberi gambaran pengisian. Tombol unduh tampil di halaman detail.</p>
+              </div>
               <label>
-                6. PDF Pustaka
+                Template kosong (XLSX/DOCX berkop SINEVERSE{category === 'Template' ? ', wajib untuk Template' : ''})
+                <input type="file" accept=".xlsx,.xls,.docx,.doc,.pdf" onChange={(e) => setTemplateFile(e.target.files?.[0] ?? null)} />
+              </label>
+              {templateFile && <p className="muted">Template kosong dipilih: {templateFile.name} ({formatFileSize(templateFile.size)})</p>}
+              <label>
+                Tautan template kosong (bila tidak unggah file)
+                <input value={templateUrl} onChange={(e) => setTemplateUrl(e.target.value)} placeholder="https://… (tautan unduh langsung)" />
+              </label>
+              <label>
+                Contoh terisi (file yang sama, sudah diisi contoh)
+                <input type="file" accept=".xlsx,.xls,.docx,.doc,.pdf" onChange={(e) => setExampleFile(e.target.files?.[0] ?? null)} />
+              </label>
+              {exampleFile && <p className="muted">Contoh terisi dipilih: {exampleFile.name} ({formatFileSize(exampleFile.size)})</p>}
+              <label>
+                Tautan contoh terisi (bila tidak unggah file)
+                <input value={exampleUrl} onChange={(e) => setExampleUrl(e.target.value)} placeholder="https://… (tautan unduh langsung)" />
+              </label>
+              <label>
+                Contoh PDF (PDF dari contoh terisi, mudah dibaca di HP)
+                <input type="file" accept="application/pdf,.pdf" onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (!f) return
+                  if (fileExtension(f.name) !== 'pdf') { setNotice('File contoh PDF harus berformat PDF.'); return }
+                  setExamplePdfFile(f); setNotice(null)
+                }} />
+              </label>
+              {examplePdfFile && <p className="muted">Contoh PDF dipilih: {examplePdfFile.name} ({formatFileSize(examplePdfFile.size)})</p>}
+              <label>
+                Tautan contoh PDF (bila tidak unggah file)
+                <input value={examplePdfUrl} onChange={(e) => setExamplePdfUrl(e.target.value)} placeholder="https://… (tautan unduh langsung)" />
+              </label>
+
+              <label>
+                PDF Pustaka
                 <span style={hint}>Kop atas PUSTAKA SINEVERSE. Tombol Unduh PDF Pustaka tampil di halaman detail.</span>
                 <input type="file" accept="application/pdf,.pdf" onChange={(e) => {
                   const f = e.target.files?.[0]
@@ -438,9 +517,16 @@ export default function AdminLibraryPage() {
                           <a href={it.attachment_url} target="_blank" rel="noreferrer">{it.attachment_name ?? 'Unduh PDF Pustaka'}</a>
                         </p>
                       )}
+                      {it.template_url && (
+                        <p className="muted">
+                          Template kosong: <a href={it.template_url} target="_blank" rel="noreferrer">{it.template_name ?? 'Unduh'}</a>
+                          {it.example_url && <> · Contoh terisi: <a href={it.example_url} target="_blank" rel="noreferrer">{it.example_name ?? 'Unduh'}</a></>}
+                          {it.example_pdf_url && <> · Contoh PDF: <a href={it.example_pdf_url} target="_blank" rel="noreferrer">{it.example_pdf_name ?? 'Unduh'}</a></>}
+                        </p>
+                      )}
                       <p>
                         <button type="button" className="btn btn-ghost btn-small"
-                          onClick={() => void handleDelete(it.id, it.title, it.image_url, it.attachment_url)}>
+                          onClick={() => void handleDelete(it)}>
                           Hapus
                         </button>
                       </p>

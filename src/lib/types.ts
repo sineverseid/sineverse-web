@@ -883,6 +883,12 @@ export interface LibraryItem {
   image_url: string | null
   attachment_url: string | null
   attachment_name: string | null
+  template_url: string | null
+  template_name: string | null
+  example_url: string | null
+  example_name: string | null
+  example_pdf_url: string | null
+  example_pdf_name: string | null
   created_at: string
 }
 

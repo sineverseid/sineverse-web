@@ -235,7 +235,11 @@ export function LibraryPage() {
                   <div className="course-card-body library-card-body">
                   <h3 className="library-card-title">{it.title}</h3>
                   <span className="library-cat">{it.category ?? 'Pustaka'}</span>
-                  {it.attachment_url && (
+                  {it.template_url ? (
+                    <p className="muted library-card-note">
+                      Template kosong{it.example_url || it.example_pdf_url ? ' + contoh terisi' : ''} bisa diunduh
+                    </p>
+                  ) : it.attachment_url && (
                     <p className="muted library-card-note">
                       {isVideoName(it.attachment_name ?? '') ? 'Video' : 'Lampiran'}
                       {it.attachment_name ? `: ${it.attachment_name}` : ''}
@@ -484,6 +488,31 @@ export function LibraryDetailPage() {
           )}
         </p>
       ) : null}
+      {(currentItem.template_url || currentItem.example_url || currentItem.example_pdf_url) && (
+        <div style={{ margin: '0 0 1rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {currentItem.template_url && (
+            <a href={currentItem.template_url} target="_blank" rel="noreferrer" className="btn btn-primary"
+              download={currentItem.template_name ?? undefined} style={{ textAlign: 'center' }}>
+              Unduh Template Kosong{currentItem.template_name ? ` (${currentItem.template_name})` : ''}
+            </a>
+          )}
+          {currentItem.example_url && (
+            <a href={currentItem.example_url} target="_blank" rel="noreferrer" className="btn btn-secondary"
+              download={currentItem.example_name ?? undefined} style={{ textAlign: 'center' }}>
+              Unduh Contoh Terisi{currentItem.example_name ? ` (${currentItem.example_name})` : ''}
+            </a>
+          )}
+          {currentItem.example_pdf_url && (
+            <a href={currentItem.example_pdf_url} target="_blank" rel="noreferrer" className="btn btn-ghost"
+              download={currentItem.example_pdf_name ?? undefined} style={{ textAlign: 'center' }}>
+              Unduh Contoh PDF{currentItem.example_pdf_name ? ` (${currentItem.example_pdf_name})` : ''}
+            </a>
+          )}
+          <span className="muted" style={{ fontSize: '0.85rem' }}>
+            Template kosong untuk produksi filmmu. Contoh terisi memakai film fiktif “Layang-Layang Terakhir” sebagai gambaran pengisian.
+          </span>
+        </div>
+      )}
       {rejected ? (
         <p className="error-box">
           Naskah ini tidak bisa ditampilkan: dasar hukum penggunaannya belum tercatat di SINEVERSE.
