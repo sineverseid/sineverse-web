@@ -660,6 +660,14 @@ export default function Layout() {
                   <li><Link to="/sineas-cilik">Sineas Cilik</Link></li>
                   <li><Link to="/sineas-muda">Sineas Muda</Link></li>
                   <li><Link to="/jurnal">Jurnal</Link></li>
+                  <li>
+                    <a href="/artikel/cara-membuat-film-pendek-untuk-pelajar/">
+                      Artikel: Film Pendek Pelajar
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/artikel/ekskul-film-di-sekolah/">Artikel: Ekskul Film di Sekolah</a>
+                  </li>
                   <li><Link to="/webinar">Webinar Umum</Link></li>
                 </ul>
               </nav>

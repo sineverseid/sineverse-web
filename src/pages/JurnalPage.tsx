@@ -446,6 +446,13 @@ export function JurnalPage() {
         daftar.
       </p>
       <ArticleCards articles={JURNAL_PUBLIK} basePath="/jurnal" />
+      <p className="muted">
+        Versi artikel beralamat asli untuk dibagikan:{' '}
+        <a href="/artikel/cara-membuat-film-pendek-untuk-pelajar/">
+          Cara Membuat Film Pendek untuk Pelajar
+        </a>{' '}
+        · <a href="/artikel/ekskul-film-di-sekolah/">Ekskul Film di Sekolah</a>
+      </p>
       <p className="landing-section-more">
         <Link to="/">← Kembali ke Beranda</Link>
       </p>
@@ -558,6 +565,12 @@ function ArticleDetailPage({
           <p>
             [3] Legalitas SINEVERSE:{' '}
             <Link to="/legalitas">https://sineverse.online/#/legalitas</Link>
+          </p>
+          <p>
+            [4] Versi artikel beralamat asli:{' '}
+            <a href={`/artikel/${article.slug}/`}>
+              https://sineverse.online/artikel/{article.slug}/
+            </a>
           </p>
           <p>
             Pendaftaran dibuka 1 Januari 2027. Ikut daftar tunggu dari halaman Sineas Cilik atau
