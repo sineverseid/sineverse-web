@@ -1,8 +1,9 @@
 // SINEVERSE — Admin Panel: Pustaka.
-// Kelola Library (master prompt §05G + §12: screenplay hanya dari sumber
-// legal — public domain, berlisensi, izin tertulis, atau tautan resmi).
-// Hanya admin yang boleh menambah/mengubah/menghapus item Pustaka
-// (kebijakan RLS library_items_admin_all).
+// Pustaka untuk saat ini hanya Admin yang membuat (Founder, 19 Des 2026).
+// Format baru: judul, kategori, isi detail terstruktur per bab dengan
+// gambar contoh tiap bab, PDF Pustaka, dasar hukum dan atribusi.
+// Naskah hanya dari sumber legal (public domain, berlisensi, izin
+// tertulis, atau tautan resmi) — RLS library_items_admin_all.
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -15,9 +16,34 @@ import { friendlyError } from '../lib/friendlyError'
 
 const LIBRARY_IMAGES_BUCKET = 'library-images'
 const LIBRARY_FILES_BUCKET = 'library-files'
-// TANPA batas ukuran (Arif, 24 Nov 2026): gambar, video, dan file
-// lampiran Pustaka boleh diunggah berapa pun ukurannya.
-const LIBRARY_FILE_EXTENSIONS = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'zip', 'txt']
+// TANPA batas ukuran (Arif, 24 Nov 2026).
+const CATEGORIES = ['Glosarium', 'Bacaan', 'Template', 'Naskah']
+
+const CHAPTER_TEMPLATE = [
+  '**Definisi tepat.** ',
+  '',
+  '**Fungsi.** ',
+  '',
+  '**Contoh adegan pelajar.** ',
+  '',
+  '**Tips kamera HP.** ',
+  '',
+  '**Kesalahan umum.** ',
+].join('\n')
+
+interface Chapter {
+  key: string
+  heading: string
+  caption: string
+  text: string
+  imageUrl: string
+  imageFile: File | null
+  imagePreview: string | null
+}
+
+function newChapter(): Chapter {
+  return { key: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, heading: '', caption: '', text: '', imageUrl: '', imageFile: null, imagePreview: null }
+}
 
 function fileExtension(name: string): string {
   const dot = name.lastIndexOf('.')
@@ -34,6 +60,13 @@ function formatFileSize(bytes: number): string {
   return `${bytes} B`
 }
 
+const hint = { fontWeight: 400, fontSize: '0.85rem', color: '#555' } as const
+const chapterBox = {
+  border: '1px solid #d9e2ec', borderRadius: 12, padding: '1rem',
+  display: 'flex', flexDirection: 'column', gap: '0.9rem', background: '#f5f7fa',
+} as const
+const rowBtns = { display: 'flex', flexWrap: 'wrap', gap: 8 } as const
+
 export default function AdminLibraryPage() {
   const { user, profile } = useAuth()
   const [items, setItems] = useState<LibraryItem[] | null>(null)
@@ -42,26 +75,25 @@ export default function AdminLibraryPage() {
   const [notice, setNotice] = useState<string | null>(null)
 
   const [title, setTitle] = useState('')
-  const [category, setCategory] = useState('')
-  const [body, setBody] = useState('')
+  const [category, setCategory] = useState('Glosarium')
+  const [intro, setIntro] = useState('')
+  const [chapters, setChapters] = useState<Chapter[]>([newChapter()])
+  const [coverUrl, setCoverUrl] = useState('')
+  const [coverFile, setCoverFile] = useState<File | null>(null)
+  const [coverPreview, setCoverPreview] = useState<string | null>(null)
+  const [pdfFile, setPdfFile] = useState<File | null>(null)
+  const [pdfUrl, setPdfUrl] = useState('')
   const [sourceUrl, setSourceUrl] = useState('')
   const [legalBasis, setLegalBasis] = useState('')
-  const [attribution, setAttribution] = useState('')
-  const [usageLimits, setUsageLimits] = useState('')
-  const [imageUrl, setImageUrl] = useState('')
-  const [imageFile, setImageFile] = useState<File | null>(null)
-  const [imagePreview, setImagePreview] = useState<string | null>(null)
-  const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
-  const [attachmentPreview, setAttachmentPreview] = useState<string | null>(null)
+  const [attribution, setAttribution] = useState('Redaksi SINEVERSE')
+  const [usageLimits, setUsageLimits] = useState('Untuk pembelajaran pelajar SINEVERSE.')
   const [uploading, setUploading] = useState(false)
   const [query, setQuery] = useState('')
 
   async function load() {
     try {
       const { data, error: qErr } = await supabase
-        .from('library_items')
-        .select('*')
-        .order('created_at', { ascending: false })
+        .from('library_items').select('*').order('created_at', { ascending: false })
       if (qErr) throw qErr
       setItems((data ?? []) as LibraryItem[])
     } catch (err) {
@@ -87,141 +119,121 @@ export default function AdminLibraryPage() {
     return base.replace(/[^a-zA-Z0-9._-]/g, '_')
   }
 
-  function handleImageSelect(file: File | undefined) {
+  async function uploadPublic(bucket: string, file: File): Promise<string> {
+    const path = `${randomId()}-${sanitizeFileName(file.name)}`
+    const { error: upErr } = await supabase.storage
+      .from(bucket).upload(path, file, { upsert: false, contentType: file.type })
+    if (upErr) throw upErr
+    return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
+  }
+
+  function patchChapter(key: string, patch: Partial<Chapter>) {
+    setChapters((cs) => cs.map((c) => (c.key === key ? { ...c, ...patch } : c)))
+  }
+
+  function handleChapterImage(key: string, file: File | undefined) {
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setNotice('File harus berupa gambar.')
-      return
-    }
-    if (imagePreview) URL.revokeObjectURL(imagePreview)
-    setImageFile(file)
-    setImagePreview(URL.createObjectURL(file))
+    if (!file.type.startsWith('image/')) { setNotice('Gambar contoh bab harus berupa gambar.'); return }
+    const old = chapters.find((c) => c.key === key)?.imagePreview
+    if (old) URL.revokeObjectURL(old)
+    patchChapter(key, { imageFile: file, imagePreview: URL.createObjectURL(file) })
     setNotice(null)
   }
 
-  function clearImageSelection() {
-    if (imagePreview) URL.revokeObjectURL(imagePreview)
-    setImageFile(null)
-    setImagePreview(null)
+  function moveChapter(idx: number, dir: -1 | 1) {
+    setChapters((cs) => {
+      const next = [...cs]
+      const j = idx + dir
+      if (j < 0 || j >= next.length) return cs
+      ;[next[idx], next[j]] = [next[j], next[idx]]
+      return next
+    })
   }
 
-  function handleAttachmentSelect(file: File | undefined) {
-    if (!file) return
-    const video = file.type.startsWith('video/') || isVideoName(file.name)
-    if (!video && !LIBRARY_FILE_EXTENSIONS.includes(fileExtension(file.name))) {
-      setNotice('Jenis file tidak didukung. Pilih video atau dokumen (PDF, Word, PowerPoint, Excel, ZIP, TXT).')
-      return
-    }
-    if (attachmentPreview) URL.revokeObjectURL(attachmentPreview)
-    setAttachmentFile(file)
-    setAttachmentPreview(video ? URL.createObjectURL(file) : null)
-    setNotice(null)
-  }
-
-  function clearAttachmentSelection() {
-    if (attachmentPreview) URL.revokeObjectURL(attachmentPreview)
-    setAttachmentFile(null)
-    setAttachmentPreview(null)
-  }
-
-  /** Hapus satu objek dari bucket pustaka (best-effort). */
   async function removeLibraryObject(url: string | null, bucket: string) {
     if (!url || !url.includes(`/${bucket}/`)) return
     const path = url.split(`/${bucket}/`)[1]?.split('?')[0]
     if (!path) return
-    try {
-      await supabase.storage.from(bucket).remove([path])
-    } catch {
-      // File yatim di bucket bukan kegagalan hapus item — abaikan.
-    }
+    try { await supabase.storage.from(bucket).remove([path]) } catch { /* yatim, abaikan */ }
   }
 
   async function handleAdd(e: FormEvent) {
     e.preventDefault()
-    if (!title.trim()) return
-    // P64: label "Dasar hukum (wajib untuk naskah)" ditegakkan — kategori
-    // "Naskah" di file ini adalah teks bebas (mis. "Naskah", "Naskah Film"),
-    // jadi yang dianggap naskah adalah kategori yang mengandung kata naskah.
-    if (category.trim().toLowerCase().includes('naskah') && !legalBasis.trim()) {
-      setNotice('Dasar hukum wajib diisi untuk kategori Naskah.')
-      return
+    if (!title.trim()) { setNotice('Judul wajib diisi.'); return }
+    if (category === 'Naskah' && !legalBasis.trim()) {
+      setNotice('Dasar hukum wajib diisi untuk kategori Naskah.'); return
     }
-    // Upload dulu, baru insert — bila file dipilih, URL publiknya yang
-    // disimpan ke image_url; bila tidak, pakai tautan yang ditempel.
-    let imageUrlToSave: string | null = imageUrl.trim() || null
-    let attachmentUrlToSave: string | null = null
-    let attachmentNameToSave: string | null = null
-    if (imageFile || attachmentFile) {
-      setUploading(true)
-      try {
-        if (imageFile) {
-          const path = `${randomId()}-${sanitizeFileName(imageFile.name)}`
-          const { error: upErr } = await supabase.storage
-            .from(LIBRARY_IMAGES_BUCKET)
-            .upload(path, imageFile, { upsert: false, contentType: imageFile.type })
-          if (upErr) {
-            setNotice(friendlyError(upErr, 'Gambar gagal diunggah.', { context: true }))
-            return
-          }
-          const { data } = supabase.storage.from(LIBRARY_IMAGES_BUCKET).getPublicUrl(path)
-          imageUrlToSave = data.publicUrl
-        }
-        if (attachmentFile) {
-          const path = `${randomId()}-${sanitizeFileName(attachmentFile.name)}`
-          const { error: upErr } = await supabase.storage
-            .from(LIBRARY_FILES_BUCKET)
-            .upload(path, attachmentFile, { upsert: false, contentType: attachmentFile.type })
-          if (upErr) {
-            setNotice(friendlyError(upErr, 'Lampiran gagal diunggah.', { context: true }))
-            return
-          }
-          const { data } = supabase.storage.from(LIBRARY_FILES_BUCKET).getPublicUrl(path)
-          attachmentUrlToSave = data.publicUrl
-          attachmentNameToSave = attachmentFile.name
-        }
-      } finally {
-        setUploading(false)
+    const filled = chapters.filter((c) => c.heading.trim() || c.text.trim())
+    if (filled.length === 0) { setNotice('Isi minimal satu bab: judul bab dan penjelasan detailnya.'); return }
+    for (let i = 0; i < filled.length; i++) {
+      const c = filled[i]
+      if (!c.heading.trim() || !c.text.trim()) {
+        setNotice(`Bab ${i + 1} belum lengkap: judul bab dan isi detail wajib diisi.`); return
+      }
+      if (!c.imageFile && !c.imageUrl.trim()) {
+        setNotice(`Bab ${i + 1} "${c.heading.trim()}" belum ada gambar contoh. Unggah gambar atau tempel tautannya.`); return
       }
     }
-    const { error: insErr } = await supabase.from('library_items').insert({
-      title: title.trim(),
-      category: category.trim() || null,
-      body: body.trim() || null,
-      source_url: sourceUrl.trim() || null,
-      legal_basis: legalBasis.trim() || null,
-      attribution: attribution.trim() || null,
-      usage_limits: usageLimits.trim() || null,
-      image_url: imageUrlToSave,
-      attachment_url: attachmentUrlToSave,
-      attachment_name: attachmentNameToSave,
-    })
-    if (insErr) {
-      setNotice(friendlyError(insErr, 'Gagal menambah materi Pustaka.', { context: true }))
-      return
+    if (pdfFile && fileExtension(pdfFile.name) !== 'pdf') {
+      setNotice('File PDF Pustaka harus berformat PDF.'); return
     }
-    invalidateCatalogCache()
-    setNotice('Item Pustaka ditambahkan.')
-    setTitle('')
-    setCategory('')
-    setBody('')
-    setSourceUrl('')
-    setLegalBasis('')
-    setAttribution('')
-    setUsageLimits('')
-    setImageUrl('')
-    clearImageSelection()
-    clearAttachmentSelection()
-    await load()
+
+    setUploading(true)
+    try {
+      let coverToSave: string | null = coverUrl.trim() || null
+      if (coverFile) coverToSave = await uploadPublic(LIBRARY_IMAGES_BUCKET, coverFile)
+
+      const chapterUrls: string[] = []
+      for (const c of filled) {
+        chapterUrls.push(c.imageFile ? await uploadPublic(LIBRARY_IMAGES_BUCKET, c.imageFile) : c.imageUrl.trim())
+      }
+
+      let pdfToSave: string | null = pdfUrl.trim() || null
+      let pdfNameToSave: string | null = pdfToSave ? 'PDF Pustaka SINEVERSE' : null
+      if (pdfFile) {
+        pdfToSave = await uploadPublic(LIBRARY_FILES_BUCKET, pdfFile)
+        pdfNameToSave = pdfFile.name
+      }
+
+      const bodyParts: string[] = []
+      if (intro.trim()) bodyParts.push(intro.trim())
+      filled.forEach((c, i) => {
+        bodyParts.push(`## ${c.heading.trim()}`)
+        bodyParts.push(`![${c.caption.trim() || c.heading.trim()}](${chapterUrls[i]})`)
+        bodyParts.push(c.text.trim())
+      })
+
+      const { error: insErr } = await supabase.from('library_items').insert({
+        title: title.trim(),
+        category,
+        body: bodyParts.join('\n\n'),
+        source_url: sourceUrl.trim() || null,
+        legal_basis: legalBasis.trim() || null,
+        attribution: attribution.trim() || null,
+        usage_limits: usageLimits.trim() || null,
+        image_url: coverToSave,
+        attachment_url: pdfToSave,
+        attachment_name: pdfNameToSave,
+      })
+      if (insErr) throw insErr
+
+      invalidateCatalogCache()
+      setNotice(`"${title.trim()}" ditambahkan ke Pustaka (${filled.length} bab bergambar${pdfToSave ? ', dengan PDF' : ''}).`)
+      setTitle(''); setIntro(''); setChapters([newChapter()])
+      setCoverUrl(''); setCoverFile(null); setCoverPreview(null)
+      setPdfFile(null); setPdfUrl(''); setSourceUrl(''); setLegalBasis('')
+      await load()
+    } catch (err) {
+      setNotice(friendlyError(err, 'Gagal menambah materi Pustaka.', { context: true }))
+    } finally {
+      setUploading(false)
+    }
   }
 
   async function handleDelete(id: string, itemTitle: string, itemImageUrl: string | null, itemAttachmentUrl: string | null) {
     if (!window.confirm(`Hapus "${itemTitle}" dari Pustaka? Tindakan ini tidak bisa dibatalkan.`)) return
     const { error: delErr } = await supabase.from('library_items').delete().eq('id', id)
-    if (delErr) {
-      setNotice(friendlyError(delErr, 'Gagal menghapus materi Pustaka.', { context: true }))
-      return
-    }
-    // Best-effort: hapus juga file gambar/lampirannya dari bucket bila berasal dari sana.
+    if (delErr) { setNotice(friendlyError(delErr, 'Gagal menghapus materi Pustaka.', { context: true })); return }
     await removeLibraryObject(itemImageUrl, LIBRARY_IMAGES_BUCKET)
     await removeLibraryObject(itemAttachmentUrl, LIBRARY_FILES_BUCKET)
     invalidateCatalogCache()
@@ -229,18 +241,14 @@ export default function AdminLibraryPage() {
     await load()
   }
 
-  // Pencarian judul di sisi klien (pola AdminTicketsPage) — filter dari
-  // data yang sudah dimuat, tanpa fetch baru.
   const queryNorm = query.trim().toLowerCase()
   const visibleItems = (items ?? []).filter((it) => queryNorm === '' || it.title.toLowerCase().includes(queryNorm))
 
-  // P73: penjaga peran di dalam halaman (pola yang sama seperti halaman
-  // admin lain) — jangan hanya mengandalkan RoleRoute di App.tsx.
   if (profile?.role !== 'admin') {
     return (
       <div className="page">
         <h1>Kelola Pustaka</h1>
-        <p className="empty">Halaman ini hanya untuk admin.</p>
+        <p className="empty">Halaman ini hanya untuk admin. Pustaka untuk saat ini dibuat oleh Admin.</p>
       </div>
     )
   }
@@ -250,7 +258,7 @@ export default function AdminLibraryPage() {
       <PageHeader
         icon="library"
         title="Kelola Pustaka"
-        subtitle="Tambah dan hapus item Pustaka. Naskah hanya dari sumber legal: public domain, berlisensi, izin tertulis, atau tautan resmi."
+        subtitle="Pustaka dibuat oleh Admin. Format: judul, kategori, isi detail per bab dengan gambar contoh, PDF Pustaka, dasar hukum dan atribusi."
       />
       {notice && <p className="notice-box">{notice}</p>}
       {loading && <p className="muted">Memuat Pustaka…</p>}
@@ -259,91 +267,142 @@ export default function AdminLibraryPage() {
       {!loading && !error && (
         <>
           <section className="section">
-            <h2>Tambah Item Pustaka</h2>
+            <h2>Buat Item Pustaka Baru</h2>
             <form className="form" onSubmit={handleAdd}>
               <label>
-                Judul
-                <input value={title} onChange={(e) => setTitle(e.target.value)} required placeholder="Mis. Glosarium Shot Size" />
+                1. Judul
+                <input value={title} onChange={(e) => setTitle(e.target.value)} required
+                  placeholder="Mis. Glosarium: Shot Size — ELS sampai ECU" />
               </label>
               <label>
-                Kategori
-                <input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Mis. Glosarium, Template, Naskah" />
+                2. Kategori
+                <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                  {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
               </label>
               <label>
-                Isi / deskripsi
-                <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} placeholder="Isi lengkap item (glosarium, panduan, atau ringkasan)." />
+                3. Gambar sampul kartu
+                <span style={hint}>Gambar utama yang tampil di kartu Pustaka, rasio lebar, tidak terpotong.</span>
+                <input type="file" accept="image/*" onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (!f) return
+                  if (!f.type.startsWith('image/')) { setNotice('Sampul harus berupa gambar.'); return }
+                  if (coverPreview) URL.revokeObjectURL(coverPreview)
+                  setCoverFile(f); setCoverPreview(URL.createObjectURL(f)); setNotice(null)
+                }} />
               </label>
-              <label>
-                Tautan sumber resmi
-                <input value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} placeholder="https://…" />
-              </label>
-              <label>
-                Dasar hukum (wajib untuk naskah)
-                <input value={legalBasis} onChange={(e) => setLegalBasis(e.target.value)} placeholder="Mis. Public domain, Berlisensi, Izin tertulis" />
-              </label>
-              <label>
-                Atribusi / penulis
-                <input value={attribution} onChange={(e) => setAttribution(e.target.value)} placeholder="Mis. Georges Méliès, 1902" />
-              </label>
-              <label>
-                Batas penggunaan
-                <input value={usageLimits} onChange={(e) => setUsageLimits(e.target.value)} placeholder="Mis. Hanya untuk pembelajaran, bukan komersial" />
-              </label>
-              <label>
-                Gambar ilustrasi (upload file)
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleImageSelect(e.target.files?.[0])}
-                />
-              </label>
-              {imagePreview && (
-                <div>
-                  <img
-                    src={imagePreview}
-                    alt="Pratinjau gambar ilustrasi"
-                    style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover', borderRadius: 8 }}
-                  />
-                  <p>
-                    <button type="button" className="btn btn-ghost btn-small" onClick={clearImageSelection}>
-                      Hapus gambar pilihan
-                    </button>
-                  </p>
-                </div>
+              {coverPreview && (
+                <img src={coverPreview} alt="Pratinjau sampul"
+                  style={{ width: '100%', display: 'block', aspectRatio: '3/2', objectFit: 'cover', borderRadius: 8 }} />
               )}
               <label>
-                Tautan gambar (opsional — dipakai bila tidak upload file)
-                <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://… (gambar ilustrasi item)" />
+                Tautan gambar sampul (bila tidak unggah file)
+                <input value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://…" />
               </label>
               <label>
-                Lampiran (video atau file)
-                <input
-                  type="file"
-                  accept="video/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.txt"
-                  onChange={(e) => handleAttachmentSelect(e.target.files?.[0])}
-                />
+                4. Pembuka
+                <span style={hint}>Satu-dua paragraf pengantar sebelum bab pertama.</span>
+                <textarea value={intro} onChange={(e) => setIntro(e.target.value)} rows={4}
+                  placeholder="Jelaskan materi ini untuk siapa dan apa yang akan dipelajari." />
               </label>
-              {attachmentPreview && (
-                <div>
-                  <video src={attachmentPreview} controls style={{ width: '100%', display: 'block', borderRadius: 8 }} />
-                  <p>
-                    <button type="button" className="btn btn-ghost btn-small" onClick={clearAttachmentSelection}>
-                      Hapus lampiran pilihan
+
+              <div>
+                <p style={{ fontWeight: 600, margin: '0 0 0.35rem' }}>5. Isi detail per bab</p>
+                <p style={hint}>Setiap bab wajib punya judul, gambar contoh yang sesuai isi, dan penjelasan detail. Pakai tombol pola isi agar strukturnya sama: definisi, fungsi, contoh adegan pelajar, tips kamera HP, kesalahan umum.</p>
+              </div>
+              {chapters.map((c, idx) => (
+                <fieldset key={c.key} style={chapterBox}>
+                  <legend style={{ fontWeight: 700, color: '#172438' }}>Bab {idx + 1}</legend>
+                  <label>
+                    Judul bab
+                    <input value={c.heading} onChange={(e) => patchChapter(c.key, { heading: e.target.value })}
+                      placeholder="Mis. Extreme Long Shot (ELS)" />
+                  </label>
+                  <label>
+                    Gambar contoh bab ini
+                    <input type="file" accept="image/*" onChange={(e) => handleChapterImage(c.key, e.target.files?.[0])} />
+                  </label>
+                  {c.imagePreview && (
+                    <img src={c.imagePreview} alt={`Pratinjau gambar bab ${idx + 1}`}
+                      style={{ width: '100%', display: 'block', aspectRatio: '3/2', objectFit: 'cover', borderRadius: 8 }} />
+                  )}
+                  <label>
+                    Tautan gambar contoh (bila tidak unggah file)
+                    <input value={c.imageUrl} onChange={(e) => patchChapter(c.key, { imageUrl: e.target.value })} placeholder="https://…" />
+                  </label>
+                  <label>
+                    Keterangan gambar
+                    <input value={c.caption} onChange={(e) => patchChapter(c.key, { caption: e.target.value })}
+                      placeholder="Mis. Tokoh tampak sangat kecil di lapangan sekolah" />
+                  </label>
+                  <label>
+                    Isi detail bab
+                    <textarea value={c.text} onChange={(e) => patchChapter(c.key, { text: e.target.value })} rows={9}
+                      placeholder="Penjelasan detail, bukan ringkasan. Pisahkan paragraf dengan baris kosong." />
+                  </label>
+                  <div style={rowBtns}>
+                    <button type="button" className="btn btn-ghost btn-small"
+                      onClick={() => patchChapter(c.key, { text: c.text.trim() ? `${c.text.trim()}\n\n${CHAPTER_TEMPLATE}` : CHAPTER_TEMPLATE })}>
+                      Isi pola penjelasan
                     </button>
-                  </p>
-                </div>
-              )}
-              {attachmentFile && !attachmentPreview && (
+                    <button type="button" className="btn btn-ghost btn-small" disabled={idx === 0}
+                      onClick={() => moveChapter(idx, -1)}>Naik</button>
+                    <button type="button" className="btn btn-ghost btn-small" disabled={idx === chapters.length - 1}
+                      onClick={() => moveChapter(idx, 1)}>Turun</button>
+                    {chapters.length > 1 && (
+                      <button type="button" className="btn btn-ghost btn-small"
+                        onClick={() => setChapters((cs) => cs.filter((x) => x.key !== c.key))}>
+                        Hapus bab
+                      </button>
+                    )}
+                  </div>
+                </fieldset>
+              ))}
+              <button type="button" className="btn btn-ghost" onClick={() => setChapters((cs) => [...cs, newChapter()])}>
+                + Tambah bab
+              </button>
+
+              <label>
+                6. PDF Pustaka
+                <span style={hint}>Kop atas PUSTAKA SINEVERSE. Tombol Unduh PDF Pustaka tampil di halaman detail.</span>
+                <input type="file" accept="application/pdf,.pdf" onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (!f) return
+                  if (fileExtension(f.name) !== 'pdf') { setNotice('File PDF Pustaka harus berformat PDF.'); return }
+                  setPdfFile(f); setNotice(null)
+                }} />
+              </label>
+              {pdfFile && (
                 <p className="muted">
-                  Lampiran dipilih: {attachmentFile.name} ({formatFileSize(attachmentFile.size)})
-                  {' '}
-                  <button type="button" className="btn btn-ghost btn-small" onClick={clearAttachmentSelection}>
-                    Hapus lampiran pilihan
-                  </button>
+                  PDF dipilih: {pdfFile.name} ({formatFileSize(pdfFile.size)}){' '}
+                  <button type="button" className="btn btn-ghost btn-small" onClick={() => setPdfFile(null)}>Hapus PDF pilihan</button>
                 </p>
               )}
-              <button type="submit" className="btn btn-primary" disabled={uploading}>
-                {uploading ? 'Mengunggah…' : 'Tambah ke Pustaka'}
+              <label>
+                Tautan PDF (bila tidak unggah file)
+                <input value={pdfUrl} onChange={(e) => setPdfUrl(e.target.value)} placeholder="https://… (tautan unduh PDF)" />
+              </label>
+
+              <label>
+                7. Dasar hukum{category === 'Naskah' ? ' (wajib untuk Naskah)' : ''}
+                <input value={legalBasis} onChange={(e) => setLegalBasis(e.target.value)}
+                  placeholder="Mis. Materi asli SINEVERSE, Public domain, Berlisensi, Izin tertulis" />
+              </label>
+              <label>
+                8. Atribusi / penulis
+                <input value={attribution} onChange={(e) => setAttribution(e.target.value)} placeholder="Mis. Redaksi SINEVERSE" />
+              </label>
+              <label>
+                9. Batas penggunaan
+                <input value={usageLimits} onChange={(e) => setUsageLimits(e.target.value)}
+                  placeholder="Mis. Untuk pembelajaran pelajar SINEVERSE" />
+              </label>
+              <label>
+                Tautan sumber resmi (opsional)
+                <input value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} placeholder="https://…" />
+              </label>
+              <button type="submit" className="btn btn-primary" disabled={uploading} style={{ width: '100%', padding: '0.85rem' }}>
+                {uploading ? 'Mengunggah gambar dan PDF…' : 'Terbitkan ke Pustaka'}
               </button>
             </form>
           </section>
@@ -353,56 +412,35 @@ export default function AdminLibraryPage() {
             <form className="form" onSubmit={(e) => e.preventDefault()}>
               <label>
                 Cari judul
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Ketik kata kunci…"
-                />
+                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ketik kata kunci…" />
               </label>
             </form>
             {!items || items.length === 0 ? (
-              <EmptyState message="Pustaka masih kosong. Tambah item pertama lewat formulir di atas." />
+              <EmptyState message="Pustaka masih kosong. Buat item pertama lewat formulir di atas." />
             ) : visibleItems.length === 0 ? (
               <p className="empty">Tidak ada item yang cocok dengan pencarian “{query.trim()}”.</p>
             ) : (
-              // LB13: grid kartu (bukan satu kolom sempit) + thumbnail dari
-              // image_url bila ada; gambar rusak disembunyikan, bukan kotak rusak.
               <ul className="course-list">
                 {visibleItems.map((it) => (
                   <li key={it.id} className="course-card">
                     {it.image_url ? (
-                      <img
-                        src={it.image_url}
-                        alt=""
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).style.display = 'none'
-                        }}
-                        style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover' }}
-                      />
+                      <img src={it.image_url} alt=""
+                        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
+                        style={{ width: '100%', display: 'block', aspectRatio: '3/2', objectFit: 'cover' }} />
                     ) : null}
                     <div className="course-card-body">
-                      <p className="muted">
-                        {it.category ?? 'Tanpa kategori'}
-                        {it.legal_basis ? ` · ${it.legal_basis}` : ''}
-                      </p>
-                      <h3>
-                        <Link to={`/pustaka/${it.id}`}>{it.title}</Link>
-                      </h3>
+                      <p className="muted">{it.category ?? 'Tanpa kategori'}{it.legal_basis ? ` · ${it.legal_basis}` : ''}</p>
+                      <h3><Link to={`/pustaka/${it.id}`}>{it.title}</Link></h3>
                       {it.attribution && <p className="muted">Atribusi: {it.attribution}</p>}
                       {it.attachment_url && (
                         <p className="muted">
-                          {isVideoName(it.attachment_name ?? '') ? 'Video' : 'Lampiran'}:{' '}
-                          <a href={it.attachment_url} target="_blank" rel="noreferrer">
-                            {it.attachment_name ?? 'Unduh lampiran'}
-                          </a>
+                          {isVideoName(it.attachment_name ?? '') ? 'Video' : 'PDF'}:{' '}
+                          <a href={it.attachment_url} target="_blank" rel="noreferrer">{it.attachment_name ?? 'Unduh PDF Pustaka'}</a>
                         </p>
                       )}
                       <p>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-small"
-                          onClick={() => void handleDelete(it.id, it.title, it.image_url, it.attachment_url)}
-                        >
+                        <button type="button" className="btn btn-ghost btn-small"
+                          onClick={() => void handleDelete(it.id, it.title, it.image_url, it.attachment_url)}>
                           Hapus
                         </button>
                       </p>

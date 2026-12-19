@@ -467,11 +467,21 @@ export function LibraryDetailPage() {
       {currentItem.attachment_url && isVideoName(currentItem.attachment_name ?? '') ? (
         <video src={currentItem.attachment_url} controls style={{ width: '100%', borderRadius: 12, marginBottom: '1rem' }} />
       ) : currentItem.attachment_url ? (
-        <p>
-          Lampiran:{' '}
-          <a href={currentItem.attachment_url} target="_blank" rel="noreferrer">
-            {currentItem.attachment_name ?? 'Unduh lampiran'}
+        <p style={{ margin: '0 0 1rem' }}>
+          <a
+            href={currentItem.attachment_url}
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn-primary"
+            download={currentItem.attachment_name ?? undefined}
+          >
+            Unduh PDF Pustaka
           </a>
+          {currentItem.attachment_name && (
+            <span className="muted" style={{ display: 'block', marginTop: 6, fontSize: '0.85rem' }}>
+              {currentItem.attachment_name}
+            </span>
+          )}
         </p>
       ) : null}
       {rejected ? (
