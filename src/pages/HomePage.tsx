@@ -187,11 +187,14 @@ const LANDING_COURSES: { id: string; slug: string; title: string; desc: string }
   { id: '10000000-0000-4000-8000-00000000000a', slug: 'akting-untuk-kamera', title: 'Akting untuk Kamera', desc: 'Teknik akting di depan kamera: ekspresi, blocking, dan konsistensi adegan.' },
 ]
 
-// Angka platform di strip statistik hero (sumber sama seperti di atas).
+// Strip ringkasan hero: tampilkan jalur + durasi tiap jalur, bukan total
+// pelajaran gabungan (122) yang terbaca sebagai beban satu siswa. Siswa
+// hanya mengikuti satu jalur: Sineas Muda 20 minggu atau Sineas Cilik
+// 12 pertemuan.
 const LANDING_STATS = [
-  { value: '11', label: 'Kursus' },
-  { value: '122', label: 'Pelajaran' },
   { value: '2', label: 'Jalur belajar' },
+  { value: '20', label: 'Minggu Sineas Muda' },
+  { value: '12', label: 'Pertemuan Sineas Cilik' },
   { value: 'Gratis', label: 'Biaya belajar' },
 ]
 
@@ -643,9 +646,8 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* F. Angka platform — bukti nyata di bawah hero: 10 course,
-              110 lesson, 20 minggu, gratis. Sumber: seed RPS SVS-SEM1
-              (lihat LANDING_STATS). */}
+          {/* F. Ringkasan platform di bawah hero: 2 jalur, durasi tiap
+              jalur, gratis (lihat LANDING_STATS). */}
           <section className="landing-stats" aria-label="SINEVERSE dalam angka">
             {LANDING_STATS.map((s) => (
               <div key={s.label} className="landing-stat">

@@ -43,11 +43,29 @@ button, a.btn, .chip-button { transition: background-color .18s ease, color .18s
   .landing-hero .landing-cta { flex-wrap: wrap; }
 }
 
-/* --- Strip statistik: label rata, pembatas halus --- */
-.landing-stats { align-items: stretch; }
-.landing-stat { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+/* --- Strip ringkasan hero: jalur + durasi, label rata, aksen mint --- */
+.landing-stats {
+  align-items: stretch;
+  background: linear-gradient(180deg, #fff 0%, #f2fbf6 100%);
+  border-color: rgba(22,134,94,.16);
+  box-shadow: 0 10px 28px rgba(23,36,56,.07);
+}
+.landing-stat { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: .15rem .35rem; }
 .landing-stat + .landing-stat { border-left: 1px solid rgba(23,36,56,.08); }
-.landing-stat-label { min-height: 2.4em; display: flex; align-items: flex-start; justify-content: center; text-align: center; line-height: 1.25; }
+.landing-stat-value { font-size: clamp(1.35rem, 4vw, 1.75rem); letter-spacing: -.02em; }
+.landing-stat-value::after {
+  content: ''; display: block; width: 28px; height: 3px;
+  margin: .35rem auto .45rem; border-radius: 999px; background: var(--mint);
+}
+.landing-stat-label {
+  min-height: 2.4em; display: flex; align-items: flex-start; justify-content: center;
+  text-align: center; line-height: 1.25; font-weight: 600; color: #46586c;
+}
+@media (max-width: 640px) {
+  .landing-stats { gap: .25rem; padding: .9rem .35rem; }
+  .landing-stat { padding-inline: .2rem; }
+  .landing-stat-label { font-size: .72rem; }
+}
 
 /* --- Kartu umum: tinggi sama, bayangan konsisten, hover terangkat --- */
 .course-card, .library-card {
