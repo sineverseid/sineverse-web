@@ -997,8 +997,7 @@ p {
   cursor: pointer;
 }
 
-.form label.checkbox-item input[type='checkbox'],
-.form label.checkbox-item input[type='radio'] {
+.form label.checkbox-item input[type='checkbox'] {
   width: 1.15rem;
   height: 1.15rem;
   flex-shrink: 0;

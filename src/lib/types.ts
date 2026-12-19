@@ -39,9 +39,6 @@ export interface Profile {
   /** Migrasi 090: jenjang yang diampu mentor. null = belum ditandai;
    *  penanda saja, tidak mengubah alur klaim mengampu. */
   jenjang_diampu?: Jenjang[] | null
-  /** Migrasi 150: fokus Sineas Muda setelah lulus Dasar Sinematografi. */
-  focus_area?: 'kamera' | 'editing' | 'naskah' | null
-  focus_chosen_at?: string | null
   // Migration 005 (Crew Finder), public-safe fields only; never email.
   skills?: string[] | null
   interests?: string[] | null

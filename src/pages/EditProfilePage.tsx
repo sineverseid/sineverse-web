@@ -5,7 +5,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import ProfilePhotoUpload from '../components/ProfilePhotoUpload'
-import { fetchProvinces, fetchRegencies, searchSchools, supabase, updateProfile } from '../lib/supabase'
+import { fetchProvinces, fetchRegencies, searchSchools, updateProfile } from '../lib/supabase'
 import { JENJANG_OPTIONS } from '../lib/jenjang'
 import type { Jenjang, RefProvince, RefRegency, School } from '../lib/types'
 import { friendlyError } from '../lib/friendlyError'
@@ -40,9 +40,6 @@ export default function EditProfilePage() {
   const [jenjang, setJenjang] = useState<Jenjang | ''>('')
   const [jenjangDiampu, setJenjangDiampu] = useState<Jenjang[]>([])
   const [interestsText, setInterestsText] = useState('')
-  // Migrasi 150: fokus kamera/editing/naskah setelah lulus Dasar.
-  const [focusArea, setFocusArea] = useState('')
-  const [focusEligible, setFocusEligible] = useState<boolean | null>(null)
   const [birthDate, setBirthDate] = useState('')
   const [gender, setGender] = useState('')
   const [phone, setPhone] = useState('')
@@ -83,7 +80,6 @@ export default function EditProfilePage() {
       setJenjang(profile.jenjang ?? '')
       setJenjangDiampu(profile.jenjang_diampu ?? [])
       setInterestsText((profile.interests ?? []).join(', '))
-      setFocusArea(profile.focus_area ?? '')
       setBirthDate(profile.birth_date ? profile.birth_date.slice(0, 10) : '')
       setGender(profile.gender ?? '')
       setPhone(profile.phone ?? '')
@@ -115,20 +111,6 @@ export default function EditProfilePage() {
       cancelled = true
     }
   }, [])
-
-  // Cek kelulusan Dasar Sinematografi untuk membuka pilihan fokus.
-  useEffect(() => {
-    if (!user || profile?.role !== 'siswa' || profile?.jenjang === 'smp') return
-    let cancelled = false
-    supabase
-      .rpc('has_passed_dasar', { p_user: user.id })
-      .then(({ data, error }) => {
-        if (!cancelled) setFocusEligible(error ? false : data === true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [user, profile?.role, profile?.jenjang])
 
   // Kabupaten/kota mengikuti provinsi yang dipilih.
   useEffect(() => {
@@ -258,10 +240,6 @@ export default function EditProfilePage() {
         city: profile?.role === 'siswa' && profile?.jenjang === 'smp' ? null : city.trim() || null,
         bio: bio.trim() || null,
       })
-      if (focusArea && focusArea !== (profile?.focus_area ?? '')) {
-        const { error: focusErr } = await supabase.rpc('choose_focus_area', { p_focus: focusArea })
-        if (focusErr) throw focusErr
-      }
       await refreshProfile()
       navigate('/profil')
     } catch (err) {
@@ -490,37 +468,6 @@ export default function EditProfilePage() {
             placeholder="Pisahkan dengan koma"
           />
         </label>
-        {profile?.role === 'siswa' && profile?.jenjang !== 'smp' && (
-          <fieldset>
-            <legend>Fokus belajarmu</legend>
-            {focusEligible ? (
-              <>
-                <p className="muted">Kamu sudah lulus Dasar Sinematografi. Pilih satu fokus:</p>
-                {[
-                  { value: 'kamera', label: 'Kamera — ambil gambar dan atur cahaya' },
-                  { value: 'editing', label: 'Editing — potong dan susun video' },
-                  { value: 'naskah', label: 'Naskah — tulis cerita dan dialog' },
-                ].map((o) => (
-                  <label key={o.value} className="checkbox-item">
-                    <input
-                      type="radio"
-                      name="focus-area"
-                      value={o.value}
-                      checked={focusArea === o.value}
-                      onChange={(e) => setFocusArea(e.target.value)}
-                    />
-                    <span>{o.label}</span>
-                  </label>
-                ))}
-              </>
-            ) : (
-              <p className="muted">
-                Fokus Kamera, Editing, atau Naskah bisa dipilih setelah kamu lulus Dasar Sinematografi.
-                {profile?.focus_area ? ` Fokusmu saat ini: ${profile.focus_area}.` : ''}
-              </p>
-            )}
-          </fieldset>
-        )}
         <label>
           Tanggal Lahir
           <input
