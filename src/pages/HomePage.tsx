@@ -121,14 +121,6 @@ const EXPLORE_MENUS: {
   featured?: boolean
 }[] = [
   {
-    id: 'academy',
-    icon: 'academy',
-    name: 'Akademi',
-    short: 'Belajar pembuatan film',
-    to: '/akademi/perkenalan',
-    featured: true,
-  },
-  {
     id: 'community',
     icon: 'community',
     name: 'Komunitas',
