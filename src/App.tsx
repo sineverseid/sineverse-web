@@ -32,6 +32,7 @@ const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
 const AdminPresencePage = lazy(() => import('./pages/AdminPresencePage'))
 const AdminWebinarsPage = lazy(() => import('./pages/AdminWebinarsPage'))
 const AdminCourseReviewsPage = lazy(() => import('./pages/AdminCourseReviewsPage'))
+const TelegramSettingsPage = lazy(() => import('./pages/TelegramSettingsPage'))
 const WebinarsPage = lazy(() => import('./pages/WebinarsPage'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
 const AkademiPage = lazy(() => import('./pages/AkademiPage'))
@@ -166,6 +167,7 @@ export default function App() {
             {/* Menu Founder lengkap 18 menu A–E (13 Des 2026). */}
             <Route path="founder/menu" element={<RoleRoute roles={['founder']}><FounderMenuPage /></RoleRoute>} />
             <Route path="founder/menu/:slug" element={<RoleRoute roles={['founder']}><FounderMenuPage /></RoleRoute>} />
+            <Route path="telegram-notifikasi" element={<RoleRoute roles={['founder', 'admin']}><TelegramSettingsPage /></RoleRoute>} />
             <Route path="founder/dokumen" element={<RoleRoute roles={['founder']}><DokumenPage role="founder" /></RoleRoute>} />
             <Route path="admin/dokumen" element={<RoleRoute roles={['admin']}><DokumenPage role="admin" /></RoleRoute>} />
             <Route path="login" element={<LoginPage />} />

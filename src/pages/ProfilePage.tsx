@@ -252,6 +252,7 @@ export default function ProfilePage() {
             {menuItem('/founder/catatan', 'fileText', 'Catatan Founder')}
             {menuItem('/showcase', 'showcase', 'Etalase')}
             {menuItem('/founder/peralatan', 'settings', 'Kelola Founder')}
+            {menuItem('/telegram-notifikasi', 'bell', 'Notifikasi Telegram')}
             {menuItem('/notifikasi', 'bell', 'Notifikasi')}
             {menuItem('/profil/edit', 'user', 'Data Akun')}
             {menuItem('/glosarium', 'book', 'Glosarium')}
@@ -263,6 +264,7 @@ export default function ProfilePage() {
             {menuItem('/glosarium', 'book', 'Glosarium')}
             {menuItem('/admin', 'admin', 'Panel Admin')}
             {menuItem('/admin/pengaturan', 'settings', 'Pengaturan Sistem')}
+            {menuItem('/telegram-notifikasi', 'bell', 'Notifikasi Telegram')}
             {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
             {menuItem('/bantuan', 'info', 'Bantuan & FAQ')}
           </>
