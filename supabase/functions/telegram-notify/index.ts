@@ -21,6 +21,38 @@ function escapeHtml(v: string): string {
   return v.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
+// Format rapi (migrasi 176): ikon + header, garis pemisah, baris detail
+// terstruktur dari message, waktu WIB, baris Tindakan, tombol spesifik.
+const EVENT_META: Record<string, { icon: string; action: string; button: string }> = {
+  pendaftaran: { icon: '🎓', action: 'Admin memeriksa data pendaftar baru', button: 'Buka Data Pengguna' },
+  daftar_tunggu: { icon: '⏳', action: 'Tidak ada tindakan segera, pantau jumlah pendaftar', button: 'Buka Daftar Tunggu' },
+  tiket: { icon: '🛟', action: 'Admin membalas tiket bantuan ini', button: 'Buka Tiket Bantuan' },
+  laporan: { icon: '🚩', action: 'Moderator meninjau laporan ini', button: 'Buka Moderasi' },
+  tugas: { icon: '📝', action: 'Menunggu penilaian mentor', button: 'Buka Penilaian Tugas' },
+  sertifikat: { icon: '🏆', action: 'Tidak ada tindakan, kabar baik untuk dibagikan', button: 'Buka Panel Admin' },
+  ulasan: { icon: '⭐', action: 'Admin memilih ulasan untuk tampil di landing', button: 'Buka Ulasan Kursus' },
+  uji: { icon: '✅', action: 'Tidak ada tindakan, ini hanya pengujian', button: 'Buka Pengaturan Telegram' },
+};
+function wibNow(): string {
+  const parts = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric',
+    month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  return `${get('weekday')}, ${get('day')} ${get('month')} ${get('year')}, ${get('hour')}.${get('minute')} WIB`;
+}
+function formatMessage(eventType: string, title: string, message: string): string {
+  const meta = EVENT_META[eventType] ?? { icon: '🎬', action: 'Periksa di SINEVERSE', button: 'Buka di SINEVERSE' };
+  return [
+    `${meta.icon} <b>SINEVERSE — ${escapeHtml(title)}</b>`,
+    '━━━━━━━━━━━━━━',
+    escapeHtml(message),
+    `🕐 Waktu: ${wibNow()}`,
+    `⚡ Tindakan: ${escapeHtml(meta.action)}`,
+  ].join('\n');
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ ok: false, error: 'method_not_allowed' }, 405);
   if (!NOTIFY_SECRET || req.headers.get('x-notify-secret') !== NOTIFY_SECRET) {
@@ -37,10 +69,10 @@ Deno.serve(async (req) => {
     .from('telegram_notifications')
     .update({ status: 'mengirim' })
     .eq('id', id).eq('status', 'antre')
-    .select('id, title, message, url_path');
+    .select('id, event_type, title, message, url_path');
   if (claimError) return json({ ok: false, error: 'db_error' }, 500);
   if (!claimed?.length) return json({ ok: true, skipped: 'already_handled' }, 200);
-  const note = claimed[0] as { id: string; title: string; message: string; url_path: string };
+  const note = claimed[0] as { id: string; event_type: string; title: string; message: string; url_path: string };
 
   const { data: settings } = await db
     .from('telegram_notification_settings')
@@ -60,9 +92,11 @@ Deno.serve(async (req) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
-        text: `<b>${escapeHtml(note.title)}</b>\n${escapeHtml(note.message)}`,
+        text: formatMessage(note.event_type, note.title, note.message),
         parse_mode: 'HTML',
-        reply_markup: { inline_keyboard: [[{ text: 'Buka di SINEVERSE', url }]] },
+        reply_markup: { inline_keyboard: [[{
+          text: (EVENT_META[note.event_type]?.button ?? 'Buka di SINEVERSE'), url,
+        }]] },
       }),
     });
     const payload = await res.json().catch(() => ({})) as { ok?: boolean; description?: string };
