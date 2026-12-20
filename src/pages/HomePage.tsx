@@ -1034,9 +1034,17 @@ function LandingReviewsSection() {
 
 /** Pesan Founder (founder_content daily_quote).
     Sembunyi bila belum diisi Founder. */
-function DailyQuoteCard() {
-  const [quote, setQuote] = useState<{ text: string; author: string } | null>(null)
+function DailyQuoteCard({ variant = 'guest' }: { variant?: 'guest' | 'muda' } = {}) {
+  const [quote, setQuote] = useState<{ text: string; author: string } | null>(
+    variant === 'muda'
+      ? {
+          text: 'Film pertamamu tidak harus sempurna. Yang penting kamu berani mulai, menyelesaikannya, lalu belajar dari hasilnya.',
+          author: 'Arif Hidayat, Founder SINEVERSE',
+        }
+      : null,
+  )
   useEffect(() => {
+    if (variant === 'muda') return
     let alive = true
     getDailyQuote()
       .then((v: unknown) => {
@@ -1057,13 +1065,13 @@ function DailyQuoteCard() {
         margin: '0 0 1rem', padding: '1rem 1.15rem', borderRadius: 16,
         background: 'linear-gradient(120deg, #172438 55%, #14532d 130%)', color: '#fff',
       }}
-      aria-label="Kenapa SINEVERSE ada, pesan Founder"
+      aria-label={variant === 'muda' ? 'Semangat hari ini, pesan Founder' : 'Kenapa SINEVERSE ada, pesan Founder'}
     >
       <figcaption style={{
         fontSize: '.68rem', fontWeight: 800, letterSpacing: '.16em',
         color: '#A3E6C4', marginBottom: '.4rem',
       }}>
-        KENAPA SINEVERSE ADA
+        {variant === 'muda' ? 'SEMANGAT HARI INI' : 'KENAPA SINEVERSE ADA'}
       </figcaption>
       <blockquote style={{ margin: 0, fontSize: '1.05rem', lineHeight: 1.55, fontWeight: 700 }}>
         “{quote.text}”
@@ -1271,7 +1279,7 @@ function SiswaHome(props: SiswaHomeProps) {
         </div>
       </section>
 
-      <DailyQuoteCard />
+      <DailyQuoteCard variant="muda" />
 
       <nav className="quick-grid" aria-label="Jalan pintas">
         <Link to="/akademi" className="quick-tile">

@@ -35,7 +35,6 @@ import {
   type SmpBadgeMentorNote,
 } from '../lib/smpBadgeAwards'
 import SmpBadgeDetail from './SmpBadgeDetail'
-import { getDailyQuote } from '../lib/founder'
 
 const QUICK_TILES: { to: string; label: string; icon: IconName }[] = [
   { to: '/akademi', label: 'Belajar', icon: 'academy' },
@@ -56,35 +55,23 @@ function firstName(name: string | null | undefined): string {
 /** Pesan Founder (founder_content daily_quote).
     Sembunyi bila belum diisi Founder. */
 function DailyQuoteCard() {
-  const [quote, setQuote] = useState<{ text: string; author: string } | null>(null)
-  useEffect(() => {
-    let alive = true
-    getDailyQuote()
-      .then((v: unknown) => {
-        if (!alive || !v || typeof v !== 'object') return
-        const rec = v as Record<string, unknown>
-        const text = typeof rec.text === 'string' ? rec.text.trim() : ''
-        if (text) {
-          setQuote({ text, author: typeof rec.author === 'string' ? rec.author.trim() : '' })
-        }
-      })
-      .catch(() => undefined)
-    return () => { alive = false }
-  }, [])
-  if (!quote) return null
+  const quote = {
+    text: 'Cerita kecil dari rumahmu bisa jadi film pertamamu. Ayo mulai pelan-pelan.',
+    author: 'Arif Hidayat, Founder SINEVERSE',
+  }
   return (
     <figure
       style={{
         margin: '0 0 1rem', padding: '1rem 1.15rem', borderRadius: 16,
         background: 'linear-gradient(120deg, #172438 55%, #14532d 130%)', color: '#fff',
       }}
-      aria-label="Kenapa SINEVERSE ada, pesan Founder"
+      aria-label="Semangat hari ini, pesan Founder"
     >
       <figcaption style={{
         fontSize: '.68rem', fontWeight: 800, letterSpacing: '.16em',
         color: '#A3E6C4', marginBottom: '.4rem',
       }}>
-        KENAPA SINEVERSE ADA
+        SEMANGAT HARI INI
       </figcaption>
       <blockquote style={{ margin: 0, fontSize: '1.05rem', lineHeight: 1.55, fontWeight: 700 }}>
         “{quote.text}”
