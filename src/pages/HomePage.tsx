@@ -802,7 +802,7 @@ export default function HomePage() {
                   />
                   <span className="course-card-body">
                     <span className="course-card-meta">
-                      {rpsWeekLabel(c.id) ?? `Kursus ${i + 1}`} · Pemula
+                      Kursus {i + 1} · Pemula
                     </span>
                     <span className="course-card-title">{c.title}</span>
                     <span className="course-card-desc">{c.desc}</span>
