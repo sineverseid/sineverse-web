@@ -1075,3 +1075,100 @@ a.journal-card:hover {
   line-height: 1.55;
   font-size: 0.92rem;
 }
+
+/* --- Rapikan UI/UX 21 Des 2026 (kelas cacat screenshot Arif) ---
+   Kartu CTA komunitas: pill tidak rata, tombol melayang sejajar pill,
+   tautan hijau di atas foto ramai. Perbaikan untuk semua ukuran. */
+.landing-cta {
+  background-image:
+    linear-gradient(100deg, rgba(23,36,56,.96) 0%, rgba(23,36,56,.88) 52%, rgba(23,36,56,.62) 100%),
+    url('/header-umum-3.svg');
+}
+.landing-benefits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem;
+  max-width: 34rem;
+}
+.landing-benefits li {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 14px;
+  padding: .55rem .8rem;
+  line-height: 1.3;
+}
+.landing-cta-more a {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.landing-cta-more a:hover { color: #fff; }
+@media (max-width: 899px) {
+  .landing-cta {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.1rem;
+    background-image:
+      linear-gradient(180deg, rgba(23,36,56,.94) 0%, rgba(23,36,56,.9) 60%, rgba(23,36,56,.96) 100%),
+      url('/header-umum-3.svg');
+  }
+  .landing-cta .btn-hero {
+    align-self: stretch;
+    justify-content: center;
+    min-height: 52px;
+  }
+}
+@media (max-width: 479px) {
+  .landing-benefits { grid-template-columns: minmax(0, 1fr); }
+  .landing-benefits li { min-height: 40px; }
+}
+@media (min-width: 900px) {
+  .landing-cta { align-items: flex-end; }
+  .landing-cta .btn-hero { margin-bottom: .2rem; }
+}
+
+/* FAQ: tanda +/− selalu di kanan, sejajar semua baris. */
+.faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+}
+.faq-item summary::after {
+  content: '+';
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--mint-soft);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+.faq-item[open ] summary::after { content: '−'; }
+
+/* Jelajahi di HP: satu kolom baris penuh, teks tidak terjepit patah. */
+@media (max-width: 639px) {
+  .explore-grid { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .explore-card { min-height: 72px; padding: .8rem .9rem; gap: .8rem; }
+  .explore-icon { width: 44px; height: 44px; }
+  .explore-name { font-size: .98rem; }
+  .explore-short { font-size: .86rem; line-height: 1.35; }
+}
+
+/* Kartu jurnal: tinggi sama, kutipan terpotong rapi dua-tiga baris. */
+.journal-card { display: flex; flex-direction: column; height: 100%; }
+.journal-card-body { flex: 1; }
+.journal-card-title {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; line-height: 1.35; min-height: 2.7em;
+}
+.journal-card-excerpt {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden; line-height: 1.5;
+}
+.journal-card-more { margin-top: auto; padding-top: .5rem; }

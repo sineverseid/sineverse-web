@@ -176,3 +176,32 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
 @media (min-width: 769px) {
   .platform-tour-card { bottom: 32px; }
 }
+
+/* --- Rapikan UI/UX 21 Des 2026: footer, login, tab, target sentuh --- */
+.footer-col a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding-block: .2rem;
+}
+@media (max-width: 639px) {
+  .footer-grid { gap: 1.4rem; }
+  .footer-col a { min-height: 40px; }
+}
+/* Login layar lebar: panel sambutan + form berdampingan, tidak memanjang. */
+@media (min-width: 980px) {
+  .login-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    gap: 1.5rem;
+    align-items: stretch;
+    max-width: 1080px;
+    margin-inline: auto;
+  }
+  .login-hero { display: flex; flex-direction: column; justify-content: center; margin-bottom: 0; }
+  .login-card-wrap { display: flex; flex-direction: column; justify-content: center; }
+}
+/* Tab tampilan (webinar dll): tidak terjepit di HP. */
+@media (max-width: 639px) {
+  .view-tabs, .tabs-row { flex-wrap: wrap; }
+}
