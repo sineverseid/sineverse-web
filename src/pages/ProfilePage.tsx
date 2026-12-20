@@ -11,7 +11,7 @@ import ProfilePhotoUpload from '../components/ProfilePhotoUpload'
 import SmpBadgeGrid from '../components/SmpBadgeGrid'
 import { useAuth } from '../context/AuthContext'
 import PageHeader from '../components/PageHeader'
-import { isSmpCourse } from '../lib/jenjang'
+import { isSmpCourse, jenjangLabel, jenjangListLabel } from '../lib/jenjang'
 import { computeSmpBadges } from '../lib/smpBadges'
 import type { SmpBadge } from '../lib/smpBadges'
 import {
@@ -48,6 +48,10 @@ export default function ProfilePage() {
   const [certificates, setCertificates] = useState<Certificate[] | null>(null)
 
   const isSmpStudent = profile?.role === 'siswa' && profile?.jenjang === 'smp'
+  // Data Akun disesuaikan per peran (20 Des 2026): Sekolah/Kelas hanya
+  // siswa; mentor memakai institusi afiliasi + jenjang diampu; admin &
+  // founder cukup data operasional. Tanggal lahir/jenis kelamin hanya
+  // siswa Sineas Muda.
 
   useEffect(() => {
     if (!user || !isSmpStudent) return
@@ -376,25 +380,43 @@ export default function ProfilePage() {
             <dt>Peran</dt>
             <dd>{roleLabelShort}</dd>
           </div>
-          <div>
-            <dt>Sekolah</dt>
-            <dd>{profile?.school ?? '—'}</dd>
-          </div>
-          <div>
-            <dt>Kelas</dt>
-            <dd>{profile?.kelas ?? '—'}</dd>
-          </div>
-          <div>
-            <dt>Minat</dt>
-            <dd>
-              {profile?.interests && profile.interests.length > 0
-                ? profile.interests.join(', ')
-                : '—'}
-            </dd>
-          </div>
+          {role === 'siswa' && (
+            <div>
+              <dt>Jenjang</dt>
+              <dd>{jenjangLabel(profile?.jenjang)}</dd>
+            </div>
+          )}
+          {role === 'mentor' && (
+            <div>
+              <dt>Jenjang yang Diampu</dt>
+              <dd>{jenjangListLabel(profile?.jenjang_diampu)}</dd>
+            </div>
+          )}
+          {(role === 'siswa' || role === 'mentor') && (
+            <div>
+              <dt>{role === 'mentor' ? 'Sekolah / Institusi Afiliasi' : 'Sekolah'}</dt>
+              <dd>{profile?.school ?? '—'}</dd>
+            </div>
+          )}
+          {role === 'siswa' && (
+            <div>
+              <dt>Kelas</dt>
+              <dd>{profile?.kelas ?? '—'}</dd>
+            </div>
+          )}
+          {(role === 'siswa' || role === 'mentor') && (
+            <div>
+              <dt>{role === 'mentor' ? 'Bidang Keahlian & Minat' : 'Minat'}</dt>
+              <dd>
+                {profile?.interests && profile.interests.length > 0
+                  ? profile.interests.join(', ')
+                  : '—'}
+              </dd>
+            </div>
+          )}
           {/* Data pribadi anak (tanggal lahir, jenis kelamin, telepon)
               tidak ditampilkan di profil siswa SMP. */}
-          {!isSmpStudent && (
+          {role === 'siswa' && !isSmpStudent && (
           <>
           <div>
             <dt>Tanggal Lahir</dt>
@@ -413,11 +435,13 @@ export default function ProfilePage() {
             <dt>Jenis Kelamin</dt>
             <dd>{profile?.gender ?? '—'}</dd>
           </div>
+          </>
+          )}
+          {!isSmpStudent && (
           <div>
             <dt>Telepon / WA</dt>
             <dd>{profile?.phone ?? '—'}</dd>
           </div>
-          </>
           )}
           {!isSmpStudent && (
           <div>

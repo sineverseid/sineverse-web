@@ -1,5 +1,8 @@
-// SINEVERSE, Edit profil: nama, sekolah, kelas, minat, tanggal lahir,
-// jenis kelamin, telepon, kota, bio.
+// SINEVERSE, Edit profil, field disesuaikan per peran (20 Des 2026):
+// siswa = sekolah/kelas/minat (+ data pribadi Sineas Muda); mentor =
+// institusi afiliasi + bidang keahlian; admin/founder = data
+// operasional saja. Field tersembunyi nilainya dipertahankan saat
+// menyimpan, tidak dihapus.
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -286,6 +289,8 @@ export default function EditProfilePage() {
             required
           />
         </label>
+        {(profile?.role === 'siswa' || profile?.role === 'mentor') && (
+        <>
         <label>
           Provinsi
           <select
@@ -333,7 +338,7 @@ export default function EditProfilePage() {
         {manualSchool ? (
           <>
             <label>
-              Sekolah
+              {profile?.role === 'mentor' ? 'Sekolah / Institusi Afiliasi' : 'Sekolah'}
               <input
                 type="text"
                 value={manualSchoolName}
@@ -356,7 +361,7 @@ export default function EditProfilePage() {
         ) : (
           <>
             <label>
-              Sekolah
+              {profile?.role === 'mentor' ? 'Sekolah / Institusi Afiliasi' : 'Sekolah'}
               <input
                 type="text"
                 value={schoolQuery}
@@ -405,6 +410,8 @@ export default function EditProfilePage() {
               Isi manual
             </button>
           </>
+        )}
+        </>
         )}
         {profile?.role === 'siswa' && (
           <label>
@@ -456,6 +463,7 @@ export default function EditProfilePage() {
             ))}
           </fieldset>
         )}
+        {profile?.role === 'siswa' && (
         <label>
           Kelas
           <input
@@ -465,8 +473,10 @@ export default function EditProfilePage() {
             placeholder="Contoh: 11 RPL 1"
           />
         </label>
+        )}
+        {(profile?.role === 'siswa' || profile?.role === 'mentor') && (
         <label>
-          Minat
+          {profile?.role === 'mentor' ? 'Bidang Keahlian & Minat' : 'Minat'}
           <input
             type="text"
             value={interestsText}
@@ -474,6 +484,8 @@ export default function EditProfilePage() {
             placeholder="Pisahkan dengan koma"
           />
         </label>
+        )}
+        {profile?.role === 'siswa' && profile?.jenjang !== 'smp' && (
         <label>
           Tanggal Lahir
           <input
@@ -482,7 +494,8 @@ export default function EditProfilePage() {
             onChange={(e) => setBirthDate(e.target.value)}
           />
         </label>
-        {!(profile?.role === 'siswa' && profile?.jenjang === 'smp') && (
+        )}
+        {profile?.role === 'siswa' && profile?.jenjang !== 'smp' && (
         <label>
           Jenis Kelamin
           <select value={gender} onChange={(e) => setGender(e.target.value)}>
