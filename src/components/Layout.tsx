@@ -583,27 +583,25 @@ export default function Layout() {
               <nav id="guest-menu-panel" className="guest-menu-panel" aria-label="Menu publik">
                 {[
                   { to: '/', label: 'Beranda' },
-                  { to: '/webinar', label: 'Webinar & Seminar' },
                   { to: '/akademi/perkenalan', label: 'Akademi & Kursus' },
                   { to: '/sineas-cilik', label: 'Sineas Cilik (SMP)' },
                   { to: '/sineas-muda', label: 'Sineas Muda (SMA/SMK)' },
-                  { to: '/showcase/perkenalan', label: 'Etalase Karya' },
-                  { to: '/acara', label: 'Acara' },
-                  { to: '/pustaka', label: 'Pustaka' },
-                  { to: '/jurnal', label: 'Jurnal' },
-                  { to: '/legalitas', label: 'Legalitas' },
-                  { to: '/tentang', label: 'Tentang' },
-                  { to: '/bantuan', label: 'Bantuan' },
-                  { to: '/login', label: 'Masuk' },
-                  {
-                    to: '/register',
-                    label: registrationOpen ? 'Daftar' : 'Ikut Daftar Tunggu',
-                  },
+                  { to: '/webinar', label: 'Webinar & Seminar' },
+                  { to: '/pustaka', label: 'Pustaka & Jurnal' },
+                  { to: '/tentang', label: 'Tentang, Legalitas & Bantuan' },
                 ].map((item) => (
                   <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={() => setGuestMenuOpen(false)}>
                     {item.label}
                   </NavLink>
                 ))}
+                <div className="guest-menu-cta">
+                  <NavLink to="/login" className="guest-menu-login" onClick={() => setGuestMenuOpen(false)}>
+                    Masuk
+                  </NavLink>
+                  <NavLink to="/register" className="guest-menu-register" onClick={() => setGuestMenuOpen(false)}>
+                    {registrationOpen ? 'Daftar' : 'Ikut Daftar Tunggu'}
+                  </NavLink>
+                </div>
               </nav>
             )}
           </>
