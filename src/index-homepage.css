@@ -697,11 +697,11 @@ a.journal-card:hover {
   }
 }
 
-/* --- Layar lebar (≥1024px): grid course landing 5x2 (pilihan Arif
+/* --- Layar lebar (≥900px, termasuk mode desktop di HP): grid course landing 5x2 (pilihan Arif
    20 Des 2026 opsi 1) — 10 kursus pas dua baris, tanpa kartu yatim.
    Grid kursus lain (dashboard mentor) tetap 2 kolom dari index.css. --- */
 
-@media (min-width: 1024px) {
+@media (min-width: 900px) {
   .landing-courses .course-grid {
     grid-template-columns: repeat(5, 1fr);
     gap: 0.9rem;
