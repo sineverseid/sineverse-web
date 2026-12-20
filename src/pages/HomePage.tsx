@@ -42,6 +42,14 @@ import { useRegistrationOpen } from '../lib/registrationGate'
 const FounderHome = lazy(() => import('../components/FounderHome'))
 import { isSmpStudent } from '../lib/childSafety'
 import { getDailyQuote } from '../lib/founder'
+import {
+  fetchCourseReviewSummary,
+  fetchFeaturedCourseReviews,
+} from '../lib/courseReviews'
+import type {
+  CourseReviewSummary,
+  FeaturedCourseReview,
+} from '../lib/courseReviews'
 import { courseIllustration, rpsWeekLabel } from '../lib/brand'
 import { countUsersByRole, formatCountId } from '../lib/counts'
 import {
@@ -849,6 +857,10 @@ export default function HomePage() {
             </div>
           </section>
 
+          {/* Ulasan Siswa (migrasi 174): hanya ulasan pilihan Admin;
+              sembunyi total bila belum ada yang dipilih. */}
+          <LandingReviewsSection />
+
           {/* K. FAQ calon siswa — jawaban dari dokumen SINEVERSE yang ada
               (lihat FAQ_ITEMS). Butuh jawaban lebih lanjut: /bantuan. */}
           <section className="landing-faq" aria-label="Pertanyaan yang sering ditanyakan">
@@ -917,6 +929,108 @@ interface SiswaHomeProps {
   dataLoading: boolean
 }
 
+
+/** Bintang rating ulasan (kuning, sisa abu). */
+function ReviewStars({ value }: { value: number }) {
+  return (
+    <span className="landing-review-stars" aria-label={`Rating ${value} dari 5 bintang`}>
+      <span aria-hidden="true">{'★'.repeat(value)}</span>
+      <span aria-hidden="true" className="landing-review-stars-empty">
+        {'★'.repeat(5 - value)}
+      </span>
+    </span>
+  )
+}
+
+function reviewRelativeTime(iso: string): string {
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return ''
+  const days = Math.floor((Date.now() - then) / (24 * 60 * 60 * 1000))
+  if (days <= 0) return 'hari ini'
+  if (days === 1) return 'kemarin'
+  if (days < 7) return `${days} hari lalu`
+  if (days < 30) return `${Math.floor(days / 7)} minggu lalu`
+  if (days < 365) return `${Math.floor(days / 30)} bulan lalu`
+  return `${Math.floor(days / 365)} tahun lalu`
+}
+
+/** Section Ulasan Siswa di landing (migrasi 174, gaya Domestika):
+ *  ringkasan siswa/ulasan/rata-rata + kartu ulasan pilihan Admin dengan
+ *  foto profil akun dan nama depan saja. Sembunyi bila belum ada
+ *  ulasan terpilih — tidak menampilkan angka karangan. */
+function LandingReviewsSection() {
+  const [reviews, setReviews] = useState<FeaturedCourseReview[]>([])
+  const [summary, setSummary] = useState<CourseReviewSummary | null>(null)
+  useEffect(() => {
+    let alive = true
+    void Promise.all([fetchFeaturedCourseReviews(6), fetchCourseReviewSummary()])
+      .then(([featured, sum]) => {
+        if (!alive) return
+        setReviews(featured)
+        setSummary(sum)
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [])
+  if (reviews.length === 0) return null
+  return (
+    <section className="landing-reviews" aria-label="Ulasan Siswa">
+      <h2>Ulasan Siswa</h2>
+      {summary && (
+        <div className="landing-reviews-summary">
+          <div className="landing-reviews-stat">
+            <strong>{formatCountId(summary.total_students)}</strong>
+            <span>Siswa</span>
+          </div>
+          <div className="landing-reviews-stat">
+            <strong>{formatCountId(summary.total_reviews)}</strong>
+            <span>Ulasan</span>
+          </div>
+          {summary.avg_rating !== null && (
+            <div className="landing-reviews-stat">
+              <strong>
+                {summary.avg_rating.toFixed(1).replace('.', ',')}{' '}
+                <ReviewStars value={Math.round(summary.avg_rating)} />
+              </strong>
+              <span>Rata-rata rating kursus</span>
+            </div>
+          )}
+        </div>
+      )}
+      <div className="landing-reviews-grid">
+        {reviews.map((review, i) => (
+          <article
+            key={`${review.first_name}-${review.course_title}-${i}`}
+            className="landing-review-card"
+          >
+            <div className="landing-review-head">
+              {review.photo_url ? (
+                <img src={review.photo_url} alt="" className="landing-review-photo" />
+              ) : (
+                <span className="landing-review-photo landing-review-initial" aria-hidden="true">
+                  {review.first_name.trim().charAt(0).toUpperCase()}
+                </span>
+              )}
+              <span className="landing-review-who">
+                <strong>{review.first_name}</strong>
+                <span>
+                  {review.course_title}
+                  {reviewRelativeTime(review.created_at)
+                    ? ` · ${reviewRelativeTime(review.created_at)}`
+                    : ''}
+                </span>
+              </span>
+              <ReviewStars value={review.rating} />
+            </div>
+            <p>{review.review}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}
 
 /** Pesan Founder (founder_content daily_quote).
     Sembunyi bila belum diisi Founder. */

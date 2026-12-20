@@ -73,6 +73,7 @@ export const ADMIN_NAV_GROUPS: WorkspaceNavGroup[] = [
       { to: '/admin/pustaka', label: 'Pustaka', icon: 'library' },
       { to: '/proyek-akhir', label: 'Proyek Akhir', icon: 'project', public: true },
       { to: '/admin/sertifikat', label: 'Sertifikat', icon: 'certificate' },
+      { to: '/admin/ulasan', label: 'Ulasan Kursus', icon: 'star' },
     ],
   },
   {

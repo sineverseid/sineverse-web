@@ -28,6 +28,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import CourseIndexDrawer from '../components/CourseIndexDrawer'
 import MentorRatingForm from '../components/MentorRatingForm'
+import CourseReviewForm from '../components/CourseReviewForm'
 import Icon from '../components/icons'
 import SmpBadgeGrid from '../components/SmpBadgeGrid'
 import { useAuth } from '../context/AuthContext'
@@ -54,8 +55,6 @@ import {
   fetchMentorName,
   fetchModules,
   fetchPublicCourse,
-  fetchQuestionnaireResponses,
-  fetchQuestionnairesForLessons,
   fetchQuizAttempts,
   fetchQuizzesForLessons,
   fetchSubmissions,
@@ -75,8 +74,6 @@ import type {
   LessonResource,
   LiveClass,
   Module,
-  Questionnaire,
-  QuestionnaireResponse,
   Quiz,
   QuizAttempt,
   Submission,
@@ -202,15 +199,13 @@ export default function CourseDetailPage() {
   // admin Ringkasan / Aktivitas.
   const [activeTab, setActiveTab] = useState('deskripsi')
   // (D24.12) Data per-lesson untuk kartu aktivitas di tab Materi:
-  // kuis, resources, kuesioner, attempt/submission/respons milik user.
+  // kuis, resources, attempt/submission milik user.
   // null/[] = belum dimuat; stepsFailed = gagal dimuat (fail-open: kartu
   // tetap tampil, kunci tidak mengunci siswa karena data gagal dibaca).
   const [courseQuizzes, setCourseQuizzes] = useState<Quiz[]>([])
   const [lessonResourcesById, setLessonResourcesById] = useState<Record<string, LessonResource[]>>({})
-  const [lessonQuestionnaires, setLessonQuestionnaires] = useState<Questionnaire[]>([])
   const [myAttempts, setMyAttempts] = useState<QuizAttempt[]>([])
   const [mySubmissions, setMySubmissions] = useState<Submission[]>([])
-  const [myQResponses, setMyQResponses] = useState<QuestionnaireResponse[]>([])
   const [stepsFailed, setStepsFailed] = useState(false)
   // Pengakuan Kelas Daring tersimpan (migrasi 164): kunci
   // `${lessonId}:${liveClassId}` milik siswa ini. Gagal dimuat bukan
@@ -446,7 +441,7 @@ export default function CourseDetailPage() {
 
         const stepsTask = (async () => {
           // (D24.12) Data per-lesson untuk kartu aktivitas di tab Materi:
-          // kuis + resources + kuesioner + attempt/submission/respons user.
+          // kuis + resources + attempt/submission user.
           // Resources diambil per lesson (tidak ada fetch batch-nya);
           // satu lesson gagal tidak boleh merusak lesson lain.
           // Migrasi 165: hanya pembaca isi — kartu pertemuan non-enrolled
@@ -457,12 +452,10 @@ export default function CourseDetailPage() {
             const lessons = await modulesTask
             if (lessons.length === 0) return
             const lessonIds = lessons.map((l) => l.id)
-            const [quizzes, qnrs, attempts, submissions, qresponses] = await Promise.all([
+            const [quizzes, attempts, submissions] = await Promise.all([
               fetchQuizzesForLessons(lessonIds),
-              fetchQuestionnairesForLessons(lessonIds),
               fetchQuizAttempts(user.id),
               fetchSubmissions(user.id),
-              fetchQuestionnaireResponses(user.id),
             ])
             const resEntries = await Promise.all(
               lessonIds.map(async (lid) => {
@@ -475,10 +468,8 @@ export default function CourseDetailPage() {
             )
             if (cancelled) return
             setCourseQuizzes(quizzes)
-            setLessonQuestionnaires(qnrs)
             setMyAttempts(attempts)
             setMySubmissions(submissions)
-            setMyQResponses(qresponses)
             setLessonResourcesById(Object.fromEntries(resEntries))
           } catch {
             // Gagal dimuat: kartu tetap tampil dengan fail-open (langkah
@@ -711,7 +702,7 @@ export default function CourseDetailPage() {
   }
   const topDiscussions = courseDiscussions.filter((d) => !d.parent_id)
 
-  // (D24.12) Derivasi status 11 langkah per lesson — cerminan
+  // (D24.12) Derivasi status 10 langkah per lesson — cerminan
   // LessonDetailPage §2 (RENCANA.md), dipakai kartu aktivitas tab Materi.
   const upcomingLive = liveClasses.filter(
     (lc) => lc.scheduled_at && new Date(lc.scheduled_at).getTime() >= Date.now(),
@@ -751,7 +742,6 @@ export default function CourseDetailPage() {
       (q) => q.lesson_id === lesson.id && (q.kind ?? 'quiz') === 'posttest',
     )
     const lessonAssignments = courseAssignments.filter((a) => a.lesson_id === lesson.id)
-    const questionnaire = lessonQuestionnaires.find((q) => q.lesson_id === lesson.id) ?? null
     const myCount = user
       ? courseDiscussions.filter((d) => d.lesson_id === lesson.id && d.user_id === user.id).length
       : 0
@@ -770,9 +760,6 @@ export default function CourseDetailPage() {
     const vconDone = upcomingLive.length === 0 || vconAcked || stepsFailed
     const diskusiDone = myCount >= 2 || stepsFailed
     const posttestDone = posttests.length === 0 || attempted(posttests) || stepsFailed
-    const kuesionerDone =
-      questionnaire !== null &&
-      myQResponses.some((r) => r.questionnaire_id === questionnaire.id)
     const ordered: [string, boolean][] = [
       ['Pretest', pretestDone],
       ['Materi', materiDone],
@@ -786,7 +773,6 @@ export default function CourseDetailPage() {
       pretests,
       posttests,
       lessonAssignments,
-      questionnaire,
       myCount,
       pretestDone,
       materiDone,
@@ -794,7 +780,6 @@ export default function CourseDetailPage() {
       vconDone,
       diskusiDone,
       posttestDone,
-      kuesionerDone,
       firstUnfinished,
       lockedMateri: applyStepLocks && !pretestDone,
       lockedTugas: applyStepLocks && !(pretestDone && materiDone),
@@ -802,9 +787,6 @@ export default function CourseDetailPage() {
       lockedDiskusi: applyStepLocks && !(pretestDone && materiDone && tugasDone && vconDone),
       lockedPosttest:
         applyStepLocks && !(pretestDone && materiDone && tugasDone && vconDone && diskusiDone),
-      lockedKuesioner:
-        applyStepLocks &&
-        !(pretestDone && materiDone && tugasDone && vconDone && diskusiDone && posttestDone),
     }
   }
 
@@ -849,7 +831,7 @@ export default function CourseDetailPage() {
 
   // Ikon per langkah — sama dengan kartu lesson (D24.1): "?" untuk kuis,
   // dokumen untuk materi, clipboard untuk tugas, tautan untuk VCON,
-  // pesan untuk forum, grafik untuk kuesioner.
+  // pesan untuk forum.
   const stepIcon = (step: number) => {
     switch (step) {
       case 0:
@@ -861,8 +843,6 @@ export default function CourseDetailPage() {
         return <Icon name="link" size={22} />
       case 8:
         return <Icon name="message" size={22} />
-      case 10:
-        return <Icon name="chart" size={22} />
       default:
         return <Icon name="fileText" size={22} />
     }
@@ -929,7 +909,7 @@ export default function CourseDetailPage() {
     </ul>
   )
 
-  // (D24.12) 11 kartu aktivitas satu lesson untuk tab Materi. Judul kuis
+  // (D24.12) 10 kartu aktivitas satu lesson untuk tab Materi. Judul kuis
   // tampil ("Pretest - Pertemuan N") seperti halaman lesson; tautan VCON
   // adalah kelas live course (live_classes tidak punya lesson_id — sama
   // seperti halaman lesson yang menampilkan semua kelas live mendatang di
@@ -962,7 +942,6 @@ export default function CourseDetailPage() {
       pretests,
       posttests,
       lessonAssignments,
-      questionnaire,
       myCount,
       pretestDone,
       materiDone,
@@ -970,17 +949,15 @@ export default function CourseDetailPage() {
       vconDone,
       diskusiDone,
       posttestDone,
-      kuesionerDone,
       firstUnfinished,
       lockedMateri,
       lockedTugas,
       lockedVcon,
       lockedDiskusi,
       lockedPosttest,
-      lockedKuesioner,
     } = lessonStepState(lesson)
     // Fase 3 SMP: kartu pertemuan sederhana — Materi, Video Pendamping,
-    // Tugas Pertemuan, Diskusi. Tanpa pretest/posttest/kuesioner dan
+    // Tugas Pertemuan, Diskusi. Tanpa pretest/posttest dan
     // tanpa nilai persentase; urutan dijaga kunci per pertemuan.
     if (smpCourse) {
       const tugasTerkumpul =
@@ -1200,19 +1177,6 @@ export default function CourseDetailPage() {
           lesson.id, 9, 'Posttest', posttestDone, lockedPosttest, firstUnfinished,
           posttests.length === 0 ? <p className="no-content">Belum ada posttest. Langkah ini otomatis selesai.</p> : quizBody(posttests),
           quizAction(posttests),
-        )}
-        {meetingStepCard(
-          lesson.id, 10, 'Kuesioner', kuesionerDone, lockedKuesioner, firstUnfinished,
-          questionnaire === null ? (
-            <p className="no-content">Belum ada kuesioner untuk pertemuan ini.</p>
-          ) : (
-            <p style={{ margin: 0 }}>Nilai mentor dan pembelajaran pertemuan ini.</p>
-          ),
-          questionnaire === null ? undefined : (
-            <Link to={`/lesson/${lesson.id}`} className="btn btn-primary btn-small">
-              KUESIONER ›
-            </Link>
-          ),
         )}
       </>
     )
@@ -1480,6 +1444,9 @@ export default function CourseDetailPage() {
       {enrollBlock}
       {learnList}
       {finalProjectCard}
+      {enrolled && !smpCourse && profile?.role === 'siswa' && user && (
+        <CourseReviewForm courseId={course.id} courseTitle={course.title} userId={user.id} />
+      )}
       {enrolled && profile?.role === 'siswa' && user && (
         <MentorRatingForm courseId={course.id} mainMentorId={course.mentor_id} studentId={user.id} />
       )}
@@ -1489,7 +1456,7 @@ export default function CourseDetailPage() {
   // (D24.12) Tab Materi gaya Mentari: tiap lesson jadi satu SEKSI —
   // header "Pertemuan {N}" + subjudul lesson + pil Section kanan atas;
   // seksi yang belum aktif hanya menampilkan header (collapsed). Di
-  // dalam seksi yang aktif: 11 kartu aktivitas inline (meetingCards).
+  // dalam seksi yang aktif: 10 kartu aktivitas inline (meetingCards).
   // "Nilai per Komponen" + tautan Gradebook TIDAK dipindah (tetap di
   // bawah tab, seperti sekarang). Pengelompokan modul lama
   // (Orientasi/Section 1/Section 2 sebagai grup) diganti daftar datar

@@ -15,7 +15,7 @@ type TourStep = { title: string; body: string; selector?: string }
 
 const MUDA_STEPS: TourStep[] = [
   { title: 'Selamat datang di SINEVERSE', body: 'Tur singkat ini mengenalkan menu utama. Kamu bisa melewatinya, dan mengulanginya lagi dari Pusat Bantuan.' },
-  { title: 'Akademi', body: 'Belajar berurutan di sini: Pretest, Materi, Tugas proyek kecil, Kelas Daring, Forum, Posttest, lalu Kuesioner.', selector: 'a[href="#/akademi/perkenalan"], a[href="#/akademi"]' },
+  { title: 'Akademi', body: 'Belajar berurutan di sini: Pretest, Materi, Tugas proyek kecil, Kelas Daring, Forum, lalu Posttest.', selector: 'a[href="#/akademi/perkenalan"], a[href="#/akademi"]' },
   { title: 'Proyek', body: 'Karya dan proyek filmmu dikumpulkan di sini. Tugas mingguan wajib bukti karya dan catatan proses.', selector: 'a[href="#/proyek/perkenalan"], a[href="#/proyek"]' },
   { title: 'Komunitas', body: 'Diskusi dan masukan karya bersama pelajar lain, tetap dalam pengawasan mentor.', selector: 'a[href="#/komunitas/perkenalan"], a[href="#/komunitas"]' },
   { title: 'Pustaka & Sertifikat', body: 'Bacaan, glosarium, dan template film ada di Pustaka. Sertifikat terbit otomatis bila semua komponen dinilai dan praktik akhir minimal 70.' },

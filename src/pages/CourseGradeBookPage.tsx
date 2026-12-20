@@ -6,7 +6,7 @@
 // sel "x/21" + pil "Score: 84.76". Yang diubah agar pas dengan SINEVERSE:
 // tombol + pil hijau (bukan biru Mentari); tanpa kolom NIM (keputusan Arif
 // 28 Nov 2026 — peserta tetap Provinsi/Sekolah, tanpa NIS); kolom = 7
-// aktivitas pilot (Pretest, Posttest, Penugasan, Forum Diskusi, Kuesioner,
+// aktivitas pilot (Pretest, Posttest, Penugasan, Forum Diskusi,
 // Materi) + Nilai Akhir berbobot; LINK VCON TIDAK punya kolom nilai karena
 // kehadirannya tidak tercatat di database (LAPORAN §7.3) — hanya catatan
 // kaki + jumlah kelas live terjadwal.
@@ -179,7 +179,6 @@ export default function CourseGradeBookPage() {
         'Forum Diskusi',
         'Postingan Forum',
         'Skor Diskusi',
-        'Kuesioner',
         'Materi',
         'Nilai Akhir',
         'Status',
@@ -201,7 +200,6 @@ export default function CourseGradeBookPage() {
           `${p.forum.done}/${p.forum.total}`,
           p.forum.posts,
           p.forum.discussion_score,
-          `${p.kuesioner.done}/${p.kuesioner.total}`,
           `${p.materi.done}/${p.materi.total}`,
           serverFinal,
           !hasAnyGrade
@@ -281,7 +279,6 @@ export default function CourseGradeBookPage() {
                       <th style={{ whiteSpace: 'nowrap' }}>Posttest</th>
                       <th style={{ whiteSpace: 'nowrap' }}>Tugas</th>
                       <th style={{ whiteSpace: 'nowrap' }}>Diskusi</th>
-                      <th style={{ whiteSpace: 'nowrap' }}>Kuesioner</th>
                       <th style={{ whiteSpace: 'nowrap' }}>Materi</th>
                       <th style={{ whiteSpace: 'nowrap' }}>Nilai Akhir</th>
                     </tr>
@@ -315,7 +312,6 @@ export default function CourseGradeBookPage() {
                         <br />
                         {scorePill(p.forum.discussion_score, 'Score')}
                       </td>
-                      <td>{countCell(p.kuesioner.done, p.kuesioner.total)}</td>
                       <td>{countCell(p.materi.done, p.materi.total)}</td>
                       <td>
                         {!hasAnyGrade ? (
@@ -357,7 +353,7 @@ export default function CourseGradeBookPage() {
       )}
 
       <p className="muted">
-        x/y = selesai / total aktivitas. &ldquo;—&rdquo; = belum dinilai, bukan 0. Kuesioner menilai mentor.
+        x/y = selesai / total aktivitas. &ldquo;—&rdquo; = belum dinilai, bukan 0.
       </p>
       <p className="muted">
         {book.vcon_scheduled > 0

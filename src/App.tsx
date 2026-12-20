@@ -31,6 +31,7 @@ const AdminTicketsPage = lazy(() => import('./pages/AdminTicketsPage'))
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
 const AdminPresencePage = lazy(() => import('./pages/AdminPresencePage'))
 const AdminWebinarsPage = lazy(() => import('./pages/AdminWebinarsPage'))
+const AdminCourseReviewsPage = lazy(() => import('./pages/AdminCourseReviewsPage'))
 const WebinarsPage = lazy(() => import('./pages/WebinarsPage'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
 const AkademiPage = lazy(() => import('./pages/AkademiPage'))
@@ -395,6 +396,14 @@ export default function App() {
               element={
                 <RoleRoute roles={['admin']}>
                   <AdminPage />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="admin/ulasan"
+              element={
+                <RoleRoute roles={['admin', 'founder']}>
+                  <AdminCourseReviewsPage />
                 </RoleRoute>
               }
             />

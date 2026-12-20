@@ -1,7 +1,7 @@
 // SINEVERSE, Halaman lesson — ALUR MENTARI 11 LANGKAH (pilot, RENCANA.md):
 // Pretest → Materi Inti SINEVERSE (buatan sendiri) → Video Pendukung →
 // Presentasi → Referensi Luar → Pendukung Lainnya → Penugasan → LINK VCON → Forum →
-// Posttest → Kuesioner. Tiap langkah terkunci sampai langkah sebelumnya
+// Posttest. Tiap langkah terkunci sampai langkah sebelumnya
 // selesai (hanya untuk siswa peserta; admin/mentor tidak dikunci).
 // Embed video (YouTube/Vimeo) atau kartu tautan eksternal, navigasi
 // prev/next, "Tandai Selesai", dan diskusi lesson gaya Mentari (pengantar +
@@ -33,9 +33,6 @@ import {
   fetchLiveClasses,
   fetchModules,
   fetchProfileNames,
-  fetchQuestionnaireQuestions,
-  fetchQuestionnaireResponses,
-  fetchQuestionnairesForLessons,
   fetchQuizAttempts,
   fetchQuizzesForLessons,
   fetchSubmissions,
@@ -43,7 +40,6 @@ import {
   markLessonStarted,
   postDiscussion,
   sendNotification,
-  submitQuestionnaireResponse,
   supabase,
 } from '../lib/supabase'
 import {
@@ -64,9 +60,6 @@ import type {
   LessonProgressStatus,
   LessonResource,
   LiveClass,
-  Questionnaire,
-  QuestionnaireQuestion,
-  QuestionnaireResponse,
   Quiz,
   QuizAttempt,
 } from '../lib/types'
@@ -298,14 +291,8 @@ export default function LessonDetailPage() {
   const [discussionError, setDiscussionError] = useState<string | null>(null)
   const [submittedAssignment, setSubmittedAssignment] = useState(false)
   const [saving, setSaving] = useState(false)
-  // Mentari 11 langkah: kuesioner (084), kelas live (015), lampiran diskusi (086).
+  // Kelas live (015), lampiran diskusi (086).
   const [mentorId, setMentorId] = useState<string | null>(null)
-  const [questionnaires, setQuestionnaires] = useState<Questionnaire[]>([])
-  const [questionnaireQuestions, setQuestionnaireQuestions] = useState<QuestionnaireQuestion[]>([])
-  const [questionnaireResponses, setQuestionnaireResponses] = useState<QuestionnaireResponse[]>([])
-  const [questionnaireError, setQuestionnaireError] = useState<string | null>(null)
-  const [questionnaireAnswers, setQuestionnaireAnswers] = useState<Record<string, boolean>>({})
-  const [questionnaireSubmitting, setQuestionnaireSubmitting] = useState(false)
   const [liveClasses, setLiveClasses] = useState<LiveClass[]>([])
   const [liveClassesError, setLiveClassesError] = useState<string | null>(null)
   const [vconAcknowledged, setVconAcknowledged] = useState(false)
@@ -456,11 +443,6 @@ export default function LessonDetailPage() {
       setNotice(null)
       setLockedReason(null)
       setMentorId(null)
-      setQuestionnaires([])
-      setQuestionnaireQuestions([])
-      setQuestionnaireResponses([])
-      setQuestionnaireError(null)
-      setQuestionnaireAnswers({})
       setLiveClasses([])
       setLiveClassesError(null)
       setVconAcknowledged(false)
@@ -557,16 +539,15 @@ export default function LessonDetailPage() {
       // error halaman. Quiz/tugas dibutuhkan tahap berikutnya, jadi
       // hasilnya disimpan ke variabel lokal juga.
       let assigns: Assignment[] = []
-      // Thread diskusi + kuesioner lesson disimpan ke variabel lokal juga:
-      // lampiran + pertanyaan kuesioner dimuat tahap berikutnya.
+      // Thread diskusi disimpan ke variabel lokal juga: lampiran
+      // dimuat tahap berikutnya.
       let threadsLocal: Discussion[] = []
-      let qnrsLocal: Questionnaire[] = []
       // Kunci berurutan (migrasi 013): hanya untuk peserta biasa, bukan
       // admin / mentor pengampu. Gagal membaca mode akses = fail-open:
       // lesson tetap tampil, tidak terkunci.
       let seqLocked = false
       {
-        const [, assignsRes, , threadsRes, , , qnrsRes] = await Promise.all([
+        const [, assignsRes, , threadsRes] = await Promise.all([
           (async () => {
             try {
               const sibs = await fetchCourseLessons(courseInfo.courseId)
@@ -675,23 +656,6 @@ export default function LessonDetailPage() {
             }
           })(),
           (async () => {
-            // Kuesioner lesson ini (migrasi 084): satu per lesson.
-            try {
-              const qnrs = await fetchQuestionnairesForLessons([l.id])
-              if (!cancelled) setQuestionnaires(qnrs)
-              return qnrs
-            } catch (err) {
-              if (!cancelled) {
-                setQuestionnaireError(
-                  isMissingTableError(err)
-                    ? 'Kuesioner belum tersedia. Coba lagi nanti — bila terus muncul, hubungi admin lewat Pusat Bantuan.'
-                    : 'Kuesioner gagal dimuat. Coba muat ulang halaman.',
-                )
-              }
-              return [] as Questionnaire[]
-            }
-          })(),
-          (async () => {
             // Kelas live course ini (migrasi 015): dipakai langkah LINK VCON.
             try {
               const lcs = await fetchLiveClasses(courseInfo.courseId)
@@ -719,7 +683,6 @@ export default function LessonDetailPage() {
         ])
         assigns = assignsRes
         threadsLocal = threadsRes
-        qnrsLocal = qnrsRes
       }
 
       if (seqLocked) {
@@ -768,27 +731,6 @@ export default function LessonDetailPage() {
               }
             } catch {
               if (!cancelled) setSubmittedAssignment(false)
-            }
-          })(),
-          (async () => {
-            // Kuesioner: pertanyaan + respons milik user (bila ada kuesioner).
-            if (qnrsLocal.length === 0) return
-            try {
-              const [qq, rr] = await Promise.all([
-                fetchQuestionnaireQuestions(qnrsLocal[0].id),
-                fetchQuestionnaireResponses(user.id),
-              ])
-              if (cancelled) return
-              setQuestionnaireQuestions(qq)
-              setQuestionnaireResponses(rr.filter((r) => r.questionnaire_id === qnrsLocal[0].id))
-            } catch (err) {
-              if (!cancelled) {
-                setQuestionnaireError(
-                  isMissingTableError(err)
-                    ? 'Kuesioner belum tersedia. Coba lagi nanti — bila terus muncul, hubungi admin lewat Pusat Bantuan.'
-                    : 'Kuesioner gagal dimuat. Coba muat ulang halaman.',
-                )
-              }
             }
           })(),
           (async () => {
@@ -919,7 +861,7 @@ export default function LessonDetailPage() {
   const posttests = quizzes.filter((q) => (q.kind ?? 'quiz') === 'posttest')
   const plainQuizzes = quizzes.filter((q) => (q.kind ?? 'quiz') === 'quiz')
 
-  // --- Derivasi status 11 langkah Mentari (RENCANA.md §2) ---
+  // --- Derivasi status 10 langkah Mentari (RENCANA.md §2) ---
   // Kunci hanya berlaku untuk siswa peserta (bukan admin, bukan mentor
   // pengampu course). Fail-open: langkah yang datanya gagal dimuat, atau
   // yang tidak punya konten, dianggap selesai supaya lesson tidak macet.
@@ -954,11 +896,6 @@ export default function LessonDetailPage() {
     : 0
   const diskusiDone = myDiscussionCount >= 2 || !!discussionError
   const posttestDone = posttests.length === 0 || attemptedQuiz(posttests) || !!quizError
-  const questionnaire = questionnaires[0] ?? null
-  const myQuestionnaireResponse = questionnaire
-    ? questionnaireResponses.find((r) => r.questionnaire_id === questionnaire.id) ?? null
-    : null
-  const kuesionerDone = myQuestionnaireResponse !== null || !!questionnaireError
   // Kehadiran 1 pertemuan = langkah 1 s.d. 10 (Pre Test s.d. Post Test).
   const attendanceDone =
     pretestDone && materiDone && tugasDone && vconDone && diskusiDone && posttestDone
@@ -972,15 +909,13 @@ export default function LessonDetailPage() {
 
   // Kunci KUMULATIF (19 Des 2026): langkah berikutnya hanya terbuka
   // setelah SEMUA langkah sebelumnya selesai — bukan hanya langkah
-  // tepat sebelumnya. Tanpa ini, langkah akhir (mis. Kuesioner) bisa
-  // terbuka hanya karena Posttest kebetulan sudah dikerjakan padahal
-  // Tugas/Forum belum. Kuesioner paling akhir.
+  // tepat sebelumnya. Tanpa ini, langkah akhir bisa terbuka hanya
+  // karena Posttest kebetulan sudah dikerjakan padahal Tugas/Forum belum.
   const lockedMateri = applyLocks && !pretestDone
   const lockedTugas = applyLocks && !(pretestDone && materiDone)
   const lockedVcon = applyLocks && !(pretestDone && materiDone && tugasDone)
   const lockedDiskusi = applyLocks && !(pretestDone && materiDone && tugasDone && vconDone)
   const lockedPosttest = applyLocks && !(pretestDone && materiDone && tugasDone && vconDone && diskusiDone)
-  const lockedKuesioner = applyLocks && !(pretestDone && materiDone && tugasDone && vconDone && diskusiDone && posttestDone)
   // Langkah pertama yang belum selesai, untuk pesan kunci yang jujur.
   const firstUnfinished = unfinishedSteps[0] ?? 'langkah sebelumnya'
 
@@ -1349,7 +1284,7 @@ export default function LessonDetailPage() {
 
   // (D24.1/D24.12) Ikon per langkah (samakan dengan kartu course):
   // "?" untuk kuis, dokumen untuk materi, clipboard untuk tugas,
-  // tautan untuk VCON, pesan untuk forum, grafik untuk kuesioner.
+  // tautan untuk VCON, pesan untuk forum.
   // "?" adalah lencana teks (bukan emoji); link/clipboard adalah SVG
   // inline mengikuti pola icons.tsx — tanpa library ikon.
   const stepIcon = (step: number) => {
@@ -1363,8 +1298,6 @@ export default function LessonDetailPage() {
         return <Icon name="link" size={22} />
       case 8: // Forum Diskusi
         return <Icon name="message" size={22} />
-      case 10: // Kuesioner
-        return <Icon name="chart" size={22} />
       default: // 1–5 materi: ikon dokumen
         return <Icon name="fileText" size={22} />
     }
@@ -1561,30 +1494,6 @@ export default function LessonDetailPage() {
       setNotice('Gagal menandai pelajaran selesai. Periksa koneksi lalu coba lagi.')
     } finally {
       setSaving(false)
-    }
-  }
-
-  async function handleQuestionnaireSubmit(e: FormEvent) {
-    e.preventDefault()
-    if (!user || !questionnaire || questionnaireQuestions.length === 0) return
-    if (isAdmin) {
-      setNotice('Kamu masuk sebagai Founder/Admin (mode lihat saja). Kuesioner tidak diisi.')
-      return
-    }
-    const unanswered = questionnaireQuestions.filter((q) => questionnaireAnswers[q.id] === undefined)
-    if (unanswered.length > 0) {
-      setNotice(`Masih ada ${unanswered.length} pernyataan yang belum dijawab. Jawab semua dulu, ya.`)
-      return
-    }
-    setQuestionnaireSubmitting(true)
-    try {
-      const row = await submitQuestionnaireResponse(questionnaire.id, user.id, questionnaireAnswers)
-      setQuestionnaireResponses((rs) => [...rs, row])
-      setNotice('Kuesioner terkirim. Terima kasih atas evaluasimu.')
-    } catch {
-      setNotice('Gagal mengirim kuesioner. Periksa koneksi lalu coba lagi.')
-    } finally {
-      setQuestionnaireSubmitting(false)
     }
   }
 
@@ -1816,7 +1725,7 @@ export default function LessonDetailPage() {
         </button>
       </div>
       {/* (D27c) Nomor "Materi" disamakan dengan nomor Pertemuan yang
-          dipakai seluruh halaman ini (Pretest/Forum/Kuesioner). Sebelumnya
+          dipakai seluruh halaman ini (Pretest/Forum). Sebelumnya
           memakai order_index mentah (Orientasi = 0 -> "Materi 0", dan
           selalu selisih 1 dari Pertemuan). */}
       <div className="course-summary-chips" aria-label="Ringkasan pertemuan">
@@ -1830,12 +1739,12 @@ export default function LessonDetailPage() {
                 ? 'Sedang dipelajari'
                 : 'Belum dimulai'}
         </span>
-        <span>11 langkah berurutan</span>
+        <span>10 langkah berurutan</span>
       </div>
       <h1>{lesson.title}</h1>
 
       <ol className="flow-strip" aria-label="Alur belajar Mentari">
-        {/* 11 langkah Mentari (RENCANA.md §2): status dari derivasi nyata;
+        {/* 10 langkah Mentari (RENCANA.md §2): status dari derivasi nyata;
             warna tile mengikuti status (D23): hijau = selesai, redup =
             terkunci, putih = terbuka-belum-selesai. */}
         <li className={flowClass(pretestDone, false)} title="Pretest">Pretest</li>
@@ -1848,7 +1757,6 @@ export default function LessonDetailPage() {
         <li className={flowClass(vconDone, lockedVcon)} title="Tautan Kelas Daring">Tautan Kelas Daring</li>
         <li className={flowClass(diskusiDone, lockedDiskusi)} title="Forum Diskusi">Forum</li>
         <li className={flowClass(posttestDone, lockedPosttest)} title="Posttest">Posttest</li>
-        <li className={flowClass(kuesionerDone, lockedKuesioner)} title="Kuesioner">Kuesioner</li>
       </ol>
       <p className="muted">
         Kehadiran pertemuan ini: {attendanceDone ? 'Hadir' : 'Belum (selesaikan Pretest sampai Posttest)'}
@@ -2540,107 +2448,6 @@ export default function LessonDetailPage() {
           ) : (
             quizCardItems(posttests)
           )}
-        </>,
-      )}
-
-      {activityCard(
-        10,
-        meetingNumber !== null ? `11. Kuesioner Pertemuan ${meetingNumber}` : '11. Kuesioner',
-        kuesionerDone,
-        lockedKuesioner,
-        <>
-        <p className="muted">Penilaian terhadap mentor dan pembelajaran di pertemuan ini. Jawab Ya atau Tidak untuk tiap pernyataan.</p>
-        {lockedKuesioner ? (
-          lockBox(firstUnfinished)
-        ) : questionnaireError ? (
-          <p className="error-box">{questionnaireError}</p>
-        ) : !questionnaire ? (
-          <p className="empty">Belum tersedia.</p>
-        ) : !user ? (
-          <p className="muted">
-            <Link to="/login">Masuk</Link> untuk mengisi kuesioner.
-          </p>
-        ) : myQuestionnaireResponse ? (
-          <>
-            <p className="notice-box">Kuesioner sudah diisi. Terima kasih atas evaluasimu.</p>
-            {questionnaireQuestions.length > 0 && (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr>
-                    <th style={{ textAlign: 'left', padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>NO</th>
-                    <th style={{ textAlign: 'left', padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>KUESIONER</th>
-                    <th style={{ textAlign: 'left', padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>JAWABAN</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {questionnaireQuestions.map((q, i) => (
-                    <tr key={q.id}>
-                      <td style={{ padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>{i + 1}</td>
-                      <td style={{ padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>{q.question}</td>
-                      <td style={{ padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>
-                        {myQuestionnaireResponse.answers[q.id] === true
-                          ? 'Ya'
-                          : myQuestionnaireResponse.answers[q.id] === false
-                            ? 'Tidak'
-                            : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </>
-        ) : questionnaireQuestions.length === 0 ? (
-          <p className="empty">Belum ada pernyataan kuesioner.</p>
-        ) : (
-          <form className="form" onSubmit={handleQuestionnaireSubmit}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr>
-                  <th style={{ textAlign: 'left', padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>NO</th>
-                  <th style={{ textAlign: 'left', padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>KUESIONER</th>
-                </tr>
-              </thead>
-              <tbody>
-                {questionnaireQuestions.map((q, i) => (
-                  <tr key={q.id}>
-                    <td style={{ padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>{i + 1}</td>
-                    <td style={{ padding: '0.5rem 0', borderBottom: '1px solid var(--light-grey)' }}>
-                      {q.question}
-                      <p className="muted">Jawaban</p>
-                      {/* (D24.9) Radio Ya/Tidak HORIZONTAL berdampingan
-                          (class .quiz-radio-row): sebelumnya bertumpuk
-                          vertikal karena .form label display:flex column. */}
-                      <div className="quiz-radio-row">
-                        <label>
-                          <input
-                            type="radio"
-                            name={q.id}
-                            checked={questionnaireAnswers[q.id] === true}
-                            onChange={() => setQuestionnaireAnswers((a) => ({ ...a, [q.id]: true }))}
-                          />{' '}
-                          Ya
-                        </label>
-                        <label>
-                          <input
-                            type="radio"
-                            name={q.id}
-                            checked={questionnaireAnswers[q.id] === false}
-                            onChange={() => setQuestionnaireAnswers((a) => ({ ...a, [q.id]: false }))}
-                          />{' '}
-                          Tidak
-                        </label>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <button type="submit" className="btn btn-primary" disabled={questionnaireSubmitting}>
-              {questionnaireSubmitting ? 'Mengirim…' : 'Kirim Kuesioner'}
-            </button>
-          </form>
-        )}
         </>,
       )}
 

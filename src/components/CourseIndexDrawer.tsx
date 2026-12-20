@@ -1,13 +1,13 @@
 // SINEVERSE — Drawer "Course Index" (D24.13, pola Mentari).
 // Panel samping: judul "Course Index" + tombol X hijau SINEVERSE,
 // daftar "General" + "Pertemuan 1..N", masing-masing dengan chevron
-// expand yang membuka daftar 11 langkah pertemuan itu. Klik baris
+// expand yang membuka daftar 10 langkah pertemuan itu. Klik baris
 // melompat ke seksi/lesson yang bersangkutan; klik langkah melompat
 // ke langkah itu. Pertemuan aktif di-highlight abu-abu. Tanpa biru.
 import { useState } from 'react'
 import Icon from './icons'
 
-/** 11 langkah alur Mentari, dipakai sebagai isi expand tiap pertemuan. */
+/** 10 langkah alur Mentari, dipakai sebagai isi expand tiap pertemuan. */
 export const COURSE_INDEX_STEPS = [
   'Pretest',
   'Materi Inti SINEVERSE',
@@ -19,7 +19,6 @@ export const COURSE_INDEX_STEPS = [
   'Tautan Kelas Daring',
   'Forum Diskusi',
   'Posttest',
-  'Kuesioner',
 ]
 
 export interface CourseIndexItem {

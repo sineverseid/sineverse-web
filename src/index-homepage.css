@@ -961,3 +961,117 @@ a.journal-card:hover {
   line-height: 1.5;
   color: #c9d6e4;
 }
+
+/* --- Ulasan Siswa landing (migrasi 174, gaya Domestika) --- */
+
+.landing-reviews {
+  margin-bottom: 2rem;
+}
+
+.landing-reviews h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 0 0 1rem;
+}
+
+.landing-reviews-summary {
+  display: flex;
+  gap: 2.5rem;
+  flex-wrap: wrap;
+  background: #eef1f5;
+  border-radius: 16px;
+  padding: 1.1rem 1.4rem;
+  margin-bottom: 1rem;
+}
+
+.landing-reviews-stat strong {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.landing-reviews-stat span {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.landing-reviews-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+}
+
+@media (min-width: 760px) {
+  .landing-reviews-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.landing-review-card {
+  background: #fff;
+  border: 1px solid var(--light-grey);
+  border-radius: 16px;
+  padding: 1.1rem 1.25rem;
+}
+
+.landing-review-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.landing-review-photo {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+.landing-review-initial {
+  background: #dff3e6;
+  color: var(--film-green);
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+
+.landing-review-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.landing-review-who strong {
+  font-size: 0.95rem;
+  color: var(--navy);
+}
+
+.landing-review-who span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.landing-review-head .landing-review-stars {
+  margin-left: auto;
+  flex: none;
+}
+
+.landing-review-stars {
+  color: #f5a623;
+  letter-spacing: 2px;
+  font-size: 0.95rem;
+}
+
+.landing-review-stars-empty {
+  color: #d5dde6;
+}
+
+.landing-review-card p {
+  margin: 0.75rem 0 0;
+  line-height: 1.55;
+  font-size: 0.92rem;
+}
