@@ -8297,3 +8297,27 @@ button.fd-table-row { min-height: 48px; }
 .materi-list { margin: 0 0 0.85rem; padding-left: 1.25rem; line-height: 1.6; }
 .materi-list li { margin-bottom: 0.35rem; }
 .materi-diagram { width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--light-grey); margin-bottom: 1rem; display: block; }
+
+/* Header Founder: potret editorial hitam-putih Arif (20 Des 2026).
+   Teks + badge di kiri, wajah di kanan tidak tertutup. */
+.fd-header {
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.72) 42%, rgba(0,0,0,.08) 68%, rgba(0,0,0,0) 82%),
+    url('/founder-header.svg') right 12% / auto 135% no-repeat #000;
+  min-height: 17rem;
+  display: flex; flex-direction: column; justify-content: flex-end;
+}
+.fd-header-top { flex-direction: column; align-items: flex-start; gap: .8rem; }
+.fd-header-text { max-width: 34rem; }
+.fd-header-badge { background: rgba(5,8,12,.55); backdrop-filter: blur(3px); }
+.fd-quick-btn { background: rgba(5,8,12,.55); backdrop-filter: blur(3px); }
+@media (max-width: 640px) {
+  .fd-header {
+    min-height: 22rem;
+    padding-top: 7rem;
+    background:
+      linear-gradient(0deg, rgba(0,0,0,.96) 0%, rgba(0,0,0,.82) 42%, rgba(0,0,0,.05) 72%),
+      url('/founder-header.svg') right top / auto 58% no-repeat #000;
+  }
+  .fd-header-badge { width: auto; }
+}
