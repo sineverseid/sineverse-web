@@ -36,7 +36,10 @@ import type {
   ModerationReport,
 } from '../lib/types'
 import PageHeader from '../components/PageHeader'
-import { isSmpStudent } from '../lib/childSafety'
+import { isSmpStudent, moderateSmpContent } from '../lib/childSafety'
+import { badgeLabel, fetchCommunityUnread } from '../lib/communityUnread'
+import type { CommunityUnread } from '../lib/communityUnread'
+import { fetchMyModerationPermission } from '../lib/moderation'
 import EmptyState from '../components/EmptyState'
 
 function memberRoleLabel(role: string | null): string {
@@ -315,6 +318,9 @@ export default function CommunitiesPage() {
   // (bukan window.confirm — dialog bawaan browser tidak muncul di
   // semua lingkungan dan tidak enak di HP).
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [unreadMap, setUnreadMap] = useState<Map<string, CommunityUnread>>(new Map())
+  const [pendingPosts, setPendingPosts] = useState<{id:string;body:string;community_id:string;kind:'community_post'|'community_reply'}[]>([])
+  const [canModerateSmp, setCanModerateSmp] = useState(false)
 
   // Usulan yang sedang dikirim — tombol dikunci selama proses (B51).
   const [proposing, setProposing] = useState(false)
@@ -354,6 +360,28 @@ export default function CommunitiesPage() {
       const visible = isAdmin ? all : all.filter((c) => c.is_approved)
       visible.sort((a, b) => a.name.localeCompare(b.name, 'id'))
       setItems(visible)
+      void fetchCommunityUnread().then(setUnreadMap).catch(() => undefined)
+      if (isAdmin || isMentor) {
+        void (async () => {
+          const perm = isMentor ? await fetchMyModerationPermission().catch(() => null) : null
+          const allowed = isAdmin || perm?.can_moderate_smp === true
+          setCanModerateSmp(allowed)
+          if (!allowed) return
+          const smpIds = visible.filter((c) => c.is_smp_national_community).map((c) => c.id)
+          if (smpIds.length === 0) return
+          const [pp, pr] = await Promise.all([
+            supabase.from('community_posts').select('id,body,community_id').in('community_id', smpIds).eq('moderation_status','menunggu').order('created_at'),
+            supabase.from('community_post_replies').select('id,body,post_id,community_posts!inner(community_id)').eq('moderation_status','menunggu').in('community_posts.community_id', smpIds).order('created_at'),
+          ])
+          const rows: {id:string;body:string;community_id:string;kind:'community_post'|'community_reply'}[] = []
+          for (const r of (pp.data ?? []) as {id:string;body:string;community_id:string}[])
+            rows.push({ ...r, kind: 'community_post' })
+          for (const r of (pr.data ?? []) as {id:string;body:string;community_posts:{community_id:string}|{community_id:string}[]}[])
+            rows.push({ id: r.id, body: r.body, kind: 'community_reply',
+              community_id: Array.isArray(r.community_posts) ? r.community_posts[0]?.community_id ?? '' : r.community_posts.community_id })
+          setPendingPosts(rows)
+        })().catch(() => undefined)
+      }
       // Semua fetch independen di bawah ini dijalankan paralel dalam satu
       // batch; yang bergantung pada hasilnya (seeking butuh mineSet, nama
       // butuh usulan/laporan) menyusul di batch kedua.
@@ -782,6 +810,49 @@ export default function CommunitiesPage() {
     await load()
   }
 
+  const roomBadges = (id: string) => {
+    const u = unreadMap.get(id)
+    if (!u || (u.unread === 0 && u.pending === 0)) return null
+    return (
+      <span style={{ display: 'inline-flex', gap: '0.35rem', marginLeft: '0.5rem', verticalAlign: 'middle' }}>
+        {u.unread > 0 ? <span className="community-room-badge">{badgeLabel(u.unread)} baru</span> : null}
+        {u.pending > 0 ? <span className="community-pending-badge">{badgeLabel(u.pending)} menunggu</span> : null}
+      </span>
+    )
+  }
+
+  const pendingSection = (isAdmin || canModerateSmp) ? (
+    <section className="section">
+      <h2>Menunggu diperiksa ({pendingPosts.length})</h2>
+      {pendingPosts.length === 0 ? (
+        <p className="empty">Tidak ada postingan Sineas Cilik yang menunggu.</p>
+      ) : (
+        <ul className="discussion-list">
+          {pendingPosts.map((pp) => (
+            <li key={pp.id} className="discussion-item">
+              <p>{pp.body || '(lampiran)'}</p>
+              <div className="form-actions">
+                <button type="button" className="btn btn-primary btn-small"
+                  onClick={() => void moderateSmpContent(pp.kind, pp.id, 'setujui')
+                    .then(() => { setPendingPosts((x) => x.filter((y) => y.id !== pp.id)); setNotice('Postingan ditampilkan.') })
+                    .catch(() => setNotice(friendlyDbError()))}>
+                  Tampilkan
+                </button>
+                <button type="button" className="btn btn-ghost btn-small"
+                  onClick={() => void moderateSmpContent(pp.kind, pp.id, 'tolak')
+                    .then(() => { setPendingPosts((x) => x.filter((y) => y.id !== pp.id)); setNotice('Postingan disembunyikan.') })
+                    .catch(() => setNotice(friendlyDbError()))}>
+                  Sembunyikan
+                </button>
+                <Link to={`/komunitas/${pp.community_id}`} className="btn btn-ghost btn-small">Buka ruang</Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  ) : null
+
   // Usulan komunitas yang diajukan pengguna ini, lengkap dengan statusnya.
   const myProposalsSection = user && myProposals.length > 0 ? (
     <section className="section">
@@ -821,6 +892,7 @@ export default function CommunitiesPage() {
           subtitle="Moderasi Komunitas. Admin tidak bergabung ke komunitas."
         />
         {notice && <p className="notice-box">{notice}</p>}
+        {pendingSection}
 
         <section className="section">
           <h2>Usulan Komunitas Menunggu Persetujuan ({proposals.length})</h2>
@@ -937,7 +1009,7 @@ export default function CommunitiesPage() {
                         {c.seeking_mentor ? ' · Mencari pembimbing' : ''}
                       </p>
                       <h3>
-                        <Link to={`/komunitas/${c.id}`}>{displayCommunityName(c.name)}</Link>
+                        <Link to={`/komunitas/${c.id}`}>{displayCommunityName(c.name)}</Link>{roomBadges(c.id)}
                       </h3>
                       {c.description && <p>{c.description}</p>}
                     </div>
@@ -993,6 +1065,7 @@ export default function CommunitiesPage() {
           subtitle="Komunitasmu dan komunitas lain."
         />
         {notice && <p className="notice-box">{notice}</p>}
+        {pendingSection}
 
         <section className="section">
           <h2>Komunitas Mencari Pembimbing ({seeking.length})</h2>
@@ -1011,7 +1084,7 @@ export default function CommunitiesPage() {
                     <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', padding: '1rem 1.25rem 0' }}>
                       <CommunityAvatarBadge coverUrl={c.cover_url} name={displayCommunityName(c.name)} size={48} />
                       <div style={{ minWidth: 0 }}>
-                        <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}</h3>
+                        <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}{roomBadges(c.id)}</h3>
                         <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas SINEVERSE.'}</p>
                         <p className="muted" style={{ margin: 0 }}>
                           Mencari pembimbing · {memberCountLabel(c.id)}
@@ -1046,7 +1119,7 @@ export default function CommunitiesPage() {
                     <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', padding: '1rem 1.25rem 0' }}>
                       <CommunityAvatarBadge coverUrl={c.cover_url} name={displayCommunityName(c.name)} size={48} />
                       <div style={{ minWidth: 0 }}>
-                        <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}</h3>
+                        <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}{roomBadges(c.id)}</h3>
                         <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas SINEVERSE.'}</p>
                         <p className="muted" style={{ margin: 0 }}>
                           Status: {memberRoleLabel(myRoles.get(c.id) ?? 'member')} ·{' '}
@@ -1095,7 +1168,7 @@ export default function CommunitiesPage() {
                     <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', padding: '1rem 1.25rem 0' }}>
                       <CommunityAvatarBadge coverUrl={c.cover_url} name={displayCommunityName(c.name)} size={48} />
                       <div style={{ minWidth: 0 }}>
-                        <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}</h3>
+                        <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}{roomBadges(c.id)}</h3>
                         <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas SINEVERSE.'}</p>
                         <p className="muted" style={{ margin: 0 }}>
                           {memberCountLabel(c.id)}
@@ -1186,7 +1259,7 @@ export default function CommunitiesPage() {
                   <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', padding: '1rem 1.25rem 0' }}>
                     <CommunityAvatarBadge coverUrl={c.cover_url} name={displayCommunityName(c.name)} size={48} />
                     <div style={{ minWidth: 0 }}>
-                      <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}</h3>
+                      <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}{roomBadges(c.id)}</h3>
                       <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas pelajar SMP Indonesia.'}</p>
                       <p className="muted" style={{ margin: 0 }}>
                         {memberCountLabel(c.id)} · Sineas Cilik seluruh Indonesia
@@ -1238,7 +1311,7 @@ export default function CommunitiesPage() {
                 <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', padding: '1rem 1.25rem 0' }}>
                   <CommunityAvatarBadge coverUrl={c.cover_url} name={displayCommunityName(c.name)} size={48} />
                   <div style={{ minWidth: 0 }}>
-                    <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}</h3>
+                    <h3 style={{ margin: '0 0 0.25rem' }}>{displayCommunityName(c.name)}{roomBadges(c.id)}</h3>
                     <p style={{ margin: '0 0 0.25rem' }}>{c.description ?? 'Komunitas SINEVERSE.'}</p>
                     <p className="muted" style={{ margin: 0 }}>
                       {memberCountLabel(c.id)}

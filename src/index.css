@@ -8566,3 +8566,26 @@ a.cilik-mission:hover { border-color: var(--film-green); }
   .km-toast { left: auto; max-width: 480px; bottom: 1rem; }
   .km-pick-list { grid-template-columns: 1fr 1fr; }
 }
+
+/* Komunitas live 21 Des 2026: umpan Cilik, galeri Muda, daftar ruang mentor */
+.nav-badge-inline { position: static; margin-left: .35rem; }
+.bottomnav-icon { position: relative; display: inline-flex; }
+.bottomnav-icon .nav-badge { top: -6px; right: -12px; }
+.community-hero { display:flex; gap:1rem; align-items:center; padding:1rem; background:linear-gradient(135deg,#172438,#16865E); color:#fff; }
+.community-hero img { width:104px; height:104px; object-fit:contain; flex:0 0 auto; }
+.community-hero h1 { margin:0 0 .25rem; font-size:1.35rem; }
+.community-hero p { margin:0; color:#DFF7EA; }
+.community-tabs { display:flex; gap:.5rem; padding:.75rem 1rem 0; background:#fff; flex-wrap:wrap; }
+.community-tab { border:1px solid #CBD5E1; background:#F5F7FA; color:#172438; border-radius:999px; padding:.5rem .9rem; font-weight:700; cursor:pointer; font-family:inherit; }
+.community-tab.active { background:#16865E; border-color:#16865E; color:#fff; }
+.community-tab .nav-badge-inline { background:#E11D48; color:#fff; }
+.community-gallery { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; padding:1rem; background:#F5F7FA; }
+.community-gallery .chat-row { min-width:0; }
+.community-gallery .chat-avatar { display:none; }
+.community-gallery .chat-bubble { width:100%; }
+.community-gallery .chat-bubble img { height:120px; object-fit:cover; }
+.community-card-img { width:100%; max-height:220px; object-fit:cover; border-radius:12px; display:block; }
+.community-room-badge { background:#E11D48; color:#fff; border-radius:999px; padding:.1rem .5rem; font-size:.78rem; font-weight:800; white-space:nowrap; }
+.community-pending-badge { background:#F59E0B; color:#172438; border-radius:999px; padding:.1rem .5rem; font-size:.78rem; font-weight:800; white-space:nowrap; }
+@media (max-width:480px){ .community-hero img{width:84px;height:84px} .community-gallery{gap:.5rem;padding:.75rem} }
+@media (min-width:900px){ .community-gallery{grid-template-columns:repeat(3,1fr)} }

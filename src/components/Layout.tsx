@@ -28,6 +28,8 @@ const PlatformTour = lazy(() => import('./PlatformTour'))
 import SmpConsentGate from './SmpConsentGate'
 import { isSmpStudent } from '../lib/childSafety'
 import { useRegistrationOpen } from '../lib/registrationGate'
+import { COMMUNITY_READ_EVENT, badgeLabel, fetchCommunityUnread } from '../lib/communityUnread'
+import { supabase } from '../lib/supabase'
 
 type Role = 'siswa' | 'mentor' | 'admin' | 'founder'
 
@@ -148,6 +150,7 @@ export default function Layout() {
   const navigate = useNavigate()
   const location = useLocation()
   const [unread, setUnread] = useState<number | null>(null)
+  const [communityUnread, setCommunityUnread] = useState(0)
   const [moreOpen, setMoreOpen] = useState(false)
   const [topMoreOpen, setTopMoreOpen] = useState(false)
   const [guestMenuOpen, setGuestMenuOpen] = useState(false)
@@ -336,6 +339,35 @@ export default function Layout() {
     }
   }, [user])
 
+  // Angka pesan baru komunitas: menu Komunitas + lonceng. Dihitung server
+  // dari postingan/balasan sejak ruang terakhir dibuka (migrasi 204).
+  useEffect(() => {
+    if (!user) { setCommunityUnread(0); return }
+    let cancelled = false
+    const refresh = () => {
+      fetchCommunityUnread().then((m) => {
+        if (cancelled) return
+        let total = 0
+        for (const v of m.values()) total += v.unread + v.pending
+        setCommunityUnread(total)
+      }).catch(() => undefined)
+    }
+    refresh()
+    const onVisible = () => { if (!document.hidden) refresh() }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener(COMMUNITY_READ_EVENT, refresh)
+    const channel = supabase.channel('community-unread-bell')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_posts' }, refresh)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'community_post_replies' }, refresh)
+      .subscribe()
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener(COMMUNITY_READ_EVENT, refresh)
+      void supabase.removeChannel(channel)
+    }
+  }, [user, location.pathname])
+
   const handleSignOut = async () => {
     await signOut()
     navigate('/login')
@@ -424,6 +456,9 @@ export default function Layout() {
                   >
                     <Icon name={e.icon} size={17} />
                     <span>{e.label}</span>
+                    {e.to === '/komunitas' && communityUnread > 0 ? (
+                      <span className="nav-badge nav-badge-inline">{badgeLabel(communityUnread)}</span>
+                    ) : null}
                   </NavLink>
                 ))}
                 {topSecondaryEntries.length > 0 && (
@@ -479,8 +514,8 @@ export default function Layout() {
               )}
               <Link to="/notifikasi" className="header-bell" aria-label="Notifikasi">
                 <Icon name="bell" size={20} />
-                {unread !== null && unread > 0 ? (
-                  <span className="nav-badge">{unread}</span>
+                {(unread ?? 0) + communityUnread > 0 ? (
+                  <span className="nav-badge">{badgeLabel((unread ?? 0) + communityUnread)}</span>
                 ) : null}
               </Link>
               <Link to="/profil" className="header-profile" aria-label="Profil saya">
@@ -731,7 +766,12 @@ export default function Layout() {
               }
               onClick={() => setMoreOpen(false)}
             >
-              <Icon name={e.icon} size={22} />
+              <span className="bottomnav-icon">
+                <Icon name={e.icon} size={22} />
+                {e.to === '/komunitas' && communityUnread > 0 ? (
+                  <span className="nav-badge">{badgeLabel(communityUnread)}</span>
+                ) : null}
+              </span>
               <span>{e.shortLabel ?? e.label}</span>
             </NavLink>
           ))}
@@ -785,6 +825,9 @@ export default function Layout() {
               >
                 <Icon name={e.icon} size={20} />
                 <span>{e.label}</span>
+                {e.to === '/komunitas' && communityUnread > 0 ? (
+                  <span className="nav-badge nav-badge-inline">{badgeLabel(communityUnread)}</span>
+                ) : null}
               </NavLink>
             ))}
           </div>

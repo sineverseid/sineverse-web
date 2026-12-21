@@ -61,6 +61,7 @@ import type {
 import { invalidateCatalogCache, logAudit, supabase } from '../lib/supabase'
 import type { Community } from '../lib/types'
 import { friendlyError } from '../lib/friendlyError'
+import { badgeLabel, fetchCommunityTabUnread, markCommunityRead } from '../lib/communityUnread'
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -172,9 +173,8 @@ function AttachmentView({
         <img
           src={url}
           alt={label}
-          style={{ maxWidth: '100%', maxHeight: 320, borderRadius: 8, display: 'block' }}
+          className="community-card-img"
         />
-        <span className="muted">{label}</span>
       </p>
     )
   }
@@ -392,6 +392,26 @@ export default function CommunityDetailPage() {
   const [reportReason, setReportReason] = useState('')
   const [reportSending, setReportSending] = useState(false)
   const [reportError, setReportError] = useState<string | null>(null)
+  useEffect(() => {
+    if (!community || tabInit) return
+    setTabInit(true)
+    if (!community.is_smp_national_community && !isSmpStudent(profile)) setTab('karya')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [community?.id])
+
+  // Angka pesan baru tab dihitung sebelum ruang ditandai dibaca, lalu
+  // ruang ditandai dibaca (badge menu/lonceng hilang). Angka tab tetap
+  // terlihat sesi ini sampai tabnya diketuk.
+  useEffect(() => {
+    if (!id || !user) return
+    let cancelled = false
+    fetchCommunityTabUnread(id).then((m) => {
+      if (!cancelled) setTabUnread(m)
+      return markCommunityRead(id)
+    }).catch(() => undefined)
+    return () => { cancelled = true }
+  }, [id, user?.id])
+
   // Fase 6 (070): saklar can_pin mentor (tanpa baris = tidak boleh pin
   // community, perilaku Fase 2).
   const [pinAllowed, setPinAllowed] = useState<boolean | null>(null)
@@ -403,6 +423,9 @@ export default function CommunityDetailPage() {
   const [editUploading, setEditUploading] = useState(false)
   const [editAvatarError, setEditAvatarError] = useState<string | null>(null)
   const [avatarSaving, setAvatarSaving] = useState(false)
+  const [tab, setTab] = useState<'semua'|'karya'|'diskusi'|'tanya'>('semua')
+  const [tabInit, setTabInit] = useState(false)
+  const [tabUnread, setTabUnread] = useState<Map<string, number>>(new Map())
 
   // Isi picker editor dari cover_url yang tersimpan (sekali per komunitas).
   useEffect(() => {
@@ -583,6 +606,26 @@ export default function CommunityDetailPage() {
     )
     return unsubscribe
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, user?.id])
+
+  useEffect(() => {
+    if (!community || tabInit) return
+    setTabInit(true)
+    if (!community.is_smp_national_community && !isSmpStudent(profile)) setTab('karya')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [community?.id])
+
+  // Angka pesan baru tab dihitung sebelum ruang ditandai dibaca, lalu
+  // ruang ditandai dibaca (badge menu/lonceng hilang). Angka tab tetap
+  // terlihat sesi ini sampai tabnya diketuk.
+  useEffect(() => {
+    if (!id || !user) return
+    let cancelled = false
+    fetchCommunityTabUnread(id).then((m) => {
+      if (!cancelled) setTabUnread(m)
+      return markCommunityRead(id)
+    }).catch(() => undefined)
+    return () => { cancelled = true }
   }, [id, user?.id])
 
   // Fase 6 (070): saklar can_pin mentor (tanpa baris = tidak boleh pin
@@ -1075,7 +1118,15 @@ export default function CommunityDetailPage() {
   }
 
   const allPosts = posts ?? []
-  const pinnedPosts = allPosts.filter((p) => p.is_pinned)
+  const isCilikRoom = Boolean(community?.is_smp_national_community) || isSmpStudent(profile)
+  const isKarya = (p: StudentCommunityPost) =>
+    p.category === 'Sharing Works' || (p.attachment_type ?? '').startsWith('image/')
+  const isTanya = (p: StudentCommunityPost) =>
+    (p.title ?? '').includes('?') || p.body.includes('?')
+  const visiblePosts = allPosts.filter((p) =>
+    tab === 'semua' ? true : tab === 'karya' ? isKarya(p) : tab === 'tanya' ? isTanya(p) : !isKarya(p),
+  )
+  const pinnedPosts = tab === 'semua' ? allPosts.filter((p) => p.is_pinned) : []
 
   const memberNames = members.map((m) => m.name)
 
@@ -1133,7 +1184,10 @@ export default function CommunityDetailPage() {
     if (isSmpStudent(profile) && (author?.role === 'mentor' || author?.role === 'admin' || author?.role === 'founder')) {
       return 'Mentor Sineas'
     }
-    return author?.name ?? 'Anggota'
+    const full = author?.name ?? 'Anggota'
+    // Sineas Cilik: nama depan saja.
+    if (community?.is_smp_national_community || isSmpStudent(profile)) return full.split(' ')[0]
+    return full
   }
 
   /** Satu balasan + anak-anaknya (bertingkat, indent bertambah per tingkat, maks 3). */
@@ -1497,7 +1551,7 @@ export default function CommunityDetailPage() {
   function renderPostList(): ReactNode[] {
     const rows: ReactNode[] = []
     let lastDay = ''
-    for (const p of allPosts) {
+    for (const p of visiblePosts) {
       const key = dayKeyOf(new Date(p.created_at))
       if (key !== lastDay) {
         lastDay = key
@@ -1553,6 +1607,34 @@ export default function CommunityDetailPage() {
             <Icon name="kebab" size={22} />
           </button>
         </header>
+
+        {isCilikRoom && (
+          <div className="community-hero">
+            <img src="/sineas-cilik/saka-kirana-sapa.svg" alt="Saka dan Kirana" />
+            <div>
+              <h1>Halo, Sineas Cilik!</h1>
+              <p>Berbagi karya dan bertanya. Postingan diperiksa mentor dulu. Tanpa pesan pribadi.</p>
+            </div>
+          </div>
+        )}
+        <div className="community-tabs" role="tablist" aria-label="Saring postingan">
+          {(isCilikRoom
+            ? [['semua','Semua'],['karya','Karya'],['tanya','Tanya']]
+            : [['karya','Karya'],['diskusi','Diskusi'],['tanya','Tanya'],['semua','Semua']]
+          ).map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={tab === key}
+              className={`community-tab${tab === key ? ' active' : ''}`}
+              onClick={() => {
+                setTab(key as typeof tab)
+                setTabUnread((m) => { const n = new Map(m); n.delete(key); return n })
+              }}>
+              {label}
+              {(tabUnread.get(key) ?? 0) > 0 ? (
+                <span className="nav-badge nav-badge-inline">{badgeLabel(tabUnread.get(key) ?? 0)} baru</span>
+              ) : null}
+            </button>
+          ))}
+        </div>
 
         {notice && (
           <p className="notice-box" style={{ margin: '0.75rem 1rem 0' }}>
@@ -1714,12 +1796,12 @@ export default function CommunityDetailPage() {
               </p>
             )}
 
-            <div className="chat-list" style={{ maxHeight: '60vh' }}>
-              {allPosts.length === 0 ? (
+            <div className={!isCilikRoom && tab === 'karya' ? 'community-gallery' : 'chat-list'} style={!isCilikRoom && tab === 'karya' ? undefined : { maxHeight: '60vh' }}>
+              {visiblePosts.length === 0 ? (
                 <p className="empty" style={{ background: 'transparent', border: 'none' }}>
                   {searchTerm !== ''
                     ? 'Tidak ada postingan yang cocok.'
-                    : 'Belum ada postingan di komunitas ini.'}
+                    : 'Belum ada postingan di tab ini.'}
                 </p>
               ) : (
                 renderPostList()
@@ -1786,6 +1868,9 @@ export default function CommunityDetailPage() {
                       onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
                     />
                   </label>
+                  {file && file.type.startsWith('image/') && (
+                    <img src={URL.createObjectURL(file)} alt="Pratinjau gambar" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 10 }} />
+                  )}
                   {file && (
                     <span className="muted">
                       {file.name} ({Math.round(file.size / 1024)} KB){' '}
