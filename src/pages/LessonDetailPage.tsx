@@ -35,6 +35,7 @@ import {
   fetchProfileNames,
   fetchQuizAttempts,
   fetchQuizzesForLessons,
+  fetchSubmissionFiles,
   fetchSubmissions,
   markLessonCompleted,
   markLessonStarted,
@@ -48,7 +49,8 @@ import {
   isImageAttachment,
   uploadDiscussionAttachment,
 } from '../lib/discussionAttachments'
-import { isMissingTableError } from '../lib/guarded'
+import { fmtDateOnly, isMissingTableError } from '../lib/guarded'
+import { smpRubricLevelLabel } from '../lib/smpBadges'
 import { isSmpCourse } from '../lib/jenjang'
 import SmpLessonView from '../components/SmpLessonView'
 import VideoAjarPlayer from '../components/VideoAjarPlayer'
@@ -63,6 +65,8 @@ import type {
   LiveClass,
   Quiz,
   QuizAttempt,
+  Submission,
+  SubmissionFile,
 } from '../lib/types'
 import { friendlyError } from '../lib/friendlyError'
 
@@ -282,6 +286,12 @@ export default function LessonDetailPage() {
   const [quizError, setQuizError] = useState<string | null>(null)
   const [discussionError, setDiscussionError] = useState<string | null>(null)
   const [submittedAssignment, setSubmittedAssignment] = useState(false)
+  // Pengiriman terbaru saya per tugas pertemuan ini + file-nya, supaya
+  // nilai mentor + preview foto tertera di kartu langkah Penugasan
+  // Terstruktur, bukan hanya di halaman tugas (Arif 21 Des 21:52 WIB).
+  const [myLatestSubs, setMyLatestSubs] = useState<Record<string, Submission>>({})
+  const [mySubFiles, setMySubFiles] = useState<Record<string, SubmissionFile[]>>({})
+  const [mySubFileUrls, setMySubFileUrls] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   // Kelas live (015), lampiran diskusi (086).
   const [mentorId, setMentorId] = useState<string | null>(null)
@@ -818,6 +828,41 @@ export default function LessonDetailPage() {
                 setSubmittedAssignment(
                   subs.some((s) => assignIds.has(s.assignment_id) && !s.is_draft),
                 )
+                const latest: Record<string, Submission> = {}
+                for (const sub of subs) {
+                  if (!assignIds.has(sub.assignment_id) || sub.is_draft) continue
+                  const cur = latest[sub.assignment_id]
+                  if (!cur || +new Date(sub.submitted_at) > +new Date(cur.submitted_at)) {
+                    latest[sub.assignment_id] = sub
+                  }
+                }
+                setMyLatestSubs(latest)
+                // File + signed URL pengiriman terbaru (bucket privat);
+                // gagal muat tidak merusak kartu langkah.
+                const latestList = Object.values(latest)
+                if (latestList.length > 0) {
+                  const entries = await Promise.all(latestList.map(async (sub) => {
+                    try {
+                      return [sub.id, await fetchSubmissionFiles(sub.id)] as const
+                    } catch {
+                      return [sub.id, [] as SubmissionFile[]] as const
+                    }
+                  }))
+                  if (!cancelled) {
+                    setMySubFiles(Object.fromEntries(entries))
+                    const paths = entries.flatMap(([, rows]) => rows.map((f) => f.file_path))
+                    if (paths.length > 0) {
+                      const { data } = await supabase.storage
+                        .from('submission-files')
+                        .createSignedUrls(paths, 3600)
+                      const map: Record<string, string> = {}
+                      for (const x of data ?? []) {
+                        if (x.signedUrl && x.path) map[x.path] = x.signedUrl
+                      }
+                      if (!cancelled) setMySubFileUrls(map)
+                    }
+                  }
+                }
               }
             } catch {
               if (!cancelled) setSubmittedAssignment(false)
@@ -2089,14 +2134,81 @@ export default function LessonDetailPage() {
           ) : assignError ? (
             <p className="error-box">{assignError}</p>
           ) : (
-            <ul>
-              {assignments.map((a) => (
-                <li key={a.id}>
-                  <Link to={`/tugas/${a.id}`}><strong>{a.title}</strong></Link>
-                  {a.description ? `, ${excerpt(a.description, 140)}` : ''} (maks. {a.max_score})
-                </li>
-              ))}
-            </ul>
+            <div className="tugas-step-list">
+              {assignments.map((a) => {
+                const sub = myLatestSubs[a.id] ?? null
+                const files = sub ? (mySubFiles[sub.id] ?? []) : []
+                const isImg = (name: string) =>
+                  /\.(jpe?g|png|webp|gif|heic|heif|svg)$/i.test(name)
+                const images = files.filter((f) => isImg(f.file_name) && mySubFileUrls[f.file_path])
+                const others = files.filter((f) => !(isImg(f.file_name) && mySubFileUrls[f.file_path]))
+                const graded = sub !== null && sub.score !== null
+                const hasil = !sub
+                  ? null
+                  : !graded
+                    ? '⏳ Menunggu dinilai mentor'
+                    : smpLesson
+                      ? `⭐ ${smpRubricLevelLabel(sub.score) ?? 'Sudah dinilai'}`
+                      : `Nilai ${sub.score}/${a.max_score}`
+                return (
+                  <div key={a.id} className="tugas-step-card">
+                    <Link to={`/tugas/${a.id}`}><strong>{a.title}</strong></Link>
+                    {a.description && (
+                      <p className="tugas-step-desc">{excerpt(a.description, 140)}</p>
+                    )}
+                    <div className="tugas-pills tugas-step-pills">
+                      <span className={`tugas-pill ${sub ? 'is-done' : ''}`}>
+                        {sub ? '✓ Terkumpul' : 'Belum dikumpulkan'}
+                      </span>
+                      {hasil && (
+                        <span className={`tugas-pill ${graded ? 'is-result' : 'is-waiting'}`}>
+                          {hasil}
+                        </span>
+                      )}
+                      {!smpLesson && <span className="tugas-pill">Nilai maks. {a.max_score}</span>}
+                    </div>
+                    {sub && (
+                      <p className="tugas-step-meta">
+                        Terkumpul {fmtDateOnly(sub.submitted_at)}
+                        {graded && sub.graded_at ? ` · Dinilai ${fmtDateOnly(sub.graded_at)}` : ''}
+                      </p>
+                    )}
+                    {sub?.feedback && (
+                      <div className="tugas-mentor-note">
+                        <strong>Catatan mentor</strong>
+                        <p>{sub.feedback}</p>
+                      </div>
+                    )}
+                    {images.length > 0 && (
+                      <div className="tugas-thumbs">
+                        {images.map((f) => (
+                          <a key={f.id} href={mySubFileUrls[f.file_path]} target="_blank"
+                            rel="noreferrer" className="tugas-thumb" title={f.file_name}>
+                            <img src={mySubFileUrls[f.file_path]} alt={f.file_name} loading="lazy" />
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                    {others.length > 0 && (
+                      <ul className="tugas-files">
+                        {others.map((f) => (
+                          <li key={f.id}>
+                            {mySubFileUrls[f.file_path]
+                              ? <a href={mySubFileUrls[f.file_path]} target="_blank" rel="noreferrer">📎 {f.file_name}</a>
+                              : <>📎 {f.file_name}</>}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="tugas-step-action">
+                      <Link to={`/tugas/${a.id}`} className="btn btn-secondary">
+                        {sub ? 'Buka Tugas / Kirim Ulang' : 'Kerjakan Tugas'}
+                      </Link>
+                    </p>
+                  </div>
+                )
+              })}
+            </div>
           )}
         </>,
       )}

@@ -257,3 +257,30 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
 }
 .tugas-history { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
 .tugas-history li { display: grid; gap: .25rem; }
+
+/* --- Penugasan Terstruktur: nilai mentor tertera di langkah (21 Des 2026) --- */
+.tugas-pill.is-waiting { background: #fff3cf; color: #7a5b00; }
+.cilik-proof-card {
+  background: #fff; border: 1.5px solid var(--film-green, #16865e);
+  border-radius: 16px; padding: 1rem 1.1rem; margin-bottom: .6rem;
+}
+.cilik-proof-pills { display: flex; flex-wrap: wrap; gap: .45rem; }
+.cilik-grade-badge {
+  display: grid; gap: .1rem; justify-items: center; text-align: center;
+  background: var(--navy, #172438); color: #fff; border-radius: 14px;
+  padding: .85rem 1rem; margin: .8rem 0 .2rem;
+}
+.cilik-grade-label { font-size: .82rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mint, #a3e6c4); }
+.cilik-grade-badge strong { font-size: 1.55rem; line-height: 1.2; }
+.cilik-grade-date { font-size: .88rem; color: #d7e3f2; }
+.cilik-proof-meta { margin: .6rem 0 0; color: #41546c; font-size: .94rem; }
+.cilik-proof-note { margin: .7rem 0 0; line-height: 1.55; color: var(--text, #1c2733); }
+.cilik-proof-card .tugas-mentor-note { margin-top: .8rem; }
+.cilik-instruksi { margin: .7rem 0 0; }
+.cilik-rubric span.is-achieved { background: var(--film-green, #16865e); color: #fff; }
+.tugas-step-list { display: grid; gap: .9rem; }
+.tugas-step-card { border: 1px solid var(--light-grey, #e8edf3); border-radius: 16px; padding: 1rem 1.1rem; background: #fff; }
+.tugas-step-desc { margin: .35rem 0 0; color: #41546c; line-height: 1.55; }
+.tugas-step-pills { margin: .7rem 0 0; }
+.tugas-step-meta { margin: .55rem 0 0; color: #41546c; font-size: .92rem; }
+.tugas-step-action { margin: .9rem 0 0; }

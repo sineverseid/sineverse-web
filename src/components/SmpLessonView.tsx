@@ -153,6 +153,9 @@ export default function SmpLessonView({
   const [processNote, setProcessNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitNotice, setSubmitNotice] = useState<string | null>(null)
+  // Sesudah terkumpul form kirim ulang + instruksi panjang disembunyi-
+  // kan (Arif 21 Des 21:52 WIB): layar fokus ke bukti + nilai mentor.
+  const [resubmitOpen, setResubmitOpen] = useState(false)
   const [videoDoneLocal, setVideoDoneLocal] = useState(false)
   const detail = meetingNumber !== null ? CILIK_DETAIL[meetingNumber] : undefined
   const assignment = assignments[0] ?? null
@@ -663,6 +666,7 @@ export default function SmpLessonView({
           uploaded.map((u) => ({ file_path: u.path, file_name: u.name, file_size: u.size })))
       }
       setUploadFiles([]); setProcessNote('')
+      setResubmitOpen(false)
       markDone('penugasan')
       await loadSubs()
       setSubmitNotice('Terkumpul! Lanjut ke Forum.')
@@ -679,8 +683,22 @@ export default function SmpLessonView({
     const kind = assignment.evidence_kind ?? 'teks'
     return (
       <div className="cilik-submit-card">
-        <strong>{assignment.title}</strong>
-        {assignment.description?.trim() && <Paragraphs text={assignment.description.trim()} />}
+        {submitted ? (
+          <>
+            <strong>Kirim ulang tugas</strong>
+            {assignment.description?.trim() && (
+              <details className="cilik-read-more cilik-instruksi">
+                <summary>Baca instruksi tugas</summary>
+                <Paragraphs text={assignment.description.trim()} />
+              </details>
+            )}
+          </>
+        ) : (
+          <>
+            <strong>{assignment.title}</strong>
+            {assignment.description?.trim() && <Paragraphs text={assignment.description.trim()} />}
+          </>
+        )}
         <p className="cilik-note">Yang kamu kumpulkan: {EVIDENCE_LABEL[kind] ?? EVIDENCE_LABEL.teks}</p>
         <label className="cilik-field">
           Unggah hasil tugasmu
@@ -701,29 +719,61 @@ export default function SmpLessonView({
         {submitNotice && <p className="cilik-forum-notice">{submitNotice}</p>}
         <button type="button" className="cilik-big-btn" disabled={submitting}
           onClick={() => void submitMission()}>
-          {submitting ? 'Mengunggah…' : submitted ? 'Kumpulkan Ulang Tugas' : 'Kumpulkan Tugas'}
+          {submitting ? 'Mengunggah…' : submitted ? 'Kirim Ulang' : 'Kumpulkan Tugas'}
         </button>
       </div>
     )
   }
 
+  const RUBRIC_ICON: Record<number, string> = { 1: '🌱', 2: '⭐', 3: '🌟', 4: '🏆' }
+  const isImageName = (name: string) => /\.(jpe?g|png|webp|gif|heic|heif|svg)$/i.test(name)
+
+  // Bukti terkumpul + nilai mentor TERTERA JELAS di langkah ini
+  // (Arif 21 Des 21:52 WIB): pil Terkumpul, badge hasil rubrik besar,
+  // catatan mentor, tanggal dinilai, foto preview thumbnail frame pas
+  // (pola .tugas-thumbs halaman tugas), ketuk untuk ukuran penuh.
   const renderProof = () => {
     if (!submitted) return null
+    const graded = latestSub !== null && latestSub.score !== null
+    const hasil = graded ? (smpRubricLevelLabel(latestSub.score) ?? 'Sudah dinilai') : null
+    const images = latestFiles.filter((f) => isImageName(f.file_name) && subFileUrls[f.file_path])
+    const others = latestFiles.filter((f) => !(isImageName(f.file_name) && subFileUrls[f.file_path]))
     return (
-      <div className="cilik-done-card">
-        <strong>✓ Tugas sudah terkumpul</strong>
-        {assignment && <p>{assignment.title}</p>}
+      <div className="cilik-proof-card">
+        <div className="cilik-proof-pills">
+          <span className="tugas-pill is-done">✓ Terkumpul</span>
+          {latestSub && !graded && (
+            <span className="tugas-pill is-waiting">⏳ Menunggu dinilai mentor</span>
+          )}
+        </div>
+        {graded && hasil && (
+          <div className="cilik-grade-badge" aria-label={`Nilai mentor: ${hasil}`}>
+            <span className="cilik-grade-label">Nilai dari mentor</span>
+            <strong>{RUBRIC_ICON[latestSub.score ?? 0] ?? '⭐'} {hasil}</strong>
+            {latestSub.graded_at && (
+              <span className="cilik-grade-date">Dinilai {fmtDateOnly(latestSub.graded_at)}</span>
+            )}
+          </div>
+        )}
         {latestSub ? (
           <>
-            <p>
-              Terkumpul {fmtDateOnly(latestSub.submitted_at)} ·{' '}
-              {latestSub.score === null
-                ? 'Menunggu dinilai mentor'
-                : `Hasil: ${smpRubricLevelLabel(latestSub.score) ?? 'Sudah dinilai'}`}
+            <p className="cilik-proof-meta">
+              {assignment ? `${assignment.title} · ` : ''}
+              Terkumpul {fmtDateOnly(latestSub.submitted_at)}
             </p>
-            {latestFiles.length > 0 && (
-              <ul className="cilik-file-list">
-                {latestFiles.map((f) => (
+            {images.length > 0 && (
+              <div className="tugas-thumbs">
+                {images.map((f) => (
+                  <a key={f.id} href={subFileUrls[f.file_path]} target="_blank" rel="noreferrer"
+                    className="tugas-thumb" title={f.file_name}>
+                    <img src={subFileUrls[f.file_path]} alt={f.file_name} loading="lazy" />
+                  </a>
+                ))}
+              </div>
+            )}
+            {others.length > 0 && (
+              <ul className="tugas-files">
+                {others.map((f) => (
                   <li key={f.id}>
                     {subFileUrls[f.file_path]
                       ? <a href={subFileUrls[f.file_path]} target="_blank" rel="noreferrer">📎 {f.file_name}</a>
@@ -732,11 +782,20 @@ export default function SmpLessonView({
                 ))}
               </ul>
             )}
-            {latestSub.content && <p>Catatan prosesmu: {latestSub.content}</p>}
-            {latestSub.feedback && <p>Catatan mentor: {latestSub.feedback}</p>}
+            {latestSub.feedback && (
+              <div className="tugas-mentor-note">
+                <strong>Catatan mentor</strong>
+                <p>{latestSub.feedback}</p>
+              </div>
+            )}
+            {latestSub.content && (
+              <p className="cilik-proof-note">
+                <strong>Catatan prosesmu:</strong> {latestSub.content}
+              </p>
+            )}
           </>
         ) : (
-          <p>Sudah diterima mentor.</p>
+          <p className="cilik-proof-meta">Sudah diterima mentor.</p>
         )}
       </div>
     )
@@ -905,11 +964,28 @@ export default function SmpLessonView({
             </details>
           )}
           {renderProof()}
-          {renderSubmitForm()}
+          {submitted ? (
+            <>
+              {!resubmitOpen && submitNotice && (
+                <p className="cilik-forum-notice">{submitNotice}</p>
+              )}
+              <button type="button" className="cilik-back-btn" aria-expanded={resubmitOpen}
+                onClick={() => setResubmitOpen((v) => !v)}>
+                {resubmitOpen ? 'Tutup kirim ulang' : 'Kirim ulang tugas'}
+              </button>
+              {resubmitOpen && renderSubmitForm()}
+            </>
+          ) : renderSubmitForm()}
           <div className="cilik-rubric" aria-label="Rubrik sederhana">
             <strong>Penilaian mentor:</strong>
-            <span>🌱 Perlu Latihan Lagi</span><span>⭐ Sudah Bisa</span>
-            <span>🌟 Bagus</span><span>🏆 Luar Biasa</span>
+            {([1, 2, 3, 4] as const).map((level) => (
+              <span key={level}
+                className={latestSub?.score === level ? 'is-achieved' : undefined}>
+                {level === 1 ? '🌱 Perlu Latihan Lagi' : level === 2 ? '⭐ Sudah Bisa'
+                  : level === 3 ? '🌟 Bagus' : '🏆 Luar Biasa'}
+                {latestSub?.score === level ? ' ✓' : ''}
+              </span>
+            ))}
           </div>
           <button type="button" className="cilik-big-btn" disabled={!submitted} onClick={() => goStep(4)}>
             {submitted ? 'Lanjut Forum' : 'Kumpulkan Tugas Dulu'}
