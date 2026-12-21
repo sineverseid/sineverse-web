@@ -159,24 +159,46 @@ create trigger trg_guard_final_practice_182
   for each row execute function public.guard_final_practice_unlocked();
 
 -- Rating mentor: hanya setelah sertifikat kursus terbit (gerbang
--- yang sama dengan Ulasan Kursus migrasi 174).
+-- yang sama dengan Ulasan Kursus migrasi 174). Pemeriksaan lewat
+-- fungsi security definer: subquery policy lama ke profiles kena
+-- RLS profiles (profil mentor tidak terbaca siswa), sehingga rating
+-- sah pun selalu tertolak — terbukti saat uji migrasi ini.
+create or replace function public.mentor_rating_allowed(
+  p_student uuid,
+  p_mentor uuid,
+  p_course uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.profiles p
+                 where p.id = p_student and p.role = 'siswa')
+     and exists (select 1 from public.enrollments e
+                 where e.user_id = p_student and e.course_id = p_course)
+     and exists (select 1 from public.certificates cert
+                 where cert.user_id = p_student
+                   and cert.course_id = p_course
+                   and cert.type = 'course')
+     and exists (select 1 from public.profiles p
+                 where p.id = p_mentor and p.role = 'mentor')
+     and (exists (select 1 from public.courses c
+                  where c.id = p_course and c.mentor_id = p_mentor)
+          or exists (select 1 from public.course_teachers ct
+                     where ct.course_id = p_course and ct.user_id = p_mentor));
+$$;
+
+revoke all on function public.mentor_rating_allowed(uuid, uuid, uuid) from public, anon;
+grant execute on function public.mentor_rating_allowed(uuid, uuid, uuid) to authenticated;
+
 drop policy if exists mentor_ratings_insert on public.mentor_ratings;
 create policy mentor_ratings_insert on public.mentor_ratings
   for insert to authenticated
   with check (
     student_id = auth.uid()
-    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'siswa')
-    and exists (select 1 from public.enrollments e
-                where e.user_id = auth.uid() and e.course_id = mentor_ratings.course_id)
-    and exists (select 1 from public.certificates cert
-                where cert.user_id = auth.uid()
-                  and cert.course_id = mentor_ratings.course_id
-                  and cert.type = 'course')
-    and exists (select 1 from public.profiles p where p.id = mentor_ratings.mentor_id and p.role = 'mentor')
-    and (exists (select 1 from public.courses c
-                 where c.id = mentor_ratings.course_id and c.mentor_id = mentor_ratings.mentor_id)
-         or exists (select 1 from public.course_teachers ct
-                    where ct.course_id = mentor_ratings.course_id and ct.user_id = mentor_ratings.mentor_id))
+    and public.mentor_rating_allowed(student_id, mentor_id, course_id)
   );
 
 drop policy if exists mentor_ratings_update on public.mentor_ratings;
@@ -185,10 +207,7 @@ create policy mentor_ratings_update on public.mentor_ratings
   using (student_id = auth.uid())
   with check (
     student_id = auth.uid()
-    and exists (select 1 from public.certificates cert
-                where cert.user_id = auth.uid()
-                  and cert.course_id = mentor_ratings.course_id
-                  and cert.type = 'course')
+    and public.mentor_rating_allowed(student_id, mentor_id, course_id)
   );
 
 commit;
