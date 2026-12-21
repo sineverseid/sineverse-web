@@ -37,6 +37,7 @@ import { useAuth } from '../context/AuthContext'
 import { courseIllustration, GRADEBOOK_WEIGHTS, PASSING_GRADE, rpsWeekLabel } from '../lib/brand'
 import { isSmpCourse } from '../lib/jenjang'
 import { computeSmpBadges, SMP_RUBRIC_LEVELS } from '../lib/smpBadges'
+import { fetchCilikQuizScores } from '../lib/cilikQuiz'
 import {
   avgOrNull,
   bestScoresByQuiz,
@@ -213,6 +214,9 @@ export default function CourseDetailPage() {
   const [mySubmissions, setMySubmissions] = useState<Submission[]>([])
   const [stepsFailed, setStepsFailed] = useState(false)
   const [cilikUnlocked, setCilikUnlocked] = useState<Record<string, boolean> | null>(null)
+  // Posttest Cilik yang sudah dikerjakan, untuk syarat badge modul
+  // (sama dengan Beranda/Profil dan server migrasi 200).
+  const [cilikPosttestDone, setCilikPosttestDone] = useState<Set<string>>(new Set())
   // Pengakuan Kelas Daring tersimpan (migrasi 164): kunci
   // `${lessonId}:${liveClassId}` milik siswa ini. Gagal dimuat bukan
   // fail-open — langkahnya tetap belum selesai sampai siswa mengakui
@@ -656,6 +660,22 @@ export default function CourseDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, course?.id, modules.length])
 
+  useEffect(() => {
+    if (!user || !course || !isSmpCourse(course)) return
+    let alive = true
+    fetchCilikQuizScores(user.id)
+      .then((rows) => {
+        if (alive) {
+          setCilikPosttestDone(
+            new Set(rows.filter((q) => q.kind === 'akhir').map((q) => q.lesson_id)),
+          )
+        }
+      })
+      .catch(() => {})
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, course?.id])
+
   if (loading) {
     return (
       <div className="page">
@@ -862,7 +882,7 @@ export default function CourseDetailPage() {
     return !prevAssignments.every((a) => submittedAssignmentIds.has(a.id))
   }
   const smpBadges = smpCourse
-    ? computeSmpBadges(modules, courseAssignments, submittedAssignmentIds)
+    ? computeSmpBadges(modules, courseAssignments, submittedAssignmentIds, cilikPosttestDone)
     : []
   const smpFinalAssignment = smpCourse
     ? (courseAssignments.find((a) => a.kind === 'final_practice') ?? null)

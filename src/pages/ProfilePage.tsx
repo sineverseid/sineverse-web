@@ -66,7 +66,9 @@ export default function ProfilePage() {
         ])
         const enrolledIds = new Set(enrollments.map((e) => e.course_id))
         const smpCourses = courses.filter((c) => enrolledIds.has(c.id) && isSmpCourse(c))
-        const submittedIds = new Set(submissions.map((s) => s.assignment_id))
+        const submittedIds = new Set(
+          submissions.filter((s) => !s.is_draft).map((s) => s.assignment_id),
+        )
         const quizScores = await fetchCilikQuizScores(user!.id).catch(() => [])
         const posttestDone = new Set(
           quizScores.filter((q) => q.kind === 'akhir').map((q) => q.lesson_id),
