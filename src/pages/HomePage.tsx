@@ -281,6 +281,7 @@ export default function HomePage() {
   const [submissions, setSubmissions] = useState<Submission[]>([])
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [lessonCourse, setLessonCourse] = useState<Map<string, string>>(new Map())
+  const [lessonOrder, setLessonOrder] = useState<Map<string, number>>(new Map())
   const [lessonTotals, setLessonTotals] = useState<Map<string, number>>(new Map())
   // P72: profil gagal dimuat tidak boleh jatuh ke dashboard siswa.
   // Sinyal "masih dimuat" datang dari AuthContext (profileLoading), bukan
@@ -418,6 +419,7 @@ export default function HomePage() {
           // hitung progres per course, dan daftar tugasnya. Diambil paralel
           // (bukan satu per satu) supaya Beranda tidak lama memuat.
           const lessonCourseMap = new Map<string, string>()
+          const lessonOrderMap = new Map<string, number>()
           const lessonIds: string[] = []
           const totals = new Map<string, number>()
           const lessonsPerCourse = await Promise.all(
@@ -425,13 +427,15 @@ export default function HomePage() {
           )
           for (const { courseId, lessons } of lessonsPerCourse) {
             totals.set(courseId, lessons.length)
-            for (const l of lessons) {
+            lessons.forEach((l, i) => {
               lessonCourseMap.set(l.id, courseId)
+              lessonOrderMap.set(l.id, i)
               lessonIds.push(l.id)
-            }
+            })
           }
           if (cancelled) return
           setLessonCourse(lessonCourseMap)
+          setLessonOrder(lessonOrderMap)
           setLessonTotals(totals)
           // Dashboard siswa: tugas, feedback, proyek, sekolah, event.
           // Semua best-effort: tabel yang belum ada → daftar kosong.
@@ -559,6 +563,7 @@ export default function HomePage() {
             enrolledIds={enrolledIds}
             progress={progress}
             lessonCourse={lessonCourse}
+            lessonOrder={lessonOrder}
             lessonTotals={lessonTotals}
             interests={profile?.interests ?? []}
             projects={projects}

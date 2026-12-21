@@ -159,12 +159,15 @@ export default function SmpHome({
     )
     .slice(0, 3)
 
-  // Tugas yang belum dikumpulkan, tenggat terdekat dulu.
+  // Tugas & Tenggat hanya tugas pertemuan yang sedang terbuka
+  // (belum terkunci, belum terkumpul). Tugas pertemuan berikutnya
+  // yang masih terkunci tidak ditampilkan di Beranda (21 Des 2026).
   const submittedIds = primary?.submittedIds ?? new Set<string>()
-  const tasks = (primary?.assignments ?? [])
+  const tasks = (primary?.lessonStates ?? [])
+    .filter((s) => !s.locked && !s.submitted)
+    .flatMap((s) => s.assignments)
     .filter((a) => !submittedIds.has(a.id))
     .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))
-    .slice(0, 5)
   const lessonOfAssignment = new Map<string, number>()
   for (const s of primary?.lessonStates ?? []) {
     for (const a of s.assignments) lessonOfAssignment.set(a.id, s.meetingNumber)
@@ -198,9 +201,11 @@ export default function SmpHome({
             >
               Lanjut Belajar →
             </Link>
-            <Link to="/proyek-smp" className="btn btn-outline-light">
-              Film Solo Saya
-            </Link>
+            {module5Started && (
+              <Link to="/proyek-smp" className="btn btn-outline-light">
+                Film Solo Saya
+              </Link>
+            )}
           </div>
           {!primary && available && (
             <p className="hero-note">
@@ -454,8 +459,8 @@ export default function SmpHome({
             <h2>Tugas &amp; Tenggat</h2>
             {tasks.length === 0 ? (
               <div className="empty-card">
-                <h3>Tidak ada tugas</h3>
-                <p>Nanti tampil di sini.</p>
+                <h3>Tidak ada tugas sekarang</h3>
+                <p>Tugas pertemuan berikutnya tampil setelah terbuka.</p>
               </div>
             ) : (
               <ul className="discussion-list">
@@ -480,6 +485,7 @@ export default function SmpHome({
             )}
           </section>
 
+          {module5Started && (
           <section className="section">
             <h2>Proyek Film Solo</h2>
             <ul className="discussion-list">
@@ -518,6 +524,7 @@ export default function SmpHome({
               </li>
             </ul>
           </section>
+          )}
 
           <section className="section">
             <div className="dash-section-head">

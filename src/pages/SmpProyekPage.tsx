@@ -97,6 +97,7 @@ export default function SmpProyekPage() {
   }
 
   const module5 = progress?.lessonStates.filter((s) => s.module.order_index === 5) ?? []
+  const module5Started = module5.some((s) => !s.locked)
   const journalSubmissions = (progress?.submissions ?? []).filter((s) => !s.is_draft).filter((s) =>
     module5.some((stage) => stage.assignments.some((a) => a.id === s.assignment_id)),
   )
@@ -119,7 +120,19 @@ export default function SmpProyekPage() {
       />
       {error && <p className="error-box">{error}</p>}
       {!loaded && !error ? <p className="muted">Memuat proyekmu…</p> : null}
+      {loaded && progress && !module5Started ? (
+        <section className="smp-card" aria-label="Proyek Film Solo terkunci">
+          <h2>Masih terkunci</h2>
+          <p>Terbuka di Modul 5. Selesaikan pertemuan sebelumnya dulu, ya.</p>
+          <p>
+            <Link to="/akademi" className="btn btn-primary">
+              Lanjut Belajar
+            </Link>
+          </p>
+        </section>
+      ) : null}
 
+      {(!loaded || !progress || module5Started) && (<>
       <section className="smp-card" aria-label="Film solo saya">
         <h2>Film Solo Saya</h2>
         <p>
@@ -271,6 +284,7 @@ export default function SmpProyekPage() {
           </ul>
         )}
       </section>
+      </>)}
     </div>
   )
 }
