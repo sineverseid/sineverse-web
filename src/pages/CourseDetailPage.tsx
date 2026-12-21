@@ -1065,9 +1065,9 @@ export default function CourseDetailPage() {
       ) : undefined
     return (
       <>
-        {meetingStepCard(
+        {pretests.length > 0 && meetingStepCard(
           lesson.id, 0, 'Pretest', pretestDone, false, '',
-          pretests.length === 0 ? <p className="no-content">Belum ada pretest. Langkah ini otomatis selesai.</p> : quizBody(pretests),
+          quizBody(pretests),
           quizAction(pretests),
         )}
         {meetingStepCard(
@@ -1111,19 +1111,17 @@ export default function CourseDetailPage() {
           lesson.id, 3, 'Presentasi', materiDone, lockedMateri, firstUnfinished,
           ppt.length === 0 ? <p className="no-content">Belum ada presentasi. Baca materi inti di langkah 2.</p> : resourceRows(ppt),
         )}
-        {meetingStepCard(
+        {artikel.length > 0 && meetingStepCard(
           lesson.id, 4, 'Referensi Bacaan', materiDone, lockedMateri, firstUnfinished,
-          artikel.length === 0 ? <p className="no-content">Belum ada referensi luar. Bahan utama ada di materi inti langkah 2.</p> : resourceRows(artikel),
+          resourceRows(artikel),
         )}
-        {meetingStepCard(
+        {lain.length > 0 && meetingStepCard(
           lesson.id, 5, 'Pendukung Lainnya', materiDone, lockedMateri, firstUnfinished,
-          lain.length === 0 ? <p className="no-content">Belum ada pendukung lain. Baca materi inti di langkah 2.</p> : resourceRows(lain),
+          resourceRows(lain),
         )}
-        {meetingStepCard(
-          lesson.id, 6, 'Tugas', tugasDone, lockedTugas, firstUnfinished,
-          lessonAssignments.length === 0 ? (
-            <p className="no-content">Belum ada tugas. Langkah ini otomatis selesai.</p>
-          ) : (
+        {lessonAssignments.length > 0 && meetingStepCard(
+          lesson.id, 6, 'Penugasan Terstruktur', tugasDone, lockedTugas, firstUnfinished,
+          (
             <ul className="list">
               {lessonAssignments.map((a) => (
                 <li key={a.id}>
@@ -1134,11 +1132,9 @@ export default function CourseDetailPage() {
             </ul>
           ),
         )}
-        {meetingStepCard(
+        {upcomingLive.length > 0 && meetingStepCard(
           lesson.id, 7, 'Tautan Kelas Daring', vconDone, lockedVcon, firstUnfinished,
-          upcomingLive.length === 0 ? (
-            <p className="no-content">Belum ada kelas daring. Langkah ini otomatis selesai.</p>
-          ) : (
+          (
             <>
               <p>Tautan kelas daring pertemuan ini:</p>
               <ul className="list">
@@ -1195,9 +1191,9 @@ export default function CourseDetailPage() {
             FORUM ›
           </Link>,
         )}
-        {meetingStepCard(
+        {posttests.length > 0 && meetingStepCard(
           lesson.id, 9, 'Posttest', posttestDone, lockedPosttest, firstUnfinished,
-          posttests.length === 0 ? <p className="no-content">Belum ada posttest. Langkah ini otomatis selesai.</p> : quizBody(posttests),
+          quizBody(posttests),
           quizAction(posttests),
         )}
       </>
@@ -1616,9 +1612,9 @@ export default function CourseDetailPage() {
 
   const tugasPanel = (
     <section className="section" aria-label="Tugas">
-      <h2>Tugas</h2>
+      <h2>Penugasan Terstruktur</h2>
       {courseAssignments.length === 0 ? (
-        <p className="empty">Belum ada tugas di kursus ini.</p>
+        <p className="empty">Belum ada penugasan terstruktur di kursus ini.</p>
       ) : (
         <div className="course-list">
           {courseAssignments.map((a) => {
