@@ -706,11 +706,11 @@ export default function FinalProjectDetailPage() {
             <form className="form" onSubmit={handleSaveSubmission}>
               <fieldset>
                 <legend>Jalur film kelulusan</legend>
-                <label>
+                <label className="checkbox-item">
                   <input type="radio" name="sub-path" checked={subPath === 'mandiri_rumah'} onChange={() => setSubPath('mandiri_rumah')} />{' '}
                   Mandiri di rumah — cukup kamera HP, subjek bebas
                 </label>
-                <label>
+                <label className="checkbox-item">
                   <input type="radio" name="sub-path" checked={subPath === 'karya_sudah_dibuat'} onChange={() => setSubPath('karya_sudah_dibuat')} />{' '}
                   Karya yang sudah dibuat — wajib bukti credit title
                 </label>

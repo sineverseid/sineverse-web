@@ -294,7 +294,7 @@ export default function FinalProjectsPage() {
           </label>
           <fieldset>
             <legend>Jalur film kelulusan</legend>
-            <label>
+            <label className="checkbox-item">
               <input
                 type="radio"
                 name="submission-path"
@@ -303,7 +303,7 @@ export default function FinalProjectsPage() {
               />{' '}
               Mandiri di rumah
             </label>
-            <label>
+            <label className="checkbox-item">
               <input
                 type="radio"
                 name="submission-path"
