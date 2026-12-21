@@ -1102,7 +1102,12 @@ export default function LessonDetailPage() {
       (r.kind === 'link' || (r.kind === 'reading' && r.url)) &&
       !r.title.startsWith('Materi Inti SINEVERSE'),
   )
-  const lainResources = materiResources.filter((r) => r.kind === 'image' || r.kind === 'file')
+  // Baris PPT presentasi Cilik (migrasi 206) diunduh dari kartu
+  // Presentasi langkah Kenali, bukan bahan pendukung terpisah.
+  const lainResources = materiResources.filter(
+    (r) => (r.kind === 'image' || r.kind === 'file')
+      && !r.title.startsWith('Presentasi PPT SINEVERSE'),
+  )
 
   // Kartu langkah hanya tampil bila langkah itu memang ada di pertemuan
   // ini. Sejak migrasi 186 (21 Des 2026) setiap pertemuan materi punya

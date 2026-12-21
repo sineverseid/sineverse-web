@@ -1007,7 +1007,10 @@ export default function CourseDetailPage() {
     const video = resources.filter((r) => r.kind === 'video')
     const ppt = resources.filter((r) => r.kind === 'pdf')
     const artikel = referensi
-    const lain = resources.filter((r) => r.kind === 'image' || r.kind === 'file')
+    const lain = resources.filter(
+      (r) => (r.kind === 'image' || r.kind === 'file')
+        && !r.title.startsWith('Presentasi PPT SINEVERSE'),
+    )
     const quizTitle = (q: Quiz) => {
       const kind = q.kind ?? 'quiz'
       return kind === 'pretest' || kind === 'posttest'

@@ -244,6 +244,11 @@ export default function SmpLessonView({
     (r) => r.kind === 'video' && r.file_path && r.title.startsWith('Video Bahan Ajar'),
   ) ?? null
   const presentasi = resources.find((r) => r.title.startsWith('Presentasi SINEVERSE')) ?? null
+  // File PPT presentasi (migrasi 206): preview inline memakai PDF
+  // presentasi di atas, tombol unduh mengambil PPT-nya.
+  const presentasiPpt = resources.find(
+    (r) => r.title.startsWith('Presentasi PPT SINEVERSE'),
+  ) ?? null
   const modul = resources.find((r) => r.title.startsWith('Modul Bahan Ajar')) ?? null
 
   const submitted = submittedAssignment || mySubs.length > 0
@@ -609,7 +614,7 @@ export default function SmpLessonView({
   const markPresentasiSeen = useCallback(() => markDone('presentasi'), [markDone])
   const markModulSeen = useCallback(() => markDone('modul'), [markDone])
 
-  const downloadPdf = async (r: LessonResource, key: string) => {
+  const downloadPdf = async (r: LessonResource, key: string, ext = 'pdf') => {
     markDone(key)
     if (!r.url) return
     try {
@@ -619,7 +624,7 @@ export default function SmpLessonView({
       const objectUrl = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = objectUrl
-      a.download = `${r.title}.pdf`
+      a.download = `${r.title.replace(/\s+—\s+/g, ' - ')}.${ext}`
       document.body.appendChild(a); a.click(); a.remove()
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 4000)
     } catch {
@@ -918,8 +923,10 @@ export default function SmpLessonView({
                 <>
                   <BahanPreview url={presentasi.url} title={presentasi.title} onSeen={markPresentasiSeen} />
                   <button type="button" className="cilik-back-btn"
-                    onClick={() => void downloadPdf(presentasi, 'presentasi')}>
-                    ⬇ Download Presentasi
+                    onClick={() => void (presentasiPpt?.url
+                      ? downloadPdf(presentasiPpt, 'presentasi', 'pptx')
+                      : downloadPdf(presentasi, 'presentasi'))}>
+                    ⬇ Download Presentasi (PPT)
                   </button>
                 </>
               ) : <p className="cilik-safe-note">Presentasi belum tersedia.</p>}
