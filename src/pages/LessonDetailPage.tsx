@@ -1011,6 +1011,38 @@ export default function LessonDetailPage() {
   )
   const lainResources = materiResources.filter((r) => r.kind === 'image' || r.kind === 'file')
 
+  // Kartu langkah hanya tampil bila langkah itu memang ada di pertemuan
+  // ini (21 Des 2026): Pretest hanya di pertemuan materi pertama tiap
+  // kursus, Posttest hanya di pertemuan terakhir, Referensi Luar /
+  // Pendukung Lainnya hanya bila ada isinya, Penugasan hanya bila ada
+  // tugas (Orientasi tidak punya), Tautan Kelas Daring hanya bila ada
+  // kelas yang dijadwalkan (info "belum dijadwalkan" tampil sebagai
+  // catatan satu baris di bawah strip alur, bukan kartu kosong).
+  // Bila data gagal dimuat, kartunya tetap tampil supaya pesan error
+  // terlihat. Indeks internal langkah (0-9) TIDAK berubah — kunci
+  // berurutan, ceklis per langkah, dan drawer tetap memakai indeks
+  // lama; yang dinamis hanya nomor tampil, berurutan 1..N mengikuti
+  // kartu yang benar-benar ada di pertemuan ini.
+  const showPretest = pretests.length > 0 || !!quizError
+  const showReferensi = artikelResources.length > 0
+  const showPendukung = lainResources.length > 0
+  const showTugas = assignments.length > 0 || !!assignError
+  const showVcon = upcomingLive.length > 0 || !!liveClassesError
+  const showPosttest = posttests.length > 0 || !!quizError
+  const visibleStepKeys = [
+    showPretest ? 'pretest' : null,
+    'materi',
+    'video',
+    'presentasi',
+    showReferensi ? 'referensi' : null,
+    showPendukung ? 'pendukung' : null,
+    showTugas ? 'tugas' : null,
+    showVcon ? 'vcon' : null,
+    'forum',
+    showPosttest ? 'posttest' : null,
+  ].filter((k): k is string => k !== null)
+  const stepNo = (key: string) => visibleStepKeys.indexOf(key) + 1
+
   // Badge peran di forum (D26, keputusan Arif 28 Nov 2026; label diubah
   // 28 Nov 08:57 atas perintah Arif: JANGAN pakai "Dosen"/"Mahasiswa"):
   // profiles.role penulis — siswa = "Siswa", mentor = "Mentor",
@@ -1814,7 +1846,7 @@ export default function LessonDetailPage() {
                 ? 'Sedang dipelajari'
                 : 'Belum dimulai'}
         </span>
-        <span>10 langkah berurutan</span>
+        <span>{visibleStepKeys.length} langkah berurutan</span>
       </div>
       <h1>{lesson.title}</h1>
 
@@ -1822,33 +1854,50 @@ export default function LessonDetailPage() {
         {/* 10 langkah Mentari (RENCANA.md §2): status dari derivasi nyata;
             warna tile mengikuti status (D23): hijau = selesai, redup =
             terkunci, putih = terbuka-belum-selesai. */}
-        <li className={flowClass(pretestDone, false)} title="Pretest">Pretest</li>
+        {showPretest && (
+          <li className={flowClass(pretestDone, false)} title="Pretest">Pretest</li>
+        )}
         <li className={flowClass(materiDone, lockedMateri)} title="Materi Inti SINEVERSE">Materi Inti</li>
         <li className={flowClass(videoDone, lockedMateri)} title={videoStepLabel}>{videoStepLabel}</li>
         <li className={flowClass(presentasiDone, lockedMateri)} title="Presentasi">Presentasi</li>
-        <li className={flowClass(referensiDone, lockedMateri)} title="Referensi Luar">Referensi Luar</li>
-        <li className={flowClass(pendukungDone, lockedMateri)} title="Pendukung Lainnya">Pendukung Lainnya</li>
-        <li className={flowClass(tugasDone, lockedTugas)} title="Penugasan Terstruktur">Tugas</li>
-        <li className={flowClass(vconDone, lockedVcon)} title="Tautan Kelas Daring">Tautan Kelas Daring</li>
+        {showReferensi && (
+          <li className={flowClass(referensiDone, lockedMateri)} title="Referensi Luar">Referensi Luar</li>
+        )}
+        {showPendukung && (
+          <li className={flowClass(pendukungDone, lockedMateri)} title="Pendukung Lainnya">Pendukung Lainnya</li>
+        )}
+        {showTugas && (
+          <li className={flowClass(tugasDone, lockedTugas)} title="Penugasan Terstruktur">Tugas</li>
+        )}
+        {showVcon && (
+          <li className={flowClass(vconDone, lockedVcon)} title="Tautan Kelas Daring">Tautan Kelas Daring</li>
+        )}
         <li className={flowClass(diskusiDone, lockedDiskusi)} title="Forum Diskusi">Forum</li>
-        <li className={flowClass(posttestDone, lockedPosttest)} title="Posttest">Posttest</li>
+        {showPosttest && (
+          <li className={flowClass(posttestDone, lockedPosttest)} title="Posttest">Posttest</li>
+        )}
       </ol>
       <p className="muted">
-        Kehadiran pertemuan ini: {attendanceDone ? 'Hadir' : 'Belum (selesaikan Pretest sampai Posttest)'}
+        Kehadiran pertemuan ini: {attendanceDone ? 'Hadir' : 'Belum (selesaikan semua langkah di pertemuan ini)'}
       </p>
+      {!showVcon && (
+        <p className="muted">
+          Kelas daring: belum ada yang dijadwalkan untuk pertemuan ini.
+          Bila mentor menjadwalkan kelas daring, tautannya akan muncul
+          sebagai langkah di halaman ini.
+        </p>
+      )}
 
       <p className="muted">Kerjakan berurutan dari nomor 1. Ketuk judul bagian untuk membukanya, hanya satu bagian terbuka dalam satu waktu.</p>
 
-      {activityCard(
+      {showPretest && activityCard(
         0,
-        '1. Pretest',
+        `${stepNo('pretest')}. Pretest`,
         pretestDone,
         false,
         <>
           {quizError ? (
             <p className="error-box">{quizError}</p>
-          ) : pretests.length === 0 ? (
-            <p className="empty">Belum tersedia.</p>
           ) : (
             quizCardItems(pretests)
           )}
@@ -1862,7 +1911,7 @@ export default function LessonDetailPage() {
           Pendukung Lainnya. Bila terkunci, tiap kartu kotak kunci. */}
       {activityCard(
         1,
-        '2. Materi Inti SINEVERSE',
+        `${stepNo('materi')}. Materi Inti SINEVERSE`,
         materiDone,
         lockedMateri,
         lockedMateri ? (
@@ -1893,7 +1942,7 @@ export default function LessonDetailPage() {
       )}
       {activityCard(
         2,
-        `3. ${videoStepLabel}`,
+        `${stepNo('video')}. ${videoStepLabel}`,
         videoDone,
         lockedMateri,
         lockedMateri ? (
@@ -1932,7 +1981,7 @@ export default function LessonDetailPage() {
             {videoAjarResources.length === 0 && !lesson.video_url && videoPendukungResources.length === 0 ? (
               <p className="no-content">
                 Belum ada video untuk pertemuan ini. Materi intinya ada di
-                langkah 2.
+                langkah {stepNo('materi')}.
               </p>
             ) : null}
             {lesson.video_url || videoPendukungResources.length > 0 ? (
@@ -1978,7 +2027,7 @@ export default function LessonDetailPage() {
       )}
       {activityCard(
         3,
-        '4. Presentasi',
+        `${stepNo('presentasi')}. Presentasi`,
         presentasiDone,
         lockedMateri,
         lockedMateri ? (
@@ -1986,7 +2035,7 @@ export default function LessonDetailPage() {
         ) : pptResources.length === 0 ? (
           <p className="no-content">
             Belum ada presentasi untuk pertemuan ini. Materi intinya ada di
-            langkah 2.
+            langkah {stepNo('materi')}.
           </p>
         ) : (
           <>
@@ -2004,15 +2053,13 @@ export default function LessonDetailPage() {
           </>
         ),
       )}
-      {activityCard(
+      {showReferensi && activityCard(
         4,
-        '5. Referensi Luar',
+        `${stepNo('referensi')}. Referensi Luar`,
         referensiDone,
         lockedMateri,
         lockedMateri ? (
           lockBox(firstUnfinished)
-        ) : artikelResources.length === 0 ? (
-          <p className="no-content">Belum ada referensi luar untuk pertemuan ini. Bahan utamanya materi inti SINEVERSE di langkah 2; referensi luar hanya bacaan pendukung dan belum ditambahkan untuk pertemuan ini.</p>
         ) : (
           <>
             <p className="muted">
@@ -2033,15 +2080,13 @@ export default function LessonDetailPage() {
           </>
         ),
       )}
-      {activityCard(
+      {showPendukung && activityCard(
         5,
-        '6. Pendukung Lainnya',
+        `${stepNo('pendukung')}. Pendukung Lainnya`,
         pendukungDone,
         lockedMateri,
         lockedMateri ? (
           lockBox(firstUnfinished)
-        ) : lainResources.length === 0 ? (
-          <p className="no-content">Belum ada pendukung lain untuk pertemuan ini. Bahan utamanya materi inti SINEVERSE di langkah 2.</p>
         ) : (
           <ul className="list">
             {lainResources.map((r, i) => (
@@ -2062,19 +2107,17 @@ export default function LessonDetailPage() {
         ),
       )}
 
-      {activityCard(
+      {showTugas && activityCard(
         6,
-        '7. Penugasan Terstruktur',
+        `${stepNo('tugas')}. Penugasan Terstruktur`,
         tugasDone,
         lockedTugas,
         <>
-          <p className="muted">Kirim tugas proyek kursus bila ada. Bila pelajaran ini tidak punya tugas, langkah ini otomatis terpenuhi.</p>
+          <p className="muted">Kirim tugas proyek kursus di langkah ini.</p>
           {lockedTugas ? (
             lockBox(firstUnfinished)
           ) : assignError ? (
             <p className="error-box">{assignError}</p>
-          ) : assignments.length === 0 ? (
-            <p className="empty">Tidak ada tugas di pelajaran ini — lanjut ke Tautan Kelas Daring.</p>
           ) : (
             <ul>
               {assignments.map((a) => (
@@ -2088,9 +2131,9 @@ export default function LessonDetailPage() {
         </>,
       )}
 
-      {activityCard(
+      {showVcon && activityCard(
         7,
-        '8. Tautan Kelas Daring',
+        `${stepNo('vcon')}. Tautan Kelas Daring`,
         vconDone,
         lockedVcon,
         <>
@@ -2098,8 +2141,6 @@ export default function LessonDetailPage() {
             lockBox(firstUnfinished)
           ) : liveClassesError ? (
             <p className="error-box">{liveClassesError}</p>
-          ) : upcomingLive.length === 0 ? (
-            <p className="empty">Belum ada kelas daring yang dijadwalkan untuk pertemuan ini — langkah ini otomatis terpenuhi, lanjut ke Forum Diskusi.</p>
           ) : (
             <>
               <p>Berikut adalah tautan kelas daring untuk Pertemuan ini</p>
@@ -2158,7 +2199,7 @@ export default function LessonDetailPage() {
 
       {activityCard(
         8,
-        meetingNumber !== null ? `9. Forum Diskusi - Pertemuan ${meetingNumber}` : '9. Forum Diskusi',
+        meetingNumber !== null ? `${stepNo('forum')}. Forum Diskusi - Pertemuan ${meetingNumber}` : `${stepNo('forum')}. Forum Diskusi`,
         diskusiDone,
         lockedDiskusi,
         <>
@@ -2515,9 +2556,9 @@ export default function LessonDetailPage() {
       </>,
       )}
 
-      {activityCard(
+      {showPosttest && activityCard(
         9,
-        '10. Posttest',
+        `${stepNo('posttest')}. Posttest`,
         posttestDone,
         lockedPosttest,
         <>
@@ -2525,8 +2566,6 @@ export default function LessonDetailPage() {
             lockBox(firstUnfinished)
           ) : quizError ? (
             <p className="error-box">{quizError}</p>
-          ) : posttests.length === 0 ? (
-            <p className="empty">Belum tersedia.</p>
           ) : (
             quizCardItems(posttests)
           )}
@@ -2619,7 +2658,11 @@ export default function LessonDetailPage() {
         onSelectGeneral={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         onSelectItem={(item) => navigate(`/lesson/${item.id}`)}
         onSelectStep={(item, stepIndex) => {
-          if (item.id === lesson.id) {
+          // Langkah yang tidak ada di pertemuan ini (mis. Pretest di
+          // pertemuan tengah) tidak punya kartu: kliknya tidak membuka
+          // apa-apa, bukan membuka langkah kosong.
+          const stepExists = [showPretest, true, true, true, showReferensi, showPendukung, showTugas, showVcon, true, showPosttest][stepIndex]
+          if (item.id === lesson.id && stepExists) {
             setOpenStep(stepIndex)
             window.setTimeout(() => {
               document.getElementById(`step-${stepIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
