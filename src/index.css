@@ -3773,6 +3773,16 @@ a.announce-banner:hover {
   min-width: 0;
 }
 
+.announce-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #0c5c40;
+  margin-bottom: 0.15rem;
+}
+
 .announce-body strong {
   display: block;
   font-size: 0.98rem;

@@ -35,6 +35,7 @@ import {
   type SmpBadgeMentorNote,
 } from '../lib/smpBadgeAwards'
 import SmpBadgeDetail from './SmpBadgeDetail'
+import AnnouncementHomeCard from './AnnouncementHomeCard'
 
 const QUICK_TILES: { to: string; label: string; icon: IconName }[] = [
   { to: '/akademi', label: 'Belajar', icon: 'academy' },
@@ -51,37 +52,6 @@ function firstName(name: string | null | undefined): string {
   return clean ? clean.split(/\s+/)[0] : 'Pembuat Film Muda'
 }
 
-
-/** Pesan Founder (founder_content daily_quote).
-    Sembunyi bila belum diisi Founder. */
-function DailyQuoteCard() {
-  const quote = {
-    text: 'Cerita kecil dari rumahmu bisa jadi film pertamamu. Ayo mulai pelan-pelan.',
-    author: 'Arif Hidayat, Founder SINEVERSE',
-  }
-  return (
-    <figure
-      style={{
-        margin: '0 0 1rem', padding: '1rem 1.15rem', borderRadius: 16,
-        background: 'linear-gradient(120deg, #172438 55%, #14532d 130%)', color: '#fff',
-      }}
-      aria-label="Semangat hari ini, pesan Founder"
-    >
-      <figcaption style={{
-        fontSize: '.68rem', fontWeight: 800, letterSpacing: '.16em',
-        color: '#A3E6C4', marginBottom: '.4rem',
-      }}>
-        SEMANGAT HARI INI
-      </figcaption>
-      <blockquote style={{ margin: 0, fontSize: '1.05rem', lineHeight: 1.55, fontWeight: 700 }}>
-        “{quote.text}”
-      </blockquote>
-      {quote.author ? (
-        <p style={{ margin: '.45rem 0 0', color: '#c9d6e4', fontSize: '.88rem' }}>— {quote.author}</p>
-      ) : null}
-    </figure>
-  )
-}
 
 export default function SmpHome({
   userId,
@@ -177,10 +147,6 @@ export default function SmpHome({
       : 'Siap buat film pertamamu pakai HP?'
 
   const latestAnnouncement = announcements[0] ?? null
-  const latestExcerpt =
-    latestAnnouncement?.body && latestAnnouncement.body.length > 120
-      ? `${latestAnnouncement.body.slice(0, 120).trimEnd()}…`
-      : (latestAnnouncement?.body ?? '')
 
   // Umpan balik mentor (kualitatif, tanpa nilai) dari pengumpulan tugas.
   const assignmentTitle = new Map(
@@ -245,7 +211,7 @@ export default function SmpHome({
         </div>
       </section>
 
-      <DailyQuoteCard />
+      <AnnouncementHomeCard announcement={latestAnnouncement} />
 
       <nav className="quick-grid" aria-label="Jalan pintas">
         {QUICK_TILES.map((t) => (
@@ -378,20 +344,6 @@ export default function SmpHome({
             </p>
           </section>
 
-          {latestAnnouncement && (
-            <Link to="/pengumuman" className="announce-banner">
-              <span className="announce-icon">
-                <Icon name="announcement" size={24} />
-              </span>
-              <span className="announce-body">
-                <strong>{latestAnnouncement.title}</strong>
-                {latestExcerpt && <span>{latestExcerpt}</span>}
-              </span>
-              <span className="announce-chevron">
-                <Icon name="chevronRight" size={20} />
-              </span>
-            </Link>
-          )}
 
           <section className="section">
             <div className="dash-section-head">

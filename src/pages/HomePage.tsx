@@ -341,8 +341,11 @@ export default function HomePage() {
       const annP = supabase
         .from('announcements')
         .select('*')
+        .eq('status', 'published')
+        .eq('is_hidden', false)
+        .order('is_pinned', { ascending: false })
         .order('created_at', { ascending: false })
-        .limit(3)
+        .limit(10)
       const enrP = user ? fetchEnrollments(user.id) : Promise.resolve([] as Enrollment[])
       const progP = user ? fetchLessonProgress(user.id) : Promise.resolve([] as LessonProgress[])
 
@@ -373,7 +376,10 @@ export default function HomePage() {
             throw annRes.error
           }
         } else {
-          let rows = (annRes.data ?? []) as Announcement[]
+          const nowMs = Date.now()
+          let rows = ((annRes.data ?? []) as Announcement[]).filter(
+            (a) => !a.publish_at || new Date(a.publish_at).getTime() <= nowMs,
+          )
           if (user) {
             const mine = new Set(enr.map((e) => e.course_id))
             rows = rows.filter(

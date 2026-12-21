@@ -9,7 +9,7 @@ import { fetchStudentCommunitySummary } from '../lib/studentCommunity'
 import type { StudentCommunitySummary } from '../lib/studentCommunity'
 import { topRecommendations } from '../lib/recommendations'
 import { courseIllustration, rpsWeekLabel } from '../lib/brand'
-import DailyQuoteCard from './DailyQuoteCard'
+import AnnouncementHomeCard from './AnnouncementHomeCard'
 import type {
   Announcement,
   Assignment,
@@ -89,10 +89,6 @@ export default function SiswaHome(props: SiswaHomeProps) {
   // Pengumuman terbaru untuk banner (sudah dimuat HomePage, limit 3,
   // filter scope sama seperti halaman Pengumuman).
   const latestAnnouncement = announcements?.[0] ?? null
-  const latestExcerpt =
-    latestAnnouncement?.body && latestAnnouncement.body.length > 120
-      ? `${latestAnnouncement.body.slice(0, 120).trimEnd()}…`
-      : (latestAnnouncement?.body ?? '')
 
   const schoolName = useMemo(() => {
     const byId = new Map(schools.map((s) => [s.id, s.name]))
@@ -240,7 +236,7 @@ export default function SiswaHome(props: SiswaHomeProps) {
         </div>
       </section>
 
-      <DailyQuoteCard variant="muda" />
+      <AnnouncementHomeCard announcement={latestAnnouncement} />
 
       <nav className="quick-grid" aria-label="Jalan pintas">
         <Link to="/akademi" className="quick-tile">
@@ -445,20 +441,6 @@ export default function SiswaHome(props: SiswaHomeProps) {
         </p>
       </section>
 
-      {latestAnnouncement && (
-        <Link to="/pengumuman" className="announce-banner">
-          <span className="announce-icon">
-            <Icon name="announcement" size={24} />
-          </span>
-          <span className="announce-body">
-            <strong>{latestAnnouncement.title}</strong>
-            {latestExcerpt && <span>{latestExcerpt}</span>}
-          </span>
-          <span className="announce-chevron">
-            <Icon name="chevronRight" size={20} />
-          </span>
-        </Link>
-      )}
 
       <section className="section">
         <div className="dash-section-head">
