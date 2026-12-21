@@ -16,6 +16,7 @@ import {
   FILE_KIND_LABEL,
   FINAL_PROJECT_STEPS,
   FINAL_PROJECT_STATUS_LABEL,
+  SUBMISSION_PATH_LABEL,
   TASK_STATUS_LABEL,
   addProjectMember,
   addProjectReview,
@@ -33,7 +34,9 @@ import {
   setProjectMentor,
   updateMemberRole,
   updateProjectStatus,
+  updateProjectSubmission,
   updateTaskStatus,
+  uploadCreditProof,
   uploadProjectFile,
 } from '../lib/finalProjects'
 import type {
@@ -43,6 +46,7 @@ import type {
   FinalProjectMember,
   FinalProjectReview,
   FinalProjectStatus,
+  FinalProjectSubmissionPath,
   FinalProjectTask,
   FinalProjectTaskStatus,
 } from '../lib/finalProjects'
@@ -126,6 +130,24 @@ export default function FinalProjectDetailPage() {
   // Ganti mentor (pemilik/admin)
   const [mentorSelect, setMentorSelect] = useState('')
 
+  // Film kelulusan dua jalur (migrasi 189)
+  const [subPath, setSubPath] = useState<FinalProjectSubmissionPath>('mandiri_rumah')
+  const [subFilmUrl, setSubFilmUrl] = useState('')
+  const [subProcessNote, setSubProcessNote] = useState('')
+  const [subCreditTimestamp, setSubCreditTimestamp] = useState('')
+  const [subCreditFile, setSubCreditFile] = useState<File | null>(null)
+  const [creditProofUrl, setCreditProofUrl] = useState<string | null>(null)
+
+  // Bukti credit title di bucket privat: dibuka lewat tautan bertanda tangan.
+  useEffect(() => {
+    const path = project?.credit_proof_path
+    if (!path) { setCreditProofUrl(null); return }
+    let cancelled = false
+    void supabase.storage.from('project-files').createSignedUrl(path, 3600)
+      .then(({ data }) => { if (!cancelled) setCreditProofUrl(data?.signedUrl ?? null) })
+    return () => { cancelled = true }
+  }, [project?.credit_proof_path])
+
   const isOwner = project?.owner_id === user?.id
   const isMember = !!isOwner || members.some((m) => m.user_id === user?.id)
   const isMentor = project?.mentor_id === user?.id
@@ -172,6 +194,10 @@ export default function FinalProjectDetailPage() {
         setProject(proj)
         setMentorSelect(proj.mentor_id ?? '')
         setFilmDesc(proj.description ?? '')
+        setSubPath(proj.submission_path ?? 'mandiri_rumah')
+        setSubFilmUrl(proj.film_url ?? '')
+        setSubProcessNote(proj.process_note ?? '')
+        setSubCreditTimestamp(proj.credit_timestamp ?? '')
         await loadAll(projectId)
         try {
           const ownerNames = await fetchProfileNames(
@@ -513,6 +539,57 @@ export default function FinalProjectDetailPage() {
     }
   }
 
+  async function handleSaveSubmission(e: FormEvent) {
+    e.preventDefault()
+    try {
+      await updateProjectSubmission(current.id, {
+        submissionPath: subPath,
+        filmUrl: subFilmUrl.trim() || null,
+        processNote: subPath === 'mandiri_rumah' ? subProcessNote.trim() || null : null,
+        creditTimestamp: subPath === 'karya_sudah_dibuat' ? subCreditTimestamp.trim() || null : null,
+      })
+      let proofPath = current.credit_proof_path
+      if (subPath === 'karya_sudah_dibuat' && subCreditFile) {
+        const ok = await uploadCreditProof(current.id, subCreditFile)
+        if (!ok) {
+          setNotice('Data tersimpan, tetapi bukti credit title belum terunggah. Coba unggah lagi.')
+          return
+        }
+        proofPath = 'uploaded'
+      }
+      setProject({
+        ...current,
+        submission_path: subPath,
+        film_url: subFilmUrl.trim() || null,
+        process_note: subPath === 'mandiri_rumah' ? subProcessNote.trim() || null : null,
+        credit_timestamp: subPath === 'karya_sudah_dibuat' ? subCreditTimestamp.trim() || null : null,
+        credit_proof_path: proofPath,
+      })
+      setSubCreditFile(null)
+      setNotice('Film kelulusan tersimpan.')
+      if (proofPath === 'uploaded') {
+        const fresh = await fetchFinalProject(current.id)
+        if (fresh) setProject(fresh)
+      }
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Gagal menyimpan film kelulusan. Coba lagi.')
+    }
+  }
+
+  /** Cek kelengkapan dua jalur sebelum kirim untuk dinilai (server
+   *  menegakkan aturan yang sama, migrasi 189). */
+  function submissionProblem(): string | null {
+    if (!current.submission_path) return 'Pilih jalur film kelulusan dulu di tab Ringkasan.'
+    if (!current.film_url?.trim()) return 'Isi tautan film dulu di tab Ringkasan.'
+    if (current.submission_path === 'mandiri_rumah' && !current.process_note?.trim()) {
+      return 'Tulis keterangan singkat proses pembuatan film mandirimu di tab Ringkasan.'
+    }
+    if (current.submission_path === 'karya_sudah_dibuat' && !current.credit_proof_path) {
+      return 'Unggah bukti credit title yang memuat namamu di tab Ringkasan.'
+    }
+    return null
+  }
+
   async function handleDeleteProject() {
     if (!window.confirm(`Hapus Proyek Akhir "${current.title}" beserta seluruh tugas, berkas, dan umpan baliknya? Tindakan ini tidak bisa dibatalkan.`)) return
     try {
@@ -594,6 +671,74 @@ export default function FinalProjectDetailPage() {
           <p><strong>Pemilik:</strong> {nameOf(current.owner_id)}</p>
           <p><strong>Mentor pendamping:</strong> {current.mentor_id ? nameOf(current.mentor_id) : 'Belum ada mentor'}</p>
           {current.description ? <p>{current.description}</p> : null}
+          <h3>Film Kelulusan</h3>
+          <p>
+            <strong>Jalur:</strong>{' '}
+            {current.submission_path ? SUBMISSION_PATH_LABEL[current.submission_path] : 'Belum dipilih'}
+          </p>
+          <p>
+            <strong>Tautan film:</strong>{' '}
+            {current.film_url ? (
+              <a href={current.film_url} target="_blank" rel="noreferrer">{current.film_url}</a>
+            ) : 'Belum diisi'}
+          </p>
+          {current.submission_path === 'mandiri_rumah' && (
+            <p><strong>Proses mandiri:</strong> {current.process_note || 'Belum diisi'}</p>
+          )}
+          {current.submission_path === 'karya_sudah_dibuat' && (
+            <>
+              <p>
+                <strong>Bukti credit title:</strong>{' '}
+                {current.credit_proof_path
+                  ? `Sudah diunggah${current.credit_timestamp ? ` · credit muncul di menit ${current.credit_timestamp}` : ''}. Penilai memeriksa nama ${nameOf(current.owner_id)} tercantum di credit.`
+                  : 'Belum diunggah — wajib ada sebelum dikirim untuk dinilai.'}
+              </p>
+              {creditProofUrl ? (
+                <p>
+                  <a href={creditProofUrl} target="_blank" rel="noreferrer">
+                    <img src={creditProofUrl} alt="Bukti credit title" style={{ maxWidth: '100%', borderRadius: 8 }} />
+                  </a>
+                </p>
+              ) : null}
+            </>
+          )}
+          {isOwner && (current.status === 'draft' || current.status === 'in_progress' || current.status === 'revision') && (
+            <form className="form" onSubmit={handleSaveSubmission}>
+              <fieldset>
+                <legend>Jalur film kelulusan</legend>
+                <label>
+                  <input type="radio" name="sub-path" checked={subPath === 'mandiri_rumah'} onChange={() => setSubPath('mandiri_rumah')} />{' '}
+                  Mandiri di rumah — cukup kamera HP, subjek bebas
+                </label>
+                <label>
+                  <input type="radio" name="sub-path" checked={subPath === 'karya_sudah_dibuat'} onChange={() => setSubPath('karya_sudah_dibuat')} />{' '}
+                  Karya yang sudah dibuat — wajib bukti credit title
+                </label>
+              </fieldset>
+              <label>
+                Tautan film
+                <input value={subFilmUrl} onChange={(e) => setSubFilmUrl(e.target.value)} placeholder="Link YouTube, Drive, atau lainnya" />
+              </label>
+              {subPath === 'mandiri_rumah' ? (
+                <label>
+                  Keterangan proses mandiri
+                  <textarea value={subProcessNote} onChange={(e) => setSubProcessNote(e.target.value)} rows={3} placeholder="Singkat saja: kamu syuting dan edit sendiri di rumah pakai apa, subjeknya apa…" />
+                </label>
+              ) : (
+                <>
+                  <label>
+                    Bukti credit title (screenshot yang memuat namamu)
+                    <input type="file" accept="image/*" onChange={(e) => setSubCreditFile(e.target.files?.[0] ?? null)} />
+                  </label>
+                  <label>
+                    Credit title muncul di menit ke- (opsional)
+                    <input value={subCreditTimestamp} onChange={(e) => setSubCreditTimestamp(e.target.value)} placeholder="Mis. 04:35" />
+                  </label>
+                </>
+              )}
+              <button type="submit" className="btn btn-primary btn-small">Simpan Film Kelulusan</button>
+            </form>
+          )}
           <p><strong>Progres keseluruhan:</strong> {tasks.length === 0 ? 'Belum ada tugas.' : `${doneTasks}/${tasks.length} tugas selesai.`}</p>
           {current.film_id ? (
             <p><Link to={`/showcase/${current.film_id}`}>Lihat film di Etalase</Link></p>
@@ -912,6 +1057,27 @@ export default function FinalProjectDetailPage() {
         <section className="section">
           <h2>Penilaian &amp; Publikasi</h2>
           <p><strong>Status saat ini:</strong> {FINAL_PROJECT_STATUS_LABEL[current.status]}</p>
+          <p>
+            <strong>Jalur:</strong>{' '}
+            {current.submission_path ? SUBMISSION_PATH_LABEL[current.submission_path] : 'Belum dipilih'}
+            {current.film_url ? (
+              <>
+                {' · '}
+                <a href={current.film_url} target="_blank" rel="noreferrer">Tautan film</a>
+              </>
+            ) : null}
+          </p>
+          {current.submission_path === 'mandiri_rumah' && current.process_note ? (
+            <p><strong>Proses mandiri:</strong> {current.process_note}</p>
+          ) : null}
+          {current.submission_path === 'karya_sudah_dibuat' ? (
+            <p>
+              <strong>Bukti credit title:</strong>{' '}
+              {current.credit_proof_path
+                ? `ada${current.credit_timestamp ? `, credit di menit ${current.credit_timestamp}` : ''} — periksa nama ${nameOf(current.owner_id)} di gambar bukti pada tab Ringkasan.`
+                : 'belum diunggah.'}
+            </p>
+          ) : null}
 
           {(current.status === 'draft' || current.status === 'in_progress' || current.status === 'revision') && canEdit && (
             <div className="form-actions" style={{ marginBottom: '1rem' }}>
@@ -927,7 +1093,11 @@ export default function FinalProjectDetailPage() {
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => void changeStatus('submitted', 'Film dikirim untuk dinilai mentor.')}
+                onClick={() => {
+                  const problem = submissionProblem()
+                  if (problem) { setNotice(problem); return }
+                  void changeStatus('submitted', 'Film dikirim untuk dinilai mentor.')
+                }}
               >
                 Kirim untuk dinilai
               </button>

@@ -35,14 +35,25 @@ export const FINAL_PROJECT_STEPS: { step: number; title: string; hint: string }[
   { step: 1, title: 'Mengembangkan ide', hint: 'Premis, tema, dan logline film.' },
   { step: 2, title: 'Menulis skenario', hint: 'Naskah lengkap — unggah sebagai berkas.' },
   { step: 3, title: 'Menyusun storyboard', hint: 'Panel visual per adegan — unggah sebagai berkas.' },
-  { step: 4, title: 'Membentuk tim produksi', hint: 'Undang anggota lintas sekolah.' },
-  { step: 5, title: 'Menentukan sutradara dan kru', hint: 'Bagi jobdesk tiap anggota tim.' },
+  { step: 4, title: 'Menentukan cara produksi', hint: 'Mandiri di rumah, atau karya yang sudah dibuat bersama teman ekskul.' },
+  { step: 5, title: 'Menentukan peran', hint: 'Peranmu sendiri, atau jobdesk di credit title karyamu.' },
   { step: 6, title: 'Menyusun rencana produksi', hint: 'Shot list dan jadwal produksi.' },
   { step: 7, title: 'Melaksanakan shooting', hint: 'Produksi sesuai jadwal.' },
   { step: 8, title: 'Editing dan sound design', hint: 'Rough cut, final cut, tata suara.' },
   { step: 9, title: 'Menyelesaikan film', hint: 'Film final siap dinilai.' },
   { step: 10, title: 'Presentasi dan evaluasi', hint: 'Presentasi bersama mentor.' },
 ]
+
+/** Dua jalur film kelulusan (keputusan Arif 21 Des 2026, migrasi 189):
+ *  A mandiri_rumah — dibuat sendiri di rumah, cukup kamera HP;
+ *  B karya_sudah_dibuat — karya yang memang sudah dibuat (mis. tema
+ *  sekolah / teman ekskul), wajib bukti credit title memuat nama siswa. */
+export type FinalProjectSubmissionPath = 'mandiri_rumah' | 'karya_sudah_dibuat'
+
+export const SUBMISSION_PATH_LABEL: Record<FinalProjectSubmissionPath, string> = {
+  mandiri_rumah: 'Mandiri di rumah',
+  karya_sudah_dibuat: 'Karya yang sudah dibuat',
+}
 
 export interface FinalProject {
   id: string
@@ -53,6 +64,12 @@ export interface FinalProject {
   school_id: string | null
   status: FinalProjectStatus
   film_id: string | null
+  submission_path: FinalProjectSubmissionPath | null
+  film_url: string | null
+  process_note: string | null
+  credit_proof_path: string | null
+  credit_proof_name: string | null
+  credit_timestamp: string | null
   created_at: string
   updated_at: string
 }
@@ -272,6 +289,10 @@ export async function createFinalProject(input: {
   description: string | null
   ownerId: string
   mentorId: string | null
+  submissionPath: FinalProjectSubmissionPath
+  filmUrl: string | null
+  processNote: string | null
+  creditTimestamp: string | null
 }): Promise<FinalProject> {
   const { data, error } = await supabase
     .from('final_projects')
@@ -281,11 +302,67 @@ export async function createFinalProject(input: {
       owner_id: input.ownerId,
       mentor_id: input.mentorId,
       status: 'draft',
+      submission_path: input.submissionPath,
+      film_url: input.filmUrl?.trim() || null,
+      process_note: input.processNote?.trim() || null,
+      credit_timestamp: input.creditTimestamp?.trim() || null,
     })
     .select()
     .single()
   if (error) throw error
   return data as FinalProject
+}
+
+/** Simpan jalur + tautan film + keterangan proses / menit credit.
+ *  Bukti credit title diunggah terpisah (uploadCreditProof). */
+export async function updateProjectSubmission(
+  projectId: string,
+  input: {
+    submissionPath: FinalProjectSubmissionPath
+    filmUrl: string | null
+    processNote: string | null
+    creditTimestamp: string | null
+  },
+): Promise<void> {
+  const { error } = await supabase
+    .from('final_projects')
+    .update({
+      submission_path: input.submissionPath,
+      film_url: input.filmUrl?.trim() || null,
+      process_note: input.processNote?.trim() || null,
+      credit_timestamp: input.creditTimestamp?.trim() || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', projectId)
+  if (error) throw error
+}
+
+/** Unggah screenshot credit title (jalur karya yang sudah dibuat) ke
+ *  bucket privat project-files, lalu catat path-nya di proyek.
+ *  Mengembalikan false bila bucket belum tersedia. */
+export async function uploadCreditProof(projectId: string, file: File): Promise<boolean> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Bukti credit title harus berupa gambar (screenshot).')
+  }
+  if (file.size > PROJECT_FILE_MAX_SIZE) {
+    throw new Error(
+      `Ukuran gambar melebihi batas ${Math.round(PROJECT_FILE_MAX_SIZE / (1024 * 1024))} MB.`,
+    )
+  }
+  const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+  const path = `${projectId}/final/credit-${uniqueFileId()}.${ext}`
+  const url = await uploadToBucket('project-files', path, file)
+  if (url === null) return false
+  const { error } = await supabase
+    .from('final_projects')
+    .update({
+      credit_proof_path: path,
+      credit_proof_name: file.name,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', projectId)
+  if (error) throw error
+  return true
 }
 
 /**

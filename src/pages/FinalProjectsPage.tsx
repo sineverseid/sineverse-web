@@ -13,14 +13,16 @@ import { useAuth } from '../context/AuthContext'
 import { fmtDate } from '../lib/guarded'
 import {
   FINAL_PROJECT_STATUS_LABEL,
+  SUBMISSION_PATH_LABEL,
   createFinalProject,
   fetchMentoredFinalProjects,
   fetchMyCompletedCourseCount,
   fetchMyFinalProjects,
   fetchPublishedFinalProjects,
   fetchSubmittedFinalProjects,
+  uploadCreditProof,
 } from '../lib/finalProjects'
-import type { FinalProject } from '../lib/finalProjects'
+import type { FinalProject, FinalProjectSubmissionPath } from '../lib/finalProjects'
 import { fetchProfileNames, logAudit, supabase } from '../lib/supabase'
 import { isSmpStudent } from '../lib/childSafety'
 
@@ -52,6 +54,11 @@ export default function FinalProjectsPage() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [mentorId, setMentorId] = useState('')
+  const [submissionPath, setSubmissionPath] = useState<FinalProjectSubmissionPath>('mandiri_rumah')
+  const [filmUrl, setFilmUrl] = useState('')
+  const [processNote, setProcessNote] = useState('')
+  const [creditFile, setCreditFile] = useState<File | null>(null)
+  const [creditTimestamp, setCreditTimestamp] = useState('')
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
@@ -135,6 +142,10 @@ export default function FinalProjectsPage() {
       setNotice('Proyek Akhir kelulusan masih terkunci. Selesaikan dulu 10 kursus Sineas Muda sampai sertifikatnya terbit.')
       return
     }
+    if (submissionPath === 'karya_sudah_dibuat' && creditFile && !creditFile.type.startsWith('image/')) {
+      setNotice('Bukti credit title harus berupa gambar (screenshot).')
+      return
+    }
     setCreating(true)
     setNotice(null)
     try {
@@ -143,7 +154,17 @@ export default function FinalProjectsPage() {
         description: description.trim() || null,
         ownerId: user.id,
         mentorId: mentorId || null,
+        submissionPath,
+        filmUrl: filmUrl.trim() || null,
+        processNote: submissionPath === 'mandiri_rumah' ? processNote.trim() || null : null,
+        creditTimestamp: submissionPath === 'karya_sudah_dibuat' ? creditTimestamp.trim() || null : null,
       })
+      if (submissionPath === 'karya_sudah_dibuat' && creditFile) {
+        const ok = await uploadCreditProof(project.id, creditFile).catch(() => false)
+        if (!ok) {
+          setNotice('Proyek terdaftar, tetapi bukti credit title belum terunggah. Unggah lagi di halaman proyek sebelum mengirim untuk dinilai.')
+        }
+      }
       await logAudit('final_project.created', 'final_projects', project.id, {
         title: project.title,
       })
@@ -186,7 +207,7 @@ export default function FinalProjectsPage() {
       <PageHeader
         icon="project"
         title="Proyek Akhir"
-        subtitle="Film akhir 10 langkah, dinilai mentor, tampil di Etalase. Kru lokal opsional, wajib izin tertulis."
+        subtitle="Film kelulusan setelah 10 kursus. Buat sendiri di rumah, atau ajukan karya yang sudah kamu buat."
       />
       {notice && <p className="notice-box">{notice}</p>}
 
@@ -206,6 +227,7 @@ export default function FinalProjectsPage() {
                 <li key={p.id}>
                   <Link to={`/proyek-akhir/${p.id}`}>{p.title}</Link>
                   {' · '}{FINAL_PROJECT_STATUS_LABEL[p.status]}
+                  {p.submission_path ? <span className="muted"> · {SUBMISSION_PATH_LABEL[p.submission_path]}</span> : null}
                   {ownerNames.get(p.owner_id) ? <span className="muted"> · {ownerNames.get(p.owner_id)}</span> : null}
                   {p.description ? <span className="muted"> — {snippet(p.description)}</span> : null}
                   <span className="muted"> · {fmtDate(p.created_at)}</span>
@@ -236,13 +258,21 @@ export default function FinalProjectsPage() {
       <section className="section" aria-label="Proyek Akhir terkunci">
         <h2>Daftarkan Proyek Akhir</h2>
         <p className="empty">
-          Terkunci — selesaikan 10 kursus Sineas Muda dulu. Film kelulusan ini
-          adalah pembuktian akhir dari semua yang kamu pelajari.
+          Terkunci — selesaikan 10 kursus Sineas Muda dulu. Nanti kamu bisa
+          memilih: membuat film sendiri di rumah, atau mengajukan karya yang
+          sudah kamu buat (misalnya bersama teman ekskul) dengan bukti namamu
+          di credit title.
         </p>
       </section>
       ) : (
       <section className="section">
         <h2>Daftarkan Proyek Akhir</h2>
+        <p className="muted">
+          Pilih satu jalur: <strong>Mandiri di rumah</strong> — film buatanmu
+          sendiri, cukup kamera HP, subjek bebas. Atau{' '}
+          <strong>Karya yang sudah dibuat</strong> — misalnya film tema sekolah
+          atau bersama teman ekskul, dengan bukti namamu di credit title.
+        </p>
         <form className="form" onSubmit={handleCreate}>
           <label>
             Judul film
@@ -262,6 +292,65 @@ export default function FinalProjectsPage() {
               placeholder="Premis atau gambaran singkat film…"
             />
           </label>
+          <fieldset>
+            <legend>Jalur film kelulusan</legend>
+            <label>
+              <input
+                type="radio"
+                name="submission-path"
+                checked={submissionPath === 'mandiri_rumah'}
+                onChange={() => setSubmissionPath('mandiri_rumah')}
+              />{' '}
+              Mandiri di rumah
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="submission-path"
+                checked={submissionPath === 'karya_sudah_dibuat'}
+                onChange={() => setSubmissionPath('karya_sudah_dibuat')}
+              />{' '}
+              Karya yang sudah dibuat
+            </label>
+          </fieldset>
+          <label>
+            Tautan film
+            <input
+              value={filmUrl}
+              onChange={(e) => setFilmUrl(e.target.value)}
+              placeholder="Link YouTube, Drive, atau lainnya (boleh diisi nanti)"
+            />
+          </label>
+          {submissionPath === 'mandiri_rumah' ? (
+            <label>
+              Keterangan proses mandiri
+              <textarea
+                value={processNote}
+                onChange={(e) => setProcessNote(e.target.value)}
+                rows={3}
+                placeholder="Singkat saja: kamu syuting dan edit sendiri di rumah pakai apa, subjeknya apa…"
+              />
+            </label>
+          ) : (
+            <>
+              <label>
+                Bukti credit title (screenshot yang memuat namamu)
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setCreditFile(e.target.files?.[0] ?? null)}
+                />
+              </label>
+              <label>
+                Credit title muncul di menit ke- (opsional)
+                <input
+                  value={creditTimestamp}
+                  onChange={(e) => setCreditTimestamp(e.target.value)}
+                  placeholder="Mis. 04:35"
+                />
+              </label>
+            </>
+          )}
           <label>
             Mentor pendamping (opsional)
             <select
