@@ -1037,7 +1037,7 @@ export default function CourseDetailPage() {
           {meetingStepCard(
             lesson.id, 2, 'Video Pendamping', materiDone, false, '',
             !lesson.video_url && video.length === 0 ? (
-              <p className="no-content">Video pendamping pertemuan ini sedang disiapkan.</p>
+              <p className="no-content">Video sedang disiapkan.</p>
             ) : (
               <>
                 {lesson.video_url ? (
@@ -1126,7 +1126,7 @@ export default function CourseDetailPage() {
             : 'Video Pendukung',
           materiDone, lockedMateri, firstUnfinished,
           !lesson.video_url && video.length === 0 ? (
-            <p className="no-content">Belum ada video. Baca materi inti di langkah 2.</p>
+            <p className="no-content">Belum ada video.</p>
           ) : (
             <>
               {lesson.video_url ? (
@@ -1143,7 +1143,7 @@ export default function CourseDetailPage() {
         )}
         {meetingStepCard(
           lesson.id, 3, 'Presentasi', materiDone, lockedMateri, firstUnfinished,
-          ppt.length === 0 ? <p className="no-content">Belum ada presentasi. Baca materi inti di langkah 2.</p> : resourceRows(ppt),
+          ppt.length === 0 ? <p className="no-content">Belum ada presentasi.</p> : resourceRows(ppt),
         )}
         {artikel.length > 0 && meetingStepCard(
           lesson.id, 4, 'Referensi Bacaan', materiDone, lockedMateri, firstUnfinished,
@@ -1349,16 +1349,16 @@ export default function CourseDetailPage() {
     <div className="enroll-block">
       {isAdmin ? (
         <p className="muted">
-          Mode lihat saja. Kamu hanya memantau kursus ini.
+          Mode lihat saja.
         </p>
       ) : isCourseMentor ? (
         <p className="muted">
-          Kamu mengampu kursus ini. Pelajaran sudah terbuka untukmu.
+          Kamu mengampu kursus ini.
         </p>
       ) : noMentor ? (
         <>
           <p className="muted">
-            Belum ada mentor. Ikut daftar tunggu; kami kabari saat mentor siap.
+            Belum ada mentor. Ikut daftar tunggu ya.
           </p>
           <div className="form-actions">
             <button
@@ -1428,7 +1428,7 @@ export default function CourseDetailPage() {
         </>
       )}
       {codeError && <p className="error-box">{codeError}</p>}
-      {!user && <p className="muted">Masuk terlebih dahulu untuk mengambil kursus ini.</p>}
+      {!user && <p className="muted">Masuk dulu untuk mengambil kursus ini.</p>}
     </div>
   ) : null
 
@@ -1471,15 +1471,14 @@ export default function CourseDetailPage() {
       <h3>{finalAssignment.title}</h3>
       {finalOpen ? (
         <>
-          <p>Karya penutup kursus. Kerjakan setelah pertemuan terakhir.</p>
+          <p>Kerjakan setelah pertemuan terakhir.</p>
           <Link to={`/tugas/${finalAssignment.id}`} className="btn btn-primary btn-small">
             Lihat Proyek Akhir ›
           </Link>
         </>
       ) : (
         <p>
-          Karya penutup kursus. Terkunci — terbuka setelah semua tugas mingguan
-          terkumpul dan langkah wajib pertemuan terakhir selesai.
+          Terkunci. Selesaikan semua tugas dan pertemuan terakhir dulu.
         </p>
       )}
     </div>
@@ -1498,7 +1497,7 @@ export default function CourseDetailPage() {
       )}
       {enrolled && noMentor && (
         <p className="muted">
-          Menunggu mentor — pelajaran belum bisa dimulai sampai mentor ditetapkan.
+          Menunggu mentor.
         </p>
       )}
       {isComplete && (
@@ -1541,7 +1540,6 @@ export default function CourseDetailPage() {
         <span>Kerjakan berurutan</span>
         {finalAssignment && <span>1 proyek akhir</span>}
       </div>
-      <p className="muted">Ketuk satu pertemuan untuk melihat isinya.</p>
       {enrolled && sectionSummaries.length > 0 && (
         <p className="muted">{sectionSummaries.join(' · ')}</p>
       )}
@@ -1600,9 +1598,9 @@ export default function CourseDetailPage() {
               {locked && (
                 <p className="muted" style={{ marginBottom: 0 }}>
                   {seqLocked
-                    ? `Terkunci. Kumpulkan dulu tugas Pertemuan ${meetingNumber - 1} untuk membuka pertemuan ini.`
+                    ? `Terkunci. Kumpulkan tugas Pertemuan ${meetingNumber - 1} dulu.`
                     : noMentor
-                      ? 'Menunggu mentor — pelajaran belum bisa dimulai.'
+                      ? 'Menunggu mentor.'
                       : 'Daftar dulu untuk membuka.'}
                 </p>
               )}
@@ -1648,7 +1646,7 @@ export default function CourseDetailPage() {
     <section className="section" aria-label="Tugas">
       <h2>Penugasan Terstruktur</h2>
       {courseAssignments.length === 0 ? (
-        <p className="empty">Belum ada penugasan terstruktur di kursus ini.</p>
+        <p className="empty">Belum ada penugasan.</p>
       ) : (
         <div className="course-list">
           {courseAssignments.map((a) => {
@@ -1692,7 +1690,7 @@ export default function CourseDetailPage() {
     <section className="section" aria-label="Diskusi">
       <h2>Diskusi</h2>
       {topDiscussions.length === 0 ? (
-        <p className="empty">Belum ada diskusi di kursus ini.</p>
+        <p className="empty">Belum ada diskusi.</p>
       ) : (
         <ul className="discussion-list">
           {topDiscussions.map((d) => {
@@ -1786,8 +1784,7 @@ export default function CourseDetailPage() {
             )}
           </p>
           <p className="muted">
-            Nilai akhir tampil setelah semua komponen dinilai;{' '}
-            <Link to="/nilai">lihat semua nilai kamu di Gradebook</Link>.
+            <Link to="/nilai">Lihat Gradebook</Link>
           </p>
         </>
       )}
@@ -1822,7 +1819,7 @@ export default function CourseDetailPage() {
       <h2>Kelas Daring</h2>
       {liveError && <p className="error-box">{liveError}</p>}
       {liveClasses.length === 0 ? (
-        <p className="empty">Belum ada kelas daring. Jadwal tampil di sini.</p>
+        <p className="empty">Belum ada kelas daring.</p>
       ) : (
         <ul>
           {liveClasses.map((lc) => (

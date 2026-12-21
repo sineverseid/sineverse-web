@@ -91,11 +91,11 @@ export interface SmpLessonViewProps {
 
 const STEP_LABELS = ['Pretest', 'Kenali', 'Penugasan Terstruktur', 'Forum', 'Posttest']
 const EVIDENCE_LABEL: Record<string, string> = {
-  foto: 'Foto hasil misimu (boleh lebih dari satu, JPG/PNG/WebP, maks. 20 MB per file)',
-  video: 'Video hasil misimu (MP4/MOV/WebM, maks. 100 MB)',
-  foto_atau_video: 'Foto atau klip video hasil misimu (maks. 20 MB foto / 100 MB video)',
-  file_atau_tautan: 'File filmmu, atau tulis tautan filmnya di catatan proses',
-  teks: 'Jawaban teks di catatan proses (file boleh ditambah, opsional)',
+  foto: 'Foto, boleh banyak (maks. 20 MB/file)',
+  video: 'Video (maks. 100 MB)',
+  foto_atau_video: 'Foto atau video (maks. 20/100 MB)',
+  file_atau_tautan: 'File film, atau tautannya di catatan proses',
+  teks: 'Jawaban teks di catatan proses',
 }
 const EVIDENCE_ACCEPT: Record<string, string | undefined> = {
   foto: 'image/*',
@@ -303,14 +303,13 @@ export default function SmpLessonView({
     return (
       <>
         <p className={`cilik-timer${left !== null && left <= 60 && !finished ? ' is-low' : ''}`} aria-live="polite">
-          ⏱ {qs.length} soal · Waktu {left !== null ? fmtTimer(left) : fmtTimer(qs.length * 60)}
-          {finished ? ' · Selesai' : ' · Waktu habis, jawaban terkirim otomatis'}
+          ⏱ {qs.length} soal · {left !== null ? fmtTimer(left) : fmtTimer(qs.length * 60)}
+          {finished ? ' · Selesai' : ''}
         </p>
         {!finished && qq && (
           <>
             <p className="cilik-quiz-progress">
-              Soal {qi + 1} dari {qs.length} · Terjawab {answeredCount} dari {qs.length}.
-              Jawaban masih bisa diubah sebelum kamu memilih Selesai.
+              Soal {qi + 1}/{qs.length} · Terjawab {answeredCount}
             </p>
             <div className="cilik-quiz-nav" aria-label="Pindah soal">
               {qs.map((_, i) => (
@@ -338,20 +337,20 @@ export default function SmpLessonView({
             <div className="cilik-quiz-pager">
               <button type="button" className="cilik-back-btn" disabled={qi === 0}
                 onClick={() => setQuizIndex((prev) => ({ ...prev, [kind]: Math.max(qi - 1, 0) }))}>
-                ← Soal Sebelumnya
+                ← Sebelumnya
               </button>
               <button type="button" className="cilik-back-btn" disabled={qi >= qs.length - 1}
                 onClick={() => setQuizIndex((prev) => ({ ...prev, [kind]: Math.min(qi + 1, qs.length - 1) }))}>
-                Soal Berikutnya →
+                Berikutnya →
               </button>
             </div>
             {quizConfirm.has(kind) && emptyCount > 0 && (
               <div className="cilik-quiz-confirm" role="alert">
-                <p>Masih ada {emptyCount} soal yang belum dijawab. Kalau selesai sekarang, soal kosong dianggap belum tepat.</p>
+                <p>Masih ada {emptyCount} soal kosong.</p>
                 <div className="cilik-quiz-pager">
                   <button type="button" className="cilik-back-btn"
                     onClick={() => setQuizConfirm((prev) => { const n = new Set(prev); n.delete(kind); return n })}>
-                    Kembali Mengerjakan
+                    Kembali
                   </button>
                   <button type="button" className="cilik-big-btn" onClick={finish}>
                     Ya, Selesai
@@ -363,7 +362,7 @@ export default function SmpLessonView({
               Selesai
             </button>
             {saved && (
-              <p className="cilik-note">Bintang terbaikmu sebelumnya: {saved.best_score} dari {saved.total} ⭐</p>
+              <p className="cilik-note">Terbaik sebelumnya: {saved.best_score}/{saved.total} ⭐</p>
             )}
           </>
         )}
@@ -371,8 +370,8 @@ export default function SmpLessonView({
           <>
             <div className="cilik-quiz-result">
               <p>
-                Hasilmu: {score} dari {qs.length} benar ⭐
-                {saved ? ` Bintang terbaikmu tercatat: ${saved.best_score} dari ${saved.total}.` : ''}
+                Hasil: {score}/{qs.length} benar ⭐
+                {saved ? ` Terbaik: ${saved.best_score}/${saved.total}.` : ''}
               </p>
               {quizError && <p className="cilik-forum-error">{quizError}</p>}
               {!recorded && (
@@ -381,7 +380,7 @@ export default function SmpLessonView({
                 </button>
               )}
               <button type="button" className="cilik-back-btn" onClick={retry}>
-                Coba Lagi untuk Bintang Lebih Baik
+                Coba Lagi
               </button>
             </div>
             {qs.map((q, i) => {
@@ -447,14 +446,14 @@ export default function SmpLessonView({
     const isPhoto = (f: File) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)
     const isVideo = (f: File) => f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(f.name)
     if (processNote.trim().length < 10) {
-      setSubmitNotice('Catatan proses wajib diisi singkat, minimal 10 karakter. Ceritakan cara kamu membuat hasil misimu.')
+      setSubmitNotice('Isi catatan proses dulu ya, minimal 10 karakter.')
       return
     }
-    if (kind === 'foto' && !uploadFiles.some(isPhoto)) { setSubmitNotice('Misi ini meminta foto. Unggah file fotonya ya, teks saja belum cukup.'); return }
-    if (kind === 'video' && !uploadFiles.some(isVideo)) { setSubmitNotice('Misi ini meminta video. Unggah file videonya ya, teks saja belum cukup.'); return }
-    if (kind === 'foto_atau_video' && !uploadFiles.some((f) => isPhoto(f) || isVideo(f))) { setSubmitNotice('Misi ini meminta foto atau klip video. Unggah filenya ya.'); return }
+    if (kind === 'foto' && !uploadFiles.some(isPhoto)) { setSubmitNotice('Unggah fotonya dulu ya.'); return }
+    if (kind === 'video' && !uploadFiles.some(isVideo)) { setSubmitNotice('Unggah videonya dulu ya.'); return }
+    if (kind === 'foto_atau_video' && !uploadFiles.some((f) => isPhoto(f) || isVideo(f))) { setSubmitNotice('Unggah foto atau videonya dulu ya.'); return }
     if (kind === 'file_atau_tautan' && uploadFiles.length === 0 && !/https?:\/\//i.test(processNote)) {
-      setSubmitNotice('Unggah file filmmu, atau tulis tautan filmnya di catatan proses.'); return
+      setSubmitNotice('Unggah file film atau tulis tautannya ya.'); return
     }
     const tooBig = uploadFiles.find((f) => f.size > (isVideo(f) ? 100 : 20) * 1024 * 1024)
     if (tooBig) { setSubmitNotice(`File ${tooBig.name} terlalu besar. Foto maks. 20 MB, video maks. 100 MB.`); return }
@@ -485,7 +484,7 @@ export default function SmpLessonView({
       setUploadFiles([]); setProcessNote('')
       markDone('penugasan')
       await loadSubs()
-      setSubmitNotice('Terkumpul! Tugasmu sudah diterima. Lanjut ke Forum ya.')
+      setSubmitNotice('Terkumpul! Lanjut ke Forum.')
     } catch (e) {
       setSubmitNotice(e instanceof Error ? e.message : 'Gagal mengumpulkan. Coba lagi ya.')
     } finally { setSubmitting(false) }
@@ -495,7 +494,7 @@ export default function SmpLessonView({
   const latestFiles = latestSub ? (subFiles[latestSub.id] ?? []) : []
 
   const renderSubmitForm = () => {
-    if (!assignment) return <p>Selesai. Lanjut ke langkah berikut.</p>
+    if (!assignment) return <p>Selesai.</p>
     const kind = assignment.evidence_kind ?? 'teks'
     return (
       <div className="cilik-submit-card">
@@ -517,7 +516,7 @@ export default function SmpLessonView({
           <textarea value={processNote} onChange={(e) => setProcessNote(e.target.value)} rows={3}
             placeholder="Ceritakan cara kamu membuat tugas ini…" />
         </label>
-        <p className="cilik-safe-note">Unggahanmu hanya dilihat mentor. Tidak tampil untuk umum tanpa izin orang tua/wali.</p>
+        <p className="cilik-safe-note">Hanya mentor yang melihat unggahanmu.</p>
         {submitNotice && <p className="cilik-forum-notice">{submitNotice}</p>}
         <button type="button" className="cilik-big-btn" disabled={submitting}
           onClick={() => void submitMission()}>
@@ -556,7 +555,7 @@ export default function SmpLessonView({
             {latestSub.feedback && <p>Catatan mentor: {latestSub.feedback}</p>}
           </>
         ) : (
-          <p>Tugasmu sudah diterima mentor.</p>
+          <p>Sudah diterima mentor.</p>
         )}
       </div>
     )
@@ -591,15 +590,14 @@ export default function SmpLessonView({
           </li>
         ))}
       </ol>
-      <p className="cilik-next-hint">Selesaikan satu langkah dulu, baru langkah berikut terbuka. Posttest paling akhir.</p>
 
       {step === 1 && (
         <section aria-label="Pretest">
           <h1>Pretest ⭐</h1>
-          <p className="cilik-core">Sebelum belajar, cek dulu pemahaman awalmu. 5 soal, ada timer. Salah itu wajar. Hasil dan penjelasannya keluar setelah kamu memilih Selesai. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
+          <p className="cilik-core">Cek pemahaman awalmu. Hasil keluar setelah Selesai.</p>
           {renderQuiz('awal', pretestQs)}
           <button type="button" className="cilik-big-btn" disabled={!done[0]} onClick={() => goStep(2)}>
-            {done[0] ? 'Lanjut Kenali Materi' : 'Selesaikan Pretest Dulu'}
+            {done[0] ? 'Lanjut Kenali' : 'Selesaikan Pretest'}
           </button>
         </section>
       )}
@@ -666,10 +664,10 @@ export default function SmpLessonView({
                     title={videoResource.title}
                     durationHint={Number(videoResource.body) || null}
                     onCompleted={() => { setVideoDoneLocal(true); markDone('video') }} />
-                  <p className="cilik-safe-note">Tonton sampai 80% supaya langkah ini tercentang. Video tidak bisa diunduh.</p>
+                  <p className="cilik-safe-note">Tonton 80% untuk ceklis.</p>
                 </>
               ) : (
-                <p className="cilik-safe-note">Video bahan ajar pertemuan ini belum tersedia. Lanjut ke Presentasi dan Modul ya.</p>
+                <p className="cilik-safe-note">Belum tersedia.</p>
               )}
             </div>
             <div className="cilik-bahan-card">
@@ -700,16 +698,15 @@ export default function SmpLessonView({
 
           <button type="button" className="cilik-big-btn" disabled={!bahanDone}
             onClick={() => { markDone('kenali'); setStepTouched(true); setStep(3) }}>
-            {bahanDone ? 'Aku Paham, Lanjut' : 'Baca Presentasi dan Modul Dulu'}
+            {bahanDone ? 'Lanjut Penugasan' : 'Lihat Presentasi & Modul Dulu'}
           </button>
-          <p className="cilik-next-hint">Langkah berikutnya: Penugasan Terstruktur.</p>
         </section>
       )}
 
       {step === 3 && (
         <section aria-label="Penugasan Terstruktur">
           <h1>Penugasan Terstruktur</h1>
-          <p className="cilik-core">Kerjakan misinya di rumah, lalu kumpulkan hasilnya di sini. Satu kali unggah saja.</p>
+          <p className="cilik-core">Kerjakan di rumah, kumpulkan di sini.</p>
           <div className="cilik-mission-card">
             <span className="cilik-mission-num" aria-hidden="true">1</span>
             <div>
@@ -724,7 +721,6 @@ export default function SmpLessonView({
               <Paragraphs text={sections.aktivitas} />
             </details>
           )}
-          <h2 className="cilik-bahan-title">Kumpulkan Tugasmu di Sini</h2>
           {renderProof()}
           {renderSubmitForm()}
           <div className="cilik-rubric" aria-label="Rubrik sederhana">
@@ -742,7 +738,7 @@ export default function SmpLessonView({
       {step === 4 && (
         <section aria-label="Forum Diskusi">
           <h1>Forum Diskusi 💬</h1>
-          <p className="cilik-core">Diskusi dengan teman-temanmu sesuai materi pertemuan ini. Tulis tanggapan, balas tanggapan teman, boleh tambah gambar/file. Dua tanggapan = langkah ini selesai.</p>
+          <p className="cilik-core">Tulis 2 tanggapan. Boleh tambah gambar/file.</p>
           {detail && (
             <CilikForum lessonId={lesson.id} prompt={detail.forum}
               onMyCountChange={(count) => {
@@ -752,7 +748,7 @@ export default function SmpLessonView({
           )}
           <button type="button" className="cilik-big-btn" disabled={!(forumCount >= 2 || doneSteps.has('forum'))}
             onClick={() => goStep(5)}>
-            {forumCount >= 2 || doneSteps.has('forum') ? 'Lanjut Posttest (Langkah Terakhir)' : 'Tulis 2 Tanggapan Dulu'}
+            {forumCount >= 2 || doneSteps.has('forum') ? 'Lanjut Posttest' : 'Tulis 2 Tanggapan Dulu'}
           </button>
           <button type="button" className="cilik-back-btn" onClick={() => goStep(3)}>← Kembali</button>
         </section>
@@ -761,7 +757,7 @@ export default function SmpLessonView({
       {step === 5 && (
         <section aria-label="Posttest">
           <h1>Posttest ⭐</h1>
-          <p className="cilik-core">Langkah terakhir pertemuan ini. Setelah belajar, cek pemahamanmu. 10 soal, ada timer. Hasil dan penjelasannya keluar setelah kamu memilih Selesai. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
+          <p className="cilik-core">Langkah terakhir. Hasil keluar setelah Selesai.</p>
           {renderQuiz('akhir', posttestQs)}
           {quizScores.awal && quizScores.akhir && (
             <p className="cilik-note">

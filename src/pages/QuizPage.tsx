@@ -4,7 +4,7 @@
 // tetap tersimpan sebagai percobaan tanpa nilai + pesan jujur.
 //
 // Tampilan diselaraskan dengan referensi Mentari (pretest + layar soal):
-// kartu "Detail Pengerjaan Quiz", banner "Quiz Sudah Selesai", satu soal
+// kartu "Detail Quiz", banner "Quiz Sudah Selesai", satu soal
 // per layar dengan navigasi PREV/NEXT, dan seksi "List Data Peserta".
 // Identitas SINEVERSE tidak berubah: warna/font/class CSS yang ada dipakai
 // ulang — tombol utama Mentari yang biru dipetakan ke .btn-primary
@@ -738,7 +738,7 @@ export default function QuizPage() {
       )}
       {blocked && <p className="error-box">Batas percobaan quiz ini sudah tercapai ({maxAttempts} kali).</p>}
 
-      {/* (b) Kartu "Detail Pengerjaan Quiz" di atas form. */}
+      {/* (b) Kartu "Detail Quiz" di atas form. */}
       <section
         style={{
           border: '1px solid var(--light-grey)',
@@ -748,22 +748,22 @@ export default function QuizPage() {
           background: '#fff',
         }}
       >
-        <h2 style={{ marginTop: 0 }}>Detail Pengerjaan Quiz</h2>
+        <h2 style={{ marginTop: 0 }}>Detail Quiz</h2>
         {/* Pil status gaya OUTLINE di kanan atas (ala kartu Mentari):
             hijau outline bila sudah, outline redup bila belum. */}
         <p style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <strong>Quiz</strong>
           {hasAttempts ? (
-            <span className="badge-outline-pass">Sudah Mengerjakan Quiz</span>
+            <span className="badge-outline-pass">Sudah Dikerjakan</span>
           ) : (
-            <span className="badge-outline-idle">Belum Mengerjakan Quiz</span>
+            <span className="badge-outline-idle">Belum Dikerjakan</span>
           )}
         </p>
         <p className="muted" style={{ marginBottom: 0 }}>Nilai</p>
         <p style={{ marginTop: 0 }}><strong>{best !== null ? best : '—'}</strong></p>
         <p className="muted" style={{ marginBottom: 0 }}>Selesai</p>
         <p style={{ marginTop: 0 }}>{latestAttempt ? new Date(latestAttempt.attempted_at).toLocaleString('id-ID') : '—'}</p>
-        <p className="muted" style={{ marginBottom: 0 }}>Waktu Penyelesaian</p>
+        <p className="muted" style={{ marginBottom: 0 }}>Durasi</p>
         {/* (D24.14) Durasi attempt terbaru bila tercatat (migrasi 087);
             attempt LAMA tanpa durasi tetap "—" — jangan dikarang. */}
         <p style={{ marginTop: 0 }}>
@@ -774,10 +774,10 @@ export default function QuizPage() {
         {/* Admin/mentor (mode pantau/pratinjau) melihat soal read-only:
             tombolnya "LIHAT SOAL", bukan "KERJAKAN QUIZ". */}
         <button type="button" className="btn btn-primary" onClick={() => void openQuestions()} disabled={starting || (blocked && !isAdmin && !isCourseMentor)}>
-          {isAdmin || isCourseMentor ? 'LIHAT SOAL' : blocked ? 'BATAS PERCOBAAN TERCAPAI' : starting ? 'Memulai timer…' : '▶ KERJAKAN QUIZ'}
+          {isAdmin || isCourseMentor ? 'LIHAT SOAL' : blocked ? 'BATAS PERCOBAAN' : starting ? 'Memulai timer…' : '▶ KERJAKAN QUIZ'}
         </button>
         {isPosttest && !isAdmin && !isCourseMentor && !blocked && (
-          <p className="muted" style={{ marginBottom: 0 }}>Timer 20 menit mulai saat kamu klik KERJAKAN QUIZ. Waktu habis, jawaban terkirim otomatis.</p>
+          <p className="muted" style={{ marginBottom: 0 }}>Timer 20 menit. Waktu habis, terkirim otomatis.</p>
         )}
       </section>
 
@@ -828,13 +828,13 @@ export default function QuizPage() {
             terdaftar harus melihat pesan enrollment di bawah, bukan status
             kosong soal — walau soalnya ada. */}
         {totalQuestions === 0 && (isAdmin || isCourseMentor || enrolled !== false) ? (
-          <p className="empty">Belum ada soal untuk quiz ini. Mentor menambahkan soal lewat Penyusun Kursus.</p>
+          <p className="empty">Belum ada soal.</p>
         ) : isAdmin || isCourseMentor ? (
           <>
             <p className="muted">
               {isAdmin
-                ? 'Kamu masuk sebagai admin (mode pantau): soal hanya bisa dibaca, tidak bisa dijawab.'
-                : 'Kamu mentor kursus ini (pratinjau): soal hanya bisa dibaca — pratinjau tidak tercatat sebagai percobaan dan tidak menggelembungkan hitungan percobaan.'}
+                ? 'Mode pantau: soal hanya bisa dibaca.'
+                : 'Pratinjau mentor: tidak tercatat sebagai percobaan.'}
             </p>
             {currentQuestion && (
               <>
@@ -847,7 +847,7 @@ export default function QuizPage() {
           </>
         ) : enrolled !== true ? (
           <p className="notice-box">
-            Quiz ini hanya bisa dikerjakan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus, lalu kembali ke sini.
+            Daftar kursusnya dulu untuk mengerjakan quiz ini.
           </p>
         ) : (
           <form className="form" onSubmit={(e) => void handleSubmit(e)} style={{ textAlign: 'left' }}>
@@ -948,21 +948,21 @@ export default function QuizPage() {
                   <p className="muted" style={{ marginBottom: 0 }}>Asal Sekolah</p>
                   <p style={{ marginTop: 0 }}>{p.school ?? '—'}</p>
                   {/* Kotak dalam berbingkai berisi pil status + Grade +
-                      Selesai + Waktu Penyelesaian (ala kartu Mentari). */}
+                      Selesai + Durasi (ala kartu Mentari). */}
                   <div style={{ border: '1px solid var(--light-grey)', borderRadius: 8, padding: '0.75rem' }}>
                     <p style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', margin: '0 0 0.5rem' }}>
                       <strong>Quiz</strong>
                       {p.has_attempt ? (
-                        <span className="badge-outline-pass">Sudah Mengerjakan Quiz</span>
+                        <span className="badge-outline-pass">Sudah Dikerjakan</span>
                       ) : (
-                        <span className="badge-outline-idle">Belum Mengerjakan Quiz</span>
+                        <span className="badge-outline-idle">Belum Dikerjakan</span>
                       )}
                     </p>
                     <p className="muted" style={{ marginBottom: 0 }}>Nilai</p>
                     <p style={{ marginTop: 0 }}><strong>{p.score === null ? '—' : p.score}</strong></p>
                     <p className="muted" style={{ marginBottom: 0 }}>Selesai</p>
                     <p style={{ marginTop: 0 }}>{p.attempted_at ? new Date(p.attempted_at).toLocaleString('id-ID') : '—'}</p>
-                    <p className="muted" style={{ marginBottom: 0 }}>Waktu Penyelesaian</p>
+                    <p className="muted" style={{ marginBottom: 0 }}>Durasi</p>
                     {/* (D24.14) Durasi attempt terbaru peserta bila tercatat
                         (RPC 085 yang diperbarui migrasi 087); attempt lama
                         tetap "—". */}

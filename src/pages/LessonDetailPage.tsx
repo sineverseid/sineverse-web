@@ -222,15 +222,6 @@ function videoEmbed(url: string): { kind: 'youtube' | 'vimeo' | 'link'; embedUrl
   return { kind: 'link' }
 }
 
-/** (D24.2) Sapaan menurut jam saat halaman dibuka: pagi 04–11, siang
-    11–15, sore 15–19, malam selebihnya. */
-function greetingForHour(hour: number): string {
-  if (hour >= 4 && hour < 11) return 'Selamat pagi'
-  if (hour >= 11 && hour < 15) return 'Selamat siang'
-  if (hour >= 15 && hour < 19) return 'Selamat sore'
-  return 'Selamat malam'
-}
-
 /** (D24.14) Format closes_at ala Mentari: "Sabtu, 28 November 2026,
     pukul 19.00 WIB" (id-ID, zona Asia/Jakarta). */
 function formatClosesAt(iso: string): string {
@@ -929,8 +920,6 @@ export default function LessonDetailPage() {
       />
     )
   }
-  // (D24.2) Sapaan forum menurut jam saat halaman dibuka.
-  const greeting = greetingForHour(new Date().getHours())
   // (D24.14) Yang boleh mengatur tanggal penutupan forum: admin, atau
   // mentor pengampu course ini (bukan siswa, bukan mentor lain).
   const canEditClosesAt = profile?.role === 'admin' || (user !== null && mentorId !== null && mentorId === user.id)
@@ -1505,7 +1494,7 @@ export default function LessonDetailPage() {
         <span className="activity-icon">{stepIcon(step)}</span>
         <span className="activity-title">
           <span className="activity-title-text">{title}</span>
-          <span className="activity-status">{statusText} · {isOpen ? 'Ketuk untuk menutup' : 'Ketuk untuk membuka'}</span>
+          <span className="activity-status">{statusText}</span>
         </span>
         <span className="activity-chevron" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
       </button>
@@ -1531,10 +1520,9 @@ export default function LessonDetailPage() {
           <li key={q.id}>
             <p style={{ margin: '0 0 0.25rem' }}>
               <Link to={`/kuis/${q.id}`}><strong>{quizDisplayTitle(q)}</strong></Link>
-              {' '} (nilai lulus: {q.passing_score}
-              {best !== null ? ` · nilai terbaikmu: ${best}` : ''})
+              {' '} (lulus {q.passing_score}
+              {best !== null ? ` · terbaik ${best}` : ''})
             </p>
-            <p style={{ margin: '0 0 0.5rem' }}>Kerjakan Dengan Cepat dan Tepat</p>
             <div className="activity-action" style={{ marginTop: 0 }}>
               <Link to={`/kuis/${q.id}`} className="btn btn-primary btn-small">
                 QUIZ ›
@@ -1545,11 +1533,6 @@ export default function LessonDetailPage() {
       })}
     </ul>
   )
-
-  // (D24.1) Tombol FORUM di kartu forum: lompat ke tabel Topik.
-  function scrollToForumTopics() {
-    document.getElementById('forum-topik')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
 
   // (D24.14) Simpan tanggal penutupan forum via RPC
   // set_lesson_forum_closes_at (migrasi 087): hanya closes_at yang
@@ -1929,10 +1912,6 @@ export default function LessonDetailPage() {
           lockBox(firstUnfinished)
         ) : (
           <>
-            <p className="muted">
-              Materi ini dibuat oleh SINEVERSE untuk pertemuan ini. Baca
-              berurutan, lalu kerjakan latihan cepatnya sebelum proyek kecil.
-            </p>
             {MATERI_DIAGRAM[courseTitle] ? (
               <img
                 src={`${import.meta.env.BASE_URL}${MATERI_DIAGRAM[courseTitle]}`}
@@ -1962,10 +1941,7 @@ export default function LessonDetailPage() {
           <>
             {videoAjarResources.length > 0 ? (
               <>
-                <p className="muted">
-                  Tonton langsung di sini sampai 80% untuk ceklis. Video
-                  tidak bisa diunduh.
-                </p>
+                <p className="muted">Tonton 80% untuk ceklis.</p>
                 {videoAjarResources.map((r) =>
                   r.url ? (
                     <VideoAjarPlayer
@@ -1990,16 +1966,11 @@ export default function LessonDetailPage() {
               </>
             ) : null}
             {videoAjarResources.length === 0 && !lesson.video_url && videoPendukungResources.length === 0 ? (
-              <p className="no-content">
-                Belum ada video untuk pertemuan ini. Materi intinya ada di
-                langkah {stepNo('materi')}.
-              </p>
+              <p className="no-content">Belum ada video.</p>
             ) : null}
             {lesson.video_url || videoPendukungResources.length > 0 ? (
               <>
-                <p className="muted">
-                  Video pendukung dari kanal luar yang dipilih SINEVERSE.
-                </p>
+                <p className="muted">Video dari kanal luar.</p>
                 {lesson.video_url ? (
                   embed && embed.kind !== 'link' && embed.embedUrl ? (
                     <div className="lesson-video">
@@ -2044,16 +2015,9 @@ export default function LessonDetailPage() {
         lockedMateri ? (
           lockBox(firstUnfinished)
         ) : pptResources.length === 0 ? (
-          <p className="no-content">
-            Belum ada presentasi untuk pertemuan ini. Materi intinya ada di
-            langkah {stepNo('materi')}.
-          </p>
+          <p className="no-content">Belum ada presentasi.</p>
         ) : (
           <>
-            <p className="muted">
-              Lihat presentasinya langsung di sini, geser halamannya dengan
-              tombol Sebelumnya dan Berikutnya, atau download untuk disimpan.
-            </p>
             {pptResources.map((r, i) =>
               r.url ? (
                 <PresentasiItem key={r.id} title={resourceLabel(r, i)} url={r.url} />
@@ -2073,10 +2037,6 @@ export default function LessonDetailPage() {
           lockBox(firstUnfinished)
         ) : (
           <>
-            <p className="muted">
-              Bacaan tambahan untuk pertemuan ini, termasuk Bacaan
-              Pustaka SINEVERSE dari tim Academic &amp; Curriculum.
-            </p>
             <ul className="list">
               {artikelResources.map((r, i) => (
                 <li key={r.id}>
@@ -2124,7 +2084,6 @@ export default function LessonDetailPage() {
         tugasDone,
         lockedTugas,
         <>
-          <p className="muted">Kirim tugas proyek kursus di langkah ini.</p>
           {lockedTugas ? (
             lockBox(firstUnfinished)
           ) : assignError ? (
@@ -2154,7 +2113,6 @@ export default function LessonDetailPage() {
             <p className="error-box">{liveClassesError}</p>
           ) : (
             <>
-              <p>Berikut adalah tautan kelas daring untuk Pertemuan ini</p>
               <ul className="list">
                 {upcomingLive.map((lc) => {
                   const url = lc.meet_url ?? ''
@@ -2171,7 +2129,7 @@ export default function LessonDetailPage() {
                       </p>
                       {url ? (
                         <p style={{ margin: 0 }}>
-                          Tautan :{' '}
+                          
                           <a
                             href={url}
                             target="_blank"
@@ -2186,7 +2144,7 @@ export default function LessonDetailPage() {
                       )}
                       {vconAckedClassIds.has(lc.id) ? (
                         <p className="muted" style={{ margin: '0.25rem 0 0' }}>
-                          Sudah kamu akui ✓
+                          Tercatat ✓
                         </p>
                       ) : (
                         <p style={{ margin: '0.25rem 0 0' }}>
@@ -2195,7 +2153,7 @@ export default function LessonDetailPage() {
                             className="btn btn-secondary btn-small"
                             onClick={() => acknowledgeVcon(lc.id)}
                           >
-                            Saya sudah mencatat jadwal ini
+                            Catat Jadwal
                           </button>
                         </p>
                       )}
@@ -2218,35 +2176,10 @@ export default function LessonDetailPage() {
             lockBox(firstUnfinished)
           ) : (
             <>
-            <p>
-              {meetingNumber !== null && courseTitle
-                ? `${greeting}, saat ini kita memasuki pertemuan ke-${meetingNumber} ${courseTitle} dengan materi ${lesson.title}.`
-                : `${greeting}, saat ini kita memasuki pertemuan ini dengan materi ${lesson.title}.`}
+            <p className="muted">
+              Tulis 2 tanggapan. Kerjakan berurutan agar presensi tercatat.
+              {lesson.closes_at ? ` Ditutup ${formatClosesAt(lesson.closes_at)}.` : ''}
             </p>
-            <p>Untuk pengerjaan forum, tolong diperhatikan beberapa hal di bawah ini:</p>
-            <ol>
-              <li>Sebelum mengerjakan forum diskusi, pastikan kamu sudah membaca materi.</li>
-              <li>
-                Kerjakan berurutan dari Pretest sampai Posttest supaya presensi
-                terdeteksi otomatis. Jika salah satu langkah terlewat, presensi
-                tidak akan terdeteksi.
-              </li>
-              <li>Jangan mengerjakan forum diskusi mepet hari terakhir untuk menghindari error sistem.</li>
-              {/* (D24.14) Instruksi ke-4: HANYA bila closes_at terisi
-                  (migrasi 087). Bila kosong, tetap 3 instruksi — jangan
-                  karang tanggal. (D24.11: daftar ini memang 3 instruksi
-                  Mentari, BUKAN teks prompt diskusi — terverifikasi dari
-                  kode; prompt hanya tampil sebagai baris tabel Topik.) */}
-              {lesson.closes_at && (
-                <li>
-                  {/* (D24b) Template literal utuh — JSX text + ekspresi
-                      inline di atas sempat kehilangan spasi di build live
-                      ("ke-2akan ditutupSabtu,"); template literal tidak
-                      kena pemrosesan whitespace JSX. */}
-                  {`Forum diskusi pertemuan ke-${meetingNumber !== null ? meetingNumber : 'ini'} akan ditutup ${formatClosesAt(lesson.closes_at)}.`}
-                </li>
-              )}
-            </ol>
             {/* (D24.14) Kontrol tanggal penutupan forum — HANYA mentor
                 pengampu course + admin. Siswa tidak melihat kontrol ini. */}
             {canEditClosesAt && (
@@ -2288,15 +2221,7 @@ export default function LessonDetailPage() {
                 </div>
               </div>
             )}
-            <div className="activity-action">
-              <button type="button" className="btn btn-primary btn-small" onClick={scrollToForumTopics}>
-                FORUM ›
-              </button>
-            </div>
-            <p className="muted">
-              Diskusi selesai bila kamu menulis minimal 2 tanggapan (postingan atau
-              balasan). Progresmu: {myDiscussionCount}/2.
-            </p>
+            <p className="muted">Tanggapanmu: {myDiscussionCount}/2</p>
             {notice && <p className="notice-box">{notice}</p>}
             {discussionError ? (
               <p className="error-box">{discussionError}</p>
@@ -2433,7 +2358,7 @@ export default function LessonDetailPage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="empty">Belum ada jawaban atas topik ini. Jadilah yang pertama menjawab.</p>
+                  <p className="empty">Belum ada jawaban.</p>
                 )}
               </>
             ) : (
@@ -2459,7 +2384,7 @@ export default function LessonDetailPage() {
                       </p>
                     )}
                     {searchText && visibleTopLevel.length === 0 && (
-                      <p className="empty">Tidak ada diskusi yang cocok dengan pencarian.</p>
+                      <p className="empty">Tidak ada hasil.</p>
                     )}
                   </>
                 )}
@@ -2515,12 +2440,12 @@ export default function LessonDetailPage() {
                 </table>
                 </div>
                 {topLevel.length === 0 && (
-                  <p className="empty">Belum ada diskusi dari siswa. Jadilah yang pertama menjawab topik di atas.</p>
+                  <p className="empty">Belum ada diskusi.</p>
                 )}
                 {user ? (
                   isAdmin ? (
                     <p className="muted">
-                      Kamu masuk sebagai Founder/Admin (mode lihat saja): diskusi hanya bisa dibaca, tidak bisa ikut menulis.
+                      Mode lihat saja.
                     </p>
                   ) : (
                     <form className="form" id="forum-new-post" onSubmit={handlePost}>
@@ -2532,7 +2457,7 @@ export default function LessonDetailPage() {
                           onChange={(e) => setNewPost(e.target.value)}
                           rows={3}
                           required
-                          placeholder="Apa yang ingin kamu tanyakan tentang pelajaran ini?"
+                          placeholder="Tulis pertanyaan atau komentar…"
                         />
                       </label>
                       <label>
@@ -2602,7 +2527,7 @@ export default function LessonDetailPage() {
           {notice && <p className="notice-box">{notice}</p>}
           {isAdmin ? (
             <p className="muted">
-              Kamu masuk sebagai Founder/Admin (mode lihat saja): progres pelajaran hanya bisa dibaca, tidak bisa ditandai selesai.
+              Mode lihat saja.
             </p>
           ) : (
             <>

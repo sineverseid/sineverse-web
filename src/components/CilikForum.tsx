@@ -82,7 +82,7 @@ export default function CilikForum({
       }
       if (parentId) { setReplyDraft(''); setReplyFile(null); setReplyTo(null) }
       else { setDraft(''); setDraftFile(null) }
-      setNotice('Terkirim dan langsung tampil untuk teman-temanmu!')
+      setNotice('Terkirim!')
       await load()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Belum terkirim. Periksa koneksimu lalu coba lagi.')
@@ -92,7 +92,7 @@ export default function CilikForum({
   const report = async (id: string) => {
     try {
       await reportContent('discussion', id, 'Dilaporkan dari Forum Diskusi Sineas Cilik')
-      setNotice('Terima kasih, laporanmu terkirim ke mentor.')
+      setNotice('Laporan terkirim ke mentor.')
     } catch {
       setError('Laporan belum terkirim. Coba lagi ya.')
     }
@@ -166,7 +166,7 @@ export default function CilikForum({
               onChange={(e) => setReplyDraft(e.target.value)} rows={2} maxLength={1000}
               placeholder="Tulis balasan yang baik…" />
             <label className="cilik-field">
-              Tambah gambar/file (opsional, maks. 20 MB)
+              Tambah gambar/file (maks. 20 MB)
               <input type="file" onChange={(e) => setReplyFile(e.target.files?.[0] ?? null)} />
             </label>
             {replyFile && <p className="muted">📎 {replyFile.name}</p>}
@@ -186,12 +186,11 @@ export default function CilikForum({
       <strong>💬 Forum Diskusi</strong>
       <p className="cilik-forum-prompt">{prompt}</p>
       <p className="cilik-forum-safe">
-        Tulis dengan kata yang baik ya. Tanggapanmu langsung tampil.
-        Jangan tulis alamat, nomor HP, atau nama sekolahmu.
+        Tanggapan langsung tampil. Jangan tulis alamat, nomor HP, atau nama sekolah.
       </p>
       {rows === null && !error && <p className="muted">Memuat tanggapan…</p>}
       {rows !== null && visible.length === 0 && (
-        <p className="muted">Belum ada tanggapan. Jadilah yang pertama bercerita!</p>
+        <p className="muted">Belum ada tanggapan.</p>
       )}
       {visible.length > 0 && (
         <ul className="cilik-forum-list">{visible.map((r) => renderItem(r))}</ul>
@@ -203,7 +202,7 @@ export default function CilikForum({
             onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={1000}
             placeholder="Tulis ceritamu di sini…" />
           <label className="cilik-field">
-            Tambah gambar/file (opsional, maks. 20 MB)
+            Tambah gambar/file (maks. 20 MB)
             <input type="file" onChange={(e) => setDraftFile(e.target.files?.[0] ?? null)} />
           </label>
           {draftFile && <p className="muted">📎 {draftFile.name}</p>}

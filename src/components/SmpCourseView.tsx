@@ -56,7 +56,7 @@ export default function SmpCourseView({
         <div className="cilik-hero-text">
           <p className="cilik-hero-eyebrow">Sineas Cilik</p>
           <h1>{course.title}</h1>
-          <p>Halo! Saka &amp; Kirana menemanimu membuat film solo di rumah.</p>
+          <p>Yuk buat film solo di rumah!</p>
           <span className="cilik-progress-pill">
             {doneCount} dari {total} selesai
           </span>
@@ -128,7 +128,7 @@ export default function SmpCourseView({
 
       <section className="cilik-badges" aria-label="Badge Kamu">
         <h2>Badge Kamu</h2>
-        <p>Modul lengkap = badge: tugas terkumpul dan Posttest tiap pertemuan dikerjakan. Pretest dan Posttest dinilai bintang, film solomu dinilai rubrik, bukan nilai persen.</p>
+        <p>Selesaikan modul untuk dapat badge.</p>
         <SmpBadgeGrid badges={badges} courseId={course.id} />
         {finalAssignment && (
           <p>
@@ -136,8 +136,8 @@ export default function SmpCourseView({
           </p>
         )}
         <p className="muted">
-          Mau bertanya? Tulis di <Link to="/komunitas">komunitas pelajar SMP Indonesia</Link>.
-          Di komunitas, mentor membaca dulu sebelum tampil. Forum diskusi tiap pertemuan langsung tampil dalam pantauan mentor.
+          <Link to="/komunitas">Komunitas pelajar SMP</Link>: diperiksa mentor dulu.
+          Forum pertemuan: langsung tampil, dipantau mentor.
         </p>
       </section>
     </div>
