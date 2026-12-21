@@ -397,24 +397,6 @@ export default function LessonDetailPage() {
     return () => { cancelled = true }
   }, [user, lesson, resources])
 
-  // Buka kartu langkah 2-6 = aktivitas langkah itu sendiri: tandai
-  // langkah tersebut saja (migrasi 181), setelah Pretest selesai.
-  // Video Ajar tidak ditandai di sini; ceklisnya menunggu 80% tontonan.
-  useEffect(() => {
-    if (openStep === null || openStep < 1 || openStep > 5) return
-    if (!user || !lesson) return
-    if (profile?.role === 'admin' || profile?.role === 'founder' || mentorId === user.id) return
-    const pretests = quizzes.filter((q) => (q.kind ?? 'quiz') === 'pretest')
-    const pretestDone =
-      pretests.length === 0 || !!quizError ||
-      pretests.some((q) => quizAttempts.some((a) => a.quiz_id === q.id))
-    if (!pretestDone) return
-    const key = ['materi', 'video', 'presentasi', 'referensi', 'pendukung'][openStep - 1]
-    if (stepDoneKeys.has(key)) return
-    setStepDoneKeys((prev) => new Set(prev).add(key))
-    void supabase.rpc('mark_lesson_step_done', { p_lesson: lesson.id, p_step: key })
-  }, [openStep, user, lesson, profile?.role, mentorId, quizzes, quizAttempts, quizError, stepDoneKeys])
-
   const canModerate = profile?.role === 'mentor' || profile?.role === 'admin'
   // Mode pantau (migrasi 022): admin boleh MEMBUKA lesson untuk memantau,
   // tetapi tidak boleh menandai selesai, mengerjakan kuis/tugas, atau
@@ -979,8 +961,8 @@ export default function LessonDetailPage() {
   const unfinishedSteps: string[] = []
   if (!pretestDone) unfinishedSteps.push('Pretest')
   if (!materiDone) unfinishedSteps.push('Materi Inti')
-  else if (!videoDone) unfinishedSteps.push('Video Ajar (tonton sampai 80%)')
-  else if (hasPresentasi && !presentasiDone) unfinishedSteps.push('Presentasi')
+  if (!videoDone) unfinishedSteps.push('Video Ajar (tonton sampai 80%)')
+  if (hasPresentasi && !presentasiDone) unfinishedSteps.push('Presentasi')
   if (!tugasDone) unfinishedSteps.push('Penugasan Terstruktur')
   if (!vconDone) unfinishedSteps.push('Tautan Kelas Daring')
   if (!diskusiDone) unfinishedSteps.push('Forum Diskusi')
@@ -1412,7 +1394,20 @@ export default function LessonDetailPage() {
         className="activity-card-head activity-toggle"
         aria-expanded={isOpen}
         aria-controls={`step-body-${step}`}
-        onClick={() => setOpenStep(isOpen ? null : step)}
+        onClick={() => {
+          setOpenStep(isOpen ? null : step)
+          // Membuka kartu langkah 2-6 (tidak terkunci) = aktivitas
+          // langkah itu sendiri: tandai langkah tersebut saja.
+          if (!isOpen && !locked && step >= 1 && step <= 5 && user && lesson &&
+              profile?.role !== 'admin' && profile?.role !== 'founder' &&
+              mentorId !== user.id) {
+            const key = ['materi', 'video', 'presentasi', 'referensi', 'pendukung'][step - 1]
+            if (!stepDoneKeys.has(key)) {
+              setStepDoneKeys((prev) => new Set(prev).add(key))
+              void supabase.rpc('mark_lesson_step_done', { p_lesson: lesson.id, p_step: key })
+            }
+          }
+        }}
       >
         <span className="activity-icon">{stepIcon(step)}</span>
         <span className="activity-title">
