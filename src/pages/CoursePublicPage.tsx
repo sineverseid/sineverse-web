@@ -228,7 +228,7 @@ export function CoursePublicPage() {
                 <Link key={c.slug} to={`/kursus/${c.slug}`} className="course-card">
                   <img
                     className="course-card-img"
-                    src={courseIllustration(c.id) ?? './illustrations/course-01-dasar-sinematografi.jpg'}
+                    src={courseIllustration(c.id) ?? './illustrations/course-01-dasar-sinematografi.svg'}
                     alt=""
                     loading="lazy"
                   />

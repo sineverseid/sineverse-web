@@ -475,7 +475,7 @@ export default function FilmDetailPage() {
         // LB3: tanpa poster, placeholder poster yang layak — bukan blok
         // warna polos dengan judul di dalamnya.
         <img
-          src="./empty-state-cinema.webp"
+          src="./empty-state-cinema.svg"
           alt={`Poster ${currentFilm.title} belum tersedia`}
           style={{ width: '100%', borderRadius: 12, marginBottom: '1rem', aspectRatio: '16/9', objectFit: 'cover' }}
         />

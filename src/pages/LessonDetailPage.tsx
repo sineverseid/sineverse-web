@@ -576,6 +576,14 @@ export default function LessonDetailPage() {
       }
       if (cancelled) return
       setLesson(l)
+      // Audit kecepatan 21 Des 2026: fetch yang hanya butuh lesson id
+      // dimulai SEKARANG, paralel dengan resolve course + cek akses,
+      // bukan menunggu berurutan. Hasilnya baru ditampilkan setelah
+      // akses terbukti boleh (RLS tetap menjaga datanya di server).
+      const earlyAssigns = fetchAssignmentsForLessons([l.id]).catch(() => null)
+      const earlyQuizzes = fetchQuizzesForLessons([l.id]).catch(() => null)
+      const earlyThreads = fetchDiscussions(l.id).catch(() => null)
+      const earlyResources = fetchLessonResources(l.id).catch(() => null)
       // (D24.14) Isi draft editor tanggal penutupan dari closes_at lesson.
       setClosesAtDraft(l.closes_at ? toLocalInputValue(l.closes_at) : '')
 
@@ -597,12 +605,17 @@ export default function LessonDetailPage() {
       setCourseTitle(courseInfo.courseTitle)
 
       let allowed = false
+      let courseRow: Awaited<ReturnType<typeof fetchCourse>> = null
       if (user) {
         if (profile?.role === 'admin' || profile?.role === 'founder') {
           allowed = true
         } else {
           try {
-            const course = await fetchCourse(courseInfo.courseId)
+            const [course, enrEarly] = await Promise.all([
+              fetchCourse(courseInfo.courseId),
+              fetchEnrollment(user.id, courseInfo.courseId).catch(() => null),
+            ])
+            courseRow = course
             if (course && isSmpCourse(course) && !cancelled) setSmpLesson(true)
             if (course?.mentor_id && !cancelled) setMentorId(course.mentor_id)
             if (course && course.mentor_id === user.id) {
@@ -614,12 +627,7 @@ export default function LessonDetailPage() {
               setLockedReason('Kursus ini belum memiliki mentor — pelajaran belum bisa dimulai.')
               allowed = false
             } else {
-              try {
-                const enr = await fetchEnrollment(user.id, courseInfo.courseId)
-                if (enr) allowed = true
-              } catch {
-                allowed = false
-              }
+              if (enrEarly) allowed = true
             }
           } catch {
             allowed = false
@@ -658,7 +666,8 @@ export default function LessonDetailPage() {
           })(),
           (async () => {
             try {
-              const a = await fetchAssignmentsForLessons([l.id])
+              const a = await earlyAssigns
+              if (!a) throw new Error('assignments')
               if (!cancelled) setAssignments(a)
               return a
             } catch {
@@ -668,7 +677,8 @@ export default function LessonDetailPage() {
           })(),
           (async () => {
             try {
-              const q = await fetchQuizzesForLessons([l.id])
+              const q = await earlyQuizzes
+              if (!q) throw new Error('quizzes')
               if (!cancelled) setQuizzes(q)
               return q
             } catch {
@@ -678,7 +688,8 @@ export default function LessonDetailPage() {
           })(),
           (async () => {
             try {
-              const threads = await fetchDiscussions(l.id)
+              const threads = await earlyThreads
+              if (!threads) throw new Error('threads')
               if (!cancelled) setDiscussions(threads)
               return threads
             } catch {
@@ -689,7 +700,8 @@ export default function LessonDetailPage() {
           (async () => {
             // Materi tambahan: gagal dimuat tidak boleh merusak halaman.
             try {
-              const res = await fetchLessonResources(l.id)
+              const res = await earlyResources
+              if (!res) throw new Error('resources')
               if (!cancelled) setResources(res)
             } catch {
               if (!cancelled) setResourcesError('Materi tambahan gagal dimuat.')
@@ -705,7 +717,7 @@ export default function LessonDetailPage() {
             // supaya akses langsung via URL tidak melewati urutan).
             try {
               if (!user || profile?.role === 'admin' || profile?.role === 'founder') return
-              const course = await fetchCourse(courseInfo.courseId)
+              const course = courseRow ?? (await fetchCourse(courseInfo.courseId))
               if (!course || course.mentor_id === user.id) return
               if (isSmpCourse(course)) {
                 // Kunci kumulatif 12 pertemuan (migrasi 163): terbuka

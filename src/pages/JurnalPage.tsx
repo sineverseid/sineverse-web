@@ -35,7 +35,7 @@ export const JURNAL_ARTICLES: JurnalArticle[] = [
     slug: 'cara-membuat-film-pendek-untuk-pelajar',
     title: 'Cara Membuat Film Pendek untuk Pelajar: Dari Ide sampai Tayang',
     category: 'Panduan',
-    img: './home-hero-shoot.webp',
+    img: './home-hero-shoot.svg',
     excerpt:
       'Film pendek pertamamu tidak butuh kamera mahal. Cukup HP, ide yang sederhana, dan langkah yang rapi. Ini panduan praktisnya, dari ide sampai film siap ditonton.',
     source:
@@ -83,7 +83,7 @@ Di SINEVERSE, pelajar SMP belajar lewat Sineas Cilik dengan film solo di rumah, 
     slug: 'ekskul-film-di-sekolah',
     title: 'Ekskul Film di Sekolah: Cara Memulai dan Mengelolanya',
     category: 'Panduan',
-    img: './home-hero-film-crew.webp',
+    img: './home-hero-film-crew.svg',
     excerpt:
       'Ekskul film bisa dimulai dari kelompok kecil, satu guru pembina, dan HP yang sudah dimiliki anggota. Ini delapan langkah memulainya dan cara mengelolanya agar tetap hidup satu semester.',
     source:

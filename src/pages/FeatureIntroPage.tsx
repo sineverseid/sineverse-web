@@ -119,7 +119,7 @@ export function IntroAcademyPage() {
     <FeatureIntro
       config={{
         icon: 'academy',
-        heroSrc: './value-learn.webp',
+        heroSrc: './value-learn.svg',
         heroAlt: 'Kamera di atas buku terbuka',
         title: 'Mulai Belajar Membuat Film',
         paragraphs: [
@@ -152,7 +152,7 @@ export function IntroCommunityPage() {
     <FeatureIntro
       config={{
         icon: 'community',
-        heroSrc: './value-collaborate.webp',
+        heroSrc: './value-collaborate.svg',
         heroAlt: 'Tiga pelajar berdiskusi di sekitar storyboard',
         title: 'Belajar Bareng Komunitas Film',
         paragraphs: [
@@ -178,7 +178,7 @@ export function IntroProjectsPage() {
     <FeatureIntro
       config={{
         icon: 'project',
-        heroSrc: './value-create.webp',
+        heroSrc: './value-create.svg',
         heroAlt: 'Clapperboard film',
         title: 'Dari Ide Jadi Film',
         paragraphs: [
@@ -205,7 +205,7 @@ export function IntroShowcasePage() {
     <FeatureIntro
       config={{
         icon: 'showcase',
-        heroSrc: './home-hero-screening.webp',
+        heroSrc: './home-hero-screening.svg',
         heroAlt: 'Pemutaran film malam di lapangan dengan layar besar',
         title: 'Tunjukkan Karyamu',
         paragraphs: [

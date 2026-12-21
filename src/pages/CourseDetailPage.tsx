@@ -49,7 +49,7 @@ import {
   fetchDiscussionsForLessons,
   fetchEnrollment,
   fetchLessonProgress,
-  fetchLessonResources,
+  fetchLessonResourceSummaries,
   fetchLiveClassAcknowledgements,
   fetchLiveClasses,
   fetchMentorName,
@@ -464,8 +464,8 @@ export default function CourseDetailPage() {
         const stepsTask = (async () => {
           // (D24.12) Data per-lesson untuk kartu aktivitas di tab Materi:
           // kuis + resources + attempt/submission user.
-          // Resources diambil per lesson (tidak ada fetch batch-nya);
-          // satu lesson gagal tidak boleh merusak lesson lain.
+          // Resources diambil satu query batch ringkasan (audit
+          // kecepatan 21 Des 2026), bukan 11 query per lesson.
           // Migrasi 165: hanya pembaca isi — kartu pertemuan non-enrolled
           // terkunci, data langkahnya tidak perlu (dan tidak terbaca).
           if (!user) return
@@ -474,25 +474,19 @@ export default function CourseDetailPage() {
             const lessons = await modulesTask
             if (lessons.length === 0) return
             const lessonIds = lessons.map((l) => l.id)
-            const [quizzes, attempts, submissions] = await Promise.all([
+            const [quizzes, attempts, submissions, resourcesById] = await Promise.all([
               fetchQuizzesForLessons(lessonIds),
               fetchQuizAttempts(user.id),
               fetchSubmissions(user.id),
+              fetchLessonResourceSummaries(lessonIds).catch(
+                () => ({}) as Record<string, LessonResource[]>,
+              ),
             ])
-            const resEntries = await Promise.all(
-              lessonIds.map(async (lid) => {
-                try {
-                  return [lid, await fetchLessonResources(lid)] as const
-                } catch {
-                  return [lid, []] as const
-                }
-              }),
-            )
             if (cancelled) return
             setCourseQuizzes(quizzes)
             setMyAttempts(attempts)
             setMySubmissions(submissions)
-            setLessonResourcesById(Object.fromEntries(resEntries))
+            setLessonResourcesById(resourcesById)
           } catch {
             // Gagal dimuat: kartu tetap tampil dengan fail-open (langkah
             // dianggap selesai supaya kunci tidak mengunci karena data

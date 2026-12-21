@@ -451,6 +451,29 @@ export async function fetchLessonResources(lessonId: string): Promise<LessonReso
   return signLessonResourceUrls(rows)
 }
 
+/** Ringkasan resource banyak lesson sekaligus untuk kartu langkah di
+ *  halaman kursus (audit kecepatan 21 Des 2026): satu query ringan
+ *  (kind/title saja, tanpa tanda tangan URL) menggantikan 11 query
+ *  per lesson + 11 permintaan signed URL. url diisi penanda keberadaan
+ *  file supaya derivasi "Referensi Bacaan" sama seperti sebelumnya. */
+export async function fetchLessonResourceSummaries(
+  lessonIds: string[],
+): Promise<Record<string, LessonResource[]>> {
+  if (lessonIds.length === 0) return {}
+  const { data, error } = await supabase
+    .from('lesson_resources')
+    .select('id, lesson_id, kind, title, url, file_path, created_at')
+    .in('lesson_id', lessonIds)
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  const byLesson: Record<string, LessonResource[]> = {}
+  for (const row of (data ?? []) as LessonResource[]) {
+    if (!row.url && row.file_path) row.url = row.file_path
+    ;(byLesson[row.lesson_id] ??= []).push(row)
+  }
+  return byLesson
+}
+
 /** Path objek bucket privat dari file_path, atau diturunkan dari URL
  *  publik lama di kolom url (baris lama file_path-nya kosong). */
 export function lessonResourcePath(r: { file_path?: string | null; url?: string | null }): string | null {

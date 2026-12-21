@@ -15,7 +15,7 @@ export default function EmptyState({
   return (
     <div className="empty-state">
       <img
-        src="./empty-state-cinema.webp"
+        src="./empty-state-cinema.svg"
         alt=""
         className="empty-state-img"
         loading="lazy"

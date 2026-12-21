@@ -535,7 +535,7 @@ export default function ShowcasePage() {
                   />
                 ) : (
                   <img
-                    src="./empty-state-cinema.webp"
+                    src="./empty-state-cinema.svg"
                     alt={`Poster ${f.title} belum tersedia`}
                     style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover' }}
                   />

@@ -189,7 +189,7 @@ export default function LoginPage() {
         </p>
         <p className="login-slogan-pill">{BRAND.slogan}</p>
         <img
-          src="./login-hero-film-crew.webp"
+          src="./login-hero-film-crew.svg"
           alt="Kru film pelajar SINEVERSE: kamera, clapperboard, dan boom mic di taman"
           className="login-hero-img"
         />

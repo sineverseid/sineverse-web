@@ -2865,7 +2865,7 @@ button.activity-toggle {
   background-color: var(--navy);
   background-image:
     linear-gradient(100deg, rgba(23, 36, 56, 0.96) 0%, rgba(23, 36, 56, 0.82) 42%, rgba(23, 36, 56, 0.15) 75%, rgba(23, 36, 56, 0.05) 100%),
-    url('/home-hero-cinematic.webp');
+    url('/home-hero-cinematic.svg');
   background-size: cover;
   background-position: center right;
   background-repeat: no-repeat;

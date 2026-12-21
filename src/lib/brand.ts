@@ -62,16 +62,16 @@ export function rpsWeekLabel(courseId: string): string | null {
 // course di luar urutan seed tidak punya ilustrasi (null) sehingga
 // pemanggil memakai ikon default.
 export const COURSE_ILLUSTRATIONS = [
-  './illustrations/course-01-dasar-sinematografi.jpg',
-  './illustrations/course-02-penulisan-skenario.jpg',
-  './illustrations/course-03-storyboard.jpg',
-  './illustrations/course-04-penyutradaraan.jpg',
-  './illustrations/course-05-editing-film.jpg',
-  './illustrations/course-06-tata-suara.jpg',
-  './illustrations/course-07-film-dokumenter.jpg',
-  './illustrations/course-08-jobdesk-crew.jpg',
-  './illustrations/course-09-produksi-manajemen.jpg',
-  './illustrations/course-10-akting-kamera.jpg',
+  './illustrations/course-01-dasar-sinematografi.svg',
+  './illustrations/course-02-penulisan-skenario.svg',
+  './illustrations/course-03-storyboard.svg',
+  './illustrations/course-04-penyutradaraan.svg',
+  './illustrations/course-05-editing-film.svg',
+  './illustrations/course-06-tata-suara.svg',
+  './illustrations/course-07-film-dokumenter.svg',
+  './illustrations/course-08-jobdesk-crew.svg',
+  './illustrations/course-09-produksi-manajemen.svg',
+  './illustrations/course-10-akting-kamera.svg',
 ] as const
 
 export function courseIllustration(courseId: string): string | null {
