@@ -191,9 +191,9 @@ export default function FounderTools({
           <label>
             Untuk siapa
             <select value={annAudience} onChange={(e) => setAnnAudience(e.target.value as Audience)}>
-              <option value="semua">Semua pengguna login (siswa, mentor, admin)</option>
-              <option value="siswa">Siswa saja</option>
-              <option value="mentor">Mentor saja</option>
+              <option value="semua">Semua (siswa &amp; mentor)</option>
+              <option value="siswa">Hanya siswa</option>
+              <option value="mentor">Hanya mentor</option>
             </select>
           </label>
           <button type="submit" className="btn btn-primary" disabled={busy !== null}>

@@ -48,6 +48,7 @@ const ANNOUNCEMENT_ATTACHMENT_TYPES: Record<string, string> = {
 }
 
 export type AnnouncementTarget =
+  | 'all'
   | 'all_students'
   | 'all_mentors'
   | 'course_students'
@@ -55,11 +56,14 @@ export type AnnouncementTarget =
 
 export type AnnouncementStatus = 'draft' | 'scheduled' | 'published'
 
+// Tiga pilihan utama sesuai perintah Arif 21 Des 2026: Semua, Hanya
+// Siswa, Hanya Mentor. Target kursus tertentu tetap ada di bawahnya.
 export const ANNOUNCEMENT_TARGETS: { value: AnnouncementTarget; label: string }[] = [
-  { value: 'all_students', label: 'Semua Siswa' },
-  { value: 'all_mentors', label: 'Semua Mentor' },
-  { value: 'course_students', label: 'Peserta Kursus' },
-  { value: 'course_mentors', label: 'Mentor Kursus' },
+  { value: 'all', label: 'Semua (Siswa & Mentor)' },
+  { value: 'all_students', label: 'Hanya Siswa' },
+  { value: 'all_mentors', label: 'Hanya Mentor' },
+  { value: 'course_students', label: 'Peserta Kursus Tertentu' },
+  { value: 'course_mentors', label: 'Mentor Kursus Tertentu' },
 ]
 
 export const ANNOUNCEMENT_STATUSES: { value: AnnouncementStatus; label: string }[] = [
@@ -69,7 +73,7 @@ export const ANNOUNCEMENT_STATUSES: { value: AnnouncementStatus; label: string }
 ]
 
 export function announcementTargetLabel(target: string | null | undefined): string {
-  if (!target) return 'Semua Pengguna'
+  if (!target) return 'Semua (Siswa & Mentor)'
   const found = ANNOUNCEMENT_TARGETS.find((t) => t.value === target)
   return found ? found.label : target
 }

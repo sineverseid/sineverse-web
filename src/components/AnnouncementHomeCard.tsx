@@ -3,7 +3,7 @@ import Icon from './icons'
 import { fmtDateOnly } from '../lib/guarded'
 import type { Announcement } from '../lib/types'
 
-/** Kotak pengumuman beranda siswa (21 Des 2026, menggantikan kotak
+/** Kotak pengumuman beranda siswa dan mentor (21 Des 2026, menggantikan kotak
     kata-kata Founder). Hanya tampil bila ada pengumuman terbit;
     belum ada pengumuman = tidak ada kotak sama sekali. */
 export default function AnnouncementHomeCard({

@@ -177,8 +177,8 @@ export interface CreateFounderAnnouncementInput {
   title: string
   body?: string | null
   /**
-   * 'semua' (bawaan) = semua pengguna: target null + scope platform
-   * (perilaku lama 003). 'siswa' = all_students, 'mentor' = all_mentors.
+   * 'semua' (bawaan) = target 'all' (siswa + mentor, migrasi 190).
+   * 'siswa' = all_students, 'mentor' = all_mentors.
    */
   audience?: FounderAnnouncementAudience
   isPinned?: boolean
@@ -205,7 +205,7 @@ export async function createFounderAnnouncement(
 
   const audience = input.audience ?? 'semua'
   const target =
-    audience === 'siswa' ? 'all_students' : audience === 'mentor' ? 'all_mentors' : null
+    audience === 'siswa' ? 'all_students' : audience === 'mentor' ? 'all_mentors' : 'all'
   const publishAt = input.publishAt ? new Date(input.publishAt).toISOString() : null
   const finalStatus =
     input.action === 'draft'

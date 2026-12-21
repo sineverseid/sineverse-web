@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from './icons'
+import AnnouncementHomeCard from './AnnouncementHomeCard'
 import { fmtDate } from '../lib/guarded'
 import { fetchMentorGroupSummary } from '../lib/mentorGroup'
 import { fetchStudentCommunitySummary } from '../lib/studentCommunity'
@@ -390,11 +391,7 @@ export function MentorHome(props: {
   // terasa mati (round 2). Pengumuman null = gagal dimuat, bukan kosong,
   // jadi tetap tampilkan blok per-bagian bila itu terjadi.
   const activityEmpty =
-    unassigned.length === 0 &&
-    graded.length === 0 &&
-    bookings.length === 0 &&
-    announcements !== null &&
-    announcements.length === 0
+    unassigned.length === 0 && graded.length === 0 && bookings.length === 0
 
   return (
     <div className="admin-home">
@@ -425,6 +422,12 @@ export function MentorHome(props: {
           </div>
         </div>
       </section>
+
+      {/* Kotak pengumuman (21 Des 2026): sama seperti beranda siswa,
+          hanya tampil bila ada pengumuman terbit untuk mentor/semua;
+          belum ada = tidak ada kotak. Target diatur Admin/Founder
+          saat membuat pengumuman dan ditegakkan RLS. */}
+      <AnnouncementHomeCard announcement={announcements?.[0] ?? null} />
 
       {notice && <p className="notice-box">{notice}</p>}
 
@@ -651,12 +654,12 @@ export function MentorHome(props: {
           (tombol ajukan mengampu, daftar baru dinilai, daftar pengumuman). */}
       <section className="section">
         <div className="dash-section-head">
-          <h2>Aktivitas &amp; Pengumuman</h2>
+          <h2>Aktivitas</h2>
         </div>
         {activityEmpty ? (
           <p className="muted">
-            Belum ada aktivitas — tidak ada kursus tanpa mentor, tugas yang baru
-            dinilai, atau pengumuman baru.
+            Belum ada aktivitas — tidak ada kursus tanpa mentor atau tugas yang
+            baru dinilai.
           </p>
         ) : (
           <>
@@ -747,37 +750,6 @@ export function MentorHome(props: {
           </>
         )}
 
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'baseline',
-            gap: '1rem',
-            marginTop: '1.25rem',
-          }}
-        >
-          <h3 style={{ margin: 0 }}>Pengumuman</h3>
-          <Link to="/pengumuman" className="dash-more">
-            Lihat Semua →
-          </Link>
-        </div>
-        {announcements === null ? (
-          <p className="muted">Pengumuman belum tersedia.</p>
-        ) : announcements.length === 0 ? (
-          <p className="muted">Belum ada pengumuman.</p>
-        ) : (
-          <ul className="discussion-list">
-            {announcements.map((a) => (
-              <li key={a.id} className="discussion-item">
-                <p className="discussion-meta">
-                  {a.scope === 'platform' ? 'Platform' : 'Kursus'} · {fmtDate(a.created_at)}
-                </p>
-                <h3>{a.title}</h3>
-                {a.body && <p>{a.body}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
           </>
         )}
       </section>

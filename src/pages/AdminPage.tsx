@@ -276,7 +276,7 @@ export default function AdminPage() {
   const [annBody, setAnnBody] = useState('')
   // Fase 4 (067): target menggantikan scope lama (scope diturunkan dari
   // target di lib). Plus jadwal terbit, pin, lampiran, dan mode edit.
-  const [annTarget, setAnnTarget] = useState<AnnouncementTarget>('all_students')
+  const [annTarget, setAnnTarget] = useState<AnnouncementTarget>('all')
   const [annCourse, setAnnCourse] = useState('')
   const [annPublishAt, setAnnPublishAt] = useState('')
   const [annPinned, setAnnPinned] = useState(false)
@@ -1218,7 +1218,7 @@ export default function AdminPage() {
   function resetAnnouncementForm() {
     setAnnTitle('')
     setAnnBody('')
-    setAnnTarget('all_students')
+    setAnnTarget('all')
     setAnnCourse('')
     setAnnPublishAt('')
     setAnnPinned(false)
@@ -1292,7 +1292,7 @@ export default function AdminPage() {
     setEditingAnn(a)
     setAnnTitle(a.title)
     setAnnBody(a.body ?? '')
-    setAnnTarget((a.target as AnnouncementTarget) ?? 'all_students')
+    setAnnTarget((a.target as AnnouncementTarget) ?? 'all')
     setAnnCourse(a.course_id ?? '')
     setAnnPublishAt(a.publish_at ? toLocalInputValue(a.publish_at) : '')
     setAnnPinned(a.is_pinned ?? false)
