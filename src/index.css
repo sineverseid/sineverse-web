@@ -997,26 +997,36 @@ p {
   gap: 0.5rem;
 }
 
-.form label.checkbox-item {
+/* Radio/checkbox tidak boleh ikut aturan input teks (.form input
+   width:100%) — tanpa penjaga ini radio melar jadi oval selebar kartu
+   dan labelnya bertumpuk di bawahnya (laporan Arif 21 Des 2026).
+   Penjaga global: berlaku di formulir mana pun, bukan hanya .form. */
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--film-green);
+}
+
+label.checkbox-item {
+  display: flex;
   flex-direction: row;
   align-items: center;
   gap: 0.6rem;
+  min-height: 2.75rem;
   font-weight: 400;
   line-height: 1.4;
   padding: 0.45rem 0;
   cursor: pointer;
 }
 
-.form label.checkbox-item input[type='checkbox'],
-.form label.checkbox-item input[type='radio'] {
-  width: 1.15rem;
-  height: 1.15rem;
-  flex-shrink: 0;
-  margin: 0;
-  padding: 0;
+label.checkbox-item input[type='checkbox'],
+label.checkbox-item input[type='radio'] {
   border: none;
   background: none;
-  accent-color: var(--film-green);
 }
 
 .school-results {
@@ -7845,7 +7855,7 @@ button.fd-table-row { min-height: 48px; }
   padding: 0; margin: 0; box-shadow: none;
 }
 .fd-tools .form label { line-height: 1.4; }
-.fd-tools .form input, .fd-tools .form select { min-height: 48px; }
+.fd-tools .form input:not([type='checkbox']):not([type='radio']), .fd-tools .form select { min-height: 48px; }
 .fd-tools .form textarea { line-height: 1.55; resize: vertical; }
 .fd-tools .notice-box, .fd-tools .error-box { margin: 0 0 1rem; }
 .fd-tabs {
@@ -7957,7 +7967,7 @@ button.fd-table-row { min-height: 48px; }
 .fm-form { display: grid; gap: .8rem; margin-top: 1rem; }
 .fm-form h3 { margin: 0; font-size: .95rem; }
 .fm-form label { display: grid; gap: .35rem; font-weight: 700; font-size: .9rem; }
-.fm-form input, .fm-form select, .fm-form textarea {
+.fm-form input:not([type='checkbox']):not([type='radio']), .fm-form select, .fm-form textarea {
   font: inherit; font-weight: 400; min-height: 48px; padding: .6rem .7rem;
   border: 1px solid var(--light-grey); border-radius: 10px; background: #fff; color: #172438; width: 100%;
 }
@@ -8167,7 +8177,7 @@ button.fd-table-row { min-height: 48px; }
 .webinar-filter{padding:1.1rem 1.25rem;margin-bottom:1rem}
 .webinar-filter h2{margin:0 0 .7rem;font-size:1.15rem}
 .webinar-filter label{display:grid;gap:.35rem;font-weight:600}
-.webinar-filter input,.webinar-register input,.webinar-register textarea{width:100%;padding:.7rem .8rem;border:1px solid var(--light-grey);border-radius:10px;font:inherit;background:#fff}
+.webinar-filter input:not([type='checkbox']):not([type='radio']),.webinar-register input:not([type='checkbox']):not([type='radio']),.webinar-register textarea{width:100%;padding:.7rem .8rem;border:1px solid var(--light-grey);border-radius:10px;font:inherit;background:#fff}
 .webinar-grid{display:grid;gap:1rem}
 @media(min-width:760px){.webinar-grid{grid-template-columns:1fr 1fr}}
 .webinar-card{overflow:hidden;padding:0}
