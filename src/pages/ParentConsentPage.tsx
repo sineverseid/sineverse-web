@@ -170,7 +170,8 @@ export default function ParentConsentPage() {
             <ul>
               <li>Ruang khusus SMP, terpisah dari SMA/SMK. Komunitasnya nasional: anak berkenalan dengan pelajar SMP se-Indonesia.</li>
               <li>Tidak ada DM 1-1. Semua obrolan terbuka di ruang termoderasi.</li>
-              <li>Postingan dan komentar anak diperiksa moderator sebelum tampil.</li>
+              <li>Forum diskusi tiap pertemuan: tanggapan anak langsung tampil supaya bisa berdiskusi sesuai materi, dalam pantauan mentor. Mentor dapat menyembunyikan/menghapus tanggapan yang melanggar, ada tombol Laporkan, nama yang tampil hanya nama depan, dan anak dilarang menulis data pribadi (alamat, nomor HP, nama sekolah).</li>
+              <li>Komunitas pelajar SMP (ruang diskusi umum): postingan dan komentar diperiksa moderator sebelum tampil (pra-moderasi).</li>
               <li>Karya anak tidak tampil publik tanpa izin terpisah dari Anda.</li>
               <li>Data yang dipakai hanya data akun belajar; SINEVERSE tidak meminta NIK, KTP, atau alamat rumah.</li>
             </ul>
@@ -267,7 +268,7 @@ export default function ParentConsentPage() {
           </ul>
           <p className="muted">
             Ringkasan ini hanya angka. Isi obrolan anak tidak ditampilkan di sini; semua
-            obrolan anak sudah diperiksa moderator sebelum tampil.
+            tanggapan forum pertemuan anak langsung tampil dalam pantauan mentor (mentor dapat menyembunyikan yang melanggar), sedangkan postingan komunitas pelajar SMP diperiksa moderator sebelum tampil.
           </p>
           <button
             type="button"
@@ -324,7 +325,7 @@ export default function ParentConsentPage() {
           </ul>
           <p className="muted">
             Laporan ini hanya angka ringkasan. Isi obrolan anak tidak ditampilkan;
-            semua obrolan anak diperiksa moderator sebelum tampil.
+            tanggapan forum pertemuan anak langsung tampil dalam pantauan mentor (mentor dapat menyembunyikan yang melanggar), sedangkan postingan komunitas pelajar SMP diperiksa moderator sebelum tampil.
           </p>
         </section>
       )}

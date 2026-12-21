@@ -137,7 +137,7 @@ export default function SmpCourseView({
         )}
         <p className="muted">
           Mau bertanya? Tulis di <Link to="/komunitas">komunitas pelajar SMP Indonesia</Link>.
-          Mentor membaca dulu sebelum tampil.
+          Di komunitas, mentor membaca dulu sebelum tampil. Forum diskusi tiap pertemuan langsung tampil dalam pantauan mentor.
         </p>
       </section>
     </div>

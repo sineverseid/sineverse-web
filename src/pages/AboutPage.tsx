@@ -140,7 +140,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             PP TUNAS: Penilaian mandiri risiko perlindungan anak telah
             disampaikan kepada Sekretariat TUNAS Kementerian Komunikasi dan
             Digital pada 19 Desember 2026. SINEVERSE menerapkan izin orang
-            tua, pra-moderasi komunitas SMP, tanpa pesan langsung satu-satu,
+            tua, forum pertemuan terpantau mentor dan pra-moderasi komunitas SMP, tanpa pesan langsung satu-satu,
             dan moderasi terlatih. Penetapan profil risiko menunggu
             verifikasi Komdigi.
           </p>
@@ -176,7 +176,8 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <ul>
             <li>Tidak ada pesan langsung (DM) satu-satu untuk siswa SMP.</li>
             <li>Anak hanya berinteraksi di satu ruang komunitas khusus SMP yang termoderasi.</li>
-            <li>Postingan dan komentar ditinjau moderator sebelum tampil.</li>
+            <li>Forum diskusi tiap pertemuan: tanggapan anak langsung tampil dalam pantauan mentor; mentor dapat menyembunyikan/menghapus yang melanggar, ada tombol Laporkan, nama tampil hanya nama depan, dan anak dilarang menulis data pribadi.</li>
+            <li>Komunitas pelajar SMP: postingan dan komentar ditinjau moderator sebelum tampil (pra-moderasi).</li>
             <li>Setiap komentar dan karya memiliki tombol lapor.</li>
           </ul>
           <h2>Karya Anak</h2>
@@ -215,7 +216,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             PP TUNAS: Penilaian mandiri risiko perlindungan anak telah
             disampaikan kepada Sekretariat TUNAS Kementerian Komunikasi dan
             Digital pada 19 Desember 2026. SINEVERSE menerapkan izin orang
-            tua, pra-moderasi komunitas SMP, tanpa pesan langsung satu-satu,
+            tua, forum pertemuan terpantau mentor dan pra-moderasi komunitas SMP, tanpa pesan langsung satu-satu,
             dan moderasi terlatih. Penetapan profil risiko menunggu
             verifikasi Komdigi.
           </p>

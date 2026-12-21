@@ -78,7 +78,7 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
             <div className="notice-box">
               <p>
                 Ringkasnya: akun aktif setelah orang tua/wali menyetujui, komunitas nasional
-                termoderasi, tanpa DM 1-1, postingan/komentar ditinjau dulu sebelum tampil.
+                termoderasi, tanpa DM 1-1. Forum diskusi tiap pertemuan: tanggapan langsung tampil dalam pantauan mentor (moderasi setelah tampil). Komunitas pelajar SMP: postingan/komentar ditinjau dulu sebelum tampil (pra-moderasi).
               </p>
             </div>
           </div>
@@ -110,8 +110,15 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
               </li>
               <li>Tidak ada DM 1-1 untuk pelajar SMP.</li>
               <li>
-                Postingan/komentar ditinjau moderator sebelum tampil (pra-moderasi) — tidak
-                langsung muncul.
+                Komunitas pelajar SMP: postingan/komentar ditinjau moderator sebelum tampil
+                (pra-moderasi) — tidak langsung muncul.
+              </li>
+              <li>
+                Forum diskusi tiap pertemuan berbeda: tanggapan langsung tampil supaya siswa
+                bisa berdiskusi sesuai materi, dalam pantauan mentor (moderasi setelah
+                tampil). Mentor dapat menyembunyikan/menghapus tanggapan yang melanggar, ada
+                tombol Laporkan, nama yang tampil hanya nama depan, dan siswa dilarang
+                menulis data pribadi (alamat, nomor HP, nama sekolah).
               </li>
               <li>
                 Setiap komentar/karya ada tombol lapor; tindakan moderasi tercatat.
@@ -164,8 +171,9 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
             </p>
             <div className="notice-box">
               <p>
-                Akun aktif setelah orang tua/walimu menyetujui. Postingan/komentarmu ditinjau
-                moderator dulu sebelum tampil.
+                Akun aktif setelah orang tua/walimu menyetujui. Di komunitas pelajar SMP,
+                postingan/komentarmu ditinjau moderator dulu sebelum tampil. Di forum diskusi
+                pertemuan, tanggapanmu langsung tampil dalam pantauan mentor.
               </p>
             </div>
           </div>
@@ -320,7 +328,14 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
               </li>
               <li>Tidak ada DM 1-1; semua obrolan terbuka di ruang komunitas.</li>
               <li>
-                Postingan/komentar anak ditinjau moderator sebelum tampil (pra-moderasi).
+                Forum diskusi tiap pertemuan: tanggapan anak langsung tampil dalam pantauan
+                mentor (moderasi setelah tampil); mentor dapat menyembunyikan/menghapus yang
+                melanggar, ada tombol Laporkan, nama tampil hanya nama depan, dan anak
+                dilarang menulis data pribadi.
+              </li>
+              <li>
+                Komunitas pelajar SMP: postingan/komentar anak ditinjau moderator sebelum
+                tampil (pra-moderasi).
               </li>
             </ul>
           </div>
@@ -469,8 +484,14 @@ export default function ChildSafetyPolicyPage({ section }: { section: ChildSafet
                 SMA/SMK.
               </li>
               <li>
-                Meninjau postingan dan komentar pelajar yang masuk antrean moderasi sebelum tampil
-                (pra-moderasi), dan hanya menampilkan yang sesuai aturan komunitas SMP.
+                Meninjau postingan dan komentar komunitas pelajar SMP yang masuk antrean
+                moderasi sebelum tampil (pra-moderasi), dan hanya menampilkan yang sesuai
+                aturan komunitas SMP.
+              </li>
+              <li>
+                Memantau forum diskusi tiap pertemuan Sineas Cilik: tanggapan langsung tampil,
+                mentor menerima notifikasi tanggapan baru dan menyembunyikan/menghapus
+                tanggapan yang melanggar (moderasi setelah tampil).
               </li>
               <li>
                 Menindaklanjuti laporan dari tombol lapor pada komentar/karya, termasuk
