@@ -166,7 +166,7 @@ export default function CilikForum({
               onChange={(e) => setReplyDraft(e.target.value)} rows={2} maxLength={1000}
               placeholder="Tulis balasan yang baik…" />
             <label className="cilik-field">
-              Tambah gambar/file (maks. 20 MB)
+              Tambah gambar/file
               <input type="file" onChange={(e) => setReplyFile(e.target.files?.[0] ?? null)} />
             </label>
             {replyFile && <p className="muted">📎 {replyFile.name}</p>}
@@ -202,7 +202,7 @@ export default function CilikForum({
             onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={1000}
             placeholder="Tulis ceritamu di sini…" />
           <label className="cilik-field">
-            Tambah gambar/file (maks. 20 MB)
+            Tambah gambar/file
             <input type="file" onChange={(e) => setDraftFile(e.target.files?.[0] ?? null)} />
           </label>
           {draftFile && <p className="muted">📎 {draftFile.name}</p>}

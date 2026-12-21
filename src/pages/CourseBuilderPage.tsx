@@ -681,10 +681,8 @@ export default function CourseBuilderPage() {
     setResFileError(null)
     if (!file) return
     const detected = kindForFile(file)
-    // File tidak cocok dengan Jenis yang dipilih → ikuti jenis file.
-    // 'file' ikut di sini: batas ukuran mengikuti jenis file yang
-    // terdeteksi (gambar 10 MB, bukan 20 MB), supaya validasi saat pilih
-    // sama dengan validasi saat unggah (uploadLessonFile).
+    // File tidak cocok dengan Jenis yang dipilih → ikuti jenis file,
+    // supaya validasi saat pilih sama dengan validasi saat unggah.
     const effectiveKind =
       (resKind === 'image' || resKind === 'pdf' || resKind === 'video' || resKind === 'file') && detected !== resKind
         ? detected

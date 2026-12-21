@@ -1303,7 +1303,7 @@ export default function LessonDetailPage() {
         />
       </label>
       <label>
-        Lampiran (opsional, maks. 20 MB)
+        Lampiran (opsional)
         <input
           type="file"
           onChange={(e) => setReplyFile(e.target.files?.[0] ?? null)}
@@ -2461,7 +2461,7 @@ export default function LessonDetailPage() {
                         />
                       </label>
                       <label>
-                        Lampiran (opsional, maks. 20 MB)
+                        Lampiran (opsional)
                         <input
                           type="file"
                           onChange={(e) => setNewPostFile(e.target.files?.[0] ?? null)}

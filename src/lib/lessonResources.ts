@@ -19,11 +19,8 @@ import type { LessonResource } from './types'
 /** Bucket privat materi lesson (migrasi 062, diprivatkan 170). */
 export const LESSON_RESOURCES_BUCKET = 'lesson-resources'
 
-/** Batas ukuran upload materi lesson. */
-export const LESSON_IMAGE_MAX_BYTES = 10 * 1024 * 1024
-export const LESSON_PDF_MAX_BYTES = 20 * 1024 * 1024
-export const LESSON_VIDEO_MAX_BYTES = 100 * 1024 * 1024
-export const LESSON_FILE_MAX_BYTES = 20 * 1024 * 1024
+// Tanpa batas ukuran di aplikasi (Arif, 21 Des 2026); batas teknis layanan
+// penyimpanan tetap berlaku dan pesannya diterjemahkan friendlyError.
 
 export type LessonUploadKind = 'image' | 'video' | 'pdf' | 'file'
 
@@ -52,14 +49,6 @@ export function acceptForKind(kind: LessonResource['kind']): string {
   if (kind === 'video') return 'video/*'
   if (kind === 'pdf') return 'application/pdf'
   return ''
-}
-
-/** Batas ukuran (byte) menurut jenis materi. */
-export function maxBytesForKind(kind: LessonUploadKind): number {
-  if (kind === 'image') return LESSON_IMAGE_MAX_BYTES
-  if (kind === 'pdf') return LESSON_PDF_MAX_BYTES
-  if (kind === 'video') return LESSON_VIDEO_MAX_BYTES
-  return LESSON_FILE_MAX_BYTES
 }
 
 /** Apakah MIME file cocok dengan jenis materi (cek sinkron, tanpa baca isi). */
@@ -97,10 +86,6 @@ export async function validateLessonFile(
       : kindForFile(file)
   if (kind && !fileMatchesKind(file, kind)) {
     return `File yang dipilih bukan ${kindLabel(kind)}. Pilih file yang sesuai, atau ubah Jenis.`
-  }
-  const max = maxBytesForKind(effective)
-  if (file.size > max) {
-    return `Ukuran file maksimal ${formatFileSize(max)} untuk ${kindLabel(effective)}.`
   }
   // Gambar/PDF: pastikan isinya benar-benar sesuai format yang diklaim.
   if (effective === 'image' || effective === 'pdf') {

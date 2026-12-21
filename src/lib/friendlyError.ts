@@ -209,7 +209,7 @@ function mapKnownError(haystack: string, code: string, status: number | null): s
       'request entity too large',
     )
   ) {
-    return 'File terlalu besar untuk di-upload. Pilih file yang lebih kecil lalu coba lagi.'
+    return 'File terlalu besar. Batas penyimpanan 50 MB per file, pilih file yang lebih kecil atau kompres dulu ya.'
   }
   if (has('mime type', 'invalid_mime_type', 'not supported') && has('mime', 'file type', 'content type')) {
     return 'Format file tidak didukung. Pilih file dengan format yang diizinkan lalu coba lagi.'

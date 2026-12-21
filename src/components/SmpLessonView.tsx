@@ -28,7 +28,7 @@ import {
   fetchSubmissionFiles,
   fetchSubmissions,
   supabase,
-  uploadToBucket,
+  uploadFileToBucket,
 } from '../lib/supabase'
 import { smpRubricLevelLabel } from '../lib/smpBadges'
 import CilikTermVisual from './CilikTermVisual'
@@ -105,9 +105,9 @@ export interface SmpLessonViewProps {
 
 const STEP_LABELS = ['Pretest', 'Kenali', 'Penugasan Terstruktur', 'Forum', 'Posttest']
 const EVIDENCE_LABEL: Record<string, string> = {
-  foto: 'Foto, boleh banyak (maks. 20 MB/file)',
-  video: 'Video (maks. 100 MB)',
-  foto_atau_video: 'Foto atau video (maks. 20/100 MB)',
+  foto: 'Foto, boleh banyak',
+  video: 'Video',
+  foto_atau_video: 'Foto atau video',
   file_atau_tautan: 'File film, atau tautannya di catatan proses',
   teks: 'Jawaban teks di catatan proses',
 }
@@ -594,18 +594,15 @@ export default function SmpLessonView({
     if (kind === 'file_atau_tautan' && uploadFiles.length === 0 && !/https?:\/\//i.test(processNote)) {
       setSubmitNotice('Unggah file film atau tulis tautannya ya.'); return
     }
-    const tooBig = uploadFiles.find((f) => f.size > (isVideo(f) ? 100 : 20) * 1024 * 1024)
-    if (tooBig) { setSubmitNotice(`File ${tooBig.name} terlalu besar. Foto maks. 20 MB, video maks. 100 MB.`); return }
     setSubmitting(true); setSubmitNotice(null)
     try {
       const version = mySubs.length + 1
       const uploaded: { path: string; name: string; size: number; url: string }[] = []
       for (const f of uploadFiles) {
         const safeName = f.name.replace(/[^a-zA-Z0-9._-]+/g, '_')
-        const path = `${courseId}/${assignment.id}/${user.id}/v${version}-${safeName}`
-        const url = await uploadToBucket('submission-files', path, f)
-        if (!url) throw new Error('File tidak bisa diunggah. Periksa koneksi lalu coba lagi.')
-        uploaded.push({ path, name: f.name, size: f.size, url })
+        const path = `${courseId}/${assignment.id}/${user.id}/v${version}-${Date.now().toString(36)}-${safeName}`
+        const { path: finalPath, url } = await uploadFileToBucket('submission-files', path, f)
+        uploaded.push({ path: finalPath, name: f.name, size: f.size, url })
       }
       const { data: inserted, error } = await supabase.from('submissions').insert({
         assignment_id: assignment.id,

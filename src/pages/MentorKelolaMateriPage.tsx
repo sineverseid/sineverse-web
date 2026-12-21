@@ -105,9 +105,9 @@ const SLOT_LABEL: Record<BahanSlot, string> = {
   modul: '📘 Modul Bahan Ajar',
 }
 const SLOT_HINT: Record<BahanSlot, string> = {
-  video: 'File video, maks. 100 MB.',
-  presentasi: 'File PDF, maks. 20 MB.',
-  modul: 'File PDF, maks. 20 MB.',
+  video: 'File video.',
+  presentasi: 'File PDF.',
+  modul: 'File PDF.',
 }
 const SLOT_ACCEPT: Record<BahanSlot, string> = {
   video: 'video/*',

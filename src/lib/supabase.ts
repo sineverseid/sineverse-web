@@ -6,6 +6,7 @@
 // secret / service_role key in this app.
 import { createClient } from '@supabase/supabase-js'
 import { RPS_COURSE_ORDER } from './brand'
+import { friendlyError } from './friendlyError'
 import { isMissingColumnError, isMissingTableError } from './guarded'
 import { isJenjang } from './jenjang'
 import type {
@@ -1656,17 +1657,58 @@ export async function fetchProfileNames(userIds: string[]): Promise<Map<string, 
   return map
 }
 
-/** Upload a file to a Storage bucket. Returns the public URL, or null when
- *  the bucket does not exist yet (caller shows the honest message). */
+/**
+ * Unggah file ke bucket Storage dan kembalikan path final + URL publiknya.
+ * Error dilempar sebagai pesan Bahasa Indonesia yang menyebut penyebab
+ * sebenarnya (izin, format, ukuran), bukan menyalahkan koneksi.
+ *
+ * PENTING: upload SELALU INSERT biasa (upsert false). upsert:true menuntut
+ * kebijakan UPDATE di bucket; bucket tugas/foto/proyek hanya punya INSERT
+ * + SELECT, jadi upsert selalu ditolak RLS walau filenya baru — itulah bug
+ * unggah tugas Sineas Cilik 21 Des 2026 ("periksa koneksi" padahal
+ * koneksi lancar). Bila nama yang sama sudah ada (mis. unggah ulang foto
+ * profil), file disimpan dengan nama unik baru.
+ */
+export async function uploadFileToBucket(
+  bucket: string,
+  path: string,
+  file: File,
+): Promise<{ path: string; url: string }> {
+  const attempt = (p: string) =>
+    supabase.storage.from(bucket).upload(p, file, {
+      upsert: false,
+      contentType: file.type || undefined,
+    })
+  let finalPath = path
+  let { error } = await attempt(finalPath)
+  if (error && /already exists|duplicate/i.test(error.message)) {
+    const dot = path.lastIndexOf('.')
+    const suffix = `-${Date.now().toString(36)}`
+    finalPath = dot > path.lastIndexOf('/') ? path.slice(0, dot) + suffix + path.slice(dot) : path + suffix
+    ;({ error } = await attempt(finalPath))
+  }
+  if (error) {
+    throw new Error(
+      friendlyError(error, 'File gagal diunggah. Coba lagi ya.', { context: true }),
+    )
+  }
+  const { data } = supabase.storage.from(bucket).getPublicUrl(finalPath)
+  return { path: finalPath, url: data.publicUrl }
+}
+
+/** Upload a file to a Storage bucket. Returns the public URL, or null on
+ *  failure (caller shows the honest message). */
 export async function uploadToBucket(
   bucket: string,
   path: string,
   file: File,
 ): Promise<string | null> {
-  const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: true })
-  if (error) return null
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path)
-  return data.publicUrl
+  try {
+    const { url } = await uploadFileToBucket(bucket, path, file)
+    return url
+  } catch {
+    return null
+  }
 }
 
 export async function updatePhotoUrl(userId: string, photoUrl: string): Promise<void> {

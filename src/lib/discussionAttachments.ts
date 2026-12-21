@@ -11,8 +11,8 @@
 // discussion/<lesson_id>/<user_id>/<uuid>-<nama-file> (wajib — kebijakan
 // storage migrasi 086 memeriksa folder ke-3 = auth.uid()).
 // Bedanya dengan lessonResources: pengunggah di sini peserta lesson (siswa
-// terdaftar / mentor course / admin), bukan hanya pengajar; batas ukuran
-// 20 MB (sama dengan batas tugas Mentari). Cek magic byte gambar/PDF memakai
+// terdaftar / mentor course / admin), bukan hanya pengajar. Tanpa batas
+// ukuran di aplikasi (Arif, 21 Des 2026). Cek magic byte gambar/PDF memakai
 // ulang checkTicketAttachmentContent dari lib/sinebot (temuan LMP-04 Tahap 6).
 import { checkTicketAttachmentContent, sanitizeTicketFileName } from './attachmentValidation'
 import { friendlyError } from './friendlyError'
@@ -22,8 +22,6 @@ import type { DiscussionAttachment } from './types'
 /** Bucket privat lampiran diskusi (migrasi 086, diprivatkan 170). */
 export const DISCUSSION_ATTACHMENTS_BUCKET = 'discussion-attachments'
 
-/** Batas ukuran lampiran diskusi: 20 MB (sama dengan batas tugas Mentari). */
-export const DISCUSSION_ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024
 
 /** Satu lampiran per postingan di pilot. */
 export const DISCUSSION_ATTACHMENT_MAX_COUNT = 1
@@ -57,9 +55,6 @@ export function formatAttachmentSize(bytes: number | null | undefined): string {
  */
 export async function validateDiscussionFile(file: File): Promise<string | null> {
   if (!file || file.size <= 0) return 'File tidak bisa dibaca. Pilih file lain.'
-  if (file.size > DISCUSSION_ATTACHMENT_MAX_BYTES) {
-    return 'Ukuran lampiran maksimal 20 MB.'
-  }
   const type = (file.type || '').toLowerCase()
   if (type.startsWith('image/') || type === 'application/pdf') {
     return checkTicketAttachmentContent(file)

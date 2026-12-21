@@ -8,7 +8,7 @@ import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { fmtDate, fmtSize } from '../lib/guarded'
-import { fetchEnrollment, fetchSubmissions, supabase, uploadToBucket, addSubmissionFiles, fetchRubricForAssignment, fetchSubmissionFiles } from '../lib/supabase'
+import { fetchEnrollment, fetchSubmissions, supabase, uploadFileToBucket, addSubmissionFiles, fetchRubricForAssignment, fetchSubmissionFiles } from '../lib/supabase'
 import { isSmpCourse } from '../lib/jenjang'
 import { SMP_RUBRIC_LEVELS, smpRubricLevelLabel } from '../lib/smpBadges'
 import type { Assignment, Course, RubricWithCriteria, Submission, SubmissionFile } from '../lib/types'
@@ -363,14 +363,9 @@ export default function AssignmentPage() {
       const uploaded: { path: string; name: string; size: number; url: string }[] = []
       for (const f of files) {
         const safeName = f.name.replace(/[^a-zA-Z0-9._-]+/g, '_')
-        const path = `${courseId}/${currentAssignment.id}/${user.id}/v${nextVersion}-${safeName}`
-        const url = await uploadToBucket('submission-files', path, f)
-        if (!url) {
-          setNotice('File tidak bisa diunggah. Periksa koneksi lalu coba lagi, atau kirim jawaban teks saja.')
-          setBusy(false)
-          return
-        }
-        uploaded.push({ path, name: f.name, size: f.size, url })
+        const path = `${courseId}/${currentAssignment.id}/${user.id}/v${nextVersion}-${Date.now().toString(36)}-${safeName}`
+        const { path: finalPath, url } = await uploadFileToBucket('submission-files', path, f)
+        uploaded.push({ path: finalPath, name: f.name, size: f.size, url })
       }
       const { data: inserted, error: insErr } = await supabase
         .from('submissions')
