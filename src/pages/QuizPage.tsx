@@ -90,6 +90,11 @@ export default function QuizPage() {
   // mentor course mendapat pratinjau read-only (tanpa attempt tercatat).
   const [enrolled, setEnrolled] = useState<boolean | null>(null)
   const [isCourseMentor, setIsCourseMentor] = useState(false)
+  // Kunci antar-pertemuan Muda (server migrasi 171): pertemuan terbuka
+  // setelah tugas mingguan pertemuan sebelumnya terkumpul. Tanpa cek ini
+  // siswa bisa mengerjakan soal lalu kiriman ditolak server diam-diam
+  // (bug 22 Des 01:13: Pretest Pertemuan 2 tidak terkirim, tanpa pesan).
+  const [lessonLocked, setLessonLocked] = useState(false)
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   const [questions, setQuestions] = useState<QuizQuestion[] | null>(null)
   const [missing, setMissing] = useState(false)
@@ -245,6 +250,15 @@ export default function QuizPage() {
               setEnrolled(enr !== null)
               setIsCourseMentor((cRow as { mentor_id?: string } | null)?.mentor_id === currentUser.id)
             }
+            // Cek kunci antar-pertemuan di server yang sama dengan
+            // penjaga kiriman (muda_lesson_unlocked, migrasi 171).
+            if (enr !== null && (cRow as { mentor_id?: string } | null)?.mentor_id !== currentUser.id) {
+              const { data: unlocked, error: unlockErr } = await supabase.rpc(
+                'muda_lesson_unlocked',
+                { p_user: currentUser.id, p_lesson: (q as Quiz).lesson_id },
+              )
+              if (!cancelled && !unlockErr && unlocked === false) setLessonLocked(true)
+            }
           } else if (!cancelled) {
             setEnrolled(false)
           }
@@ -382,6 +396,13 @@ export default function QuizPage() {
   }
   // (D23) Buka tampilan soal: mulai dari soal pertama, timer dari 0.
   async function openQuestions() {
+    if (lessonLocked && !isAdmin && !isCourseMentor) {
+      setResult({
+        score: null,
+        note: 'Pertemuan ini masih terkunci. Kumpulkan dulu tugas pertemuan sebelumnya, lalu Pretest/Posttest pertemuan ini bisa dikerjakan.',
+      })
+      return
+    }
     setValidationMsg(null)
     setCurrentIndex(0)
     setElapsedSeconds(0)
@@ -430,6 +451,13 @@ export default function QuizPage() {
     }
     if (enrolled !== true) {
       setResult({ score: null, note: 'Quiz ini hanya bisa dikerjakan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus.' })
+      return
+    }
+    if (lessonLocked) {
+      setResult({
+        score: null,
+        note: 'Pertemuan ini masih terkunci. Kumpulkan dulu tugas pertemuan sebelumnya, lalu kirim jawaban quiz ini.',
+      })
       return
     }
     // (d) Semua jawaban wajib terisi: bila ada soal belum dijawab,
@@ -630,8 +658,10 @@ export default function QuizPage() {
   // (d) Navigasi bawah ala Mentari: PREV di kiri, NEXT / Kirim Jawaban di kanan.
   function renderNav(interactive: boolean) {
     const isLast = safeIndex >= totalQuestions - 1
+    // marginBottom besar: tombol KIRIM JAWABAN tidak tertutup tombol
+    // chat SINEBOT yang melayang di kanan bawah HP.
     return (
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', marginTop: '1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', marginTop: '1rem', marginBottom: '4.5rem' }}>
         <button type="button" className="btn btn-ghost" onClick={goPrev} disabled={safeIndex === 0}>
           ← PREV
         </button>
@@ -737,6 +767,11 @@ export default function QuizPage() {
         </p>
       )}
       {blocked && <p className="error-box">Batas percobaan quiz ini sudah tercapai ({maxAttempts} kali).</p>}
+      {lessonLocked && !isAdmin && !isCourseMentor && (
+        <p className="error-box">
+          🔒 Pertemuan ini masih terkunci. Kumpulkan dulu tugas pertemuan sebelumnya, lalu quiz pertemuan ini bisa dikerjakan.
+        </p>
+      )}
 
       {/* (b) Kartu "Detail Quiz" di atas form. */}
       <section
@@ -773,8 +808,8 @@ export default function QuizPage() {
         </p>
         {/* Admin/mentor (mode pantau/pratinjau) melihat soal read-only:
             tombolnya "LIHAT SOAL", bukan "KERJAKAN QUIZ". */}
-        <button type="button" className="btn btn-primary" onClick={() => void openQuestions()} disabled={starting || (blocked && !isAdmin && !isCourseMentor)}>
-          {isAdmin || isCourseMentor ? 'LIHAT SOAL' : blocked ? 'BATAS PERCOBAAN' : starting ? 'Memulai timer…' : '▶ KERJAKAN QUIZ'}
+        <button type="button" className="btn btn-primary" onClick={() => void openQuestions()} disabled={starting || ((blocked || lessonLocked) && !isAdmin && !isCourseMentor)}>
+          {isAdmin || isCourseMentor ? 'LIHAT SOAL' : lessonLocked ? '🔒 TERKUNCI' : blocked ? 'BATAS PERCOBAAN' : starting ? 'Memulai timer…' : '▶ KERJAKAN QUIZ'}
         </button>
         {isPosttest && !isAdmin && !isCourseMentor && !blocked && (
           <p className="muted" style={{ marginBottom: 0 }}>Timer 20 menit. Waktu habis, terkirim otomatis.</p>
@@ -859,6 +894,14 @@ export default function QuizPage() {
               </>
             )}
             {liveValidationMsg && <p className="error-box" style={{ margin: 0 }}>{liveValidationMsg}</p>}
+            {/* Hasil/error kirim WAJIB tampil juga di layar soal: dulu
+                kotak hasil hanya ada di tampilan detail, jadi kiriman
+                yang ditolak server terlihat diam saja (bug 22 Des). */}
+            {result && (
+              <p className={result.score !== null && result.score >= quiz.passing_score ? 'notice-box' : 'error-box'} style={{ margin: 0 }}>
+                {result.note}
+              </p>
+            )}
             {renderNav(true)}
           </form>
         )}
