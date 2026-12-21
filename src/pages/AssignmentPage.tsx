@@ -250,28 +250,49 @@ export default function AssignmentPage() {
 
   /** Daftar semua file lampiran satu submission; bila belum ada baris di
    *  submission_files (pengiriman lama), pakai tautan file_url tunggal. */
+  const isImageName = (name: string) => /\.(jpe?g|png|webp|gif|heic|heif|svg)$/i.test(name)
+
+  /** File terkumpul: gambar langsung tampil preview thumbnail rapi
+   *  (ketuk untuk membuka ukuran penuh), file lain jadi lampiran. */
   function renderSubmissionFiles(s: SubmissionRow) {
     const rows = filesBySubmission[s.id] ?? []
     if (rows.length > 0) {
+      const images = rows.filter((f) => isImageName(f.file_name) && signedUrls[f.id])
+      const others = rows.filter((f) => !(isImageName(f.file_name) && signedUrls[f.id]))
       return (
-        <ul>
-          {rows.map((f) => (
-            <li key={f.id}>
-              <a
-                href={signedUrls[f.id]}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {f.file_name}
-              </a>
-              {f.file_size !== null ? ` (${fmtSize(f.file_size)})` : ''}
-            </li>
-          ))}
-        </ul>
+        <>
+          {images.length > 0 && (
+            <div className="tugas-thumbs">
+              {images.map((f) => (
+                <a key={f.id} href={signedUrls[f.id]} target="_blank" rel="noreferrer" className="tugas-thumb" title={f.file_name}>
+                  <img src={signedUrls[f.id]} alt={f.file_name} loading="lazy" />
+                </a>
+              ))}
+            </div>
+          )}
+          {others.length > 0 && (
+            <ul className="tugas-files">
+              {others.map((f) => (
+                <li key={f.id}>
+                  <a href={signedUrls[f.id]} target="_blank" rel="noreferrer">📎 {f.file_name}</a>
+                  {f.file_size !== null ? <span className="muted"> · {fmtSize(f.file_size)}</span> : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )
     }
     if (s.file_url) {
-      return <p><a href={s.file_url} target="_blank" rel="noreferrer">Lihat file terkirim</a></p>
+      return isImageName(s.file_url) ? (
+        <div className="tugas-thumbs">
+          <a href={s.file_url} target="_blank" rel="noreferrer" className="tugas-thumb">
+            <img src={s.file_url} alt="File terkirim" loading="lazy" />
+          </a>
+        </div>
+      ) : (
+        <p><a href={s.file_url} target="_blank" rel="noreferrer">📎 Lihat file terkirim</a></p>
+      )
     }
     return null
   }
@@ -414,96 +435,105 @@ export default function AssignmentPage() {
     }
   }
 
+  const hasilLabel = latest
+    ? smpAssignment
+      ? latest.score === null
+        ? 'Menunggu dinilai'
+        : (smpRubricLevelLabel(latest.score) ?? 'Sudah dinilai')
+      : latest.score === null
+        ? 'Menunggu dinilai'
+        : `Nilai ${latest.score}/${assignment.max_score}`
+    : null
+  const deskripsi = assignment.description?.trim() || null
+  const rubrikTeks = assignment.rubric?.trim() || null
+  const olderSubs = subs.filter((s) => s.id !== latest?.id)
+
   return (
-    <div className="page">
+    <div className="page tugas-page">
       <Link to={`/lesson/${assignment.lesson_id}`} className="back-link">← Kembali ke Pertemuan</Link>
       <h1>{assignment.title}</h1>
-      <p className="muted">
-        {smpAssignment
-          ? `Dinilai dengan rubrik empat tingkat: ${Object.values(SMP_RUBRIC_LEVELS).join(' · ')}.`
-          : `Nilai maks.: ${assignment.max_score}`}
-        {' · '}Tenggat:{' '}
-        {assignment.due_date ? fmtDate(assignment.due_date) : 'belum ada tenggat yang tercatat untuk tugas ini'}
-        {isLate ? ' · Sudah lewat tenggat — pengiriman akan ditandai terlambat.' : ''}
-      </p>
+      <div className="tugas-pills">
+        <span className={`tugas-pill ${latest ? 'is-done' : ''}`}>
+          {latest ? '✓ Terkumpul' : 'Belum dikumpulkan'}
+        </span>
+        {hasilLabel && <span className="tugas-pill is-result">{hasilLabel}</span>}
+        {!smpAssignment && <span className="tugas-pill">Nilai maks. {assignment.max_score}</span>}
+        {assignment.due_date && (
+          <span className={`tugas-pill ${isLate ? 'is-late' : ''}`}>
+            Tenggat {fmtDate(assignment.due_date)}{isLate ? ' · lewat' : ''}
+          </span>
+        )}
+      </div>
       {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment && (
-        <p className="notice-box">
-          Proyek kecil minggu ini. Buat karya sesuai petunjuk di bawah, lalu kirim file karyamu atau tulis tautan karyamu di catatan proses. Mentor akan menilai dan memberi catatan perbaikan.
-        </p>
+        <p className="notice-box">Kirim file karyamu, atau tulis tautan karyamu di catatan proses.</p>
       )}
       {assignment.kind === 'final_practice' && !smpAssignment && (
-        <p className="notice-box">
-          Praktik akhir kursus ini. Selesaikan semua tugas mingguan dulu, lalu kirim file karyamu atau tulis tautan karyamu di catatan proses. Nilai praktik akhir minimal 70 untuk lulus kursus.
-        </p>
+        <p className="notice-box">Praktik akhir. Nilai minimal 70 untuk lulus kursus.</p>
       )}
       {finalLocked ? (
         <div className="notice-box">
-          <p>
-            Proyek akhir masih terkunci. Terbuka setelah semua tugas mingguan
-            terkumpul dan langkah wajib pertemuan terakhir selesai (pretest,
-            materi, video, presentasi).
-          </p>
-          <Link to={`/lesson/${assignment.lesson_id}`} className="btn btn-primary">
-            Ke Pertemuan Terakhir
-          </Link>
+          <p>Proyek akhir masih terkunci. Selesaikan semua tugas mingguan dan langkah wajib pertemuan terakhir dulu.</p>
+          <Link to={`/lesson/${assignment.lesson_id}`} className="btn btn-primary">Ke Pertemuan Terakhir</Link>
         </div>
       ) : (
-      <section className="section">
-        {smpAssignment ? (
-          <>
-            <h2>Deskripsi &amp; Rubrik</h2>
-            <div className="lesson-content">
-              {assignment.rubric ?? assignment.description ?? 'Belum ada deskripsi/rubrik untuk tugas ini.'}
-            </div>
-          </>
-        ) : (
-          <>
-            {/* Sineas Muda: instruksi dan rubrik dua hal berbeda —
-                rubrik tidak boleh menutup instruksi tugas. Keduanya
-                ditampilkan apa adanya; yang kosong dinyatakan jujur,
-                tidak digantikan teks lain. */}
-            <h2>Instruksi Tugas</h2>
-            <div className="lesson-content">
-              {assignment.description ?? 'Belum ada instruksi tertulis untuk tugas ini.'}
-            </div>
-            {assignment.rubric && (
+        <section className="tugas-card">
+          <h2>Yang Kamu Kerjakan</h2>
+          <div className="lesson-content">
+            {deskripsi ?? rubrikTeks ?? 'Belum ada instruksi tertulis untuk tugas ini.'}
+          </div>
+          {smpAssignment ? (
+            <>
+              <h3>Penilaian Mentor</h3>
+              <div className="tugas-rubric">
+                {Object.values(SMP_RUBRIC_LEVELS).map((level) => (
+                  <span
+                    key={level}
+                    className={`tugas-rubric-level ${hasilLabel === level ? 'is-achieved' : ''}`}
+                  >
+                    {level}
+                  </span>
+                ))}
+              </div>
+              {rubrikTeks && rubrikTeks !== deskripsi && (
+                <p className="muted tugas-rubric-note">{rubrikTeks}</p>
+              )}
+            </>
+          ) : (
+            rubrikTeks && rubrikTeks !== deskripsi && (
               <>
                 <h3>Rubrik Penilaian</h3>
-                <div className="lesson-content">{assignment.rubric}</div>
+                <div className="lesson-content">{rubrikTeks}</div>
               </>
-            )}
-          </>
-        )}
-        {rubric && rubric.criteria.length > 0 && (
-          <div>
-            <h3>{rubric.rubric.title}</h3>
-            <ul>
+            )
+          )}
+          {rubric && rubric.criteria.length > 0 && (
+            <ul className="tugas-criteria">
               {rubric.criteria.map((c) => (
                 <li key={c.id}>
                   <strong>{c.title}</strong>
                   {smpAssignment ? '' : ` (maks. ${c.max_score})`}
-                  {c.description ? `: ${c.description}` : ''}
+                  {c.description ? ` — ${c.description}` : ''}
                 </li>
               ))}
             </ul>
-          </div>
-        )}
-        {rubricNote && <p className="muted">{rubricNote}</p>}
-      </section>
+          )}
+          {rubricNote && <p className="muted">{rubricNote}</p>}
+        </section>
       )}
 
       {latest && (
-        <section className="section">
-          <h2>Pengiriman Terakhir</h2>
-          <p>
-            Versi {latest.version ?? 1} · {fmtDate(latest.submitted_at)}
-            {latest.is_late ? ' · Terlambat' : ''}
-            {' · '}
-            {smpAssignment
-              ? `Hasil rubrik: ${latest.score === null ? 'belum dinilai' : (smpRubricLevelLabel(latest.score) ?? 'sudah dinilai')}`
-              : `Nilai: ${latest.score === null ? 'belum dinilai' : `${latest.score} / ${assignment.max_score}`}`}
-          </p>
-          {latest.feedback && <p>Catatan perbaikan mentor: {latest.feedback}</p>}
+        <section className="tugas-card">
+          <div className="tugas-card-head">
+            <h2>Pengirimanmu</h2>
+            <span className="muted">Versi {latest.version ?? 1} · {fmtDate(latest.submitted_at)}{latest.is_late ? ' · Terlambat' : ''}</span>
+          </div>
+          {latest.feedback && (
+            <div className="tugas-mentor-note">
+              <strong>Catatan mentor</strong>
+              <p>{latest.feedback}</p>
+            </div>
+          )}
+          {latest.content && <p className="tugas-answer">{latest.content}</p>}
           {renderSubmissionFiles(latest)}
         </section>
       )}
@@ -511,100 +541,95 @@ export default function AssignmentPage() {
       {notice && <p className="notice-box">{notice}</p>}
 
       {isAdmin ? (
-        <p className="muted">
-          Kamu masuk sebagai admin (mode pantau): tugas hanya bisa dibaca, tidak bisa dikumpulkan. Pantau pengiriman lewat Pemantauan Tugas.
-        </p>
+        <p className="muted">Mode pantau admin: tugas hanya bisa dibaca.</p>
       ) : isCourseMentor ? (
-        <p className="muted">
-          Kamu mentor kursus ini: tugas hanya bisa dibaca di sini. Nilai pengiriman lewat Antrean Penilaian.
-        </p>
+        <p className="muted">Kamu mentor kursus ini. Nilai pengiriman lewat Antrean Penilaian.</p>
       ) : enrolled !== true ? (
-        <p className="notice-box">
-          Tugas ini hanya bisa dikumpulkan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus, lalu kembali ke sini untuk mengumpulkan tugas.
-        </p>
+        <p className="notice-box">Daftar dulu di halaman kursus untuk mengumpulkan tugas ini.</p>
       ) : finalLocked ? (
-        <p className="notice-box">
-          Formulir pengumpulan terbuka setelah gerbang proyek akhir terpenuhi.
-        </p>
+        <p className="notice-box">Formulir terbuka setelah gerbang proyek akhir terpenuhi.</p>
       ) : (assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment && materiOpened !== true ? (
         <div className="notice-box">
-          <p>Belajar materinya dulu, lalu proyek kecil ini terbuka.</p>
-          <Link to={`/lesson/${assignment.lesson_id}`} className="btn btn-primary">
-            Buka Materi
-          </Link>
+          <p>Belajar materinya dulu, lalu tugas ini terbuka.</p>
+          <Link to={`/lesson/${assignment.lesson_id}`} className="btn btn-primary">Buka Materi</Link>
         </div>
       ) : (
-      <form className="form" onSubmit={handleSubmit}>
-        <label>
-          {((assignment.kind ?? 'weekly') === 'weekly' || assignment.kind === 'final_practice') && !smpAssignment ? 'Catatan proses (wajib)' : 'Jawaban (teks)'}
-          <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={6} placeholder={(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'Ceritakan cara kamu membuat karya ini. Tautan karya juga boleh ditulis di sini.' : 'Tulis jawabanmu di sini…'} />
-        </label>
-        <label>
-          {((assignment.kind ?? 'weekly') === 'weekly' || assignment.kind === 'final_practice') && !smpAssignment
-            ? 'File karya (wajib, kecuali tautan karya sudah ditulis di catatan)'
-            : smpAssignment && assignment.evidence_kind === 'foto'
-              ? 'File foto (wajib, boleh lebih dari satu)'
-              : smpAssignment && assignment.evidence_kind === 'video'
-                ? 'File video (wajib)'
-                : smpAssignment && assignment.evidence_kind === 'foto_atau_video'
-                  ? 'File foto atau klip video (wajib)'
-                  : smpAssignment && assignment.evidence_kind === 'file_atau_tautan'
-                    ? 'File film (wajib, kecuali tautan film sudah ditulis di jawaban)'
-                    : 'File jawaban (opsional, boleh lebih dari satu)'}
-          <input
-            type="file"
-            multiple
-            accept={
-              smpAssignment && assignment.evidence_kind === 'foto'
-                ? 'image/*'
+        <form className="form tugas-card" onSubmit={handleSubmit}>
+          <h2>{subs.length > 0 ? 'Kirim Ulang' : 'Kumpulkan Tugas'}</h2>
+          <label>
+            {((assignment.kind ?? 'weekly') === 'weekly' || assignment.kind === 'final_practice') && !smpAssignment ? 'Catatan proses (wajib)' : 'Jawabanmu'}
+            <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={4} placeholder={(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment ? 'Ceritakan cara kamu membuat karya ini…' : 'Tulis di sini…'} />
+          </label>
+          <label>
+            {((assignment.kind ?? 'weekly') === 'weekly' || assignment.kind === 'final_practice') && !smpAssignment
+              ? 'File karya (wajib, kecuali tautan sudah ditulis)'
+              : smpAssignment && assignment.evidence_kind === 'foto'
+                ? 'Foto hasil tugas (wajib, boleh banyak)'
                 : smpAssignment && assignment.evidence_kind === 'video'
-                  ? 'video/*'
+                  ? 'Video hasil tugas (wajib)'
                   : smpAssignment && assignment.evidence_kind === 'foto_atau_video'
-                    ? 'image/*,video/*'
-                    : undefined
-            }
-            onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-          />
-        </label>
-        {files.length > 0 && (
-          <ul>
-            {files.map((f, i) => (
-              <li key={`${f.name}-${i}`}>{f.name} ({fmtSize(f.size)})</li>
-            ))}
-          </ul>
-        )}
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Mengirim…' : subs.length > 0 ? `Kirim Ulang (versi ${nextVersion})` : 'Kirim Tugas'}
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={handleSaveDraft}>
-            Simpan Draf
-          </button>
-        </div>
-      </form>
+                    ? 'Foto atau klip video (wajib)'
+                    : smpAssignment && assignment.evidence_kind === 'file_atau_tautan'
+                      ? 'File film (wajib, kecuali tautan sudah ditulis)'
+                      : 'File jawaban (opsional, boleh banyak)'}
+            <input
+              type="file"
+              multiple
+              accept={
+                smpAssignment && assignment.evidence_kind === 'foto'
+                  ? 'image/*'
+                  : smpAssignment && assignment.evidence_kind === 'video'
+                    ? 'video/*'
+                    : smpAssignment && assignment.evidence_kind === 'foto_atau_video'
+                      ? 'image/*,video/*'
+                      : undefined
+              }
+              onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+            />
+          </label>
+          {files.length > 0 && (
+            <div className="tugas-thumbs">
+              {files.map((f, i) =>
+                f.type.startsWith('image/') ? (
+                  <span key={`${f.name}-${i}`} className="tugas-thumb" title={f.name}>
+                    <img src={URL.createObjectURL(f)} alt={f.name} />
+                  </span>
+                ) : (
+                  <span key={`${f.name}-${i}`} className="tugas-file-chip">📎 {f.name} · {fmtSize(f.size)}</span>
+                ),
+              )}
+            </div>
+          )}
+          <div className="form-actions">
+            <button type="submit" className="btn btn-primary" disabled={busy}>
+              {busy ? 'Mengirim…' : subs.length > 0 ? 'Kirim Ulang' : 'Kumpulkan'}
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={handleSaveDraft}>Simpan Draf</button>
+          </div>
+        </form>
       )}
 
-      <section className="section">
-        <h2>Riwayat Versi</h2>
-        {subs.length === 0 ? (
-          <p className="empty">Belum ada pengiriman.</p>
-        ) : (
-          <ul>
-            {subs.map((s) => (
+      {olderSubs.length > 0 && (
+        <section className="tugas-card">
+          <h2>Versi Sebelumnya</h2>
+          <ul className="tugas-history">
+            {olderSubs.map((s) => (
               <li key={s.id}>
-                Versi {s.version ?? 1} · {fmtDate(s.submitted_at)}
-                {s.is_late ? ' · Terlambat' : ''}
-                {' — '}
-                {smpAssignment
-                  ? `Hasil rubrik: ${s.score === null ? 'belum dinilai' : (smpRubricLevelLabel(s.score) ?? 'sudah dinilai')}`
-                  : `Nilai: ${s.score === null ? 'belum dinilai' : s.score}`}
-                {s.feedback ? ` · Catatan perbaikan: ${s.feedback}` : ''}
+                <span>
+                  Versi {s.version ?? 1} · {fmtDate(s.submitted_at)}
+                  {s.is_late ? ' · Terlambat' : ''}
+                  {' · '}
+                  {smpAssignment
+                    ? s.score === null ? 'belum dinilai' : (smpRubricLevelLabel(s.score) ?? 'sudah dinilai')
+                    : s.score === null ? 'belum dinilai' : `Nilai ${s.score}`}
+                </span>
+                {s.feedback && <span className="muted">Catatan mentor: {s.feedback}</span>}
                 {renderSubmissionFiles(s)}
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   )
 }
