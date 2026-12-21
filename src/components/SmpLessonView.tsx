@@ -9,11 +9,13 @@
 // hanya tampil bila videonya ada. Maskot hanya di ruang belajar
 // Sineas Cilik ini. Kunci berurutan per pertemuan ditegakkan di
 // LessonDetailPage sebelum tampilan ini dirender.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fmtDateOnly } from '../lib/guarded'
 import { parseSmpLessonContent } from '../lib/smpStudent'
 import { cilikMeeting } from '../lib/smpCilikContent'
+import { CILIK_DETAIL } from '../lib/smpCilikDetail'
+import { supabase } from '../lib/supabase'
 import CilikTermVisual from './CilikTermVisual'
 import type { Assignment, Lesson, LessonResource } from '../lib/types'
 
@@ -52,7 +54,8 @@ export interface SmpLessonViewProps {
   next: Lesson | null
 }
 
-const STEP_LABELS = ['Kenali', 'Coba Sendiri', 'Kumpulkan']
+const STEP_LABELS = ['Kenali', 'Coba Sendiri', 'Kuis Seru', 'Kumpulkan']
+const STEP_KEYS = ['kenali', 'coba', 'kuis', 'kumpulkan']
 
 export default function SmpLessonView({
   lesson,
@@ -66,7 +69,23 @@ export default function SmpLessonView({
   prev,
   next,
 }: SmpLessonViewProps) {
-  const [step, setStep] = useState(submittedAssignment ? 3 : 1)
+  const [step, setStep] = useState(submittedAssignment ? 4 : 1)
+  const [doneSteps, setDoneSteps] = useState<Set<string>>(new Set())
+  const [quizPick, setQuizPick] = useState<Record<number, number>>({})
+  const detail = meetingNumber !== null ? CILIK_DETAIL[meetingNumber] : undefined
+  useEffect(() => {
+    let alive = true
+    void supabase.from('lesson_step_progress').select('step_key').eq('lesson_id', lesson.id)
+      .then(({ data }) => { if (alive && data) setDoneSteps(new Set(data.map((r: {step_key:string}) => r.step_key))) })
+    return () => { alive = false }
+  }, [lesson.id])
+  const markDone = (key: string) => {
+    setDoneSteps((prev) => new Set(prev).add(key))
+    void supabase.rpc('mark_lesson_step_done', { p_lesson: lesson.id, p_step: key }).then(() => {})
+  }
+  const goStep = (n: number) => { if (n > step) markDone(STEP_KEYS[step - 1]); setStep(n) }
+  const quizScore = detail ? detail.quiz.filter((qq, i) => quizPick[i] === qq.answer).length : 0
+  const quizAllAnswered = detail ? detail.quiz.every((_, i) => quizPick[i] !== undefined) : false
   const sections = parseSmpLessonContent(lesson.content)
   const content = cilikMeeting(meetingNumber)
   const videoResource = resources.find((r) => r.kind === 'video' && r.url)
@@ -88,7 +107,7 @@ export default function SmpLessonView({
             : ''}
         </p>
         <p className="cilik-lesson-stepcount">
-          Langkah {step} dari 3
+          Langkah {step} dari 4
         </p>
       </div>
       <div className="cilik-step-bars" role="tablist" aria-label="Langkah pertemuan">
@@ -100,10 +119,23 @@ export default function SmpLessonView({
             aria-selected={step === i + 1}
             aria-label={`Langkah ${i + 1}: ${label}`}
             className={`cilik-step-bar${step === i + 1 ? ' is-active' : step > i + 1 ? ' is-done' : ''}`}
-            onClick={() => setStep(i + 1)}
+            onClick={() => goStep(i + 1)}
           />
         ))}
       </div>
+
+      <ol className="cilik-checklist" aria-label="Ceklis langkah">
+        {STEP_LABELS.map((label, i) => {
+          const done = doneSteps.has(STEP_KEYS[i]) || (i === 3 && submittedAssignment)
+          return (
+            <li key={label}>
+              <button type="button" className={done ? 'is-done' : ''} onClick={() => goStep(i + 1)}>
+                {done ? '✓' : i + 1} {label}
+              </button>
+            </li>
+          )
+        })}
+      </ol>
 
       {step === 1 && (
         <section aria-label="Kenali">
@@ -158,16 +190,35 @@ export default function SmpLessonView({
           {(sections.tujuan || sections.materi || otherResources.length > 0) && (
             <details className="cilik-read-more">
               <summary>Baca selengkapnya</summary>
-              {sections.tujuan && (
+              {detail ? (
+                <div className="cilik-detail">
+                  <h2>Tujuan pertemuan ini</h2>
+                  <p>{detail.goal}</p>
+                  {detail.concepts.map((konsep) => (
+                    <article key={konsep.title} className="cilik-concept">
+                      <h3>{konsep.title}</h3>
+                      {konsep.visual && (
+                        <CilikTermVisual visual={konsep.visual} term={konsep.title} tone={content?.tone ?? 'mint'} />
+                      )}
+                      <ul>
+                        {konsep.points.map((pt) => <li key={pt}>{pt}</li>)}
+                      </ul>
+                      <p className="cilik-example"><strong>Contoh:</strong> {konsep.example}</p>
+                    </article>
+                  ))}
+                  <h2>Cara mencoba di rumah</h2>
+                  <ol className="cilik-try-steps">
+                    {detail.trySteps.map((t) => <li key={t}>{t}</li>)}
+                  </ol>
+                  <h2>Kesalahan yang sering terjadi</h2>
+                  <ul>
+                    {detail.mistakes.map((m) => <li key={m}>{m}</li>)}
+                  </ul>
+                </div>
+              ) : (
                 <>
-                  <h2>Tujuan</h2>
-                  <Paragraphs text={sections.tujuan} />
-                </>
-              )}
-              {sections.materi && (
-                <>
-                  <h2>Materi</h2>
-                  <Paragraphs text={sections.materi} />
+                  {sections.tujuan && (<><h2>Tujuan</h2><Paragraphs text={sections.tujuan} /></>)}
+                  {sections.materi && (<><h2>Materi</h2><Paragraphs text={sections.materi} /></>)}
                 </>
               )}
               {otherResources.length > 0 && (
@@ -189,10 +240,10 @@ export default function SmpLessonView({
             </details>
           )}
 
-          <button type="button" className="cilik-big-btn" onClick={() => setStep(2)}>
+          <button type="button" className="cilik-big-btn" onClick={() => goStep(2)}>
             Aku Paham, Lanjut
           </button>
-          <p className="cilik-next-hint">Langkah berikutnya: coba sendiri.</p>
+          <p className="cilik-next-hint">Langkah berikutnya: coba sendiri di rumah.</p>
         </section>
       )}
 
@@ -215,8 +266,8 @@ export default function SmpLessonView({
               <Paragraphs text={sections.aktivitas} />
             </details>
           )}
-          <button type="button" className="cilik-big-btn" onClick={() => setStep(3)}>
-            Sudah Coba, Lanjut
+          <button type="button" className="cilik-big-btn" onClick={() => goStep(3)}>
+            Sudah Coba, Lanjut Kuis
           </button>
           <button type="button" className="cilik-back-btn" onClick={() => setStep(1)}>
             ← Kembali
@@ -225,6 +276,43 @@ export default function SmpLessonView({
       )}
 
       {step === 3 && (
+        <section aria-label="Kuis Seru">
+          <h1>Kuis Seru ⭐</h1>
+          <p className="cilik-core">Jawab santai saja. Tidak ada nilai angka, yang penting kamu paham.</p>
+          {detail?.quiz.map((qq, qi) => (
+            <div key={qq.q} className="cilik-quiz-card">
+              <strong>{qi + 1}. {qq.q}</strong>
+              <div className="cilik-quiz-options">
+                {qq.options.map((opt, oi) => {
+                  const picked = quizPick[qi] === oi
+                  const correct = oi === qq.answer
+                  return (
+                    <button key={opt} type="button"
+                      className={picked ? (correct ? 'is-correct' : 'is-wrong') : ''}
+                      onClick={() => setQuizPick((prev) => ({ ...prev, [qi]: oi }))}>
+                      {opt}
+                    </button>
+                  )
+                })}
+              </div>
+              {quizPick[qi] !== undefined && (
+                <p className="cilik-quiz-why">{quizPick[qi] === qq.answer ? '⭐ Betul! ' : 'Belum tepat. '}{qq.why}</p>
+              )}
+            </div>
+          ))}
+          {quizAllAnswered && (
+            <p className="cilik-note">Kamu dapat {'⭐'.repeat(Math.max(quizScore, 1))} dari {detail?.quiz.length} bintang. Hebat!</p>
+          )}
+          <button type="button" className="cilik-big-btn" onClick={() => goStep(4)}>
+            Lanjut Kumpulkan
+          </button>
+          <button type="button" className="cilik-back-btn" onClick={() => setStep(2)}>
+            ← Kembali
+          </button>
+        </section>
+      )}
+
+      {step === 4 && (
         <section aria-label="Kumpulkan">
           <h1>Kumpulkan</h1>
           {assignments.length === 0 ? (
@@ -254,17 +342,27 @@ export default function SmpLessonView({
                   </li>
                 ))}
               </ul>
-              <p className="cilik-next-hint">
-                Setelah terkumpul, pertemuan berikut terbuka. Mentor menilai dengan rubrik:
-                Perlu Latihan Lagi, Sudah Bisa, Bagus, Luar Biasa.
-              </p>
+              <div className="cilik-rubric" aria-label="Rubrik sederhana">
+                <strong>Penilaian mentor:</strong>
+                <span>🌱 Perlu Latihan Lagi</span><span>⭐ Sudah Bisa</span>
+                <span>🌟 Bagus</span><span>🏆 Luar Biasa</span>
+              </div>
+              <p className="cilik-next-hint">Setelah terkumpul, pertemuan berikut terbuka.</p>
             </>
+          )}
+          {detail && (
+            <div className="cilik-forum-card">
+              <strong>💬 Forum Diskusi</strong>
+              <p>{detail.forum}</p>
+              <Link to="/komunitas" className="cilik-forum-link">Tulis di komunitas pelajar SMP →</Link>
+              <span className="muted">Mentor membaca dulu sebelum tampil.</span>
+            </div>
           )}
           <p className="muted">
             Mau bertanya? Tulis di <Link to="/komunitas">komunitas pelajar SMP Indonesia</Link>.
             Mentor membaca dulu sebelum tampil.
           </p>
-          <button type="button" className="cilik-back-btn" onClick={() => setStep(2)}>
+          <button type="button" className="cilik-back-btn" onClick={() => goStep(2)}>
             ← Kembali
           </button>
         </section>
