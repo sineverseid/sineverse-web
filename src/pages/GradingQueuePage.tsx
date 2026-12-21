@@ -208,12 +208,13 @@ export default function GradingQueuePage() {
       // seperti AssignmentPage.loadFilesFor); gagal muat tidak merusak
       // halaman, tampilan jatuh ke tautan file_url tunggal.
       void (async () => {
+        const fileIds = [...new Set([...queue.map((r) => r.submission.id), ...gradedSubs.slice(0, 10).map((g) => g.id)])]
         const entries = await Promise.all(
-          queue.map(async (row) => {
+          fileIds.map(async (id) => {
             try {
-              return [row.submission.id, await fetchSubmissionFiles(row.submission.id)] as const
+              return [id, await fetchSubmissionFiles(id)] as const
             } catch {
-              return [row.submission.id, []] as const
+              return [id, []] as const
             }
           }),
         )
@@ -501,30 +502,50 @@ export default function GradingQueuePage() {
     }
   }
 
-  /** B25: semua file lampiran satu submission; bila belum ada baris di
-   *  submission_files (pengiriman lama), pakai tautan file_url tunggal. */
+  const isImageName = (name: string) => /\.(jpe?g|png|webp|gif|heic|heif|svg)$/i.test(name)
+
+  /** Hasil tugas: gambar langsung tampil preview thumbnail rapi
+   *  (frame pas, ketuk untuk ukuran penuh), file lain jadi lampiran.
+   *  Pola sama dengan halaman detail tugas siswa. */
   function renderSubmissionFiles(row: QueueRow) {
     const rows = filesBySubmission[row.submission.id] ?? []
     if (rows.length > 0) {
+      const images = rows.filter((f) => isImageName(f.file_name) && signedUrls[f.id])
+      const others = rows.filter((f) => !(isImageName(f.file_name) && signedUrls[f.id]))
       return (
-        <ul>
-          {rows.map((f) => (
-            <li key={f.id}>
-              <a
-                href={signedUrls[f.id]}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {f.file_name}
-              </a>
-              {f.file_size !== null ? ` (${fmtSize(f.file_size)})` : ''}
-            </li>
-          ))}
-        </ul>
+        <>
+          {images.length > 0 && (
+            <div className="tugas-thumbs">
+              {images.map((f) => (
+                <a key={f.id} href={signedUrls[f.id]} target="_blank" rel="noreferrer" className="tugas-thumb" title={f.file_name}>
+                  <img src={signedUrls[f.id]} alt={f.file_name} loading="lazy" />
+                </a>
+              ))}
+            </div>
+          )}
+          {others.length > 0 && (
+            <ul className="tugas-files">
+              {others.map((f) => (
+                <li key={f.id}>
+                  <a href={signedUrls[f.id]} target="_blank" rel="noreferrer">📎 {f.file_name}</a>
+                  {f.file_size !== null ? <span className="muted"> · {fmtSize(f.file_size)}</span> : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )
     }
     if (row.submission.file_url) {
-      return <p><a href={row.submission.file_url} target="_blank" rel="noreferrer">Lihat file</a></p>
+      return isImageName(row.submission.file_url) ? (
+        <div className="tugas-thumbs">
+          <a href={row.submission.file_url} target="_blank" rel="noreferrer" className="tugas-thumb">
+            <img src={row.submission.file_url} alt="Hasil tugas" loading="lazy" />
+          </a>
+        </div>
+      ) : (
+        <p><a href={row.submission.file_url} target="_blank" rel="noreferrer">📎 Lihat file</a></p>
+      )
     }
     return null
   }
@@ -785,7 +806,7 @@ export default function GradingQueuePage() {
       ) : (
         <>
       <p className="muted">
-        Diurutkan dari yang paling lama dikirim (tertua dulu). {rows.length} pengumpulan belum dinilai.
+        {rows.length} belum dinilai · tertua dulu
       </p>
       {/* B26: form ubah nilai untuk baris rekap (bukan bagian antrean). */}
       {editingRow && (
@@ -795,9 +816,10 @@ export default function GradingQueuePage() {
           </span>
           <span className="task-body">
             <h3>Ubah Nilai — {editingRow.assignment.title}</h3>
-            <p>
-              {editingRow.studentName} • {editingRow.course.title} • {fmtDate(editingRow.submission.submitted_at)}
+            <p className="muted" style={{ margin: '0.15rem 0 0.4rem' }}>
+              {editingRow.studentName} · {editingRow.course.title} · {fmtDate(editingRow.submission.submitted_at)}
             </p>
+            {renderSubmissionFiles(editingRow)}
             {gradingForm(editingRow)}
           </span>
         </div>
@@ -809,9 +831,7 @@ export default function GradingQueuePage() {
           </span>
           <h3>Antrean kosong</h3>
           <p>
-            Tidak ada pengumpulan yang menunggu penilaian. Pengumpulan baru dari siswa di
-            kursus yang kamu ampu akan muncul di sini, diurutkan dari yang paling lama
-            dikirim.
+Pengumpulan baru akan muncul di sini.
           </p>
           <p>
             <Link to="/mentor">Lihat Kursus Saya →</Link>
@@ -833,26 +853,20 @@ export default function GradingQueuePage() {
               </span>
               <span className="task-body">
                 <h3>{row.assignment.title}</h3>
-                <p>
-                  {row.studentName} • {row.course.title} • {fmtDate(row.submission.submitted_at)}
+                <p className="muted" style={{ margin: '0.15rem 0 0.4rem' }}>
+                  {row.studentName} · {row.course.title} · {fmtDate(row.submission.submitted_at)}
                 </p>
-                {row.submission.feedback && (
-                  <p>
-                    <span style={{ display: 'inline-block', background: '#fff3cd', color: '#7a5b00', padding: '0.2rem 0.5rem', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600 }}>
-                      Revisi diminta
-                    </span>
-                    {' '}{row.submission.feedback}
-                  </p>
-                )}
+                <span className="tugas-pill">{row.submission.feedback ? 'Revisi diminta' : 'Belum dinilai'}</span>
+                {row.submission.feedback && <p className="muted">Catatan revisi: {row.submission.feedback}</p>}
                 {/* P26: isi submission di-clamp 3 baris + bisa diperluas —
                     sebelumnya tampil utuh tanpa pemotongan di antrean. */}
                 {(() => {
                   const content = row.submission.content ?? '—'
                   const expanded = expandedSubmissions.has(row.submission.id)
-                  const long = content.length > 200
+                  const long = content.length > 140
                   return (
                     <>
-                      <p style={expanded || !long ? undefined : { display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                      <p style={expanded || !long ? undefined : { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                         {content}
                       </p>
                       {long && (
