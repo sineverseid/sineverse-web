@@ -3,10 +3,9 @@
 // Urutan langkah berurutan, satu selesai baru lanjut:
 // 1 Pretest (5 soal, timer) → 2 Kenali + bahan ajar (Video Bahan
 // Ajar inline tidak bisa diunduh, Presentasi preview + unduh, Modul
-// unduh) → 3 Coba Sendiri (misi + unggah hasil) → 4 Forum Diskusi
-// (langsung tampil, bisa lampiran) → 5 Kumpulkan (judul tugas,
-// bukti terkumpul, rubrik) → 6 Posttest (10 soal, timer, paling
-// akhir). Pertemuan berikut terbuka hanya setelah semua langkah
+// unduh) → 3 Penugasan Terstruktur (misi + unggah hasil + bukti
+// terkumpul + rubrik, satu tempat seperti Sineas Muda) → 4 Forum
+// Diskusi → 5 Posttest (10 soal, timer, paling akhir). Pertemuan berikut terbuka hanya setelah semua langkah
 // selesai (server: migrasi 196). Maskot hanya di ruang Cilik ini.
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -57,7 +56,7 @@ export interface SmpLessonViewProps {
   next: Lesson | null
 }
 
-const STEP_LABELS = ['Pretest', 'Kenali', 'Coba Sendiri', 'Forum', 'Kumpulkan', 'Posttest']
+const STEP_LABELS = ['Pretest', 'Kenali', 'Penugasan Terstruktur', 'Forum', 'Posttest']
 const EVIDENCE_LABEL: Record<string, string> = {
   foto: 'Foto hasil misimu (boleh lebih dari satu, JPG/PNG/WebP, maks. 20 MB per file)',
   video: 'Video hasil misimu (MP4/MOV/WebM, maks. 100 MB)',
@@ -175,12 +174,11 @@ export default function SmpLessonView({
     doneSteps.has('kenali'),
     submitted,
     forumCount >= 2 || doneSteps.has('forum'),
-    submitted && (forumCount >= 2 || doneSteps.has('forum')),
     Boolean(quizScores.akhir) || doneSteps.has('posttest'),
   ]
   const allDone = done.every(Boolean)
   const firstOpen = done.findIndex((d) => !d)
-  const maxStep = allDone ? 6 : firstOpen + 1
+  const maxStep = allDone ? 5 : firstOpen + 1
 
   // Langkah awal = langkah pertama yang belum selesai.
   useEffect(() => {
@@ -217,7 +215,7 @@ export default function SmpLessonView({
   // Timer: 1 menit per soal. Waktu habis = jawaban terkirim otomatis.
   const timerRef = useRef<Record<CilikQuizKind, number | null>>({ awal: null, akhir: null })
   useEffect(() => {
-    const kind: CilikQuizKind | null = step === 1 ? 'awal' : step === 6 ? 'akhir' : null
+    const kind: CilikQuizKind | null = step === 1 ? 'awal' : step === 5 ? 'akhir' : null
     if (!kind || quizRecorded.has(kind)) return
     const qs = kind === 'awal' ? pretestQs : posttestQs
     if (qs.length === 0) return
@@ -374,9 +372,9 @@ export default function SmpLessonView({
           uploaded.map((u) => ({ file_path: u.path, file_name: u.name, file_size: u.size })))
       }
       setUploadFiles([]); setProcessNote('')
-      markDone('coba')
+      markDone('penugasan')
       await loadSubs()
-      setSubmitNotice('Terkumpul! Hasil misimu sudah diterima. Lanjut ke Forum ya.')
+      setSubmitNotice('Terkumpul! Tugasmu sudah diterima. Lanjut ke Forum ya.')
     } catch (e) {
       setSubmitNotice(e instanceof Error ? e.message : 'Gagal mengumpulkan. Coba lagi ya.')
     } finally { setSubmitting(false) }
@@ -392,9 +390,9 @@ export default function SmpLessonView({
       <div className="cilik-submit-card">
         <strong>{assignment.title}</strong>
         {assignment.description?.trim() && <Paragraphs text={assignment.description.trim()} />}
-        <p className="cilik-note">Yang dikumpulkan: {EVIDENCE_LABEL[kind] ?? EVIDENCE_LABEL.teks}</p>
+        <p className="cilik-note">Yang kamu kumpulkan: {EVIDENCE_LABEL[kind] ?? EVIDENCE_LABEL.teks}</p>
         <label className="cilik-field">
-          Unggah hasil misimu
+          Unggah hasil tugasmu
           <input type="file" multiple accept={EVIDENCE_ACCEPT[kind]}
             onChange={(e) => setUploadFiles(Array.from(e.target.files ?? []))} />
         </label>
@@ -406,13 +404,13 @@ export default function SmpLessonView({
         <label className="cilik-field">
           Catatan proses singkat (wajib)
           <textarea value={processNote} onChange={(e) => setProcessNote(e.target.value)} rows={3}
-            placeholder="Ceritakan cara kamu membuat hasil misi ini…" />
+            placeholder="Ceritakan cara kamu membuat tugas ini…" />
         </label>
         <p className="cilik-safe-note">Unggahanmu hanya dilihat mentor. Tidak tampil untuk umum tanpa izin orang tua/wali.</p>
         {submitNotice && <p className="cilik-forum-notice">{submitNotice}</p>}
         <button type="button" className="cilik-big-btn" disabled={submitting}
           onClick={() => void submitMission()}>
-          {submitting ? 'Mengunggah…' : submitted ? 'Kumpulkan Ulang Hasil Misi' : 'Kumpulkan Hasil Misi'}
+          {submitting ? 'Mengunggah…' : submitted ? 'Kumpulkan Ulang Tugas' : 'Kumpulkan Tugas'}
         </button>
       </div>
     )
@@ -447,7 +445,7 @@ export default function SmpLessonView({
             {latestSub.feedback && <p>Catatan mentor: {latestSub.feedback}</p>}
           </>
         ) : (
-          <p>Hasil misimu sudah diterima mentor.</p>
+          <p>Tugasmu sudah diterima mentor.</p>
         )}
       </div>
     )
@@ -460,7 +458,7 @@ export default function SmpLessonView({
           <Link to={`/course/${courseId}`}>{courseTitle}</Link>
           {meetingNumber !== null && totalMeetings > 0 ? ` · Pertemuan ${meetingNumber} dari ${totalMeetings}` : ''}
         </p>
-        <p className="cilik-lesson-stepcount">Langkah {step} dari 6</p>
+        <p className="cilik-lesson-stepcount">Langkah {step} dari 5</p>
       </div>
       <div className="cilik-step-bars" role="tablist" aria-label="Langkah pertemuan">
         {STEP_LABELS.map((label, i) => (
@@ -611,13 +609,14 @@ export default function SmpLessonView({
             onClick={() => { markDone('kenali'); setStepTouched(true); setStep(3) }}>
             {bahanDone ? 'Aku Paham, Lanjut' : 'Lihat Presentasi dan Modul Dulu'}
           </button>
-          <p className="cilik-next-hint">Langkah berikutnya: coba sendiri di rumah.</p>
+          <p className="cilik-next-hint">Langkah berikutnya: Penugasan Terstruktur.</p>
         </section>
       )}
 
       {step === 3 && (
-        <section aria-label="Coba Sendiri">
-          <h1>Coba Sendiri</h1>
+        <section aria-label="Penugasan Terstruktur">
+          <h1>Penugasan Terstruktur</h1>
+          <p className="cilik-core">Kerjakan misinya di rumah, lalu kumpulkan hasilnya di sini. Satu kali unggah saja.</p>
           <div className="cilik-mission-card">
             <span className="cilik-mission-num" aria-hidden="true">1</span>
             <div>
@@ -632,11 +631,16 @@ export default function SmpLessonView({
               <Paragraphs text={sections.aktivitas} />
             </details>
           )}
-          <h2 className="cilik-bahan-title">Kumpulkan Hasil Misimu di Sini</h2>
+          <h2 className="cilik-bahan-title">Kumpulkan Tugasmu di Sini</h2>
           {renderProof()}
           {renderSubmitForm()}
+          <div className="cilik-rubric" aria-label="Rubrik sederhana">
+            <strong>Penilaian mentor:</strong>
+            <span>🌱 Perlu Latihan Lagi</span><span>⭐ Sudah Bisa</span>
+            <span>🌟 Bagus</span><span>🏆 Luar Biasa</span>
+          </div>
           <button type="button" className="cilik-big-btn" disabled={!submitted} onClick={() => goStep(4)}>
-            {submitted ? 'Lanjut Forum' : 'Kumpulkan Hasil Misi Dulu'}
+            {submitted ? 'Lanjut Forum' : 'Kumpulkan Tugas Dulu'}
           </button>
           <button type="button" className="cilik-back-btn" onClick={() => goStep(2)}>← Kembali</button>
         </section>
@@ -655,32 +659,13 @@ export default function SmpLessonView({
           )}
           <button type="button" className="cilik-big-btn" disabled={!(forumCount >= 2 || doneSteps.has('forum'))}
             onClick={() => goStep(5)}>
-            {forumCount >= 2 || doneSteps.has('forum') ? 'Lanjut Kumpulkan' : 'Tulis 2 Tanggapan Dulu'}
+            {forumCount >= 2 || doneSteps.has('forum') ? 'Lanjut Posttest (Langkah Terakhir)' : 'Tulis 2 Tanggapan Dulu'}
           </button>
           <button type="button" className="cilik-back-btn" onClick={() => goStep(3)}>← Kembali</button>
         </section>
       )}
 
       {step === 5 && (
-        <section aria-label="Kumpulkan">
-          <h1>Kumpulkan</h1>
-          <p className="cilik-core">Ini tugas yang kamu kumpulkan untuk pertemuan ini:</p>
-          {renderProof()}
-          {!submitted && renderSubmitForm()}
-          <div className="cilik-rubric" aria-label="Rubrik sederhana">
-            <strong>Penilaian mentor:</strong>
-            <span>🌱 Perlu Latihan Lagi</span><span>⭐ Sudah Bisa</span>
-            <span>🌟 Bagus</span><span>🏆 Luar Biasa</span>
-          </div>
-          <button type="button" className="cilik-big-btn" disabled={!done[4]}
-            onClick={() => { markDone('kumpulkan'); goStep(6) }}>
-            {done[4] ? 'Lanjut Posttest (Langkah Terakhir)' : 'Selesaikan Forum dan Tugas Dulu'}
-          </button>
-          <button type="button" className="cilik-back-btn" onClick={() => goStep(4)}>← Kembali</button>
-        </section>
-      )}
-
-      {step === 6 && (
         <section aria-label="Posttest">
           <h1>Posttest ⭐</h1>
           <p className="cilik-core">Langkah terakhir pertemuan ini. Setelah belajar, cek pemahamanmu. 10 soal, ada timer. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
@@ -701,7 +686,7 @@ export default function SmpLessonView({
               {next && <Link to={`/lesson/${next.id}`} className="cilik-big-btn">Lanjut Pertemuan Berikutnya →</Link>}
             </div>
           )}
-          <button type="button" className="cilik-back-btn" onClick={() => goStep(5)}>← Kembali</button>
+          <button type="button" className="cilik-back-btn" onClick={() => goStep(4)}>← Kembali</button>
         </section>
       )}
 
