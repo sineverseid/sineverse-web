@@ -473,7 +473,7 @@ export default function MentorStudentsPage() {
             </div>
           )}
           <p className="muted">
-            Tiap pertemuan Pretest dan Posttest 3 soal, bintang terbaik yang tercatat.
+            Tiap pertemuan Pretest 5 soal dan Posttest 10 soal, ada timer, bintang terbaik yang tercatat.
             Tanpa persen dan tanpa peringkat antar siswa.
           </p>
         </section>

@@ -212,6 +212,7 @@ export default function CourseDetailPage() {
   const [myAttempts, setMyAttempts] = useState<QuizAttempt[]>([])
   const [mySubmissions, setMySubmissions] = useState<Submission[]>([])
   const [stepsFailed, setStepsFailed] = useState(false)
+  const [cilikUnlocked, setCilikUnlocked] = useState<Record<string, boolean> | null>(null)
   // Pengakuan Kelas Daring tersimpan (migrasi 164): kunci
   // `${lessonId}:${liveClassId}` milik siswa ini. Gagal dimuat bukan
   // fail-open — langkahnya tetap belum selesai sampai siswa mengakui
@@ -638,6 +639,23 @@ export default function CourseDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user, profile?.role])
 
+  // Kunci pertemuan Sineas Cilik dari server (migrasi 196).
+  useEffect(() => {
+    if (!user || !course || !isSmpCourse(course) || modules.length === 0) return
+    let alive = true
+    const lessons = modules.flatMap((m) => m.lessons)
+    void Promise.all(lessons.map(async (l) => {
+      const { data, error } = await supabase.rpc('smp_lesson_unlocked', {
+        p_user: user.id, p_lesson: l.id,
+      })
+      return [l.id, error ? true : data !== false] as const
+    })).then((pairs) => {
+      if (alive) setCilikUnlocked(Object.fromEntries(pairs))
+    }).catch(() => {})
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, course?.id, modules.length])
+
   if (loading) {
     return (
       <div className="page">
@@ -835,6 +853,9 @@ export default function CourseDetailPage() {
   )
   const smpLessonLocked = (index: number): boolean => {
     if (!smpCourse || !applyStepLocks || stepsFailed || index <= 0) return false
+    // Migrasi 196: terbuka hanya setelah semua langkah pertemuan
+    // sebelumnya selesai (Posttest paling akhir), dicek server.
+    if (cilikUnlocked) return cilikUnlocked[allLessons[index].id] === false
     const prev = allLessons[index - 1]
     const prevAssignments = courseAssignments.filter((a) => a.lesson_id === prev.id)
     if (prevAssignments.length === 0) return false

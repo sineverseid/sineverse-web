@@ -720,31 +720,18 @@ export default function LessonDetailPage() {
               const course = courseRow ?? (await fetchCourse(courseInfo.courseId))
               if (!course || course.mentor_id === user.id) return
               if (isSmpCourse(course)) {
-                // Kunci kumulatif 12 pertemuan (migrasi 163): terbuka
-                // hanya setelah tugas SEMUA pertemuan sebelumnya
-                // terkumpul bukan draf — sama seperti trigger server.
-                const ordered = await fetchCourseLessons(courseInfo.courseId)
-                const idx = ordered.findIndex((x) => x.id === l.id)
-                if (idx <= 0) return
-                const earlier = ordered.slice(0, idx)
-                const earlierAssignments = await fetchAssignmentsForLessons(
-                  earlier.map((x) => x.id),
+                // Kunci kumulatif 12 pertemuan (migrasi 196): terbuka
+                // hanya setelah SEMUA langkah pertemuan sebelumnya
+                // selesai, Posttest paling akhir — dicek server.
+                const { data: unlocked, error: unlockErr } = await supabase.rpc(
+                  'smp_lesson_unlocked',
+                  { p_user: user.id, p_lesson: l.id },
                 )
-                if (earlierAssignments.length === 0) return
-                const subs = await fetchSubmissions(user.id)
-                const submitted = new Set(
-                  subs.filter((s) => !s.is_draft).map((s) => s.assignment_id),
-                )
-                const firstOpen = earlier.find((x) =>
-                  earlierAssignments.some(
-                    (a) => a.lesson_id === x.id && !submitted.has(a.id),
-                  ),
-                )
-                if (firstOpen) {
+                if (!unlockErr && unlocked === false) {
                   seqLocked = true
                   if (!cancelled) {
                     setSequentialLockText(
-                      `Pertemuan ini terkunci. Kumpulkan dulu tugas Pertemuan ${ordered.indexOf(firstOpen) + 1} (${firstOpen.title}) untuk membukanya.`,
+                      'Pertemuan ini terkunci. Selesaikan semua langkah pertemuan sebelumnya dulu, Posttest paling akhir.',
                     )
                   }
                 }

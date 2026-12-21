@@ -8473,3 +8473,21 @@ a.cilik-mission:hover { border-color: var(--film-green); }
 .cilik-forum-error { background: #fdecec; border-radius: 10px; padding: .6rem .8rem; }
 .cilik-quiz-result { background: #fff7dd; border-radius: 14px; padding: .9rem 1rem; margin: .8rem 0; display: grid; gap: .6rem; }
 .cilik-quiz-result p { margin: 0; font-weight: 700; color: var(--navy); }
+
+/* Sineas Cilik bahan ajar + pengumpulan + timer (21 Des 2026) */
+.cilik-bahan-title { color: var(--navy); font-size: 1.25rem; margin: 1.2rem 0 0.7rem; }
+.cilik-bahan-list { display: grid; gap: 0.8rem; margin-bottom: 1rem; }
+.cilik-bahan-card { background: #fff; border: 1px solid var(--light-grey); border-radius: 16px; padding: 1rem; }
+.cilik-bahan-card > strong { color: var(--navy); font-size: 1.05rem; display: block; margin-bottom: 0.6rem; }
+.cilik-safe-note { color: #5b6b7f; font-size: 0.92rem; line-height: 1.5; }
+.cilik-submit-card { background: #fff; border: 1px solid var(--light-grey); border-radius: 16px; padding: 1rem; margin-bottom: 1rem; line-height: 1.6; }
+.cilik-submit-card > strong { color: var(--navy); font-size: 1.05rem; }
+.cilik-field { display: block; font-weight: 700; color: var(--navy); margin: 0.8rem 0; }
+.cilik-field input, .cilik-field textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 0.4rem; font: inherit; font-weight: 400; }
+.cilik-file-list { list-style: none; margin: 0.4rem 0; padding: 0; display: grid; gap: 0.3rem; }
+.cilik-timer { display: inline-block; background: var(--navy); color: #fff; font-weight: 800; border-radius: 999px; padding: 0.45rem 1rem; margin: 0 0 1rem; }
+.cilik-timer.is-low { background: #c0392b; }
+.cilik-big-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.cilik-checklist button.is-locked, .cilik-step-bar:disabled { opacity: 0.55; cursor: not-allowed; }
+.cilik-forum-img { max-width: 100%; height: auto; border-radius: 12px; display: block; margin: 0.5rem 0; }
+.cilik-forum-actions { display: flex; gap: 0.9rem; flex-wrap: wrap; }

@@ -1,15 +1,14 @@
-// SINEVERSE — ruang belajar Sineas Cilik: halaman pertemuan satu
-// langkah satu layar (mockup disetujui Arif 21 Des 2026).
+// SINEVERSE — ruang belajar Sineas Cilik (Arif 21 Des 2026).
 //
-// Langkah 1 Kenali: maskot pemandu, kalimat inti, kartu istilah
-// bahasa film (Long Shot, Medium Shot, Close Up, Shot Size,
-// Framing, Angle). Langkah 2 Coba Sendiri: misi ringkas di rumah.
-// Langkah 3 Kumpulkan: tugas + tautan pengumpulan. Materi panjang
-// asli tetap ada sebagai "Baca selengkapnya" opsional. Slot video
-// hanya tampil bila videonya ada. Maskot hanya di ruang belajar
-// Sineas Cilik ini. Kunci berurutan per pertemuan ditegakkan di
-// LessonDetailPage sebelum tampilan ini dirender.
-import { useEffect, useState } from 'react'
+// Urutan langkah berurutan, satu selesai baru lanjut:
+// 1 Pretest (5 soal, timer) → 2 Kenali + bahan ajar (Video Bahan
+// Ajar inline tidak bisa diunduh, Presentasi preview + unduh, Modul
+// unduh) → 3 Coba Sendiri (misi + unggah hasil) → 4 Forum Diskusi
+// (langsung tampil, bisa lampiran) → 5 Kumpulkan (judul tugas,
+// bukti terkumpul, rubrik) → 6 Posttest (10 soal, timer, paling
+// akhir). Pertemuan berikut terbuka hanya setelah semua langkah
+// selesai (server: migrasi 196). Maskot hanya di ruang Cilik ini.
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fmtDateOnly } from '../lib/guarded'
 import { parseSmpLessonContent } from '../lib/smpStudent'
@@ -17,35 +16,30 @@ import { cilikMeeting } from '../lib/smpCilikContent'
 import { CILIK_DETAIL } from '../lib/smpCilikDetail'
 import type { CilikQuizQ } from '../lib/smpCilikDetail'
 import { CILIK_PRETEST } from '../lib/smpCilikPretest'
-import {
-  fetchCilikQuizScores,
-  recordCilikQuizScore,
-} from '../lib/cilikQuiz'
+import { CILIK_PRETEST_EXTRA, CILIK_POSTTEST_EXTRA } from '../lib/smpCilikQuestions'
+import { fetchCilikQuizScores, recordCilikQuizScore } from '../lib/cilikQuiz'
 import type { CilikQuizKind, CilikQuizScore } from '../lib/cilikQuiz'
 import { useAuth } from '../context/AuthContext'
-import { supabase } from '../lib/supabase'
+import {
+  addSubmissionFiles,
+  fetchSubmissionFiles,
+  fetchSubmissions,
+  supabase,
+  uploadToBucket,
+} from '../lib/supabase'
+import { smpRubricLevelLabel } from '../lib/smpBadges'
 import CilikTermVisual from './CilikTermVisual'
 import CilikForum from './CilikForum'
-import type { Assignment, Lesson, LessonResource } from '../lib/types'
+import VideoAjarPlayer from './VideoAjarPlayer'
+import type { Assignment, Lesson, LessonResource, Submission, SubmissionFile } from '../lib/types'
 
-function videoEmbed(url: string): { kind: 'youtube' | 'vimeo' | 'link'; embedUrl?: string } {
-  const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/)
-  if (yt) return { kind: 'youtube', embedUrl: `https://www.youtube-nocookie.com/embed/${yt[1]}` }
-  const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)/)
-  if (vm) return { kind: 'vimeo', embedUrl: `https://player.vimeo.com/video/${vm[1]}` }
-  return { kind: 'link' }
-}
+const PdfPreview = lazy(() => import('./PdfPreview'))
 
 function Paragraphs({ text }: { text: string }) {
   return (
     <>
-      {text
-        .split(/\n\s*\n/)
-        .map((p) => p.trim())
-        .filter(Boolean)
-        .map((p, i) => (
-          <p key={i}>{p}</p>
-        ))}
+      {text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+        .map((p, i) => <p key={i}>{p}</p>)}
     </>
   )
 }
@@ -63,90 +57,201 @@ export interface SmpLessonViewProps {
   next: Lesson | null
 }
 
-const STEP_LABELS = ['Pretest', 'Kenali', 'Coba Sendiri', 'Posttest', 'Forum', 'Kumpulkan']
-const STEP_KEYS = ['pretest', 'kenali', 'coba', 'posttest', 'forum', 'kumpulkan']
+const STEP_LABELS = ['Pretest', 'Kenali', 'Coba Sendiri', 'Forum', 'Kumpulkan', 'Posttest']
+const EVIDENCE_LABEL: Record<string, string> = {
+  foto: 'Foto hasil misimu (boleh lebih dari satu, JPG/PNG/WebP, maks. 20 MB per file)',
+  video: 'Video hasil misimu (MP4/MOV/WebM, maks. 100 MB)',
+  foto_atau_video: 'Foto atau klip video hasil misimu (maks. 20 MB foto / 100 MB video)',
+  file_atau_tautan: 'File filmmu, atau tulis tautan filmnya di catatan proses',
+  teks: 'Jawaban teks di catatan proses (file boleh ditambah, opsional)',
+}
+const EVIDENCE_ACCEPT: Record<string, string | undefined> = {
+  foto: 'image/*',
+  video: 'video/*',
+  foto_atau_video: 'image/*,video/*',
+  file_atau_tautan: undefined,
+  teks: undefined,
+}
+
+function fmtTimer(sec: number): string {
+  const m = Math.floor(sec / 60)
+  const s = sec % 60
+  return `${m}:${String(s).padStart(2, '0')}`
+}
 
 export default function SmpLessonView({
-  lesson,
-  courseId,
-  courseTitle,
-  meetingNumber,
-  totalMeetings,
-  assignments,
-  submittedAssignment,
-  resources,
-  prev,
-  next,
+  lesson, courseId, courseTitle, meetingNumber, totalMeetings,
+  assignments, submittedAssignment, resources, prev, next,
 }: SmpLessonViewProps) {
   const { user } = useAuth()
-  const [step, setStep] = useState(submittedAssignment ? 6 : 1)
+  const [step, setStep] = useState(1)
+  const [stepTouched, setStepTouched] = useState(false)
   const [doneSteps, setDoneSteps] = useState<Set<string>>(new Set())
-  const [quizPick, setQuizPick] = useState<Record<CilikQuizKind, Record<number, number>>>({
-    awal: {},
-    akhir: {},
-  })
+  const [quizPick, setQuizPick] = useState<Record<CilikQuizKind, Record<number, number>>>({ awal: {}, akhir: {} })
   const [quizScores, setQuizScores] = useState<Partial<Record<CilikQuizKind, CilikQuizScore>>>({})
   const [quizRecorded, setQuizRecorded] = useState<Set<CilikQuizKind>>(new Set())
+  const [quizError, setQuizError] = useState<string | null>(null)
+  const [timeLeft, setTimeLeft] = useState<Record<CilikQuizKind, number | null>>({ awal: null, akhir: null })
   const [forumCount, setForumCount] = useState(0)
+  const [mySubs, setMySubs] = useState<Submission[]>([])
+  const [subFiles, setSubFiles] = useState<Record<string, SubmissionFile[]>>({})
+  const [subFileUrls, setSubFileUrls] = useState<Record<string, string>>({})
+  const [uploadFiles, setUploadFiles] = useState<File[]>([])
+  const [processNote, setProcessNote] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [submitNotice, setSubmitNotice] = useState<string | null>(null)
+  const [showPresentasi, setShowPresentasi] = useState(false)
+  const [showModul, setShowModul] = useState(false)
+  const [videoDoneLocal, setVideoDoneLocal] = useState(false)
   const detail = meetingNumber !== null ? CILIK_DETAIL[meetingNumber] : undefined
+  const assignment = assignments[0] ?? null
+
+  const loadSubs = useCallback(async () => {
+    if (!user || !assignment) return
+    try {
+      const all = await fetchSubmissions(user.id)
+      const mine = all
+        .filter((s) => s.assignment_id === assignment.id && !s.is_draft)
+        .sort((a, b) => +new Date(b.submitted_at) - +new Date(a.submitted_at))
+      setMySubs(mine)
+      if (mine[0]) {
+        const files = await fetchSubmissionFiles(mine[0].id).catch(() => [])
+        setSubFiles({ [mine[0].id]: files })
+        if (files.length > 0) {
+          const { data } = await supabase.storage
+            .from('submission-files')
+            .createSignedUrls(files.map((f) => f.file_path), 3600)
+          const map: Record<string, string> = {}
+          for (const x of data ?? []) if (x.signedUrl && x.path) map[x.path] = x.signedUrl
+          setSubFileUrls(map)
+        }
+      }
+    } catch { /* bukti tampil dari prop submittedAssignment */ }
+  }, [user, assignment])
+
   useEffect(() => {
     let alive = true
     void supabase.from('lesson_step_progress').select('step_key').eq('lesson_id', lesson.id)
-      .then(({ data }) => { if (alive && data) setDoneSteps(new Set(data.map((r: {step_key:string}) => r.step_key))) })
+      .then(({ data }) => {
+        if (alive && data) setDoneSteps(new Set(data.map((r: { step_key: string }) => r.step_key)))
+      })
+    void loadSubs()
     return () => { alive = false }
-  }, [lesson.id])
+  }, [lesson.id, loadSubs])
+
   useEffect(() => {
     if (!user) return
     let alive = true
-    void fetchCilikQuizScores(user.id)
-      .then((rows) => {
-        if (!alive) return
-        const mine: Partial<Record<CilikQuizKind, CilikQuizScore>> = {}
-        for (const r of rows) if (r.lesson_id === lesson.id) mine[r.kind] = r
-        setQuizScores(mine)
-      })
-      .catch(() => {})
+    void fetchCilikQuizScores(user.id).then((rows) => {
+      if (!alive) return
+      const mine: Partial<Record<CilikQuizKind, CilikQuizScore>> = {}
+      for (const r of rows) if (r.lesson_id === lesson.id) mine[r.kind] = r
+      setQuizScores(mine)
+    }).catch(() => {})
     return () => { alive = false }
   }, [user, lesson.id])
-  const markDone = (key: string) => {
+
+  const markDone = useCallback((key: string) => {
     setDoneSteps((prev) => new Set(prev).add(key))
     void supabase.rpc('mark_lesson_step_done', { p_lesson: lesson.id, p_step: key }).then(() => {})
-  }
+  }, [lesson.id])
+
+  const pretestQs = meetingNumber !== null
+    ? [...(CILIK_PRETEST[meetingNumber] ?? []), ...(CILIK_PRETEST_EXTRA[meetingNumber] ?? [])]
+    : []
+  const posttestQs = meetingNumber !== null
+    ? [...(detail?.quiz ?? []), ...(CILIK_POSTTEST_EXTRA[meetingNumber] ?? [])]
+    : []
+
+  const videoResource = resources.find(
+    (r) => r.kind === 'video' && r.file_path && r.title.startsWith('Video Bahan Ajar'),
+  ) ?? null
+  const presentasi = resources.find((r) => r.title.startsWith('Presentasi SINEVERSE')) ?? null
+  const modul = resources.find((r) => r.title.startsWith('Modul Bahan Ajar')) ?? null
+
+  const submitted = submittedAssignment || mySubs.length > 0
+  const done: boolean[] = [
+    Boolean(quizScores.awal) || doneSteps.has('pretest'),
+    doneSteps.has('kenali'),
+    submitted,
+    forumCount >= 2 || doneSteps.has('forum'),
+    submitted && (forumCount >= 2 || doneSteps.has('forum')),
+    Boolean(quizScores.akhir) || doneSteps.has('posttest'),
+  ]
+  const allDone = done.every(Boolean)
+  const firstOpen = done.findIndex((d) => !d)
+  const maxStep = allDone ? 6 : firstOpen + 1
+
+  // Langkah awal = langkah pertama yang belum selesai.
+  useEffect(() => {
+    if (!stepTouched && quizScores.awal !== undefined) setStep(maxStep)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quizScores.awal, submitted])
+
   const goStep = (n: number) => {
-    // Kenali/Coba tercentang saat lanjut; Pretest/Posttest dari skor
-    // tercatat, Forum dari >=2 tanggapan (sama seperti Muda),
-    // Kumpulkan dari tugas terkumpul.
-    if (n > step && (step === 2 || step === 3)) markDone(STEP_KEYS[step - 1])
+    if (n > maxStep) return
+    setStepTouched(true)
     setStep(n)
   }
-  const pretestQs = meetingNumber !== null ? (CILIK_PRETEST[meetingNumber] ?? []) : []
-  const posttestQs = detail?.quiz ?? []
+
   const scoreOf = (kind: CilikQuizKind, qs: CilikQuizQ[]) =>
     qs.filter((qq, i) => quizPick[kind][i] === qq.answer).length
   const allAnswered = (kind: CilikQuizKind, qs: CilikQuizQ[]) =>
     qs.length > 0 && qs.every((_, i) => quizPick[kind][i] !== undefined)
 
-  const recordQuiz = async (kind: CilikQuizKind, qs: CilikQuizQ[]) => {
+  const recordQuiz = useCallback(async (kind: CilikQuizKind, qs: CilikQuizQ[]) => {
     if (quizRecorded.has(kind)) return
     setQuizRecorded((prev) => new Set(prev).add(kind))
+    setQuizError(null)
     try {
       const saved = await recordCilikQuizScore(lesson.id, kind, scoreOf(kind, qs), qs.length)
-      setQuizScores((prev) => ({
-        ...prev,
-        [kind]: { lesson_id: lesson.id, kind, ...saved },
-      }))
+      setQuizScores((prev) => ({ ...prev, [kind]: { lesson_id: lesson.id, kind, ...saved } }))
       markDone(kind === 'awal' ? 'pretest' : 'posttest')
-    } catch {
+    } catch (e) {
       setQuizRecorded((prev) => { const n = new Set(prev); n.delete(kind); return n })
+      setQuizError(e instanceof Error ? e.message : 'Skor belum tersimpan. Coba lagi ya.')
     }
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson.id, quizPick, quizRecorded, markDone])
+
+  // Timer: 1 menit per soal. Waktu habis = jawaban terkirim otomatis.
+  const timerRef = useRef<Record<CilikQuizKind, number | null>>({ awal: null, akhir: null })
+  useEffect(() => {
+    const kind: CilikQuizKind | null = step === 1 ? 'awal' : step === 6 ? 'akhir' : null
+    if (!kind || quizRecorded.has(kind)) return
+    const qs = kind === 'awal' ? pretestQs : posttestQs
+    if (qs.length === 0) return
+    if (timerRef.current[kind] === null) {
+      timerRef.current[kind] = qs.length * 60
+      setTimeLeft((p) => ({ ...p, [kind]: qs.length * 60 }))
+    }
+    const iv = window.setInterval(() => {
+      const cur = timerRef.current[kind]
+      if (cur === null) return
+      const nextLeft = cur - 1
+      timerRef.current[kind] = nextLeft
+      setTimeLeft((p) => ({ ...p, [kind]: Math.max(nextLeft, 0) }))
+      if (nextLeft <= 0) {
+        window.clearInterval(iv)
+        void recordQuiz(kind, qs)
+      }
+    }, 1000)
+    return () => window.clearInterval(iv)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, quizRecorded])
 
   const renderQuiz = (kind: CilikQuizKind, qs: CilikQuizQ[]) => {
     const answered = allAnswered(kind, qs)
     const score = scoreOf(kind, qs)
     const saved = quizScores[kind]
+    const left = timeLeft[kind]
+    const recorded = quizRecorded.has(kind)
     return (
       <>
+        <p className={`cilik-timer${left !== null && left <= 60 && !recorded ? ' is-low' : ''}`} aria-live="polite">
+          ⏱ {qs.length} soal · Waktu {left !== null ? fmtTimer(left) : fmtTimer(qs.length * 60)}
+          {recorded ? ' · Terkirim' : ' · Waktu habis, jawaban terkirim otomatis'}
+        </p>
         {qs.map((qq, qi) => (
           <div key={qq.q} className="cilik-quiz-card">
             <strong>{qi + 1}. {qq.q}</strong>
@@ -155,11 +260,10 @@ export default function SmpLessonView({
                 const picked = quizPick[kind][qi] === oi
                 const correct = oi === qq.answer
                 return (
-                  <button key={opt} type="button"
+                  <button key={opt} type="button" disabled={recorded}
                     className={picked ? (correct ? 'is-correct' : 'is-wrong') : ''}
                     onClick={() => setQuizPick((prev) => ({
-                      ...prev,
-                      [kind]: { ...prev[kind], [qi]: oi },
+                      ...prev, [kind]: { ...prev[kind], [qi]: oi },
                     }))}>
                     {opt}
                   </button>
@@ -171,14 +275,14 @@ export default function SmpLessonView({
             )}
           </div>
         ))}
-        {answered && (
+        {quizError && <p className="cilik-forum-error">{quizError}</p>}
+        {(answered || recorded) && (
           <div className="cilik-quiz-result">
             <p>
-              Skormu: {'⭐'.repeat(score)}{'☆'.repeat(Math.max(qs.length - score, 0))}{' '}
-              {score} dari {qs.length} bintang.
+              Skormu: {score} dari {qs.length} ⭐
               {saved ? ` Bintang terbaikmu tercatat: ${saved.best_score} dari ${saved.total}.` : ''}
             </p>
-            {!quizRecorded.has(kind) ? (
+            {!recorded ? (
               <button type="button" className="cilik-big-btn" onClick={() => void recordQuiz(kind, qs)}>
                 Simpan Skor
               </button>
@@ -186,78 +290,207 @@ export default function SmpLessonView({
               <button type="button" className="cilik-back-btn" onClick={() => {
                 setQuizPick((prev) => ({ ...prev, [kind]: {} }))
                 setQuizRecorded((prev) => { const n = new Set(prev); n.delete(kind); return n })
+                timerRef.current[kind] = qs.length * 60
+                setTimeLeft((p) => ({ ...p, [kind]: qs.length * 60 }))
               }}>
                 Coba Lagi untuk Bintang Lebih Baik
               </button>
             )}
           </div>
         )}
-        {!answered && saved && (
-          <p className="cilik-note">
-            Bintang terbaikmu sebelumnya: {saved.best_score} dari {saved.total} ⭐
-          </p>
+        {!answered && !recorded && saved && (
+          <p className="cilik-note">Bintang terbaikmu sebelumnya: {saved.best_score} dari {saved.total} ⭐</p>
         )}
       </>
     )
   }
+
   const sections = parseSmpLessonContent(lesson.content)
   const content = cilikMeeting(meetingNumber)
-  const videoResource = resources.find((r) => r.kind === 'video' && r.url)
-  const videoUrl = lesson.video_url || videoResource?.url || null
-  const embed = videoUrl ? videoEmbed(videoUrl) : null
-  const otherResources = resources.filter(
-    (r) => r !== videoResource && r.title !== 'Topik diskusi' && (r.url || r.body),
-  )
   const headline = content?.headline ?? lesson.title
   const core = content?.core ?? sections.tujuan ?? ''
+  const presentasiDone = doneSteps.has('presentasi')
+  const modulDone = doneSteps.has('modul')
+  const videoDone = !videoResource || doneSteps.has('video') || videoDoneLocal
+  const bahanDone = presentasiDone && modulDone && videoDone
+
+  const downloadPdf = async (r: LessonResource, key: string) => {
+    markDone(key)
+    if (!r.url) return
+    try {
+      const res = await fetch(r.url)
+      if (!res.ok) throw new Error('fetch')
+      const blob = await res.blob()
+      const objectUrl = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = objectUrl
+      a.download = `${r.title}.pdf`
+      document.body.appendChild(a); a.click(); a.remove()
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 4000)
+    } catch {
+      window.open(r.url, '_blank', 'noreferrer')
+    }
+  }
+
+  const submitMission = async () => {
+    if (!user || !assignment || submitting) return
+    const kind = assignment.evidence_kind ?? 'teks'
+    const isPhoto = (f: File) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)
+    const isVideo = (f: File) => f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp)$/i.test(f.name)
+    if (processNote.trim().length < 10) {
+      setSubmitNotice('Catatan proses wajib diisi singkat, minimal 10 karakter. Ceritakan cara kamu membuat hasil misimu.')
+      return
+    }
+    if (kind === 'foto' && !uploadFiles.some(isPhoto)) { setSubmitNotice('Misi ini meminta foto. Unggah file fotonya ya, teks saja belum cukup.'); return }
+    if (kind === 'video' && !uploadFiles.some(isVideo)) { setSubmitNotice('Misi ini meminta video. Unggah file videonya ya, teks saja belum cukup.'); return }
+    if (kind === 'foto_atau_video' && !uploadFiles.some((f) => isPhoto(f) || isVideo(f))) { setSubmitNotice('Misi ini meminta foto atau klip video. Unggah filenya ya.'); return }
+    if (kind === 'file_atau_tautan' && uploadFiles.length === 0 && !/https?:\/\//i.test(processNote)) {
+      setSubmitNotice('Unggah file filmmu, atau tulis tautan filmnya di catatan proses.'); return
+    }
+    const tooBig = uploadFiles.find((f) => f.size > (isVideo(f) ? 100 : 20) * 1024 * 1024)
+    if (tooBig) { setSubmitNotice(`File ${tooBig.name} terlalu besar. Foto maks. 20 MB, video maks. 100 MB.`); return }
+    setSubmitting(true); setSubmitNotice(null)
+    try {
+      const version = mySubs.length + 1
+      const uploaded: { path: string; name: string; size: number; url: string }[] = []
+      for (const f of uploadFiles) {
+        const safeName = f.name.replace(/[^a-zA-Z0-9._-]+/g, '_')
+        const path = `${courseId}/${assignment.id}/${user.id}/v${version}-${safeName}`
+        const url = await uploadToBucket('submission-files', path, f)
+        if (!url) throw new Error('File tidak bisa diunggah. Periksa koneksi lalu coba lagi.')
+        uploaded.push({ path, name: f.name, size: f.size, url })
+      }
+      const { data: inserted, error } = await supabase.from('submissions').insert({
+        assignment_id: assignment.id,
+        user_id: user.id,
+        content: processNote.trim(),
+        file_url: uploaded[0]?.url ?? null,
+        version,
+        is_draft: false,
+      }).select().single()
+      if (error) throw error
+      if (uploaded.length > 0 && inserted) {
+        await addSubmissionFiles((inserted as { id: string }).id,
+          uploaded.map((u) => ({ file_path: u.path, file_name: u.name, file_size: u.size })))
+      }
+      setUploadFiles([]); setProcessNote('')
+      markDone('coba')
+      await loadSubs()
+      setSubmitNotice('Terkumpul! Hasil misimu sudah diterima. Lanjut ke Forum ya.')
+    } catch (e) {
+      setSubmitNotice(e instanceof Error ? e.message : 'Gagal mengumpulkan. Coba lagi ya.')
+    } finally { setSubmitting(false) }
+  }
+
+  const latestSub = mySubs[0] ?? null
+  const latestFiles = latestSub ? (subFiles[latestSub.id] ?? []) : []
+
+  const renderSubmitForm = () => {
+    if (!assignment) return <p>Selesai. Lanjut ke langkah berikut.</p>
+    const kind = assignment.evidence_kind ?? 'teks'
+    return (
+      <div className="cilik-submit-card">
+        <strong>{assignment.title}</strong>
+        {assignment.description?.trim() && <Paragraphs text={assignment.description.trim()} />}
+        <p className="cilik-note">Yang dikumpulkan: {EVIDENCE_LABEL[kind] ?? EVIDENCE_LABEL.teks}</p>
+        <label className="cilik-field">
+          Unggah hasil misimu
+          <input type="file" multiple accept={EVIDENCE_ACCEPT[kind]}
+            onChange={(e) => setUploadFiles(Array.from(e.target.files ?? []))} />
+        </label>
+        {uploadFiles.length > 0 && (
+          <ul className="cilik-file-list">
+            {uploadFiles.map((f, i) => <li key={`${f.name}-${i}`}>📎 {f.name}</li>)}
+          </ul>
+        )}
+        <label className="cilik-field">
+          Catatan proses singkat (wajib)
+          <textarea value={processNote} onChange={(e) => setProcessNote(e.target.value)} rows={3}
+            placeholder="Ceritakan cara kamu membuat hasil misi ini…" />
+        </label>
+        <p className="cilik-safe-note">Unggahanmu hanya dilihat mentor. Tidak tampil untuk umum tanpa izin orang tua/wali.</p>
+        {submitNotice && <p className="cilik-forum-notice">{submitNotice}</p>}
+        <button type="button" className="cilik-big-btn" disabled={submitting}
+          onClick={() => void submitMission()}>
+          {submitting ? 'Mengunggah…' : submitted ? 'Kumpulkan Ulang Hasil Misi' : 'Kumpulkan Hasil Misi'}
+        </button>
+      </div>
+    )
+  }
+
+  const renderProof = () => {
+    if (!submitted) return null
+    return (
+      <div className="cilik-done-card">
+        <strong>✓ Tugas sudah terkumpul</strong>
+        {assignment && <p>{assignment.title}</p>}
+        {latestSub ? (
+          <>
+            <p>
+              Terkumpul {fmtDateOnly(latestSub.submitted_at)} ·{' '}
+              {latestSub.score === null
+                ? 'Menunggu dinilai mentor'
+                : `Hasil: ${smpRubricLevelLabel(latestSub.score) ?? 'Sudah dinilai'}`}
+            </p>
+            {latestFiles.length > 0 && (
+              <ul className="cilik-file-list">
+                {latestFiles.map((f) => (
+                  <li key={f.id}>
+                    {subFileUrls[f.file_path]
+                      ? <a href={subFileUrls[f.file_path]} target="_blank" rel="noreferrer">📎 {f.file_name}</a>
+                      : <>📎 {f.file_name}</>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {latestSub.content && <p>Catatan prosesmu: {latestSub.content}</p>}
+            {latestSub.feedback && <p>Catatan mentor: {latestSub.feedback}</p>}
+          </>
+        ) : (
+          <p>Hasil misimu sudah diterima mentor.</p>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="page cilik-lesson">
       <div className="cilik-lesson-top">
         <p className="cilik-lesson-eyebrow">
           <Link to={`/course/${courseId}`}>{courseTitle}</Link>
-          {meetingNumber !== null && totalMeetings > 0
-            ? ` · Pertemuan ${meetingNumber} dari ${totalMeetings}`
-            : ''}
+          {meetingNumber !== null && totalMeetings > 0 ? ` · Pertemuan ${meetingNumber} dari ${totalMeetings}` : ''}
         </p>
-        <p className="cilik-lesson-stepcount">
-          Langkah {step} dari 6
-        </p>
+        <p className="cilik-lesson-stepcount">Langkah {step} dari 6</p>
       </div>
       <div className="cilik-step-bars" role="tablist" aria-label="Langkah pertemuan">
         {STEP_LABELS.map((label, i) => (
-          <button
-            key={label}
-            type="button"
-            role="tab"
-            aria-selected={step === i + 1}
-            aria-label={`Langkah ${i + 1}: ${label}`}
-            className={`cilik-step-bar${step === i + 1 ? ' is-active' : step > i + 1 ? ' is-done' : ''}`}
-            onClick={() => goStep(i + 1)}
-          />
+          <button key={label} type="button" role="tab" aria-selected={step === i + 1}
+            aria-label={`Langkah ${i + 1}: ${label}${i + 1 > maxStep ? ' (terkunci)' : ''}`}
+            disabled={i + 1 > maxStep}
+            className={`cilik-step-bar${step === i + 1 ? ' is-active' : done[i] ? ' is-done' : ''}`}
+            onClick={() => goStep(i + 1)} />
         ))}
       </div>
-
       <ol className="cilik-checklist" aria-label="Ceklis langkah">
-        {STEP_LABELS.map((label, i) => {
-          const done = doneSteps.has(STEP_KEYS[i]) || (i === 4 && forumCount >= 2) || (i === 5 && submittedAssignment)
-          return (
-            <li key={label}>
-              <button type="button" className={done ? 'is-done' : ''} onClick={() => goStep(i + 1)}>
-                {done ? '✓' : i + 1} {label}
-              </button>
-            </li>
-          )
-        })}
+        {STEP_LABELS.map((label, i) => (
+          <li key={label}>
+            <button type="button" disabled={i + 1 > maxStep}
+              className={done[i] ? 'is-done' : i + 1 > maxStep ? 'is-locked' : ''}
+              onClick={() => goStep(i + 1)}>
+              {done[i] ? '✓' : i + 1 > maxStep ? '🔒' : i + 1} {label}
+            </button>
+          </li>
+        ))}
       </ol>
+      <p className="cilik-next-hint">Selesaikan satu langkah dulu, baru langkah berikut terbuka. Posttest paling akhir.</p>
 
       {step === 1 && (
         <section aria-label="Pretest">
           <h1>Pretest ⭐</h1>
-          <p className="cilik-core">Sebelum belajar, cek dulu pemahaman awalmu. Salah itu wajar. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
+          <p className="cilik-core">Sebelum belajar, cek dulu pemahaman awalmu. 5 soal, ada timer. Salah itu wajar. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
           {renderQuiz('awal', pretestQs)}
-          <button type="button" className="cilik-big-btn" onClick={() => goStep(2)}>
-            Lanjut Kenali Materi
+          <button type="button" className="cilik-big-btn" disabled={!done[0]} onClick={() => goStep(2)}>
+            {done[0] ? 'Lanjut Kenali Materi' : 'Simpan Skor Pretest Dulu'}
           </button>
         </section>
       )}
@@ -267,78 +500,43 @@ export default function SmpLessonView({
           <h1>{headline}</h1>
           {core && <p className="cilik-core">{core}</p>}
           <div className="cilik-guide">
-            <img
-              className="cilik-guide-mascot"
-              src="/sineas-cilik/saka-kirana-pandu.svg"
-              alt="Saka dan Kirana memandumu"
-              width={548}
-              height={640}
-            />
+            <img className="cilik-guide-mascot" src="/sineas-cilik/saka-kirana-pandu.svg"
+              alt="Saka dan Kirana memandumu" width={548} height={640} />
             <p className="cilik-guide-bubble">
               Halo, Sineas Cilik! Aku Saka, ini Kirana. Yuk kenali{' '}
-              {meetingNumber === 1 || meetingNumber === 6
-                ? 'bahasa gambar film'
-                : 'materi pertemuan ini'}
-              .
+              {meetingNumber === 1 || meetingNumber === 6 ? 'bahasa gambar film' : 'materi pertemuan ini'}.
             </p>
           </div>
-
-          {embed?.embedUrl ? (
-            <div className="smp-video-frame">
-              <iframe
-                src={embed.embedUrl}
-                title={`Video: ${lesson.title}`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-          ) : videoUrl ? (
-            <p className="notice-box">
-              <a href={videoUrl} target="_blank" rel="noreferrer">
-                Tonton video
-              </a>
-            </p>
-          ) : null}
-
           {content && content.terms.length > 0 && (
             <ul className={`cilik-term-grid cilik-term-grid-${content.terms.length}`}>
               {content.terms.map((t) => (
                 <li key={t.term} className="cilik-term-card">
                   <CilikTermVisual visual={t.visual} term={t.term} tone={content.tone} />
-                  <strong>{t.term}</strong>
-                  <span>{t.desc}</span>
+                  <strong>{t.term}</strong><span>{t.desc}</span>
                 </li>
               ))}
             </ul>
           )}
-
-          {(sections.tujuan || sections.materi || otherResources.length > 0) && (
+          {(sections.tujuan || sections.materi) && (
             <details className="cilik-read-more">
               <summary>Baca selengkapnya</summary>
               {detail ? (
                 <div className="cilik-detail">
-                  <h2>Tujuan pertemuan ini</h2>
-                  <p>{detail.goal}</p>
+                  <h2>Tujuan pertemuan ini</h2><p>{detail.goal}</p>
                   {detail.concepts.map((konsep) => (
                     <article key={konsep.title} className="cilik-concept">
                       <h3>{konsep.title}</h3>
                       {konsep.visual && (
                         <CilikTermVisual visual={konsep.visual} term={konsep.title} tone={content?.tone ?? 'mint'} />
                       )}
-                      <ul>
-                        {konsep.points.map((pt) => <li key={pt}>{pt}</li>)}
-                      </ul>
+                      <ul>{konsep.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
                       <p className="cilik-example"><strong>Contoh:</strong> {konsep.example}</p>
                     </article>
                   ))}
                   <h2>Cara mencoba di rumah</h2>
-                  <ol className="cilik-try-steps">
-                    {detail.trySteps.map((t) => <li key={t}>{t}</li>)}
-                  </ol>
+                  <ol className="cilik-try-steps">{detail.trySteps.map((t) => <li key={t}>{t}</li>)}</ol>
                   <h2>Kesalahan yang sering terjadi</h2>
-                  <ul>
-                    {detail.mistakes.map((m) => <li key={m}>{m}</li>)}
-                  </ul>
+                  <ul>{detail.mistakes.map((m) => <li key={m}>{m}</li>)}</ul>
                 </div>
               ) : (
                 <>
@@ -346,27 +544,72 @@ export default function SmpLessonView({
                   {sections.materi && (<><h2>Materi</h2><Paragraphs text={sections.materi} /></>)}
                 </>
               )}
-              {otherResources.length > 0 && (
-                <ul className="smp-resource-list">
-                  {otherResources.map((r) => (
-                    <li key={r.id}>
-                      {r.url ? (
-                        <a href={r.url} target="_blank" rel="noreferrer">
-                          {r.title}
-                        </a>
-                      ) : (
-                        <strong>{r.title}</strong>
-                      )}
-                      {r.body?.trim() ? <p>{r.body.trim()}</p> : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
             </details>
           )}
 
-          <button type="button" className="cilik-big-btn" onClick={() => goStep(3)}>
-            Aku Paham, Lanjut
+          <h2 className="cilik-bahan-title">Bahan Ajar SINEVERSE</h2>
+          <div className="cilik-bahan-list">
+            <div className="cilik-bahan-card">
+              <strong>🎬 Video Bahan Ajar {videoDone && videoResource ? '✓' : ''}</strong>
+              {videoResource?.url ? (
+                <>
+                  <VideoAjarPlayer resourceId={videoResource.id} src={videoResource.url}
+                    title={videoResource.title}
+                    durationHint={Number(videoResource.body) || null}
+                    onCompleted={() => { setVideoDoneLocal(true); markDone('video') }} />
+                  <p className="cilik-safe-note">Tonton sampai 80% supaya langkah ini tercentang. Video tidak bisa diunduh.</p>
+                </>
+              ) : (
+                <p className="cilik-safe-note">Video bahan ajar pertemuan ini belum tersedia. Lanjut ke Presentasi dan Modul ya.</p>
+              )}
+            </div>
+            <div className="cilik-bahan-card">
+              <strong>📊 File Presentasi SINEVERSE {presentasiDone ? '✓' : ''}</strong>
+              {presentasi?.url ? (
+                <>
+                  {!showPresentasi ? (
+                    <button type="button" className="cilik-big-btn"
+                      onClick={() => { setShowPresentasi(true); markDone('presentasi') }}>
+                      Lihat Presentasi
+                    </button>
+                  ) : (
+                    <Suspense fallback={<p className="muted">Memuat preview presentasi…</p>}>
+                      <PdfPreview url={presentasi.url} title={presentasi.title} />
+                    </Suspense>
+                  )}
+                  <button type="button" className="cilik-back-btn"
+                    onClick={() => void downloadPdf(presentasi, 'presentasi')}>
+                    ⬇ Download Presentasi
+                  </button>
+                </>
+              ) : <p className="cilik-safe-note">Presentasi belum tersedia.</p>}
+            </div>
+            <div className="cilik-bahan-card">
+              <strong>📘 Modul Bahan Ajar SINEVERSE {modulDone ? '✓' : ''}</strong>
+              {modul?.url ? (
+                <>
+                  {!showModul ? (
+                    <button type="button" className="cilik-big-btn"
+                      onClick={() => { setShowModul(true); markDone('modul') }}>
+                      Lihat Modul
+                    </button>
+                  ) : (
+                    <Suspense fallback={<p className="muted">Memuat preview modul…</p>}>
+                      <PdfPreview url={modul.url} title={modul.title} />
+                    </Suspense>
+                  )}
+                  <button type="button" className="cilik-back-btn"
+                    onClick={() => void downloadPdf(modul, 'modul')}>
+                    ⬇ Download Modul
+                  </button>
+                </>
+              ) : <p className="cilik-safe-note">Modul belum tersedia.</p>}
+            </div>
+          </div>
+
+          <button type="button" className="cilik-big-btn" disabled={!bahanDone}
+            onClick={() => { markDone('kenali'); setStepTouched(true); setStep(3) }}>
+            {bahanDone ? 'Aku Paham, Lanjut' : 'Lihat Presentasi dan Modul Dulu'}
           </button>
           <p className="cilik-next-hint">Langkah berikutnya: coba sendiri di rumah.</p>
         </section>
@@ -376,9 +619,7 @@ export default function SmpLessonView({
         <section aria-label="Coba Sendiri">
           <h1>Coba Sendiri</h1>
           <div className="cilik-mission-card">
-            <span className="cilik-mission-num" aria-hidden="true">
-              1
-            </span>
+            <span className="cilik-mission-num" aria-hidden="true">1</span>
             <div>
               <strong>Misi di rumah</strong>
               <p>{content?.mission ?? sections.aktivitas ?? 'Kerjakan tugas pertemuan ini.'}</p>
@@ -391,124 +632,85 @@ export default function SmpLessonView({
               <Paragraphs text={sections.aktivitas} />
             </details>
           )}
-          <button type="button" className="cilik-big-btn" onClick={() => goStep(4)}>
-            Sudah Coba, Lanjut Posttest
+          <h2 className="cilik-bahan-title">Kumpulkan Hasil Misimu di Sini</h2>
+          {renderProof()}
+          {renderSubmitForm()}
+          <button type="button" className="cilik-big-btn" disabled={!submitted} onClick={() => goStep(4)}>
+            {submitted ? 'Lanjut Forum' : 'Kumpulkan Hasil Misi Dulu'}
           </button>
-          <button type="button" className="cilik-back-btn" onClick={() => setStep(2)}>
-            ← Kembali
-          </button>
+          <button type="button" className="cilik-back-btn" onClick={() => goStep(2)}>← Kembali</button>
         </section>
       )}
 
       {step === 4 && (
-        <section aria-label="Posttest">
-          <h1>Posttest ⭐</h1>
-          <p className="cilik-core">Setelah belajar, cek pemahamanmu. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
-          {renderQuiz('akhir', posttestQs)}
-          {quizScores.awal && quizScores.akhir && (
-            <p className="cilik-note">
-              Pretest {quizScores.awal.best_score}⭐ → Posttest {quizScores.akhir.best_score}⭐.{' '}
-              {quizScores.akhir.best_score > quizScores.awal.best_score
-                ? 'Naik! Kamu makin paham. Hebat!'
-                : quizScores.akhir.best_score === quizScores.awal.best_score
-                  ? 'Tetap kuat. Terus berlatih ya!'
-                  : 'Tidak apa-apa, baca lagi materinya lalu coba lagi.'}
-            </p>
+        <section aria-label="Forum Diskusi">
+          <h1>Forum Diskusi 💬</h1>
+          <p className="cilik-core">Diskusi dengan teman-temanmu sesuai materi pertemuan ini. Tulis tanggapan, balas tanggapan teman, boleh tambah gambar/file. Dua tanggapan = langkah ini selesai.</p>
+          {detail && (
+            <CilikForum lessonId={lesson.id} prompt={detail.forum}
+              onMyCountChange={(count) => {
+                setForumCount(count)
+                if (count >= 2) markDone('forum')
+              }} />
           )}
-          <button type="button" className="cilik-big-btn" onClick={() => goStep(5)}>
-            Lanjut Forum
+          <button type="button" className="cilik-big-btn" disabled={!(forumCount >= 2 || doneSteps.has('forum'))}
+            onClick={() => goStep(5)}>
+            {forumCount >= 2 || doneSteps.has('forum') ? 'Lanjut Kumpulkan' : 'Tulis 2 Tanggapan Dulu'}
           </button>
-          <button type="button" className="cilik-back-btn" onClick={() => setStep(3)}>
-            ← Kembali
-          </button>
+          <button type="button" className="cilik-back-btn" onClick={() => goStep(3)}>← Kembali</button>
         </section>
       )}
 
       {step === 5 && (
-        <section aria-label="Forum Diskusi">
-          <h1>Forum Diskusi 💬</h1>
-          <p className="cilik-core">Diskusi dengan teman-temanmu sesuai materi pertemuan ini. Tulis tanggapan dan balas tanggapan teman. Dua tanggapan = langkah ini selesai.</p>
-          {detail && (
-            <CilikForum
-              lessonId={lesson.id}
-              prompt={detail.forum}
-              onMyCountChange={(count) => {
-                setForumCount(count)
-                if (count >= 2) markDone('forum')
-              }}
-            />
-          )}
-          <button type="button" className="cilik-big-btn" onClick={() => goStep(6)}>
-            Lanjut Kumpulkan
+        <section aria-label="Kumpulkan">
+          <h1>Kumpulkan</h1>
+          <p className="cilik-core">Ini tugas yang kamu kumpulkan untuk pertemuan ini:</p>
+          {renderProof()}
+          {!submitted && renderSubmitForm()}
+          <div className="cilik-rubric" aria-label="Rubrik sederhana">
+            <strong>Penilaian mentor:</strong>
+            <span>🌱 Perlu Latihan Lagi</span><span>⭐ Sudah Bisa</span>
+            <span>🌟 Bagus</span><span>🏆 Luar Biasa</span>
+          </div>
+          <button type="button" className="cilik-big-btn" disabled={!done[4]}
+            onClick={() => { markDone('kumpulkan'); goStep(6) }}>
+            {done[4] ? 'Lanjut Posttest (Langkah Terakhir)' : 'Selesaikan Forum dan Tugas Dulu'}
           </button>
-          <button type="button" className="cilik-back-btn" onClick={() => setStep(4)}>
-            ← Kembali
-          </button>
+          <button type="button" className="cilik-back-btn" onClick={() => goStep(4)}>← Kembali</button>
         </section>
       )}
 
       {step === 6 && (
-        <section aria-label="Kumpulkan">
-          <h1>Kumpulkan</h1>
-          {assignments.length === 0 ? (
-            <p>Selesai. Lanjut ke pertemuan berikut.</p>
-          ) : submittedAssignment ? (
-            <div className="cilik-done-card">
-              <strong>Tugas sudah terkumpul. Hebat!</strong>
-              <p>
-                {next
-                  ? 'Pertemuan berikut sudah terbuka.'
-                  : 'Ini yang terakhir. Film solo pertamamu siap tampil di Etalase SMP.'}
-              </p>
-            </div>
-          ) : (
-            <>
-              <ul className="cilik-submit-list">
-                {assignments.map((a) => (
-                  <li key={a.id}>
-                    <strong>{a.title}</strong>
-                    {a.due_date ? (
-                      <span className="muted"> · Batas {fmtDateOnly(a.due_date)}</span>
-                    ) : null}
-                    {a.description?.trim() ? <p>{a.description.trim()}</p> : null}
-                    <Link to={`/tugas/${a.id}`} className="cilik-big-btn">
-                      Kumpulkan Tugas
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <div className="cilik-rubric" aria-label="Rubrik sederhana">
-                <strong>Penilaian mentor:</strong>
-                <span>🌱 Perlu Latihan Lagi</span><span>⭐ Sudah Bisa</span>
-                <span>🌟 Bagus</span><span>🏆 Luar Biasa</span>
-              </div>
-              <p className="cilik-next-hint">Setelah terkumpul, pertemuan berikut terbuka.</p>
-            </>
+        <section aria-label="Posttest">
+          <h1>Posttest ⭐</h1>
+          <p className="cilik-core">Langkah terakhir pertemuan ini. Setelah belajar, cek pemahamanmu. 10 soal, ada timer. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
+          {renderQuiz('akhir', posttestQs)}
+          {quizScores.awal && quizScores.akhir && (
+            <p className="cilik-note">
+              Pretest {quizScores.awal.best_score}/{quizScores.awal.total}⭐ → Posttest {quizScores.akhir.best_score}/{quizScores.akhir.total}⭐.{' '}
+              {quizScores.akhir.best_score / Math.max(quizScores.akhir.total, 1) >
+              quizScores.awal.best_score / Math.max(quizScores.awal.total, 1)
+                ? 'Naik! Kamu makin paham. Hebat!'
+                : 'Terus berlatih ya, kamu sudah berusaha!'}
+            </p>
           )}
-          <button type="button" className="cilik-back-btn" onClick={() => setStep(5)}>
-            ← Kembali
-          </button>
+          {allDone && (
+            <div className="cilik-done-card">
+              <strong>🎉 Pertemuan ini selesai semua!</strong>
+              <p>{next ? 'Pertemuan berikutnya sudah terbuka.' : 'Ini pertemuan terakhir. Film solo pertamamu siap tampil di Etalase SMP.'}</p>
+              {next && <Link to={`/lesson/${next.id}`} className="cilik-big-btn">Lanjut Pertemuan Berikutnya →</Link>}
+            </div>
+          )}
+          <button type="button" className="cilik-back-btn" onClick={() => goStep(5)}>← Kembali</button>
         </section>
       )}
 
       <nav className="smp-lesson-nav" aria-label="Pindah pertemuan">
-        {prev ? (
-          <Link to={`/lesson/${prev.id}`} className="btn btn-ghost">
-            ← Sebelumnya
-          </Link>
-        ) : (
-          <span />
-        )}
-        <Link to={`/course/${courseId}`} className="btn btn-ghost">
-          Semua Pertemuan
-        </Link>
-        {next ? (
-          <Link to={`/lesson/${next.id}`} className="btn btn-secondary">
-            Berikutnya →
-          </Link>
-        ) : (
-          <span />
-        )}
+        {prev ? <Link to={`/lesson/${prev.id}`} className="btn btn-ghost">← Sebelumnya</Link> : <span />}
+        <Link to={`/course/${courseId}`} className="btn btn-ghost">Semua Pertemuan</Link>
+        {next && allDone
+          ? <Link to={`/lesson/${next.id}`} className="btn btn-secondary">Berikutnya →</Link>
+          : next ? <span className="btn btn-ghost" aria-disabled="true">🔒 Berikutnya</span> : <span />}
       </nav>
     </div>
   )

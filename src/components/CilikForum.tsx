@@ -1,13 +1,23 @@
-// Forum Diskusi Sineas Cilik langsung di halaman pertemuan
-// (keputusan Arif 21 Des 2026: tidak perlu pindah ke komunitas).
-// Memakai tabel discussions yang sama dengan forum Sineas Muda.
-// Perlindungan anak: tanggapan siswa SMP otomatis 'menunggu'
-// (trigger 091), mentor membaca dulu, baru tampil ke teman lain
-// (RLS 107). Tidak ada DM 1-1, nama tampil nama depan saja.
+// Forum Diskusi Sineas Cilik langsung di halaman pertemuan, sama
+// seperti Sineas Muda (Arif 21 Des 2026): tanggapan dan balasan bisa
+// menambah file/gambar dan LANGSUNG tampil setelah dikirim, tanpa
+// menunggu persetujuan mentor (migrasi 196 mencabut pra-moderasi
+// discussions; komunitas pelajar SMP tetap pra-moderasi).
+// Pengaman tanpa menahan tampil: peringatan data pribadi, nama depan
+// saja, tombol Laporkan, mentor/admin bisa menyembunyikan tanggapan
+// yang melanggar setelah tampil. Tidak ada DM 1-1.
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { fetchDiscussions, postDiscussion } from '../lib/supabase'
-import type { Discussion } from '../lib/types'
+import { fetchDiscussionAttachments, fetchDiscussions, postDiscussion } from '../lib/supabase'
+import {
+  formatAttachmentSize,
+  isImageAttachment,
+  uploadDiscussionAttachment,
+  validateDiscussionFile,
+} from '../lib/discussionAttachments'
+import { reportContent } from '../lib/moderation'
+import { moderateSmpContent } from '../lib/childSafety'
+import type { Discussion, DiscussionAttachment } from '../lib/types'
 
 function firstName(name: string | null | undefined): string {
   const clean = (name ?? '').trim()
@@ -16,165 +26,190 @@ function firstName(name: string | null | undefined): string {
 }
 
 export default function CilikForum({
-  lessonId,
-  prompt,
-  onMyCountChange,
+  lessonId, prompt, onMyCountChange,
 }: {
   lessonId: string
   prompt: string
-  /** Jumlah tanggapan+balasan sendiri; ceklis forum seperti Muda (>=2). */
   onMyCountChange?: (count: number) => void
 }) {
   const { user, profile } = useAuth()
   const [rows, setRows] = useState<Discussion[] | null>(null)
+  const [attachments, setAttachments] = useState<Record<string, DiscussionAttachment[]>>({})
   const [draft, setDraft] = useState('')
+  const [draftFile, setDraftFile] = useState<File | null>(null)
   const [sending, setSending] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [replyTo, setReplyTo] = useState<string | null>(null)
   const [replyDraft, setReplyDraft] = useState('')
+  const [replyFile, setReplyFile] = useState<File | null>(null)
+  const isStaff = profile?.role === 'mentor' || profile?.role === 'admin' || profile?.role === 'founder'
 
   const load = useCallback(async () => {
     try {
       const data = await fetchDiscussions(lessonId)
       setRows(data)
-      onMyCountChange?.(data.filter((r) => r.user_id === user?.id).length)
+      onMyCountChange?.(data.filter(
+        (r) => r.user_id === user?.id && r.moderation_status !== 'ditolak',
+      ).length)
+      const atts = await fetchDiscussionAttachments(data.map((r) => r.id)).catch(() => [])
+      const map: Record<string, DiscussionAttachment[]> = {}
+      for (const a of atts) (map[a.discussion_id] ??= []).push(a)
+      setAttachments(map)
     } catch {
       setError('Forum belum bisa dimuat. Coba lagi sebentar ya.')
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lessonId, user?.id])
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  useEffect(() => { void load() }, [load])
 
   const send = async (parentId: string | null = null) => {
     const text = parentId ? replyDraft : draft
-    if (!user || !text.trim() || sending) return
-    setSending(true)
-    setError(null)
+    const file = parentId ? replyFile : draftFile
+    if (!user || (!text.trim() && !file) || sending) return
+    if (file) {
+      const problem = await validateDiscussionFile(file)
+      if (problem) { setError(problem); return }
+    }
+    setSending(true); setError(null)
     try {
-      await postDiscussion(lessonId, user.id, text.trim(), parentId)
-      if (parentId) { setReplyDraft(''); setReplyTo(null) } else setDraft('')
-      setNotice(
-        profile?.role === 'siswa'
-          ? 'Terkirim! Mentor membaca dulu, setelah disetujui tanggapanmu tampil untuk teman-teman.'
-          : 'Tanggapan terkirim.',
+      const posted = await postDiscussion(
+        lessonId, user.id, text.trim() || '📎 Lampiran', parentId,
       )
+      if (file && posted?.id) {
+        await uploadDiscussionAttachment(file, lessonId, user.id, posted.id)
+      }
+      if (parentId) { setReplyDraft(''); setReplyFile(null); setReplyTo(null) }
+      else { setDraft(''); setDraftFile(null) }
+      setNotice('Terkirim dan langsung tampil untuk teman-temanmu!')
+      await load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Belum terkirim. Periksa koneksimu lalu coba lagi.')
+    } finally { setSending(false) }
+  }
+
+  const report = async (id: string) => {
+    try {
+      await reportContent('discussion', id, 'Dilaporkan dari Forum Diskusi Sineas Cilik')
+      setNotice('Terima kasih, laporanmu terkirim ke mentor.')
+    } catch {
+      setError('Laporan belum terkirim. Coba lagi ya.')
+    }
+  }
+
+  const hide = async (id: string) => {
+    try {
+      await moderateSmpContent('discussion', id, 'tolak', 'Disembunyikan mentor/admin dari forum pertemuan')
       await load()
     } catch {
-      setError('Belum terkirim. Periksa koneksimu lalu coba lagi.')
-    } finally {
-      setSending(false)
+      setError('Belum bisa disembunyikan. Coba lagi.')
     }
   }
 
   const visible = (rows ?? []).filter(
-    (r) => !r.parent_id && (r.moderation_status !== 'ditolak' || r.user_id === user?.id),
+    (r) => !r.parent_id && (r.moderation_status !== 'ditolak' || r.user_id === user?.id || isStaff),
   )
-  const repliesOf = (id: string) =>
-    (rows ?? []).filter(
-      (r) => r.parent_id === id && (r.moderation_status !== 'ditolak' || r.user_id === user?.id),
+  const repliesOf = (id: string) => (rows ?? []).filter(
+    (r) => r.parent_id === id && (r.moderation_status !== 'ditolak' || r.user_id === user?.id || isStaff),
+  )
+
+  const renderAttachments = (id: string) => (
+    <>
+      {(attachments[id] ?? []).map((a) => (
+        isImageAttachment(a.mime_type) && a.url ? (
+          <img key={a.id} className="cilik-forum-img" src={a.url} alt={a.file_name} loading="lazy" />
+        ) : (
+          <p key={a.id}>
+            {a.url
+              ? <a href={a.url} target="_blank" rel="noreferrer">📎 {a.file_name}</a>
+              : <>📎 {a.file_name}</>}
+            {a.size_bytes ? ` (${formatAttachmentSize(a.size_bytes)})` : ''}
+          </p>
+        )
+      ))}
+    </>
+  )
+
+  const renderItem = (r: Discussion, isReply = false) => {
+    const mine = r.user_id === user?.id
+    const rejected = r.moderation_status === 'ditolak'
+    return (
+      <li key={r.id} className={`cilik-forum-item${isReply ? ' is-reply' : ''}`}>
+        <span className="cilik-forum-author">
+          {mine ? 'Kamu' : firstName(r.author?.name)}
+          {r.author?.role === 'mentor' && ' · Mentor'}
+          {rejected && <em className="cilik-forum-badge is-rejected">Disembunyikan mentor</em>}
+        </span>
+        <p>{r.body}</p>
+        {renderAttachments(r.id)}
+        <span className="cilik-forum-actions">
+          {!isReply && user && replyTo !== r.id && (
+            <button type="button" className="cilik-forum-reply-btn" onClick={() => setReplyTo(r.id)}>Balas</button>
+          )}
+          {user && !mine && (
+            <button type="button" className="cilik-forum-reply-btn" onClick={() => void report(r.id)}>Laporkan</button>
+          )}
+          {isStaff && !rejected && (
+            <button type="button" className="cilik-forum-reply-btn" onClick={() => void hide(r.id)}>Sembunyikan</button>
+          )}
+        </span>
+        {!isReply && repliesOf(r.id).length > 0 && (
+          <ul className="cilik-forum-replies">
+            {repliesOf(r.id).map((rep) => renderItem(rep, true))}
+          </ul>
+        )}
+        {!isReply && user && replyTo === r.id && (
+          <div className="cilik-forum-form">
+            <label htmlFor={`cilik-reply-${r.id}`}>Balasanmu</label>
+            <textarea id={`cilik-reply-${r.id}`} value={replyDraft}
+              onChange={(e) => setReplyDraft(e.target.value)} rows={2} maxLength={1000}
+              placeholder="Tulis balasan yang baik…" />
+            <label className="cilik-field">
+              Tambah gambar/file (opsional, maks. 20 MB)
+              <input type="file" onChange={(e) => setReplyFile(e.target.files?.[0] ?? null)} />
+            </label>
+            {replyFile && <p className="muted">📎 {replyFile.name}</p>}
+            <button type="button" className="cilik-big-btn"
+              disabled={(!replyDraft.trim() && !replyFile) || sending}
+              onClick={() => void send(r.id)}>
+              {sending ? 'Mengirim…' : 'Kirim Balasan'}
+            </button>
+          </div>
+        )}
+      </li>
     )
+  }
 
   return (
     <div className="cilik-forum-card">
       <strong>💬 Forum Diskusi</strong>
       <p className="cilik-forum-prompt">{prompt}</p>
       <p className="cilik-forum-safe">
-        Tulis dengan kata yang baik ya. Mentor membaca dulu sebelum
-        tanggapanmu tampil untuk teman-teman. Jangan tulis alamat,
-        nomor HP, atau nama sekolahmu.
+        Tulis dengan kata yang baik ya. Tanggapanmu langsung tampil.
+        Jangan tulis alamat, nomor HP, atau nama sekolahmu.
       </p>
-
       {rows === null && !error && <p className="muted">Memuat tanggapan…</p>}
       {rows !== null && visible.length === 0 && (
         <p className="muted">Belum ada tanggapan. Jadilah yang pertama bercerita!</p>
       )}
       {visible.length > 0 && (
-        <ul className="cilik-forum-list">
-          {visible.map((r) => {
-            const mine = r.user_id === user?.id
-            const pending = r.moderation_status === 'menunggu'
-            const rejected = r.moderation_status === 'ditolak'
-            return (
-              <li key={r.id} className="cilik-forum-item">
-                <span className="cilik-forum-author">
-                  {mine ? 'Kamu' : firstName(r.author?.name)}
-                  {r.author?.role === 'mentor' && ' · Mentor'}
-                  {pending && <em className="cilik-forum-badge">Menunggu dibaca mentor</em>}
-                  {rejected && mine && (
-                    <em className="cilik-forum-badge is-rejected">
-                      Belum bisa tampil, coba tulis lagi dengan kata yang baik
-                    </em>
-                  )}
-                </span>
-                <p>{r.body}</p>
-                {repliesOf(r.id).length > 0 && (
-                  <ul className="cilik-forum-replies">
-                    {repliesOf(r.id).map((rep) => (
-                      <li key={rep.id} className="cilik-forum-item is-reply">
-                        <span className="cilik-forum-author">
-                          {rep.user_id === user?.id ? 'Kamu' : firstName(rep.author?.name)}
-                          {rep.author?.role === 'mentor' && ' · Mentor'}
-                          {rep.moderation_status === 'menunggu' && (
-                            <em className="cilik-forum-badge">Menunggu dibaca mentor</em>
-                          )}
-                        </span>
-                        <p>{rep.body}</p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {user && replyTo !== r.id && (
-                  <button type="button" className="cilik-forum-reply-btn" onClick={() => setReplyTo(r.id)}>
-                    Balas
-                  </button>
-                )}
-                {user && replyTo === r.id && (
-                  <div className="cilik-forum-form">
-                    <label htmlFor={`cilik-reply-${r.id}`}>Balasanmu</label>
-                    <textarea
-                      id={`cilik-reply-${r.id}`}
-                      value={replyDraft}
-                      onChange={(e) => setReplyDraft(e.target.value)}
-                      rows={2}
-                      maxLength={1000}
-                      placeholder="Tulis balasan yang baik…"
-                    />
-                    <button
-                      type="button"
-                      className="cilik-big-btn"
-                      disabled={!replyDraft.trim() || sending}
-                      onClick={() => void send(r.id)}
-                    >
-                      {sending ? 'Mengirim…' : 'Kirim Balasan'}
-                    </button>
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+        <ul className="cilik-forum-list">{visible.map((r) => renderItem(r))}</ul>
       )}
-
       {user ? (
         <div className="cilik-forum-form">
           <label htmlFor={`cilik-forum-${lessonId}`}>Tanggapanmu</label>
-          <textarea
-            id={`cilik-forum-${lessonId}`}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            rows={3}
-            maxLength={1000}
-            placeholder="Tulis ceritamu di sini…"
-          />
-          <button
-            type="button"
-            className="cilik-big-btn"
-            disabled={!draft.trim() || sending}
-            onClick={() => void send()}
-          >
+          <textarea id={`cilik-forum-${lessonId}`} value={draft}
+            onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={1000}
+            placeholder="Tulis ceritamu di sini…" />
+          <label className="cilik-field">
+            Tambah gambar/file (opsional, maks. 20 MB)
+            <input type="file" onChange={(e) => setDraftFile(e.target.files?.[0] ?? null)} />
+          </label>
+          {draftFile && <p className="muted">📎 {draftFile.name}</p>}
+          <button type="button" className="cilik-big-btn"
+            disabled={(!draft.trim() && !draftFile) || sending}
+            onClick={() => void send()}>
             {sending ? 'Mengirim…' : 'Kirim Tanggapan'}
           </button>
         </div>
