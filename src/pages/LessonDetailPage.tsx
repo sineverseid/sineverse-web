@@ -51,6 +51,7 @@ import {
 import { isMissingTableError } from '../lib/guarded'
 import { isSmpCourse } from '../lib/jenjang'
 import SmpLessonView from '../components/SmpLessonView'
+import VideoAjarPlayer from '../components/VideoAjarPlayer'
 import { isSmpStudent } from '../lib/childSafety'
 import type {
   Assignment,
@@ -1828,22 +1829,28 @@ export default function LessonDetailPage() {
             {videoAjarResources.length > 0 ? (
               <>
                 <p className="muted">
-                  Video ajar buatan SINEVERSE untuk pertemuan ini. Tonton
-                  langsung di sini, lalu lanjut ke presentasi dan tugasnya.
+                  Tonton langsung di sini sampai 80% untuk ceklis. Video
+                  tidak bisa diunduh.
                 </p>
                 {videoAjarResources.map((r) =>
                   r.url ? (
+                    <VideoAjarPlayer
+                      key={r.id}
+                      resourceId={r.id}
+                      src={r.url}
+                      title={resourceLabel(r)}
+                      durationHint={
+                        r.body && /^[0-9]+$/.test(r.body.trim())
+                          ? Number(r.body.trim())
+                          : null
+                      }
+                    />
+                  ) : (
                     <div key={r.id} style={{ marginBottom: 16 }}>
                       <p style={{ margin: '0 0 8px' }}><strong>{resourceLabel(r)}</strong></p>
-                      <video
-                        src={r.url}
-                        controls
-                        playsInline
-                        preload="metadata"
-                        style={{ width: '100%', borderRadius: 14, background: '#0a101c' }}
-                      />
+                      <p className="muted">Video sedang disiapkan.</p>
                     </div>
-                  ) : null,
+                  ),
                 )}
               </>
             ) : null}
