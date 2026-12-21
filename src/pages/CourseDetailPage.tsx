@@ -2019,7 +2019,56 @@ export default function CourseDetailPage() {
         open={indexOpen}
         onClose={() => setIndexOpen(false)}
         courseTitle={course.title}
-        items={allLessons.map((l, i) => ({ id: l.id, meetingNumber: i + 1, title: l.title }))}
+        items={allLessons.map((l, i) => {
+          // Indeks = langkah yang kartunya benar-benar ada di pertemuan
+          // itu (sama dengan halaman pertemuan): tanpa langkah kosong,
+          // Kelas Daring hanya bila dijadwalkan, label Video Ajar.
+          if (smpCourse) {
+            return {
+              id: l.id,
+              meetingNumber: i + 1,
+              title: l.title,
+              steps: [
+                { label: 'Materi Pertemuan', stepIndex: 1 },
+                { label: 'Video Pendamping', stepIndex: 2 },
+                { label: 'Tugas Pertemuan', stepIndex: 6 },
+                { label: 'Diskusi', stepIndex: 8 },
+              ],
+            }
+          }
+          const st = lessonStepState(l)
+          const rs = (lessonResourcesById[l.id] ?? []).filter(
+            (r) => !(r.kind === 'reading' && r.title === 'Topik diskusi'),
+          )
+          const steps = [
+            st.pretests.length > 0 ? { label: 'Pretest', stepIndex: 0 } : null,
+            { label: 'Materi Inti SINEVERSE', stepIndex: 1 },
+            {
+              label: rs.some((r) => r.kind === 'video' && r.title.startsWith('Video Ajar SINEVERSE'))
+                ? 'Video Ajar'
+                : 'Video Pendukung',
+              stepIndex: 2,
+            },
+            { label: 'Presentasi', stepIndex: 3 },
+            rs.some(
+              (r) =>
+                (r.kind === 'link' || (r.kind === 'reading' && r.url)) &&
+                !r.title.startsWith('Materi Inti SINEVERSE'),
+            )
+              ? { label: 'Referensi Bacaan', stepIndex: 4 }
+              : null,
+            rs.some((r) => r.kind === 'image' || r.kind === 'file')
+              ? { label: 'Pendukung Lainnya', stepIndex: 5 }
+              : null,
+            st.lessonAssignments.length > 0
+              ? { label: 'Penugasan Terstruktur', stepIndex: 6 }
+              : null,
+            upcomingLive.length > 0 ? { label: 'Tautan Kelas Daring', stepIndex: 7 } : null,
+            { label: 'Forum Diskusi', stepIndex: 8 },
+            st.posttests.length > 0 ? { label: 'Posttest', stepIndex: 9 } : null,
+          ].filter((x): x is { label: string; stepIndex: number } => x !== null)
+          return { id: l.id, meetingNumber: i + 1, title: l.title, steps }
+        })}
         activeId={expandedMeetingId}
         onSelectGeneral={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         onSelectItem={(item) => {

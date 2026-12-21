@@ -335,10 +335,70 @@ export default function LessonDetailPage() {
   const [savingClosesAt, setSavingClosesAt] = useState(false)
   // (D24.13) Drawer Course Index.
   const [indexOpen, setIndexOpen] = useState(false)
+  // Langkah nyata tiap pertemuan saudara untuk Indeks Kursus: hanya
+  // langkah yang kartunya benar-benar ada di pertemuan itu.
+  const [siblingSteps, setSiblingSteps] = useState<Record<string, { label: string; stepIndex: number }[]>>({})
   // Akordeon langkah (19 Des 2026): semua bagian tertutup saat halaman
   // dibuka; hanya satu bagian terbuka sekali klik agar halaman tidak
   // memanjang di HP. null = semua tertutup.
   const [openStep, setOpenStep] = useState<number | null>(null)
+
+  // Indeks Kursus: muat keberadaan langkah tiap pertemuan saudara
+  // (kuis, tugas, resource) supaya daftar langkah di drawer persis
+  // kartu yang ada di pertemuan itu — nomor urut tampil 1..N, label
+  // sama dengan kartu, tanpa langkah kosong. Kelas Daring hanya bila
+  // ada jadwal (kelas live berlaku sekursus, sama seperti kartu).
+  useEffect(() => {
+    if (siblings.length === 0) return
+    let cancelled = false
+    const ids = siblings.map((l) => l.id)
+    void (async () => {
+      try {
+        const [quizRows, assignRows, resRows] = await Promise.all([
+          fetchQuizzesForLessons(ids),
+          fetchAssignmentsForLessons(ids),
+          supabase
+            .from('lesson_resources')
+            .select('lesson_id, kind, title, url')
+            .in('lesson_id', ids)
+            .then(({ data, error }) => {
+              if (error) throw error
+              return (data ?? []) as { lesson_id: string; kind: string; title: string; url: string | null }[]
+            }),
+        ])
+        if (cancelled) return
+        const hasVcon = liveClasses.some(
+          (lc) => lc.scheduled_at && new Date(lc.scheduled_at).getTime() >= Date.now(),
+        )
+        const map: Record<string, { label: string; stepIndex: number }[]> = {}
+        for (const l of siblings) {
+          const qs = quizRows.filter((q) => q.lesson_id === l.id)
+          const rs = resRows.filter((r) => r.lesson_id === l.id && !(r.kind === 'reading' && r.title === 'Topik diskusi'))
+          const steps: { label: string; stepIndex: number }[] = []
+          if (qs.some((q) => (q.kind ?? 'quiz') === 'pretest')) steps.push({ label: 'Pretest', stepIndex: 0 })
+          steps.push({ label: 'Materi Inti SINEVERSE', stepIndex: 1 })
+          steps.push({
+            label: rs.some((r) => r.kind === 'video' && r.title.startsWith('Video Ajar SINEVERSE')) ? 'Video Ajar' : 'Video Pendukung',
+            stepIndex: 2,
+          })
+          steps.push({ label: 'Presentasi', stepIndex: 3 })
+          if (rs.some((r) => (r.kind === 'link' || (r.kind === 'reading' && r.url)) && !r.title.startsWith('Materi Inti SINEVERSE')))
+            steps.push({ label: 'Referensi Bacaan', stepIndex: 4 })
+          if (rs.some((r) => r.kind === 'image' || r.kind === 'file')) steps.push({ label: 'Pendukung Lainnya', stepIndex: 5 })
+          if (assignRows.some((a) => a.lesson_id === l.id)) steps.push({ label: 'Penugasan Terstruktur', stepIndex: 6 })
+          if (hasVcon) steps.push({ label: 'Tautan Kelas Daring', stepIndex: 7 })
+          steps.push({ label: 'Forum Diskusi', stepIndex: 8 })
+          if (qs.some((q) => (q.kind ?? 'quiz') === 'posttest')) steps.push({ label: 'Posttest', stepIndex: 9 })
+          map[l.id] = steps
+        }
+        setSiblingSteps(map)
+      } catch {
+        // Gagal muat: drawer memakai daftar bawaan, halaman tetap jalan.
+      }
+    })()
+    return () => { cancelled = true }
+  }, [siblings, liveClasses])
+
   // Ceklis per langkah (migrasi 181): kunci langkah yang sudah dibuka
   // sendiri oleh siswa. Video Ajar tidak di sini — ceklisnya dari
   // video_watch_progress >=80% (videoWatchDone).
@@ -1525,15 +1585,6 @@ export default function LessonDetailPage() {
     }
   }
 
-  // (D23) Warna tile strip mengikuti status: selesai = hijau (flow-done),
-  // terkunci = redup (flow-locked), terbuka-belum-selesai = netral/putih.
-  // Pretest tidak pernah terkunci (langkah pertama, selalu terbuka).
-  // (D24b) Terkunci MENANG atas selesai: langkah yang derivasinya
-  // selesai tapi masih terkunci (materi via lesson_progress, VCON tanpa
-  // kelas live) tampil redup, bukan hijau.
-  const flowClass = (done: boolean, locked: boolean) =>
-    locked ? 'flow-locked' : done ? 'flow-done' : ''
-
   // Thread yang sedang dibuka di tampilan thread forum (null = daftar topik).
   const selectedThread = selectedThreadId
     ? topLevel.find((d) => d.id === selectedThreadId) ?? null
@@ -1847,49 +1898,9 @@ export default function LessonDetailPage() {
                 ? 'Sedang dipelajari'
                 : 'Belum dimulai'}
         </span>
-        <span>{visibleStepKeys.length} langkah berurutan</span>
+        {user && <span>{attendanceDone ? 'Hadir ✓' : 'Belum hadir'}</span>}
       </div>
       <h1>{lesson.title}</h1>
-
-      <ol className="flow-strip" aria-label="Alur belajar Mentari">
-        {/* 10 langkah Mentari (RENCANA.md §2): status dari derivasi nyata;
-            warna tile mengikuti status (D23): hijau = selesai, redup =
-            terkunci, putih = terbuka-belum-selesai. */}
-        {showPretest && (
-          <li className={flowClass(pretestDone, false)} title="Pretest">Pretest</li>
-        )}
-        <li className={flowClass(materiDone, lockedMateri)} title="Materi Inti SINEVERSE">Materi Inti</li>
-        <li className={flowClass(videoDone, lockedMateri)} title={videoStepLabel}>{videoStepLabel}</li>
-        <li className={flowClass(presentasiDone, lockedMateri)} title="Presentasi">Presentasi</li>
-        {showReferensi && (
-          <li className={flowClass(referensiDone, lockedMateri)} title="Referensi Bacaan">Referensi Bacaan</li>
-        )}
-        {showPendukung && (
-          <li className={flowClass(pendukungDone, lockedMateri)} title="Pendukung Lainnya">Pendukung Lainnya</li>
-        )}
-        {showTugas && (
-          <li className={flowClass(tugasDone, lockedTugas)} title="Penugasan Terstruktur">Tugas</li>
-        )}
-        {showVcon && (
-          <li className={flowClass(vconDone, lockedVcon)} title="Tautan Kelas Daring">Tautan Kelas Daring</li>
-        )}
-        <li className={flowClass(diskusiDone, lockedDiskusi)} title="Forum Diskusi">Forum</li>
-        {showPosttest && (
-          <li className={flowClass(posttestDone, lockedPosttest)} title="Posttest">Posttest</li>
-        )}
-      </ol>
-      <p className="muted">
-        Kehadiran pertemuan ini: {attendanceDone ? 'Hadir' : 'Belum (selesaikan semua langkah di pertemuan ini)'}
-      </p>
-      {!showVcon && (
-        <p className="muted">
-          Kelas daring: belum ada yang dijadwalkan untuk pertemuan ini.
-          Bila mentor menjadwalkan kelas daring, tautannya akan muncul
-          sebagai langkah di halaman ini.
-        </p>
-      )}
-
-      <p className="muted">Kerjakan berurutan dari nomor 1. Ketuk judul bagian untuk membukanya, hanya satu bagian terbuka dalam satu waktu.</p>
 
       {showPretest && activityCard(
         0,
@@ -2654,7 +2665,26 @@ export default function LessonDetailPage() {
         open={indexOpen}
         onClose={() => setIndexOpen(false)}
         courseTitle={courseTitle}
-        items={siblings.map((l, i) => ({ id: l.id, meetingNumber: i + 1, title: l.title }))}
+        items={siblings.map((l, i) => ({
+          id: l.id,
+          meetingNumber: i + 1,
+          title: l.title,
+          steps:
+            l.id === lesson.id
+              ? [
+                  showPretest ? { label: 'Pretest', stepIndex: 0 } : null,
+                  { label: 'Materi Inti SINEVERSE', stepIndex: 1 },
+                  { label: videoStepLabel, stepIndex: 2 },
+                  { label: 'Presentasi', stepIndex: 3 },
+                  showReferensi ? { label: 'Referensi Bacaan', stepIndex: 4 } : null,
+                  showPendukung ? { label: 'Pendukung Lainnya', stepIndex: 5 } : null,
+                  showTugas ? { label: 'Penugasan Terstruktur', stepIndex: 6 } : null,
+                  showVcon ? { label: 'Tautan Kelas Daring', stepIndex: 7 } : null,
+                  { label: 'Forum Diskusi', stepIndex: 8 },
+                  showPosttest ? { label: 'Posttest', stepIndex: 9 } : null,
+                ].filter((x): x is { label: string; stepIndex: number } => x !== null)
+              : siblingSteps[l.id],
+        }))}
         activeId={lesson.id}
         onSelectGeneral={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         onSelectItem={(item) => navigate(`/lesson/${item.id}`)}

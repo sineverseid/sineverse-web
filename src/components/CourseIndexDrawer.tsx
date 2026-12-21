@@ -7,18 +7,28 @@
 import { useState } from 'react'
 import Icon from './icons'
 
-/** 10 langkah alur Mentari, dipakai sebagai isi expand tiap pertemuan. */
-export const COURSE_INDEX_STEPS = [
-  'Pretest',
-  'Materi Inti SINEVERSE',
-  'Video Pendukung',
-  'Presentasi',
-  'Referensi Bacaan',
-  'Pendukung Lainnya',
-  'Penugasan Terstruktur',
-  'Tautan Kelas Daring',
-  'Forum Diskusi',
-  'Posttest',
+/** Satu langkah Indeks: label sama dengan kartu di halaman pertemuan,
+ * stepIndex = indeks internal langkah (0-9) untuk lompat ke kartunya.
+ * Nomor tampil di drawer adalah urutan 1..N langkah yang benar-benar
+ * ada di pertemuan itu, sama dengan nomor kartu. */
+export interface CourseIndexStep {
+  label: string
+  stepIndex: number
+}
+
+/** Daftar bawaan bila langkah per pertemuan belum termuat: langkah
+ * yang selalu ada di pertemuan materi, tanpa Tautan Kelas Daring
+ * (hanya tampil bila dijadwalkan, lewat steps per item). */
+export const COURSE_INDEX_STEPS: CourseIndexStep[] = [
+  { label: 'Pretest', stepIndex: 0 },
+  { label: 'Materi Inti SINEVERSE', stepIndex: 1 },
+  { label: 'Video Ajar', stepIndex: 2 },
+  { label: 'Presentasi', stepIndex: 3 },
+  { label: 'Referensi Bacaan', stepIndex: 4 },
+  { label: 'Pendukung Lainnya', stepIndex: 5 },
+  { label: 'Penugasan Terstruktur', stepIndex: 6 },
+  { label: 'Forum Diskusi', stepIndex: 8 },
+  { label: 'Posttest', stepIndex: 9 },
 ]
 
 export interface CourseIndexItem {
@@ -26,6 +36,8 @@ export interface CourseIndexItem {
   id: string
   meetingNumber: number | null
   title: string
+  /** Langkah yang benar-benar ada di pertemuan ini; kosong = bawaan. */
+  steps?: CourseIndexStep[]
 }
 
 interface CourseIndexDrawerProps {
@@ -120,17 +132,17 @@ export default function CourseIndexDrawer({
               </div>
               {isExpanded && (
                 <ul className="course-index-steps">
-                  {COURSE_INDEX_STEPS.map((step, i) => (
-                    <li key={step}>
+                  {(item.steps ?? COURSE_INDEX_STEPS).map((step, i) => (
+                    <li key={step.stepIndex}>
                       <button
                         type="button"
                         className="link-button"
                         onClick={() => {
-                          onSelectStep(item, i)
+                          onSelectStep(item, step.stepIndex)
                           onClose()
                         }}
                       >
-                        {i + 1}. {step}
+                        {i + 1}. {step.label}
                       </button>
                     </li>
                   ))}
