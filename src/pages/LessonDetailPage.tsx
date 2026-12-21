@@ -218,24 +218,47 @@ function PresentasiItem({ title, url, downloadLabel = 'Download Presentasi' }: {
   )
 }
 
-// Ruang Kendali Produksi (22 Des 2026): simulasi keputusan produksi
-// khusus tiap pertemuan Sineas Muda di langkah Pendukung Lainnya,
-// menggantikan template Pustaka yang diulang. Datanya JSON di body
-// baris kind 'file' berjudul "Ruang Kendali Produksi SINEVERSE …";
-// file_path-nya PDF versi cetak untuk diunduh. Siswa memilih
-// keputusan, akibat + penjelasan langsung tampil.
+// Ruang Kendali Produksi (22 Des 2026, diperbarui 01:21 WIB):
+// simulasi keputusan produksi khusus tiap pertemuan Sineas Muda di
+// langkah Pendukung Lainnya, tampilan kartu sesuai contoh Arif:
+// kartu adegan (brief + pilihan A/B/C) -> umpan balik langsung
+// (akibat + kenapa bukan pilihan lain + tantangan berikutnya) ->
+// hasil simulasi (skor /100 + penilaian per aspek + bekal).
+// Setiap adegan juga ada jawaban yang dipikir sendiri dan diketik
+// siswa; skor, aspek, dan jawaban ketik tersimpan di kendali_hasil
+// (migrasi 210), mentor pengampu/admin bisa melihat hasil siswa.
+// Datanya JSON di body baris kind 'file' berjudul "Ruang Kendali
+// Produksi SINEVERSE …"; file_path-nya PDF versi cetak.
 type KendaliPilihan = { teks: string; akibat: string; tepat?: boolean }
 type KendaliAdegan = {
   judul: string
   situasi: string
   pilihan: KendaliPilihan[]
   penjelasan: string
+  tantangan?: string
+  aspek?: string
 }
 type KendaliData = {
   peran: string
   intro: string
   adegan: KendaliAdegan[]
   bekal: string[]
+  /** Template syuting Pustaka yang benar-benar cocok dengan materi
+      pertemuan ini (Arif 22 Des 01:22 WIB); kosong = tidak tampil. */
+  template?: { id: string; judul: string }[]
+}
+type KendaliAspek = { label: string; skor: number; verdict: string }
+type KendaliHasilRow = {
+  id: string
+  user_id: string
+  lesson_id: string
+  pilihan: number[]
+  jawaban: string[]
+  skor: number
+  aspek: KendaliAspek[]
+  umpan: string[]
+  attempts: number
+  updated_at: string
 }
 
 function parseKendali(body: string | null | undefined): KendaliData | null {
@@ -249,97 +272,387 @@ function parseKendali(body: string | null | undefined): KendaliData | null {
   }
 }
 
-function RuangKendaliItem({ resource }: { resource: LessonResource }) {
+/** Poin jawaban ketik per adegan (maks 5): kelengkapan alasan. */
+function poinJawaban(teks: string): number {
+  const t = teks.trim()
+  if (t.length < 20) return t.length === 0 ? 0 : 1
+  let poin = 2
+  if (t.length >= 60) poin = 3
+  if (t.length >= 120) poin = 4
+  const adaAlasan = /(karena|supaya|agar|sehingga|alasannya|tujuannya)/i.test(t)
+  const adaContoh = /(misalnya|contohnya|seperti|langkah|pertama|kedua|lalu|kemudian)/i.test(t)
+  if (poin >= 3 && adaAlasan && adaContoh) poin = 5
+  else if (poin >= 3 && (adaAlasan || adaContoh)) poin = Math.min(5, poin + 1)
+  return poin
+}
+
+function umpanJawaban(teks: string): string {
+  const poin = poinJawaban(teks)
+  if (poin >= 5) return 'Alasanmu lengkap dan konkret: ada keputusan, alasan, dan langkah nyata. Pertahankan cara berpikir ini di Penugasan.'
+  if (poin >= 4) return 'Jawabanmu sudah kuat. Tambahkan satu contoh konkret dari rumahmu supaya rencananya makin terasa nyata.'
+  if (poin >= 3) return 'Keputusanmu sudah ada. Perkuat dengan alasan "karena…" dan langkah pertamanya supaya tidak berhenti di niat.'
+  if (poin >= 1) return 'Masih terlalu singkat. Tulis keputusanmu, alasannya, dan langkah konkret pertamanya dalam 2–3 kalimat.'
+  return 'Belum ada jawaban tertulis. Keputusan yang dipikir sendiri adalah inti simulasi ini.'
+}
+
+function verdictAspek(skor: number): string {
+  if (skor >= 85) return 'Sangat kuat'
+  if (skor >= 65) return 'Kuat'
+  if (skor >= 45) return 'Cukup'
+  return 'Perlu diperkuat'
+}
+
+function hitungHasil(data: KendaliData, dipilih: Record<number, number>, jawaban: Record<number, string>) {
+  const perAdegan = data.adegan.map((ad, i) => {
+    const tepat = dipilih[i] !== undefined && !!ad.pilihan[dipilih[i]]?.tepat
+    const poinPilihan = tepat ? 20 : 0
+    const poinKetik = poinJawaban(jawaban[i] ?? '')
+    const skorAspek = Math.round(((poinPilihan + poinKetik) / 25) * 100)
+    return {
+      tepat,
+      poinPilihan,
+      poinKetik,
+      aspek: {
+        label: ad.aspek?.trim() || ad.judul,
+        skor: skorAspek,
+        verdict: verdictAspek(skorAspek),
+      } as KendaliAspek,
+      umpan: umpanJawaban(jawaban[i] ?? ''),
+    }
+  })
+  const skor = perAdegan.reduce((s, a) => s + a.poinPilihan + a.poinKetik, 0)
+  return { perAdegan, skor }
+}
+
+function RuangKendaliItem({
+  resource,
+  lessonId,
+  userId,
+  role,
+  onKePenugasan,
+}: {
+  resource: LessonResource
+  lessonId: string
+  userId: string | null
+  role: string | null
+  onKePenugasan: () => void
+}) {
   const data = parseKendali(resource.body)
   const [dipilih, setDipilih] = useState<Record<number, number>>({})
+  const [jawaban, setJawaban] = useState<Record<number, string>>({})
+  const [adeganAktif, setAdeganAktif] = useState(0)
+  const [fase, setFase] = useState<'pilih' | 'umpan' | 'hasil'>('pilih')
+  const [tersimpan, setTersimpan] = useState<KendaliHasilRow | null>(null)
+  const [hasilSiswa, setHasilSiswa] = useState<(KendaliHasilRow & { nama?: string })[]>([])
+  const [simpanError, setSimpanError] = useState<string | null>(null)
+  const [menyimpan, setMenyimpan] = useState(false)
+  const [templateUrls, setTemplateUrls] = useState<Record<string, string>>({})
+  const isStaf = role === 'mentor' || role === 'admin' || role === 'founder'
+
+  useEffect(() => {
+    if (!data || !userId) return
+    let cancelled = false
+    void (async () => {
+      const { data: rows, error } = await supabase
+        .from('kendali_hasil')
+        .select('id,user_id,lesson_id,pilihan,jawaban,skor,aspek,umpan,attempts,updated_at')
+        .eq('lesson_id', lessonId)
+        .order('updated_at', { ascending: false })
+      if (cancelled || error || !rows) return
+      const all = rows as KendaliHasilRow[]
+      const mine = all.find((r) => r.user_id === userId) ?? null
+      if (mine && !isStaf) {
+        setTersimpan(mine)
+        setDipilih(Object.fromEntries((mine.pilihan ?? []).map((p, i) => [i, p])))
+        setJawaban(Object.fromEntries((mine.jawaban ?? []).map((j, i) => [i, j])))
+        setFase('hasil')
+      }
+      if (isStaf) {
+        const siswa = all.filter((r) => r.user_id !== userId)
+        const names = await fetchProfileNames(siswa.map((r) => r.user_id)).catch(() => new Map<string, string>())
+        if (!cancelled) setHasilSiswa(siswa.map((r) => ({ ...r, nama: names.get(r.user_id) })))
+      }
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessonId, userId])
+
+  useEffect(() => {
+    const ids = (data?.template ?? []).map((t) => t.id)
+    if (ids.length === 0) return
+    let cancelled = false
+    void supabase.from('library_items').select('id,template_url').in('id', ids).then(({ data: rows }) => {
+      if (cancelled || !rows) return
+      setTemplateUrls(Object.fromEntries(rows.filter((r) => r.template_url).map((r) => [r.id, r.template_url as string])))
+    })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resource.id])
+
   if (!data) {
-    return resource.url ? (
-      <PresentasiItem title={resource.title} url={resource.url} downloadLabel="Download Ruang Kendali" />
-    ) : (
-      <p>{resource.title}</p>
-    )
+    return <p>{resource.title}</p>
   }
-  const terjawab = data.adegan.filter((_, i) => dipilih[i] !== undefined).length
-  const tepatCount = data.adegan.filter(
-    (a, i) => dipilih[i] !== undefined && a.pilihan[dipilih[i]]?.tepat,
-  ).length
-  const selesai = terjawab === data.adegan.length
+
+  const total = data.adegan.length
+  const ad = data.adegan[Math.min(adeganAktif, total - 1)]
+  const pick = dipilih[adeganAktif]
+  const hasil = hitungHasil(data, dipilih, jawaban)
+  const tepatCount = hasil.perAdegan.filter((a) => a.tepat).length
+
+  const simpanHasil = async (finalDipilih: Record<number, number>, finalJawaban: Record<number, string>) => {
+    if (!userId || isStaf) return
+    const h = hitungHasil(data, finalDipilih, finalJawaban)
+    setMenyimpan(true)
+    setSimpanError(null)
+    const payload = {
+      user_id: userId,
+      lesson_id: lessonId,
+      pilihan: data.adegan.map((_, i) => finalDipilih[i] ?? -1),
+      jawaban: data.adegan.map((_, i) => (finalJawaban[i] ?? '').trim()),
+      skor: h.skor,
+      aspek: h.perAdegan.map((a) => a.aspek),
+      umpan: h.perAdegan.map((a) => a.umpan),
+      attempts: (tersimpan?.attempts ?? 0) + 1,
+      updated_at: new Date().toISOString(),
+    }
+    const { data: row, error } = await supabase
+      .from('kendali_hasil')
+      .upsert(payload, { onConflict: 'user_id,lesson_id' })
+      .select('id,user_id,lesson_id,pilihan,jawaban,skor,aspek,umpan,attempts,updated_at')
+      .single()
+    setMenyimpan(false)
+    if (error) {
+      setSimpanError('Hasil simulasi belum tersimpan. Periksa koneksi, lalu tekan Simpan Hasil lagi.')
+      return
+    }
+    setTersimpan(row as KendaliHasilRow)
+  }
+
+  const lanjut = () => {
+    if (adeganAktif < total - 1) {
+      setAdeganAktif(adeganAktif + 1)
+      setFase('pilih')
+    } else {
+      setFase('hasil')
+      void simpanHasil(dipilih, jawaban)
+    }
+  }
+
+  const ulangi = () => {
+    setDipilih({})
+    setJawaban({})
+    setAdeganAktif(0)
+    setFase('pilih')
+    setSimpanError(null)
+  }
+
   return (
     <div className="rk">
       <div className="rk-head">
-        <p className="rk-kicker">Ruang Kendali Produksi</p>
+        <p className="rk-kicker">Ruang Kendali Produksi — Simulasi Keputusan</p>
         <p className="rk-peran">{data.peran}</p>
         <p className="rk-intro">{data.intro}</p>
         <p className="rk-progress" aria-live="polite">
-          {terjawab} dari {data.adegan.length} adegan diputuskan
-          {terjawab > 0 ? ` · ${tepatCount} keputusan tepat` : ''}
+          {fase === 'hasil'
+            ? `Selesai · ${tepatCount} dari ${total} keputusan tepat · Skor ${hasil.skor}/100`
+            : `Adegan ${adeganAktif + 1} dari ${total}`}
         </p>
       </div>
-      {data.adegan.map((ad, i) => {
-        const pick = dipilih[i]
-        return (
-          <div key={i} className="rk-scene">
-            <p className="rk-scene-title">
-              Adegan {i + 1} — {ad.judul}
-            </p>
-            <p className="rk-situasi">{ad.situasi}</p>
-            <div className="rk-choices">
-              {ad.pilihan.map((p, j) => {
-                const isPick = pick === j
-                const revealed = pick !== undefined
-                return (
-                  <button
-                    key={j}
-                    type="button"
-                    aria-pressed={isPick}
-                    className={`rk-choice${isPick ? (p.tepat ? ' is-tepat' : ' is-salah') : ''}${
-                      revealed && !isPick && p.tepat ? ' is-jawaban' : ''
-                    }`}
-                    onClick={() => setDipilih((prev) => ({ ...prev, [i]: j }))}
-                  >
-                    <span className="rk-choice-letter">{'ABC'[j]}</span>
-                    <span>{p.teks}</span>
-                  </button>
-                )
-              })}
-            </div>
-            {pick !== undefined && (
-              <div className={`rk-akibat${ad.pilihan[pick]?.tepat ? ' is-tepat' : ' is-salah'}`} aria-live="polite">
-                <p>
-                  <strong>{ad.pilihan[pick]?.tepat ? 'Keputusan tepat. ' : 'Akibatnya: '}</strong>
-                  {ad.pilihan[pick]?.akibat}
-                </p>
-                <p className="rk-kenapa">
-                  <strong>Kenapa begitu: </strong>
-                  {ad.penjelasan}
-                </p>
-              </div>
-            )}
+
+      {fase === 'pilih' && (
+        <div className="rk-card">
+          <div className="rk-card-head">
+            <p className="rk-card-kicker">Adegan {adeganAktif + 1} dari {total}</p>
+            <p className="rk-card-title">{ad.judul}</p>
           </div>
-        )
-      })}
-      {selesai && (
-        <div className="rk-bekal">
-          <p className="rk-bekal-title">
-            Simulasi selesai — {tepatCount} dari {data.adegan.length} keputusan tepat.
-          </p>
-          <p>Bekal ini bawa ke Penugasan Terstruktur pertemuan ini:</p>
-          <ul>
-            {data.bekal.map((b, i) => (
-              <li key={i}>{b}</li>
-            ))}
-          </ul>
-          <button type="button" className="btn btn-secondary btn-small" onClick={() => setDipilih({})}>
-            Ulangi Simulasi
-          </button>
+          <div className="rk-card-body">
+            <p className="rk-brief">“{ad.situasi}”</p>
+            <div className="rk-choices" role="radiogroup" aria-label={`Pilihan keputusan adegan ${adeganAktif + 1}`}>
+              {ad.pilihan.map((p, j) => (
+                <button
+                  key={j}
+                  type="button"
+                  role="radio"
+                  aria-checked={pick === j}
+                  className={`rk-choice${pick === j ? ' is-picked' : ''}`}
+                  onClick={() => setDipilih((prev) => ({ ...prev, [adeganAktif]: j }))}
+                >
+                  <span className="rk-choice-letter">{'ABC'[j]}</span>
+                  <span>{p.teks}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="rk-btn rk-btn-green"
+              disabled={pick === undefined}
+              onClick={() => setFase('umpan')}
+            >
+              Pilih Keputusan
+            </button>
+          </div>
         </div>
       )}
-      {resource.url && (
-        <p className="rk-download">
-          <a className="btn btn-secondary btn-small" href={resource.url} target="_blank" rel="noreferrer">
-            <Icon name="download" size={16} /> Download Versi Cetak (PDF)
-          </a>
-        </p>
+
+      {fase === 'umpan' && pick !== undefined && (
+        <div className="rk-card">
+          <div className="rk-card-head">
+            <p className="rk-card-kicker">Umpan Balik Langsung</p>
+            <p className="rk-card-title">Akibat Keputusanmu</p>
+          </div>
+          <div className="rk-card-body">
+            <div className={`rk-akibat${ad.pilihan[pick]?.tepat ? ' is-tepat' : ' is-salah'}`} aria-live="polite">
+              <p className="rk-akibat-title">
+                {ad.pilihan[pick]?.tepat ? '✓ Pilihan Tepat · +20 poin' : '✕ Belum Tepat · +0 poin'}
+              </p>
+              <p>{ad.pilihan[pick]?.akibat}</p>
+            </div>
+            <p className="rk-subhead">Kenapa bukan pilihan lain?</p>
+            <ul className="rk-lain">
+              {ad.pilihan.map((p, j) => (j === pick ? null : (
+                <li key={j}><strong>{'ABC'[j]}:</strong> {p.akibat}</li>
+              )))}
+            </ul>
+            <p className="rk-kenapa"><strong>Kenapa begitu: </strong>{ad.penjelasan}</p>
+            <div className="rk-tantangan">
+              <p className="rk-tantangan-title">Tantangan berikutnya — pikir dan ketik sendiri</p>
+              <p>{ad.tantangan?.trim() || `Tulis keputusan versimu sendiri untuk "${ad.judul}": apa yang akan kamu lakukan, kenapa, dan langkah konkret pertamanya di rumah dengan HP?`}</p>
+              <label className="rk-label" htmlFor={`rk-jawaban-${adeganAktif}`}>Jawabanmu</label>
+              <textarea
+                id={`rk-jawaban-${adeganAktif}`}
+                className="rk-textarea"
+                rows={4}
+                value={jawaban[adeganAktif] ?? ''}
+                placeholder="Tulis keputusan dan alasanmu sendiri (2–3 kalimat)…"
+                onChange={(e) => setJawaban((prev) => ({ ...prev, [adeganAktif]: e.target.value }))}
+              />
+              <p className="rk-charcount" aria-live="polite">
+                {(jawaban[adeganAktif] ?? '').trim().length} karakter
+                {(jawaban[adeganAktif] ?? '').trim().length < 20 ? ' · tulis minimal 20 karakter' : ' · cukup, bisa lanjut'}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="rk-btn rk-btn-navy"
+              disabled={(jawaban[adeganAktif] ?? '').trim().length < 20}
+              onClick={lanjut}
+            >
+              {adeganAktif < total - 1 ? `Simpan Jawaban & Lanjut Adegan ${adeganAktif + 2}` : 'Simpan Jawaban & Lihat Hasil'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {fase === 'hasil' && (
+        <div className="rk-card">
+          <div className="rk-card-head">
+            <p className="rk-card-kicker">Selesai · {total} Keputusan</p>
+            <p className="rk-card-title">Hasil Simulasi</p>
+          </div>
+          <div className="rk-card-body">
+            <div className="rk-skor" aria-label={`Skor ${hasil.skor} dari 100`}>
+              <span className="rk-skor-angka">{hasil.skor}</span>
+              <span className="rk-skor-total">/ 100</span>
+            </div>
+            <p className="rk-skor-note">
+              {tepatCount} dari {total} keputusan tepat (+20 poin tiap keputusan tepat, maks +5 poin
+              tiap jawaban ketik). Nilai dihitung dari ketepatan keputusan dan kelengkapan alasan tertulis.
+            </p>
+            <div className="rk-aspek-list">
+              {hasil.perAdegan.map((a, i) => (
+                <div key={i} className="rk-aspek">
+                  <span className="rk-aspek-label">{a.aspek.label}</span>
+                  <span className={`rk-aspek-verdict${a.aspek.skor >= 65 ? ' is-kuat' : a.aspek.skor >= 45 ? ' is-cukup' : ' is-lemah'}`}>
+                    {a.aspek.verdict} · {a.aspek.skor}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="rk-subhead">Jawaban ketikmu</p>
+            {data.adegan.map((a, i) => (
+              <div key={i} className="rk-jawaban-hasil">
+                <p className="rk-jawaban-judul">Adegan {i + 1} — {a.judul} · +{hasil.perAdegan[i].poinKetik} poin</p>
+                <p className="rk-jawaban-teks">{(jawaban[i] ?? '').trim() || '(belum dijawab)'}</p>
+                <p className="rk-jawaban-umpan">{hasil.perAdegan[i].umpan}</p>
+              </div>
+            ))}
+            <div className="rk-bekal-box">
+              <p><strong>Hasil ini jadi bekal Penugasan:</strong></p>
+              <ul>
+                {data.bekal.map((b, i) => <li key={i}>{b}</li>)}
+              </ul>
+            </div>
+            {simpanError && (
+              <>
+                <p className="error-box">{simpanError}</p>
+                <button type="button" className="rk-btn rk-btn-navy" disabled={menyimpan} onClick={() => void simpanHasil(dipilih, jawaban)}>
+                  {menyimpan ? 'Menyimpan…' : 'Simpan Hasil'}
+                </button>
+              </>
+            )}
+            {!isStaf && tersimpan && !simpanError && (
+              <p className="rk-tersimpan">✓ Hasil tersimpan{tersimpan.attempts > 1 ? ` · percobaan ke-${tersimpan.attempts}` : ''}. Mentor bisa melihat skor, aspek, dan jawaban ketikmu.</p>
+            )}
+            <div className="rk-result-actions">
+              <button type="button" className="rk-btn rk-btn-green" onClick={onKePenugasan}>
+                Ke Penugasan →
+              </button>
+              <button type="button" className="rk-btn rk-btn-ghost" onClick={ulangi}>
+                Ulangi Simulasi
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isStaf && (
+        <div className="rk-card">
+          <div className="rk-card-head">
+            <p className="rk-card-kicker">Untuk Mentor</p>
+            <p className="rk-card-title">Hasil Simulasi Siswa ({hasilSiswa.length})</p>
+          </div>
+          <div className="rk-card-body">
+            {hasilSiswa.length === 0 ? (
+              <p className="muted">Belum ada siswa yang menyelesaikan simulasi pertemuan ini.</p>
+            ) : hasilSiswa.map((r) => (
+              <details key={r.id} className="rk-siswa">
+                <summary>
+                  <strong>{r.nama ?? 'Siswa'}</strong> · Skor {r.skor}/100
+                  {r.attempts > 1 ? ` · ${r.attempts}× percobaan` : ''}
+                </summary>
+                <div className="rk-aspek-list">
+                  {(r.aspek ?? []).map((a, i) => (
+                    <div key={i} className="rk-aspek">
+                      <span className="rk-aspek-label">{a.label}</span>
+                      <span className="rk-aspek-verdict">{a.verdict} · {a.skor}</span>
+                    </div>
+                  ))}
+                </div>
+                {(r.jawaban ?? []).map((j, i) => (
+                  <div key={i} className="rk-jawaban-hasil">
+                    <p className="rk-jawaban-judul">Adegan {i + 1} — {data.adegan[i]?.judul ?? ''}</p>
+                    <p className="rk-jawaban-teks">{j || '(belum dijawab)'}</p>
+                    {r.umpan?.[i] && <p className="rk-jawaban-umpan">{r.umpan[i]}</p>}
+                  </div>
+                ))}
+              </details>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(data.template ?? []).filter((t) => templateUrls[t.id]).length > 0 && (
+        <div className="rk-template">
+          <p className="rk-template-title">Template Syuting dari Pustaka</p>
+          <p className="rk-template-note">Template ini cocok dengan materi pertemuan ini dan bisa langsung kamu pakai untuk praktik.</p>
+          <div className="rk-template-actions">
+            {(data.template ?? []).filter((t) => templateUrls[t.id]).map((t) => (
+              <a key={t.id} className="btn btn-secondary btn-small" href={templateUrls[t.id]} target="_blank" rel="noreferrer">
+                <Icon name="download" size={16} /> {t.judul}
+              </a>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   )
@@ -2272,7 +2585,17 @@ export default function LessonDetailPage() {
         ) : (
           <>
             {kendaliResources.map((r) => (
-              <RuangKendaliItem key={r.id} resource={r} />
+              <RuangKendaliItem
+                key={r.id}
+                resource={r}
+                lessonId={lesson?.id ?? ''}
+                userId={user?.id ?? null}
+                role={profile?.role ?? null}
+                onKePenugasan={() => {
+                  setOpenStep(6)
+                  requestAnimationFrame(() => document.getElementById('step-6')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+                }}
+              />
             ))}
             {pendukungLainResources.length > 0 && (
               <ul className="list">

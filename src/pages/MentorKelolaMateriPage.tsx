@@ -66,6 +66,54 @@ export interface KmQuestionDraft {
   explanation: string
 }
 
+
+export interface KmKendaliPilihan { teks: string; akibat: string; tepat: boolean }
+export interface KmKendaliAdegan {
+  judul: string; situasi: string; pilihan: KmKendaliPilihan[]
+  penjelasan: string; tantangan: string; aspek: string
+}
+export interface KmKendaliDraft {
+  peran: string; intro: string; adegan: KmKendaliAdegan[]
+  bekal: string; templateIds: string[]
+}
+const emptyKendaliAdegan = (): KmKendaliAdegan => ({
+  judul: '', situasi: '',
+  pilihan: [
+    { teks: '', akibat: '', tepat: true },
+    { teks: '', akibat: '', tepat: false },
+    { teks: '', akibat: '', tepat: false },
+  ],
+  penjelasan: '', tantangan: '', aspek: '',
+})
+function kendaliToDraft(resource: LessonResource | null): KmKendaliDraft {
+  try {
+    const d = JSON.parse(resource?.body ?? '') as {
+      peran?: string; intro?: string; bekal?: string[]
+      adegan?: KmKendaliAdegan[]; template?: { id: string }[]
+    }
+    if (Array.isArray(d.adegan) && d.adegan.length > 0) {
+      return {
+        peran: d.peran ?? '', intro: d.intro ?? '',
+        adegan: d.adegan.map((a) => ({
+          judul: a.judul ?? '', situasi: a.situasi ?? '',
+          pilihan: [0, 1, 2].map((j) => ({
+            teks: a.pilihan?.[j]?.teks ?? '', akibat: a.pilihan?.[j]?.akibat ?? '',
+            tepat: !!a.pilihan?.[j]?.tepat,
+          })),
+          penjelasan: a.penjelasan ?? '', tantangan: a.tantangan ?? '', aspek: a.aspek ?? '',
+        })),
+        bekal: (d.bekal ?? []).join('\n'),
+        templateIds: (d.template ?? []).map((t) => t.id),
+      }
+    }
+  } catch { /* draf kosong di bawah */ }
+  return {
+    peran: '', intro: '',
+    adegan: [emptyKendaliAdegan(), emptyKendaliAdegan(), emptyKendaliAdegan(), emptyKendaliAdegan()],
+    bekal: '', templateIds: [],
+  }
+}
+
 export interface KmAssignmentDraft {
   title: string
   description: string
@@ -88,6 +136,7 @@ export interface KmHandlers {
   ) => Promise<string>
   saveForum: (course: Course, lesson: Lesson, prompt: string) => Promise<string>
   loadRubric: (assignmentId: string) => Promise<KmCriterion[]>
+  saveKendali: (course: Course, lesson: Lesson, existing: LessonResource | null, draft: KmKendaliDraft) => Promise<string>
 }
 
 export interface KmData {
@@ -109,7 +158,7 @@ const SLOT_HINT: Record<BahanSlot, string> = {
   video: 'File video.',
   presentasi: 'File PDF.',
   modul: 'File PDF.',
-  kendali: 'PDF versi cetak simulasi keputusan Pendukung Lainnya; isi interaktifnya tetap.',
+  kendali: 'Diisi di bagian Ruang Kendali Produksi di bawah.',
 }
 const SLOT_ACCEPT: Record<BahanSlot, string> = {
   video: 'video/*',
@@ -253,6 +302,45 @@ export function KelolaMateriEditor({
     pretest: emptyQuestionDraft(),
     posttest: emptyQuestionDraft(),
   })
+  const kendaliResource = resources.find((r) => bahanSlotOf(r) === 'kendali') ?? null
+  const [kendali, setKendali] = useState<KmKendaliDraft>(() => kendaliToDraft(kendaliResource))
+  const [templateOptions, setTemplateOptions] = useState<{ id: string; title: string }[]>([])
+  const [kendaliHasil, setKendaliHasil] = useState<{
+    id: string; user_id: string; skor: number; nama?: string
+    aspek: { label: string; skor: number; verdict: string }[]; jawaban: string[]
+  }[]>([])
+  const patchAdegan = (i: number, patch: Partial<KmKendaliAdegan>) =>
+    setKendali((prev) => ({
+      ...prev,
+      adegan: prev.adegan.map((a, k) => (k === i ? { ...a, ...patch } : a)),
+    }))
+  const patchPilihan = (i: number, j: number, patch: Partial<KmKendaliPilihan>) =>
+    setKendali((prev) => ({
+      ...prev,
+      adegan: prev.adegan.map((a, k) => (k === i
+        ? { ...a, pilihan: a.pilihan.map((x, m) => (m === j ? { ...x, ...patch } : x)) }
+        : a)),
+    }))
+  useEffect(() => {
+    if (cilik) return
+    let alive = true
+    void supabase.from('library_items').select('id,title').eq('category', 'Template').order('title')
+      .then(({ data: rows }) => { if (alive && rows) setTemplateOptions(rows) })
+    void supabase.from('kendali_hasil')
+      .select('id,user_id,skor,aspek,jawaban')
+      .eq('lesson_id', lesson.id).order('updated_at', { ascending: false })
+      .then(async ({ data: rows }) => {
+        if (!alive || !rows) return
+        const ids = [...new Set(rows.map((r) => r.user_id))]
+        const { data: profs } = ids.length
+          ? await supabase.from('public_profiles').select('id,name').in('id', ids)
+          : { data: [] as { id: string; name: string }[] }
+        const names = new Map((profs ?? []).map((x) => [x.id, x.name]))
+        if (alive) setKendaliHasil(rows.map((r) => ({ ...r, nama: names.get(r.user_id) })))
+      })
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lesson.id])
 
   useEffect(() => {
     if (!assignment) return
@@ -502,12 +590,12 @@ export function KelolaMateriEditor({
         <summary>
           <span>🎒 Bahan Ajar</span>
           <span className="km-section-meta">
-            {((cilik ? ['video', 'presentasi', 'modul'] : ['video', 'presentasi', 'modul', 'kendali']) as BahanSlot[])
-              .filter((slot) => slotResource(slot)).length}/{cilik ? 3 : 4} terisi
+            {((cilik ? ['video', 'presentasi', 'modul'] : ['video', 'presentasi', 'modul']) as BahanSlot[])
+              .filter((slot) => slotResource(slot)).length}/3 terisi
           </span>
         </summary>
         <div className="km-section-body">
-          {((cilik ? ['video', 'presentasi', 'modul'] : ['video', 'presentasi', 'modul', 'kendali']) as BahanSlot[]).map((slot) => {
+          {((cilik ? ['video', 'presentasi', 'modul'] : ['video', 'presentasi', 'modul']) as BahanSlot[]).map((slot) => {
             const current = slotResource(slot)
             const file = bahanFiles[slot]
             return (
@@ -650,6 +738,122 @@ export function KelolaMateriEditor({
         </div>
       </details>
 
+      {!cilik && (
+        <details className="km-section">
+          <summary>
+            <span>🎛️ Ruang Kendali Produksi</span>
+            <span className="km-section-meta">{kendaliResource ? `${kendali.adegan.length} adegan` : 'Belum ada'}</span>
+          </summary>
+          <div className="km-section-body">
+            <p className="km-empty">
+              Simulasi keputusan di Pendukung Lainnya. Siswa memilih A/B/C, membaca akibatnya,
+              lalu menjawab tantangan dengan diketik sendiri. Hasilnya dinilai skor /100 dan
+              per aspek; kamu bisa melihat hasil siswa di bawah bagian ini.
+            </p>
+            <Field label="Peran siswa" hint="Contoh: Kamu sutradara yang harus menyelesaikan adegan hari ini.">
+              <input value={kendali.peran} onChange={(e) => setKendali({ ...kendali, peran: e.target.value })} />
+            </Field>
+            <Field label="Intro misi">
+              <textarea rows={2} value={kendali.intro} onChange={(e) => setKendali({ ...kendali, intro: e.target.value })} />
+            </Field>
+            {kendali.adegan.map((ad, i) => (
+              <div key={i} className="km-bahan">
+                <p className="km-bahan-label">Adegan {i + 1}</p>
+                <Field label="Judul adegan">
+                  <input value={ad.judul} onChange={(e) => patchAdegan(i, { judul: e.target.value })} />
+                </Field>
+                <Field label="Brief / situasi">
+                  <textarea rows={3} value={ad.situasi} onChange={(e) => patchAdegan(i, { situasi: e.target.value })} />
+                </Field>
+                <p className="km-field-label">Pilihan keputusan — tandai yang tepat (+20 poin)</p>
+                {ad.pilihan.map((pil, j) => (
+                  <div key={j} className="km-question-form">
+                    <label className="km-option-key">
+                      <input
+                        type="radio" name={`kendali-tepat-${lesson.id}-${i}`}
+                        checked={pil.tepat}
+                        onChange={() => patchAdegan(i, {
+                          pilihan: ad.pilihan.map((x, k) => ({ ...x, tepat: k === j })),
+                        })}
+                        aria-label={`Pilihan ${'ABC'[j]} adalah keputusan tepat`}
+                      />
+                      <span>{'ABC'[j]} tepat</span>
+                    </label>
+                    <Field label={`Pilihan ${'ABC'[j]}`}>
+                      <textarea rows={2} value={pil.teks} onChange={(e) => patchPilihan(i, j, { teks: e.target.value })} />
+                    </Field>
+                    <Field label={`Akibat pilihan ${'ABC'[j]}`}>
+                      <textarea rows={2} value={pil.akibat} onChange={(e) => patchPilihan(i, j, { akibat: e.target.value })} />
+                    </Field>
+                  </div>
+                ))}
+                <Field label="Kenapa begitu (penjelasan)">
+                  <textarea rows={2} value={ad.penjelasan} onChange={(e) => patchAdegan(i, { penjelasan: e.target.value })} />
+                </Field>
+                <Field label="Tantangan jawaban ketik" hint="Pertanyaan yang harus dipikir dan diketik sendiri oleh siswa.">
+                  <textarea rows={2} value={ad.tantangan} onChange={(e) => patchAdegan(i, { tantangan: e.target.value })} />
+                </Field>
+                <Field label="Aspek yang dinilai" hint="2–4 kata, contoh: Kejelasan premis.">
+                  <input value={ad.aspek} onChange={(e) => patchAdegan(i, { aspek: e.target.value })} />
+                </Field>
+                {kendali.adegan.length > 1 && (
+                  <button type="button" className="km-btn km-btn-danger"
+                    onClick={() => setKendali({ ...kendali, adegan: kendali.adegan.filter((_, k) => k !== i) })}>
+                    Hapus Adegan {i + 1}
+                  </button>
+                )}
+              </div>
+            ))}
+            <button type="button" className="km-btn km-btn-block"
+              onClick={() => setKendali({ ...kendali, adegan: [...kendali.adegan, emptyKendaliAdegan()] })}>
+              + Tambah Adegan
+            </button>
+            <Field label="Bekal untuk Penugasan" hint="Satu bekal per baris.">
+              <textarea rows={4} value={kendali.bekal} onChange={(e) => setKendali({ ...kendali, bekal: e.target.value })} />
+            </Field>
+            <p className="km-field-label">Template syuting Pustaka yang ditampilkan</p>
+            <p className="km-empty">Centang hanya yang benar-benar cocok dengan materi pertemuan ini. Tidak dicentang = tidak tampil ke siswa.</p>
+            {templateOptions.map((t) => (
+              <label key={t.id} className="km-option-key" style={{ display: 'flex', gap: 8, padding: '4px 0' }}>
+                <input
+                  type="checkbox"
+                  checked={kendali.templateIds.includes(t.id)}
+                  onChange={(e) => setKendali({
+                    ...kendali,
+                    templateIds: e.target.checked
+                      ? [...kendali.templateIds, t.id]
+                      : kendali.templateIds.filter((id) => id !== t.id),
+                  })}
+                />
+                <span>{t.title.replace('Template: ', '')}</span>
+              </label>
+            ))}
+            <button
+              type="button" className="km-save" disabled={busy !== null}
+              onClick={() => void run('kendali', () => handlers.saveKendali(course, lesson, kendaliResource, kendali))}
+            >
+              {busy === 'kendali' ? 'Menyimpan…' : 'Simpan Ruang Kendali'}
+            </button>
+            <p className="km-field-label">Hasil simulasi siswa ({kendaliHasil.length})</p>
+            {kendaliHasil.length === 0 ? (
+              <p className="km-empty">Belum ada siswa yang menyelesaikan simulasi pertemuan ini.</p>
+            ) : kendaliHasil.map((r) => (
+              <details key={r.id} className="km-bahan">
+                <summary><strong>{r.nama ?? 'Siswa'}</strong> · Skor {r.skor}/100</summary>
+                {(r.aspek ?? []).map((a, i) => (
+                  <p key={i} className="km-bahan-current">{a.label}: {a.verdict} · {a.skor}</p>
+                ))}
+                {(r.jawaban ?? []).map((j, i) => (
+                  <p key={i} className="km-bahan-current">
+                    <strong>Adegan {i + 1}:</strong> {j || '(belum dijawab)'}
+                  </p>
+                ))}
+              </details>
+            ))}
+          </div>
+        </details>
+      )}
+
       <details className="km-section">
         <summary><span>💬 Forum</span></summary>
         <div className="km-section-body">
@@ -713,7 +917,7 @@ export function KelolaMateriView({
     const resources = data.resourcesByLesson[l.id] ?? []
     const bahanSlots = (course && isSmpCourse(course)
       ? ['video', 'presentasi', 'modul']
-      : ['video', 'presentasi', 'modul', 'kendali']) as BahanSlot[]
+      : ['video', 'presentasi', 'modul']) as BahanSlot[]
     const bahan = bahanSlots
       .filter((slot) => resources.some((r) => bahanSlotOf(r) === slot)).length
     const quizzes = data.quizzesByLesson[l.id] ?? []
@@ -1238,6 +1442,59 @@ export default function MentorKelolaMateriPage() {
       }
       await refresh(course.id)
       return 'Topik forum tersimpan.'
+    },
+
+    async saveKendali(course, lesson, existing, draft) {
+      if (!draft.peran.trim()) throw new Error('Peran siswa tidak boleh kosong.')
+      if (draft.adegan.length === 0) throw new Error('Isi minimal 1 adegan keputusan.')
+      for (const [i, ad] of draft.adegan.entries()) {
+        if (!ad.judul.trim() || !ad.situasi.trim()) {
+          throw new Error(`Adegan ${i + 1}: judul dan brief wajib diisi.`)
+        }
+        if (ad.pilihan.some((x) => !x.teks.trim() || !x.akibat.trim())) {
+          throw new Error(`Adegan ${i + 1}: semua pilihan A/B/C dan akibatnya wajib diisi.`)
+        }
+        if (ad.pilihan.filter((x) => x.tepat).length !== 1) {
+          throw new Error(`Adegan ${i + 1}: tandai tepat satu pilihan yang tepat.`)
+        }
+        if (!ad.tantangan.trim()) {
+          throw new Error(`Adegan ${i + 1}: tantangan jawaban ketik wajib diisi.`)
+        }
+        if (!ad.aspek.trim()) {
+          throw new Error(`Adegan ${i + 1}: aspek yang dinilai wajib diisi.`)
+        }
+      }
+      const { data: templates } = draft.templateIds.length
+        ? await supabase.from('library_items').select('id,title').in('id', draft.templateIds)
+        : { data: [] as { id: string; title: string }[] }
+      const body = JSON.stringify({
+        peran: draft.peran.trim(),
+        intro: draft.intro.trim(),
+        adegan: draft.adegan.map((ad) => ({
+          judul: ad.judul.trim(), situasi: ad.situasi.trim(),
+          pilihan: ad.pilihan.map((x) => ({ teks: x.teks.trim(), akibat: x.akibat.trim(), tepat: x.tepat })),
+          penjelasan: ad.penjelasan.trim(), tantangan: ad.tantangan.trim(), aspek: ad.aspek.trim(),
+        })),
+        bekal: draft.bekal.split('\n').map((b) => b.trim()).filter(Boolean),
+        template: (templates ?? []).map((t) => ({ id: t.id, judul: t.title })),
+      })
+      if (existing) {
+        const { data: rows, error: err } = await supabase
+          .from('lesson_resources').update({ body }).eq('id', existing.id).select('id')
+        if (err) throw new Error(friendlyError(err, 'Ruang Kendali gagal disimpan.', { context: true }))
+        if (!rows || rows.length === 0) {
+          throw new Error('Ruang Kendali tidak tersimpan. Kamu mungkin bukan pengampu kursus ini.')
+        }
+      } else {
+        const { error: err } = await supabase.from('lesson_resources').insert({
+          lesson_id: lesson.id, kind: 'file',
+          title: bahanTitle(course, lesson, 'kendali'),
+          url: null, file_path: null, body,
+        })
+        if (err) throw new Error(friendlyError(err, 'Ruang Kendali gagal dibuat.', { context: true }))
+      }
+      await refresh(course.id)
+      return 'Ruang Kendali Produksi tersimpan. Siswa langsung memainkannya di Pendukung Lainnya.'
     },
 
     async loadRubric(assignmentId) {

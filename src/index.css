@@ -8653,34 +8653,73 @@ a.cilik-mission:hover { border-color: var(--film-green); }
 .community-home-cta { margin-top:auto; align-self:flex-start; background:#16865E; color:#fff; font-weight:800; border-radius:999px; padding:.55rem 1rem; }
 @media (max-width:480px){ .community-home-card{gap:.75rem;padding:.85rem} .community-home-visual{flex-basis:92px} .community-home-visual img{width:92px;height:92px} .community-home-body strong{font-size:1.05rem} }
 
-/* Ruang Kendali Produksi — simulasi keputusan Pendukung Lainnya Sineas Muda (22 Des 2026) */
+/* Ruang Kendali Produksi — simulasi keputusan Pendukung Lainnya Sineas Muda
+   (22 Des 2026; kartu sesuai contoh Arif 01:21 WIB + jawaban ketik + penilaian) */
 .rk { display:flex; flex-direction:column; gap:.9rem; }
 .rk-head { background:linear-gradient(135deg,#172438 0%,#1d3a5f 60%,#16865E 140%); color:#fff; border-radius:16px; padding:1rem 1.1rem; }
 .rk-kicker { margin:0; font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#A3E6C4; }
 .rk-peran { margin:.3rem 0 0; font-size:1.08rem; font-weight:800; line-height:1.3; }
 .rk-intro { margin:.35rem 0 0; color:#E7EEF6; }
 .rk-progress { margin:.6rem 0 0; display:inline-block; background:rgba(255,255,255,.14); border-radius:999px; padding:.2rem .7rem; font-size:.85rem; font-weight:700; }
-.rk-scene { background:#fff; border:1px solid #E2E8F0; border-radius:16px; padding:.95rem 1rem; }
-.rk-scene-title { margin:0 0 .4rem; font-weight:800; color:#172438; }
-.rk-situasi { margin:0 0 .7rem; color:#334155; }
-.rk-choices { display:flex; flex-direction:column; gap:.5rem; }
-.rk-choice { display:flex; gap:.6rem; align-items:flex-start; text-align:left; width:100%; background:#F5F7FA; border:1.5px solid #D7DEE8; border-radius:12px; padding:.65rem .8rem; font:inherit; color:#1d2735; cursor:pointer; }
+.rk-card { background:#fff; border:1px solid #D7DEE8; border-radius:18px; overflow:hidden; }
+.rk-card-head { background:#172438; color:#fff; padding:.85rem 1.05rem; }
+.rk-card-kicker { margin:0; font-size:.75rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#A3E6C4; }
+.rk-card-title { margin:.2rem 0 0; font-size:1.18rem; font-weight:800; line-height:1.25; }
+.rk-card-body { padding:1rem 1.05rem 1.1rem; display:flex; flex-direction:column; gap:.8rem; }
+.rk-brief { margin:0; font-size:1.05rem; font-weight:700; line-height:1.45; color:#172438; }
+.rk-choices { display:flex; flex-direction:column; gap:.55rem; }
+.rk-choice { display:flex; gap:.65rem; align-items:center; text-align:left; width:100%; background:#F5F7FA; border:1.5px solid #D7DEE8; border-radius:12px; padding:.7rem .85rem; font:inherit; color:#1d2735; cursor:pointer; }
 .rk-choice:hover { border-color:#16865E; }
 .rk-choice:focus-visible { outline:3px solid #A3E6C4; outline-offset:2px; }
-.rk-choice-letter { flex:0 0 auto; width:26px; height:26px; border-radius:50%; background:#172438; color:#fff; font-weight:800; font-size:.85rem; display:flex; align-items:center; justify-content:center; }
-.rk-choice.is-tepat { background:#E6F6EE; border-color:#16865E; }
-.rk-choice.is-tepat .rk-choice-letter { background:#16865E; }
-.rk-choice.is-salah { background:#FDECEC; border-color:#E5484D; }
-.rk-choice.is-salah .rk-choice-letter { background:#E5484D; }
-.rk-choice.is-jawaban { border-color:#16865E; border-style:dashed; }
-.rk-akibat { margin-top:.7rem; border-radius:12px; padding:.7rem .85rem; }
+.rk-choice.is-picked { background:#E6F6EE; border-color:#16865E; box-shadow:inset 0 0 0 1px #16865E; }
+.rk-choice-letter { flex:0 0 auto; width:28px; height:28px; border-radius:50%; background:#16865E; color:#fff; font-weight:800; font-size:.9rem; display:flex; align-items:center; justify-content:center; }
+.rk-btn { width:100%; border:0; border-radius:999px; padding:.8rem 1rem; font:inherit; font-weight:800; cursor:pointer; }
+.rk-btn:disabled { opacity:.45; cursor:not-allowed; }
+.rk-btn-green { background:#16865E; color:#fff; }
+.rk-btn-navy { background:#172438; color:#fff; }
+.rk-btn-ghost { background:#fff; color:#172438; border:1.5px solid #D7DEE8; }
+.rk-akibat { border-radius:12px; padding:.8rem .9rem; }
 .rk-akibat p { margin:0; }
-.rk-akibat.is-tepat { background:#E6F6EE; }
-.rk-akibat.is-salah { background:#FFF7E6; }
-.rk-kenapa { margin-top:.45rem !important; color:#334155; }
-.rk-bekal { background:#172438; color:#fff; border-radius:16px; padding:1rem 1.1rem; }
-.rk-bekal-title { margin:0 0 .4rem; font-weight:800; font-size:1.05rem; }
-.rk-bekal p { margin:.2rem 0; }
-.rk-bekal ul { margin:.4rem 0 .8rem; padding-left:1.2rem; }
-.rk-bekal li { margin:.25rem 0; }
-.rk-download { margin:0; }
+.rk-akibat.is-tepat { background:#E6F6EE; border:1.5px solid #16865E; }
+.rk-akibat.is-salah { background:#FDECEC; border:1.5px solid #E5484D; }
+.rk-akibat-title { font-weight:800; margin-bottom:.3rem !important; }
+.rk-akibat.is-tepat .rk-akibat-title { color:#0d6b48; }
+.rk-akibat.is-salah .rk-akibat-title { color:#b91c1c; }
+.rk-subhead { margin:.2rem 0 0; font-weight:800; color:#172438; }
+.rk-lain { margin:0; padding-left:1.1rem; color:#334155; display:flex; flex-direction:column; gap:.35rem; }
+.rk-kenapa { margin:0; color:#334155; }
+.rk-tantangan { background:#FFF7D6; border:1.5px solid #E5C158; border-radius:12px; padding:.85rem .95rem; display:flex; flex-direction:column; gap:.55rem; }
+.rk-tantangan p { margin:0; }
+.rk-tantangan-title { font-weight:800; color:#172438; }
+.rk-label { font-weight:800; font-size:.9rem; color:#172438; }
+.rk-textarea { width:100%; box-sizing:border-box; border:1.5px solid #D7DEE8; border-radius:12px; padding:.7rem .85rem; font:inherit; color:#1d2735; background:#fff; resize:vertical; }
+.rk-textarea:focus { outline:3px solid #A3E6C4; border-color:#16865E; }
+.rk-charcount { margin:0; font-size:.85rem; color:#5b6b7d; }
+.rk-skor { width:128px; height:128px; margin:.2rem auto; border:7px solid #16865E; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#172438; }
+.rk-skor-angka { font-size:2.6rem; font-weight:800; line-height:1; }
+.rk-skor-total { color:#5b6b7d; font-weight:700; }
+.rk-skor-note { margin:0; text-align:center; color:#334155; }
+.rk-aspek-list { display:flex; flex-direction:column; gap:.5rem; }
+.rk-aspek { display:flex; justify-content:space-between; gap:.8rem; align-items:center; background:#F5F7FA; border-radius:12px; padding:.65rem .85rem; }
+.rk-aspek-label { font-weight:800; color:#172438; }
+.rk-aspek-verdict { font-weight:700; color:#5b6b7d; text-align:right; }
+.rk-aspek-verdict.is-kuat { color:#16865E; }
+.rk-aspek-verdict.is-cukup { color:#b45309; }
+.rk-aspek-verdict.is-lemah { color:#b91c1c; }
+.rk-jawaban-hasil { border:1px solid #E2E8F0; border-radius:12px; padding:.7rem .85rem; }
+.rk-jawaban-hasil p { margin:0; }
+.rk-jawaban-judul { font-weight:800; color:#172438; margin-bottom:.3rem !important; }
+.rk-jawaban-teks { color:#1d2735; white-space:pre-wrap; }
+.rk-jawaban-umpan { margin-top:.4rem !important; color:#0d6b48; }
+.rk-bekal-box { background:#172438; color:#fff; border-radius:14px; padding:.9rem 1rem; }
+.rk-bekal-box p { margin:0; }
+.rk-bekal-box ul { margin:.45rem 0 0; padding-left:1.15rem; display:flex; flex-direction:column; gap:.3rem; }
+.rk-tersimpan { margin:0; color:#0d6b48; font-weight:700; }
+.rk-result-actions { display:flex; flex-direction:column; gap:.55rem; }
+.rk-siswa { border:1px solid #E2E8F0; border-radius:12px; padding:.7rem .85rem; }
+.rk-siswa summary { cursor:pointer; color:#172438; }
+.rk-siswa .rk-aspek-list, .rk-siswa .rk-jawaban-hasil { margin-top:.6rem; }
+.rk-template { background:#F5F7FA; border:1px solid #D7DEE8; border-radius:16px; padding:.95rem 1.05rem; }
+.rk-template-title { margin:0; font-weight:800; color:#172438; }
+.rk-template-note { margin:.3rem 0 .7rem; color:#334155; }
+.rk-template-actions { display:flex; gap:.5rem; flex-wrap:wrap; }
