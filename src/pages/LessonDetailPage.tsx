@@ -165,7 +165,7 @@ function MateriText({ text }: { text: string }) {
 // file (fetch blob; atribut download lintas domain diabaikan browser).
 const PdfPreview = lazy(() => import('../components/PdfPreview'))
 
-function PresentasiItem({ title, url }: { title: string; url: string }) {
+function PresentasiItem({ title, url, downloadLabel = 'Download Presentasi' }: { title: string; url: string; downloadLabel?: string }) {
   const [downloading, setDownloading] = useState(false)
   const [downloadError, setDownloadError] = useState(false)
   const fileName = (() => {
@@ -205,7 +205,7 @@ function PresentasiItem({ title, url }: { title: string; url: string }) {
       </Suspense>
       <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
         <button type="button" className="btn btn-primary" disabled={downloading} onClick={() => void download()}>
-          <Icon name="download" size={18} /> {downloading ? 'Mengunduh…' : 'Download Presentasi'}
+          <Icon name="download" size={18} /> {downloading ? 'Mengunduh…' : downloadLabel}
         </button>
         <a className="btn btn-secondary" href={url} target="_blank" rel="noreferrer">
           Buka Penuh
@@ -1101,6 +1101,17 @@ export default function LessonDetailPage() {
     (r) =>
       (r.kind === 'link' || (r.kind === 'reading' && r.url)) &&
       !r.title.startsWith('Materi Inti SINEVERSE'),
+  )
+  // Modul pembelajaran Sineas Muda (22 Des 2026): PDF modul tiap
+  // pertemuan tampil preview inline + Download Modul di langkah
+  // Referensi Bacaan, menggantikan tautan Bacaan Pustaka. Barisnya
+  // kind 'reading' ber-file_path supaya tidak masuk kartu Presentasi
+  // (yang mengambil semua kind 'pdf').
+  const modulResources = artikelResources.filter((r) =>
+    r.title.startsWith('Modul Pembelajaran SINEVERSE'),
+  )
+  const bacaanLainResources = artikelResources.filter(
+    (r) => !r.title.startsWith('Modul Pembelajaran SINEVERSE'),
   )
   // Baris PPT presentasi Cilik (migrasi 206) diunduh dari kartu
   // Presentasi langkah Kenali, bukan bahan pendukung terpisah.
@@ -2087,17 +2098,31 @@ export default function LessonDetailPage() {
           lockBox(firstUnfinished)
         ) : (
           <>
-            <ul className="list">
-              {artikelResources.map((r, i) => (
-                <li key={r.id}>
-                  {r.url ? (
-                    <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)}</a>
-                  ) : (
-                    <span>{resourceLabel(r, i)}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
+            {modulResources.map((r) =>
+              r.url ? (
+                <PresentasiItem
+                  key={r.id}
+                  title={r.title}
+                  url={r.url}
+                  downloadLabel="Download Modul"
+                />
+              ) : (
+                <p key={r.id}>{r.title}</p>
+              ),
+            )}
+            {bacaanLainResources.length > 0 && (
+              <ul className="list">
+                {bacaanLainResources.map((r, i) => (
+                  <li key={r.id}>
+                    {r.url ? (
+                      <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)}</a>
+                    ) : (
+                      <span>{resourceLabel(r, i)}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </>
         ),
       )}

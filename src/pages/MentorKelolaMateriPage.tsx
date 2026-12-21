@@ -123,7 +123,10 @@ function bahanTitle(course: Course, lesson: Lesson, slot: BahanSlot): string {
       : `Video Ajar SINEVERSE — ${lesson.title}`
   }
   if (slot === 'presentasi') return `Presentasi SINEVERSE — ${lesson.title}`
-  return `Modul Bahan Ajar — ${lesson.title}`
+  // Modul Sineas Muda tampil di langkah Referensi Bacaan (22 Des 2026).
+  return isSmpCourse(course)
+    ? `Modul Bahan Ajar — ${lesson.title}`
+    : `Modul Pembelajaran SINEVERSE — ${lesson.title}`
 }
 
 function bahanSlotOf(resource: LessonResource): BahanSlot | null {
@@ -133,7 +136,8 @@ function bahanSlotOf(resource: LessonResource): BahanSlot | null {
       || resource.title.startsWith('Video Ajar SINEVERSE'))
   ) return 'video'
   if (resource.title.startsWith('Presentasi SINEVERSE')) return 'presentasi'
-  if (resource.title.startsWith('Modul Bahan Ajar')) return 'modul'
+  if (resource.title.startsWith('Modul Bahan Ajar')
+    || resource.title.startsWith('Modul Pembelajaran SINEVERSE')) return 'modul'
   return null
 }
 
@@ -987,8 +991,11 @@ export default function MentorKelolaMateriPage() {
 
     async uploadBahan(course, lesson, slot, file) {
       if (!user) throw new Error('Kamu harus masuk dulu.')
-      const kind = slot === 'video' ? 'video' : 'pdf'
-      const problem = await validateLessonFile(file, kind)
+      // Modul Muda kind 'reading' ber-file_path: tampil di Referensi
+      // Bacaan, bukan kartu Presentasi (yang mengambil kind 'pdf').
+      const kind = slot === 'video' ? 'video'
+        : slot === 'modul' && !isSmpCourse(course) ? 'reading' : 'pdf'
+      const problem = await validateLessonFile(file, kind === 'reading' ? 'pdf' : kind)
       if (problem) throw new Error(problem)
       const uploaded = await uploadLessonFile(file, lesson.id, user.id)
       const { error: err } = await supabase.from('lesson_resources').insert({
