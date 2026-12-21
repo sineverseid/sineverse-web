@@ -72,12 +72,10 @@ export default function SiswaHome(props: SiswaHomeProps) {
   // teks penuh tetap ada di halaman tugas/proyek/acara masing-masing.
   const excerpt = (text: string | null | undefined): string | null =>
     !text ? null : text.length > 160 ? `${text.slice(0, 160).trimEnd()}…` : text
-  const schoolParts: string[] = []
-  if (school) schoolParts.push(school)
-  if (kelas) schoolParts.push(`Kelas ${kelas}`)
-  const heroSub = schoolParts.length > 0
-    ? `${schoolParts.join(' • ')}. Hari ini mau belajar, berkarya, atau berkolaborasi apa?`
-    : 'Hari ini mau belajar, berkarya, atau berkolaborasi apa?'
+  // Header tanpa nama sekolah/kelas (21 Des 2026), sama seperti Cilik.
+  void school
+  void kelas
+  const heroSub = 'Hari ini mau belajar, berkarya, atau berkolaborasi apa?'
 
   const enrolledIdSet = useMemo(() => new Set(enrolledIds), [enrolledIds])
 

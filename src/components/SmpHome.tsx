@@ -49,12 +49,6 @@ const QUICK_TILES: { to: string; label: string; icon: IconName }[] = [
   { to: '/profil', label: 'Profil', icon: 'user' },
 ]
 
-function firstName(name: string | null | undefined): string {
-  const clean = (name ?? '').trim()
-  return clean ? clean.split(/\s+/)[0] : 'Pembuat Film Muda'
-}
-
-
 export default function SmpHome({
   userId,
   profile,
@@ -62,6 +56,7 @@ export default function SmpHome({
   userId: string
   profile: Profile | null
 }) {
+  void profile
   const [data, setData] = useState<SmpHomeData | null>(null)
   const [announcements, setAnnouncements] = useState<Announcement[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -140,13 +135,9 @@ export default function SmpHome({
   const earnedBadges = primary?.badges.filter((b) => b.earned) ?? []
   const nextBadge = primary?.badges.find((b) => !b.earned) ?? null
 
-  const schoolParts: string[] = []
-  if (profile?.school) schoolParts.push(profile.school)
-  if (profile?.kelas) schoolParts.push(`Kelas ${profile.kelas}`)
-  const heroSub =
-    schoolParts.length > 0
-      ? `${schoolParts.join(' • ')}. Siap syuting hari ini?`
-      : 'Siap buat film pertamamu pakai HP?'
+  // Header tanpa nama sekolah/kelas (21 Des 2026): sapaan ramah anak
+  // + kalimat pendek penyemangat belajar.
+  const heroSub = 'Yuk, lanjut belajar film pertamamu.'
 
   const latestAnnouncement = announcements[0] ?? null
 
@@ -186,15 +177,14 @@ export default function SmpHome({
   return (
     <>
       <section className="dash-hero smp-dash-hero">
-        <img
-          src="./smp-header-seragam.svg"
-          alt="Pelajar syuting film bersama"
-          className="dash-hero-photo smp-dash-hero-photo"
-        />
-        <div className="dash-hero-shade" aria-hidden="true" />
         <div className="dash-hero-accent" aria-hidden="true" />
-        <div className="dash-hero-content">
-          <h1>Halo, Sineas Cilik {firstName(profile?.name)}!</h1>
+        <img
+          src="./sineas-cilik/saka-kirana-sapa.svg"
+          alt="Saka dan Kirana menyapa"
+          className="smp-dash-hero-mascot"
+        />
+        <div className="dash-hero-content smp-dash-hero-content">
+          <h1>Halo, Sineas Cilik!</h1>
           <p>{heroSub}</p>
           <div className="dash-hero-actions">
             <Link
