@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom'
 import { fmtDateOnly } from '../lib/guarded'
 import { parseSmpLessonContent } from '../lib/smpStudent'
 import { cilikMeeting } from '../lib/smpCilikContent'
+import CilikTermVisual from './CilikTermVisual'
 import type { Assignment, Lesson, LessonResource } from '../lib/types'
 
 function videoEmbed(url: string): { kind: 'youtube' | 'vimeo' | 'link'; embedUrl?: string } {
@@ -143,9 +144,10 @@ export default function SmpLessonView({
           ) : null}
 
           {content && content.terms.length > 0 && (
-            <ul className="cilik-term-grid">
+            <ul className={`cilik-term-grid cilik-term-grid-${content.terms.length}`}>
               {content.terms.map((t) => (
                 <li key={t.term} className="cilik-term-card">
+                  <CilikTermVisual visual={t.visual} term={t.term} tone={content.tone} />
                   <strong>{t.term}</strong>
                   <span>{t.desc}</span>
                 </li>
