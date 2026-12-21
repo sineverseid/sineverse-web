@@ -141,7 +141,7 @@ Pelajar SMP dapat memperkuat dasar lewat Sineas Cilik di SINEVERSE, termasuk mem
     slug: 'shot-size-els-sampai-ecu',
     title: 'Shot Size: ELS sampai ECU',
     category: 'Glosarium',
-    img: './illustrations/library-shot-size.jpg',
+    img: './illustrations/library-shot-size.svg',
     excerpt:
       'Shot size adalah seberapa besar subjek tampak di dalam frame. Pilihan shot size menentukan apa yang dirasakan penonton: jarak emosional, informasi ruang, dan titik perhatian.',
     body: `## Mengapa shot size penting
@@ -209,7 +209,7 @@ Rekam satu kalimat, misalnya "Rani akhirnya berani masuk ruang OSIS sendirian", 
     slug: 'aturan-180-derajat-rule-of-thirds',
     title: 'Aturan 180 Derajat & Rule of Thirds',
     category: 'Glosarium',
-    img: './illustrations/library-180-derajat.jpg',
+    img: './illustrations/library-180-derajat.svg',
     excerpt:
       'Saat dua tokoh berinteraksi, ada garis imajiner yang menghubungkan keduanya — disebut sumbu aksi atau axis line. Kamera harus tetap berada di satu sisi garis itu selama satu rangkaian adegan.',
     body: `## Aturan 180 derajat
@@ -253,7 +253,7 @@ Posisi tokoh tampak bertukar tiba-tiba. Penonton merasa ada yang salah. Kuasai d
     slug: 'membaca-film-pengantar-analisis-visual',
     title: 'Membaca Film: Pengantar Analisis Visual',
     category: 'Bacaan',
-    img: './illustrations/library-membaca-film.jpg',
+    img: './illustrations/library-membaca-film.svg',
     excerpt:
       'Daftar bacaan pengantar untuk mulai membaca film sebagai bahasa visual, bukan sekadar cerita. Baca berurutan dari nomor 1; setiap buku membangun buku berikutnya.',
     body: `## Cara memakai daftar ini
