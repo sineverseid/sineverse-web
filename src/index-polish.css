@@ -313,3 +313,17 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
 .profile-card .profile-list dd { flex:1; overflow-wrap:anywhere; }
 .profile-refresh { margin-top:.8rem; }
 @media (max-width:480px){ .profile-card .profile-list dt{min-width:5.6rem} .profile-status-pill{margin-left:0} }
+
+/* --- Posisikan foto profil (21 Des 2026) --- */
+.photo-crop-overlay { position:fixed; inset:0; z-index:1200; background:rgba(10,18,30,.72); display:flex; align-items:center; justify-content:center; padding:1rem; }
+.photo-crop-card { background:#fff; border-radius:20px; padding:1.25rem 1.25rem 1.1rem; width:min(360px,100%); text-align:center; box-shadow:0 18px 50px rgba(0,0,0,.35); }
+.photo-crop-card h2 { margin:0; color:var(--navy,#172438); font-size:1.25rem; }
+.photo-crop-hint { margin:.35rem 0 1rem; color:#5b6b7c; font-size:.92rem; }
+.photo-crop-frame { position:relative; margin:0 auto; border-radius:50%; overflow:hidden; background:#dfe7ef; touch-action:none; cursor:grab; }
+.photo-crop-frame:active { cursor:grabbing; }
+.photo-crop-frame img { position:absolute; left:50%; top:50%; max-width:none; user-select:none; pointer-events:none; }
+.photo-crop-ring { position:absolute; inset:0; border-radius:50%; border:3px solid var(--film-green,#16865e); pointer-events:none; }
+.photo-crop-zoom { display:flex; align-items:center; gap:.8rem; margin:1.1rem 0 .4rem; font-weight:700; color:var(--navy,#172438); }
+.photo-crop-zoom input { flex:1; accent-color:var(--film-green,#16865e); height:36px; }
+.photo-crop-actions { display:grid; grid-template-columns:1fr 1.4fr; gap:.7rem; margin-top:.8rem; }
+.photo-crop-actions .btn { min-height:50px; }
