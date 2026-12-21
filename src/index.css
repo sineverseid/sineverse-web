@@ -8394,7 +8394,7 @@ a.cilik-mission:hover { border-color: var(--film-green); }
 .cilik-guide { display: flex; align-items: center; gap: 0.9rem; background: #e8f6ee; border-radius: 18px; padding: 0.9rem 1rem; margin-bottom: 1rem; }
 .cilik-guide-mascot { width: 104px; height: auto; flex: 0 0 auto; }
 .cilik-guide-bubble { background: #fff; border-radius: 14px; padding: 0.85rem 1rem; margin: 0; font-weight: 700; color: var(--navy); line-height: 1.45; }
-.cilik-term-grid { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.7rem; }
+.cilik-term-grid { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); gap: 0.7rem; }
 .cilik-term-card { background: #fff; border: 1px solid var(--light-grey); border-radius: 14px; padding: 0.9rem; display: flex; flex-direction: column; gap: 0.3rem; text-align: center; }
 .cilik-term-card strong { color: var(--navy); letter-spacing: 0.04em; }
 .cilik-term-card span { color: #41546c; font-size: 0.92rem; line-height: 1.4; }
