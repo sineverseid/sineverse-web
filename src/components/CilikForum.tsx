@@ -19,6 +19,23 @@ import { reportContent } from '../lib/moderation'
 import { moderateSmpContent } from '../lib/childSafety'
 import type { Discussion, DiscussionAttachment } from '../lib/types'
 
+/** Preview gambar yang dipilih, sebelum tanggapan dikirim. */
+function DraftPreview({ file }: { file: File }) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!file.type.startsWith('image/')) { setUrl(null); return }
+    const objectUrl = URL.createObjectURL(file)
+    setUrl(objectUrl)
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [file])
+  return (
+    <>
+      {url && <img className="cilik-forum-img" src={url} alt={file.name} />}
+      <p className="muted">📎 {file.name}</p>
+    </>
+  )
+}
+
 function firstName(name: string | null | undefined): string {
   const clean = (name ?? '').trim()
   if (!clean) return 'Sineas Cilik'
@@ -169,7 +186,7 @@ export default function CilikForum({
               Tambah gambar/file
               <input type="file" onChange={(e) => setReplyFile(e.target.files?.[0] ?? null)} />
             </label>
-            {replyFile && <p className="muted">📎 {replyFile.name}</p>}
+            {replyFile && <DraftPreview file={replyFile} />}
             <button type="button" className="cilik-big-btn"
               disabled={(!replyDraft.trim() && !replyFile) || sending}
               onClick={() => void send(r.id)}>
@@ -205,7 +222,7 @@ export default function CilikForum({
             Tambah gambar/file
             <input type="file" onChange={(e) => setDraftFile(e.target.files?.[0] ?? null)} />
           </label>
-          {draftFile && <p className="muted">📎 {draftFile.name}</p>}
+          {draftFile && <DraftPreview file={draftFile} />}
           <button type="button" className="cilik-big-btn"
             disabled={(!draft.trim() && !draftFile) || sending}
             onClick={() => void send()}>

@@ -56,6 +56,20 @@ export function formatAttachmentSize(bytes: number | null | undefined): string {
 export async function validateDiscussionFile(file: File): Promise<string | null> {
   if (!file || file.size <= 0) return 'File tidak bisa dibaca. Pilih file lain.'
   const type = (file.type || '').toLowerCase()
+  if (type === 'image/svg+xml') {
+    // SVG tampil lewat <img> (skrip tidak jalan), tapi file yang dibuka
+    // langsung dari tautan bertanda tangan bisa menjalankan skrip.
+    // Tolak SVG yang mengandung skrip/event handler/tautan javascript:.
+    try {
+      const text = (await file.text()).toLowerCase()
+      if (/<script|javascript:|\son\w+\s*=|<foreignobject/.test(text)) {
+        return 'File SVG itu mengandung skrip dan tidak bisa dilampirkan. Pilih gambar lain.'
+      }
+    } catch {
+      return 'File tidak bisa dibaca. Pilih file lain.'
+    }
+    return null
+  }
   if (type.startsWith('image/') || type === 'application/pdf') {
     return checkTicketAttachmentContent(file)
   }
