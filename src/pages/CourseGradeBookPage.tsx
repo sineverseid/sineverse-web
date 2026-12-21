@@ -27,7 +27,9 @@ import {
   missingGradeComponents,
   serverGradeVerdict,
 } from '../lib/grading'
-import { fetchCourse, fetchCourseGradebook } from '../lib/supabase'
+import { fetchCourse, fetchCourseGradebook, fetchProfileNames, supabase } from '../lib/supabase'
+import { isSmpCourse } from '../lib/jenjang'
+import CilikGradebook from '../components/CilikGradebook'
 import { downloadXlsx, type XlsxCell } from '../lib/xlsx'
 import type {
   Course,
@@ -115,19 +117,39 @@ export default function CourseGradeBookPage() {
   const [book, setBook] = useState<CourseGradeBook | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Gradebook Sineas Cilik: daftar siswa kursus SMP untuk mentor/admin.
+  const [smpStudents, setSmpStudents] = useState<{ id: string; name: string }[] | null>(null)
 
   useEffect(() => {
     if (!user || !courseId) return
     const currentCourseId = courseId
+    const currentUserId = user.id
     let cancelled = false
     async function load() {
       try {
-        const [c, b] = await Promise.all([
-          fetchCourse(currentCourseId),
-          fetchCourseGradebook(currentCourseId),
-        ])
+        const c = await fetchCourse(currentCourseId)
         if (cancelled) return
         setCourse(c)
+        if (c && isSmpCourse(c)) {
+          // Sineas Cilik: gradebook bintang + rubrik per siswa.
+          // Siswa hanya melihat dirinya; mentor/admin semua peserta
+          // (RLS enrollments yang membatasi).
+          const { data: enr, error: enrErr } = await supabase
+            .from('enrollments')
+            .select('user_id')
+            .eq('course_id', c.id)
+          if (enrErr) throw enrErr
+          let ids = [...new Set(((enr ?? []) as { user_id: string }[]).map((e) => e.user_id))]
+          if (ids.length === 0) ids = [currentUserId]
+          const names = await fetchProfileNames(ids).catch(() => new Map<string, string>())
+          if (cancelled) return
+          setSmpStudents(
+            ids.map((id) => ({ id, name: names.get(id) ?? 'Siswa Sineas Cilik' })),
+          )
+          return
+        }
+        const b = await fetchCourseGradebook(currentCourseId)
+        if (cancelled) return
         setBook(b)
       } catch (err) {
         if (!cancelled)
@@ -146,6 +168,42 @@ export default function CourseGradeBookPage() {
     return (
       <div className="page">
         <p className="muted">Memuat Gradebook…</p>
+      </div>
+    )
+  }
+
+  if (course && isSmpCourse(course) && smpStudents) {
+    return (
+      <div className="page">
+        <PageHeader
+          icon="grade"
+          title={`Gradebook — ${course.title}`}
+          subtitle="Bintang, rubrik, dan badge tiap pertemuan."
+        />
+        <div className="pill-tabs">
+          <Link className="pill-tab" to={`/course/${course.id}`}>
+            Kursus
+          </Link>
+          <span className="pill-tab active">Gradebook</span>
+        </div>
+        {smpStudents.length === 0 ? (
+          <p className="empty">Belum ada peserta.</p>
+        ) : smpStudents.length === 1 ? (
+          <CilikGradebook
+            course={course}
+            studentId={smpStudents[0].id}
+            studentName={smpStudents[0].id === user?.id ? null : smpStudents[0].name}
+          />
+        ) : (
+          smpStudents.map((st, i) => (
+            <details key={st.id} open={i === 0} style={{ marginBottom: '1rem' }}>
+              <summary style={{ fontWeight: 800, cursor: 'pointer', padding: '0.6rem 0' }}>
+                {st.name}
+              </summary>
+              <CilikGradebook course={course} studentId={st.id} studentName={st.name} />
+            </details>
+          ))
+        )}
       </div>
     )
   }

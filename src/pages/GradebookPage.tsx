@@ -48,6 +48,7 @@ import type {
 import PageHeader from '../components/PageHeader'
 import Icon from '../components/icons'
 import { isSmpCourse } from '../lib/jenjang'
+import CilikGradebook from '../components/CilikGradebook'
 import { friendlyError } from '../lib/friendlyError'
 
 interface CourseGrade {
@@ -135,9 +136,10 @@ function computeGradeComponents(
 export default function GradebookPage() {
   const { user } = useAuth()
   const [grades, setGrades] = useState<CourseGrade[]>([])
-  // Fase 3 SMP: kursus SMP tidak masuk buku nilai persentase — dinilai
-  // rubrik + badge. Judulnya dicatat untuk penjelasan di halaman.
-  const [smpCourseTitles, setSmpCourseTitles] = useState<string[]>([])
+  // Gradebook khusus Sineas Cilik (Arif 21 Des 2026): bintang +
+  // rubrik + badge, tanpa persen. Kursus SMP tidak masuk tabel
+  // persentase Sineas Muda di bawah.
+  const [smpCourses, setSmpCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -197,12 +199,12 @@ export default function GradebookPage() {
           assignByLesson.set(a.lesson_id, arr)
         }
         const rows: CourseGrade[] = []
-        const smpTitles: string[] = []
+        const smpList: Course[] = []
         for (const enr of enrollments) {
           const course = byId.get(enr.course_id)
           if (!course) continue
           if (isSmpCourse(course)) {
-            smpTitles.push(course.title)
+            smpList.push(course)
             continue
           }
           const entry = lessonsPerCourse.find((x) => x.courseId === enr.course_id)
@@ -236,7 +238,7 @@ export default function GradebookPage() {
         }
         if (!cancelled) {
           setGrades(rows)
-          setSmpCourseTitles(smpTitles)
+          setSmpCourses(smpList)
         }
       } catch (err) {
         if (!cancelled) setError(friendlyError(err, 'Gagal memuat Gradebook.'))
@@ -295,17 +297,15 @@ export default function GradebookPage() {
         icon="grade"
         title="Gradebook"
         subtitle={
-          grades.length === 0 && smpCourseTitles.length > 0
-            ? 'Kursus SMP dinilai rubrik + badge.'
+          grades.length === 0 && smpCourses.length > 0
+            ? 'Bintang, rubrik, dan badge tiap pertemuan.'
             : `Nilai per kursus · Lulus ≥ ${PASSING_GRADE} bila lengkap`
         }
       />
-      {smpCourseTitles.length > 0 && (
-        <p className="notice-box">
-          {smpCourseTitles.join(', ')}: dinilai rubrik + badge — lihat{' '}
-          <Link to="/profil">profilmu</Link>.
-        </p>
-      )}
+      {user &&
+        smpCourses.map((c) => (
+          <CilikGradebook key={c.id} course={c} studentId={user.id} />
+        ))}
       {avg !== null && (
         <div className="grade-hero">
           <span className="grade-trophy">
@@ -324,7 +324,7 @@ export default function GradebookPage() {
         </div>
       )}
       {grades.length === 0 ? (
-        smpCourseTitles.length > 0 ? null : (
+        smpCourses.length > 0 ? null : (
           <p className="empty">
             Belum ada kursus. <Link to="/akademi">Jelajahi Akademi</Link>
           </p>
@@ -440,9 +440,11 @@ export default function GradebookPage() {
           </div>
         </>
       )}
-      <p className="muted" style={{ fontSize: '0.85rem' }}>
-        — = belum dinilai. Lulus tampil setelah sertifikat terbit (lengkap, nilai akhir &ge; {PASSING_GRADE}, praktik akhir ≥ 70).
-      </p>
+      {grades.length > 0 && (
+        <p className="muted" style={{ fontSize: '0.85rem' }}>
+          — = belum dinilai. Lulus tampil setelah sertifikat terbit (lengkap, nilai akhir &ge; {PASSING_GRADE}, praktik akhir ≥ 70).
+        </p>
+      )}
     </div>
   )
 }
