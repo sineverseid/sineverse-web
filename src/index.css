@@ -8491,3 +8491,18 @@ a.cilik-mission:hover { border-color: var(--film-green); }
 .cilik-checklist button.is-locked, .cilik-step-bar:disabled { opacity: 0.55; cursor: not-allowed; }
 .cilik-forum-img { max-width: 100%; height: auto; border-radius: 12px; display: block; margin: 0.5rem 0; }
 .cilik-forum-actions { display: flex; gap: 0.9rem; flex-wrap: wrap; }
+
+/* Pretest/Posttest Cilik: hasil hanya setelah Selesai (21 Des 2026) */
+.cilik-quiz-options button.is-picked { background: var(--mint-soft, #d9f2e4); border-color: var(--film-green); }
+.cilik-quiz-progress { color: #41546c; font-weight: 700; margin: 0 0 .6rem; }
+.cilik-quiz-nav { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .8rem; }
+.cilik-quiz-nav button { width: 44px; height: 44px; border-radius: 999px; border: 1.5px solid var(--light-grey); background: #fff; font-weight: 800; color: var(--navy); cursor: pointer; }
+.cilik-quiz-nav button.is-answered { background: var(--mint-soft, #d9f2e4); border-color: var(--film-green); }
+.cilik-quiz-nav button.is-current { outline: 3px solid var(--film-green); outline-offset: 1px; }
+.cilik-quiz-pager { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin: .4rem 0; }
+.cilik-quiz-pager .cilik-big-btn { flex: 1; }
+.cilik-quiz-confirm { background: #fff7dd; border: 1.5px solid #e8cf7a; border-radius: 14px; padding: .9rem 1rem; margin: .6rem 0; }
+.cilik-quiz-confirm p { margin: 0 0 .4rem; font-weight: 700; color: var(--navy); }
+.cilik-quiz-verdict { font-weight: 800; margin: .5rem 0 0; }
+.cilik-quiz-verdict.is-right { color: var(--film-green); }
+.cilik-quiz-verdict.is-wrong { color: #b03a3a; }

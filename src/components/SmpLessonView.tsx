@@ -89,6 +89,9 @@ export default function SmpLessonView({
   const [quizPick, setQuizPick] = useState<Record<CilikQuizKind, Record<number, number>>>({ awal: {}, akhir: {} })
   const [quizScores, setQuizScores] = useState<Partial<Record<CilikQuizKind, CilikQuizScore>>>({})
   const [quizRecorded, setQuizRecorded] = useState<Set<CilikQuizKind>>(new Set())
+  const [quizFinished, setQuizFinished] = useState<Set<CilikQuizKind>>(new Set())
+  const [quizIndex, setQuizIndex] = useState<Record<CilikQuizKind, number>>({ awal: 0, akhir: 0 })
+  const [quizConfirm, setQuizConfirm] = useState<Set<CilikQuizKind>>(new Set())
   const [quizError, setQuizError] = useState<string | null>(null)
   const [timeLeft, setTimeLeft] = useState<Record<CilikQuizKind, number | null>>({ awal: null, akhir: null })
   const [forumCount, setForumCount] = useState(0)
@@ -194,11 +197,11 @@ export default function SmpLessonView({
 
   const scoreOf = (kind: CilikQuizKind, qs: CilikQuizQ[]) =>
     qs.filter((qq, i) => quizPick[kind][i] === qq.answer).length
-  const allAnswered = (kind: CilikQuizKind, qs: CilikQuizQ[]) =>
-    qs.length > 0 && qs.every((_, i) => quizPick[kind][i] !== undefined)
 
   const recordQuiz = useCallback(async (kind: CilikQuizKind, qs: CilikQuizQ[]) => {
     if (quizRecorded.has(kind)) return
+    setQuizFinished((prev) => new Set(prev).add(kind))
+    setQuizConfirm((prev) => { const n = new Set(prev); n.delete(kind); return n })
     setQuizRecorded((prev) => new Set(prev).add(kind))
     setQuizError(null)
     try {
@@ -216,7 +219,7 @@ export default function SmpLessonView({
   const timerRef = useRef<Record<CilikQuizKind, number | null>>({ awal: null, akhir: null })
   useEffect(() => {
     const kind: CilikQuizKind | null = step === 1 ? 'awal' : step === 5 ? 'akhir' : null
-    if (!kind || quizRecorded.has(kind)) return
+    if (!kind || quizFinished.has(kind)) return
     const qs = kind === 'awal' ? pretestQs : posttestQs
     if (qs.length === 0) return
     if (timerRef.current[kind] === null) {
@@ -236,68 +239,143 @@ export default function SmpLessonView({
     }, 1000)
     return () => window.clearInterval(iv)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, quizRecorded])
+  }, [step, quizFinished])
 
+  // Hasil, tanda benar/salah, dan penjelasan HANYA tampil setelah siswa
+  // memilih Selesai (atau timer habis) — Arif 21 Des 20:33 WIB.
   const renderQuiz = (kind: CilikQuizKind, qs: CilikQuizQ[]) => {
-    const answered = allAnswered(kind, qs)
     const score = scoreOf(kind, qs)
     const saved = quizScores[kind]
     const left = timeLeft[kind]
+    const finished = quizFinished.has(kind)
     const recorded = quizRecorded.has(kind)
+    const answeredCount = qs.filter((_, i) => quizPick[kind][i] !== undefined).length
+    const emptyCount = qs.length - answeredCount
+    const qi = Math.min(quizIndex[kind], Math.max(qs.length - 1, 0))
+    const qq = qs[qi]
+    const finish = () => {
+      if (emptyCount > 0 && !quizConfirm.has(kind)) {
+        setQuizConfirm((prev) => new Set(prev).add(kind))
+        return
+      }
+      void recordQuiz(kind, qs)
+    }
+    const retry = () => {
+      setQuizPick((prev) => ({ ...prev, [kind]: {} }))
+      setQuizRecorded((prev) => { const n = new Set(prev); n.delete(kind); return n })
+      setQuizFinished((prev) => { const n = new Set(prev); n.delete(kind); return n })
+      setQuizConfirm((prev) => { const n = new Set(prev); n.delete(kind); return n })
+      setQuizIndex((prev) => ({ ...prev, [kind]: 0 }))
+      timerRef.current[kind] = qs.length * 60
+      setTimeLeft((p) => ({ ...p, [kind]: qs.length * 60 }))
+    }
     return (
       <>
-        <p className={`cilik-timer${left !== null && left <= 60 && !recorded ? ' is-low' : ''}`} aria-live="polite">
+        <p className={`cilik-timer${left !== null && left <= 60 && !finished ? ' is-low' : ''}`} aria-live="polite">
           ⏱ {qs.length} soal · Waktu {left !== null ? fmtTimer(left) : fmtTimer(qs.length * 60)}
-          {recorded ? ' · Terkirim' : ' · Waktu habis, jawaban terkirim otomatis'}
+          {finished ? ' · Selesai' : ' · Waktu habis, jawaban terkirim otomatis'}
         </p>
-        {qs.map((qq, qi) => (
-          <div key={qq.q} className="cilik-quiz-card">
-            <strong>{qi + 1}. {qq.q}</strong>
-            <div className="cilik-quiz-options">
-              {qq.options.map((opt, oi) => {
-                const picked = quizPick[kind][qi] === oi
-                const correct = oi === qq.answer
-                return (
-                  <button key={opt} type="button" disabled={recorded}
-                    className={picked ? (correct ? 'is-correct' : 'is-wrong') : ''}
+        {!finished && qq && (
+          <>
+            <p className="cilik-quiz-progress">
+              Soal {qi + 1} dari {qs.length} · Terjawab {answeredCount} dari {qs.length}.
+              Jawaban masih bisa diubah sebelum kamu memilih Selesai.
+            </p>
+            <div className="cilik-quiz-nav" aria-label="Pindah soal">
+              {qs.map((_, i) => (
+                <button key={i} type="button" aria-label={`Soal ${i + 1}${quizPick[kind][i] !== undefined ? ' (terjawab)' : ''}`}
+                  className={`${i === qi ? 'is-current' : ''}${quizPick[kind][i] !== undefined ? ' is-answered' : ''}`}
+                  onClick={() => setQuizIndex((prev) => ({ ...prev, [kind]: i }))}>
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+            <div className="cilik-quiz-card">
+              <strong>{qi + 1}. {qq.q}</strong>
+              <div className="cilik-quiz-options">
+                {qq.options.map((opt, oi) => (
+                  <button key={opt} type="button" aria-pressed={quizPick[kind][qi] === oi}
+                    className={quizPick[kind][qi] === oi ? 'is-picked' : ''}
                     onClick={() => setQuizPick((prev) => ({
                       ...prev, [kind]: { ...prev[kind], [qi]: oi },
                     }))}>
                     {opt}
                   </button>
-                )
-              })}
+                ))}
+              </div>
             </div>
-            {quizPick[kind][qi] !== undefined && (
-              <p className="cilik-quiz-why">{quizPick[kind][qi] === qq.answer ? '⭐ Betul! ' : 'Belum tepat. '}{qq.why}</p>
-            )}
-          </div>
-        ))}
-        {quizError && <p className="cilik-forum-error">{quizError}</p>}
-        {(answered || recorded) && (
-          <div className="cilik-quiz-result">
-            <p>
-              Skormu: {score} dari {qs.length} ⭐
-              {saved ? ` Bintang terbaikmu tercatat: ${saved.best_score} dari ${saved.total}.` : ''}
-            </p>
-            {!recorded ? (
-              <button type="button" className="cilik-big-btn" onClick={() => void recordQuiz(kind, qs)}>
-                Simpan Skor
+            <div className="cilik-quiz-pager">
+              <button type="button" className="cilik-back-btn" disabled={qi === 0}
+                onClick={() => setQuizIndex((prev) => ({ ...prev, [kind]: Math.max(qi - 1, 0) }))}>
+                ← Soal Sebelumnya
               </button>
-            ) : (
-              <button type="button" className="cilik-back-btn" onClick={() => {
-                setQuizPick((prev) => ({ ...prev, [kind]: {} }))
-                setQuizRecorded((prev) => { const n = new Set(prev); n.delete(kind); return n })
-                timerRef.current[kind] = qs.length * 60
-                setTimeLeft((p) => ({ ...p, [kind]: qs.length * 60 }))
-              }}>
+              <button type="button" className="cilik-back-btn" disabled={qi >= qs.length - 1}
+                onClick={() => setQuizIndex((prev) => ({ ...prev, [kind]: Math.min(qi + 1, qs.length - 1) }))}>
+                Soal Berikutnya →
+              </button>
+            </div>
+            {quizConfirm.has(kind) && emptyCount > 0 && (
+              <div className="cilik-quiz-confirm" role="alert">
+                <p>Masih ada {emptyCount} soal yang belum dijawab. Kalau selesai sekarang, soal kosong dianggap belum tepat.</p>
+                <div className="cilik-quiz-pager">
+                  <button type="button" className="cilik-back-btn"
+                    onClick={() => setQuizConfirm((prev) => { const n = new Set(prev); n.delete(kind); return n })}>
+                    Kembali Mengerjakan
+                  </button>
+                  <button type="button" className="cilik-big-btn" onClick={finish}>
+                    Ya, Selesai
+                  </button>
+                </div>
+              </div>
+            )}
+            <button type="button" className="cilik-big-btn" onClick={finish}>
+              Selesai
+            </button>
+            {saved && (
+              <p className="cilik-note">Bintang terbaikmu sebelumnya: {saved.best_score} dari {saved.total} ⭐</p>
+            )}
+          </>
+        )}
+        {finished && (
+          <>
+            <div className="cilik-quiz-result">
+              <p>
+                Hasilmu: {score} dari {qs.length} benar ⭐
+                {saved ? ` Bintang terbaikmu tercatat: ${saved.best_score} dari ${saved.total}.` : ''}
+              </p>
+              {quizError && <p className="cilik-forum-error">{quizError}</p>}
+              {!recorded && (
+                <button type="button" className="cilik-big-btn" onClick={() => void recordQuiz(kind, qs)}>
+                  Simpan Skor
+                </button>
+              )}
+              <button type="button" className="cilik-back-btn" onClick={retry}>
                 Coba Lagi untuk Bintang Lebih Baik
               </button>
-            )}
-          </div>
-        )}
-        {!answered && !recorded && saved && (
-          <p className="cilik-note">Bintang terbaikmu sebelumnya: {saved.best_score} dari {saved.total} ⭐</p>
+            </div>
+            {qs.map((q, i) => {
+              const picked = quizPick[kind][i]
+              const isRight = picked === q.answer
+              return (
+                <div key={q.q} className="cilik-quiz-card">
+                  <strong>{i + 1}. {q.q}</strong>
+                  <p className={`cilik-quiz-verdict${isRight ? ' is-right' : ' is-wrong'}`}>
+                    {isRight ? '✓ Jawabanmu benar' : picked === undefined ? '✗ Belum dijawab' : '✗ Jawabanmu belum tepat'}
+                  </p>
+                  <div className="cilik-quiz-options">
+                    {q.options.map((opt, oi) => (
+                      <button key={opt} type="button" disabled
+                        className={oi === q.answer ? 'is-correct' : picked === oi ? 'is-wrong' : ''}>
+                        {oi === q.answer ? '✓ ' : picked === oi ? '✗ ' : ''}{opt}
+                      </button>
+                    ))}
+                  </div>
+                  {!isRight && <p className="cilik-quiz-why">Jawaban yang benar: <strong>{q.options[q.answer]}</strong></p>}
+                  <p className="cilik-quiz-why">Penjelasan: {q.why}</p>
+                </div>
+              )
+            })}
+          </>
         )}
       </>
     )
@@ -485,10 +563,10 @@ export default function SmpLessonView({
       {step === 1 && (
         <section aria-label="Pretest">
           <h1>Pretest ⭐</h1>
-          <p className="cilik-core">Sebelum belajar, cek dulu pemahaman awalmu. 5 soal, ada timer. Salah itu wajar. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
+          <p className="cilik-core">Sebelum belajar, cek dulu pemahaman awalmu. 5 soal, ada timer. Salah itu wajar. Hasil dan penjelasannya keluar setelah kamu memilih Selesai. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
           {renderQuiz('awal', pretestQs)}
           <button type="button" className="cilik-big-btn" disabled={!done[0]} onClick={() => goStep(2)}>
-            {done[0] ? 'Lanjut Kenali Materi' : 'Simpan Skor Pretest Dulu'}
+            {done[0] ? 'Lanjut Kenali Materi' : 'Selesaikan Pretest Dulu'}
           </button>
         </section>
       )}
@@ -668,7 +746,7 @@ export default function SmpLessonView({
       {step === 5 && (
         <section aria-label="Posttest">
           <h1>Posttest ⭐</h1>
-          <p className="cilik-core">Langkah terakhir pertemuan ini. Setelah belajar, cek pemahamanmu. 10 soal, ada timer. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
+          <p className="cilik-core">Langkah terakhir pertemuan ini. Setelah belajar, cek pemahamanmu. 10 soal, ada timer. Hasil dan penjelasannya keluar setelah kamu memilih Selesai. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
           {renderQuiz('akhir', posttestQs)}
           {quizScores.awal && quizScores.akhir && (
             <p className="cilik-note">
