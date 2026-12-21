@@ -515,6 +515,32 @@ function RuangKendaliItem({
   const pick = dipilih[adeganAktif]
   const hasil = hitungHasil(data, dipilih, jawaban)
   const tepatCount = hasil.perAdegan.filter((a) => a.tepat).length
+  // Skor resmi = hitungan server (trigger guard_kendali_hasil,
+  // migrasi 211): sesudah tersimpan dan jawaban tampil sama dengan
+  // baris server, yang ditampilkan skor/aspek/umpan server, bukan
+  // hitungan lokal klien (audit 22 Des 2026).
+  const serverCocok =
+    tersimpan !== null &&
+    fase === 'hasil' &&
+    data.adegan.every(
+      (_, i) =>
+        (tersimpan.pilihan?.[i] ?? -1) === (dipilih[i] ?? -1) &&
+        (tersimpan.jawaban?.[i] ?? '').trim() === (jawaban[i] ?? '').trim(),
+    )
+  const tampilSkor = serverCocok ? tersimpan.skor : hasil.skor
+  const tampilAspek: KendaliAspek[] =
+    serverCocok && (tersimpan.aspek?.length ?? 0) > 0
+      ? tersimpan.aspek
+      : hasil.perAdegan.map((a) => a.aspek)
+  const tampilUmpan = (i: number): string =>
+    serverCocok && tersimpan.umpan?.[i]
+      ? tersimpan.umpan[i]
+      : hasil.perAdegan[i].umpan
+  const tampilPoinKetik = (i: number): number => {
+    if (!serverCocok || !tersimpan.aspek?.[i]) return hasil.perAdegan[i].poinKetik
+    const poinPilihan = hasil.perAdegan[i].tepat ? 20 : 0
+    return Math.max(0, Math.min(5, Math.round(tersimpan.aspek[i].skor / 4) - poinPilihan))
+  }
 
   const simpanHasil = async (finalDipilih: Record<number, number>, finalJawaban: Record<number, string>) => {
     if (!userId || isStaf) return
@@ -539,7 +565,12 @@ function RuangKendaliItem({
       .single()
     setMenyimpan(false)
     if (error) {
-      setSimpanError('Hasil simulasi belum tersimpan. Periksa koneksi, lalu tekan Simpan Hasil lagi.')
+      const msg = error.message ?? ''
+      setSimpanError(
+        msg.includes('terkunci') || msg.includes('belum terdaftar') || msg.includes('Selesaikan dulu')
+          ? msg
+          : 'Hasil simulasi belum tersimpan. Periksa koneksi, lalu tekan Simpan Hasil lagi.',
+      )
       return
     }
     setTersimpan(row as KendaliHasilRow)
@@ -571,7 +602,7 @@ function RuangKendaliItem({
         <p className="rk-intro">{data.intro}</p>
         <p className="rk-progress" aria-live="polite">
           {fase === 'hasil'
-            ? `Selesai · ${tepatCount} dari ${total} keputusan tepat · Skor ${hasil.skor}/100`
+            ? `Selesai · ${tepatCount} dari ${total} keputusan tepat · Skor ${tampilSkor}/100`
             : `Adegan ${adeganAktif + 1} dari ${total}`}
         </p>
       </div>
@@ -667,8 +698,8 @@ function RuangKendaliItem({
             <p className="rk-card-title">Hasil Simulasi</p>
           </div>
           <div className="rk-card-body">
-            <div className="rk-skor" aria-label={`Skor ${hasil.skor} dari 100`}>
-              <span className="rk-skor-angka">{hasil.skor}</span>
+            <div className="rk-skor" aria-label={`Skor ${tampilSkor} dari 100`}>
+              <span className="rk-skor-angka">{tampilSkor}</span>
               <span className="rk-skor-total">/ 100</span>
             </div>
             <p className="rk-skor-note">
@@ -676,11 +707,11 @@ function RuangKendaliItem({
               tiap jawaban ketik). Nilai dihitung dari ketepatan keputusan dan isi jawaban ketikmu: kesesuaian dengan tantangan, alasan, dan langkah konkret.
             </p>
             <div className="rk-aspek-list">
-              {hasil.perAdegan.map((a, i) => (
+              {tampilAspek.map((a, i) => (
                 <div key={i} className="rk-aspek">
-                  <span className="rk-aspek-label">{a.aspek.label}</span>
-                  <span className={`rk-aspek-verdict${a.aspek.skor >= 65 ? ' is-kuat' : a.aspek.skor >= 45 ? ' is-cukup' : ' is-lemah'}`}>
-                    {a.aspek.verdict} · {a.aspek.skor}
+                  <span className="rk-aspek-label">{a.label}</span>
+                  <span className={`rk-aspek-verdict${a.skor >= 65 ? ' is-kuat' : a.skor >= 45 ? ' is-cukup' : ' is-lemah'}`}>
+                    {a.verdict} · {a.skor}
                   </span>
                 </div>
               ))}
@@ -688,9 +719,9 @@ function RuangKendaliItem({
             <p className="rk-subhead">Jawaban ketikmu</p>
             {data.adegan.map((a, i) => (
               <div key={i} className="rk-jawaban-hasil">
-                <p className="rk-jawaban-judul">Adegan {i + 1} — {a.judul} · +{hasil.perAdegan[i].poinKetik} poin</p>
+                <p className="rk-jawaban-judul">Adegan {i + 1} — {a.judul} · +{tampilPoinKetik(i)} poin</p>
                 <p className="rk-jawaban-teks">{(jawaban[i] ?? '').trim() || '(belum dijawab)'}</p>
-                <p className="rk-jawaban-umpan">{hasil.perAdegan[i].umpan}</p>
+                <p className="rk-jawaban-umpan">{tampilUmpan(i)}</p>
               </div>
             ))}
             <div className="rk-bekal-box">

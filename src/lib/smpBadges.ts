@@ -112,7 +112,7 @@ export const SMP_FINAL_BADGE = {
   key: 'film-pertamaku-selesai' as SmpBadgeKey,
   label: 'Film Pertamaku Selesai',
   description: 'Film solo pertamamu (1–3 menit) dan jurnal proses sudah dikumpulkan.',
-  requirement: 'Kumpulkan film solomu (1–3 menit) beserta jurnal prosesnya.',
+  requirement: 'Selesaikan semua langkah 12 pertemuan, lalu kumpulkan film solomu (1–3 menit) beserta jurnal prosesnya.',
   image: './illustrations/badges/film-pertamaku-selesai.svg',
 }
 
@@ -154,6 +154,11 @@ export function computeSmpBadges(
    *  dikerjakan (penilaian Kuis Seru, Arif 21 Des 2026). Bila tidak
    *  diisi, syarat lama (tugas saja) yang dipakai. */
   posttestDoneLessonIds?: ReadonlySet<string>,
+  /** Lesson yang tuntas SEMUA langkah (cermin cilik_lesson_complete
+   *  server). Badge Film Pertamaku Selesai hanya diraih bila film
+   *  terkumpul DAN semua pertemuan tuntas (audit 22 Des 2026).
+   *  Bila tidak diisi, syarat lama (film saja) yang dipakai. */
+  completedLessonIds?: ReadonlySet<string>,
 ): SmpBadge[] {
   const sorted = [...modules].sort((a, b) => a.order_index - b.order_index)
   const badges: SmpBadge[] = sorted.map((m) => {
@@ -189,6 +194,11 @@ export function computeSmpBadges(
   const finalAssignments = assignments.filter((a) => a.kind === 'final_practice')
   if (finalAssignments.length > 0) {
     const done = finalAssignments.filter((a) => submittedAssignmentIds.has(a.id)).length
+    const allLessons = sorted.flatMap((m) => m.lessons)
+    const completeCount = completedLessonIds
+      ? allLessons.filter((l) => completedLessonIds.has(l.id)).length
+      : allLessons.length
+    const allComplete = allLessons.length > 0 && completeCount >= allLessons.length
     badges.push({
       id: 'proyek-akhir',
       key: SMP_FINAL_BADGE.key,
@@ -197,11 +207,13 @@ export function computeSmpBadges(
       description: SMP_FINAL_BADGE.description,
       requirement: SMP_FINAL_BADGE.requirement,
       founderNote: SMP_BADGE_FOUNDER_NOTES[SMP_FINAL_BADGE.key],
-      earned: done >= finalAssignments.length,
+      earned: done >= finalAssignments.length && allComplete,
       progressText:
-        done >= finalAssignments.length
-          ? 'Film akhir terkumpul'
-          : 'Film akhir belum dikumpulkan',
+        done >= finalAssignments.length && allComplete
+          ? 'Semua pertemuan tuntas, film akhir terkumpul'
+          : done >= finalAssignments.length
+            ? `Film terkumpul · ${completeCount} dari ${allLessons.length} pertemuan tuntas semua langkah`
+            : 'Film akhir belum dikumpulkan',
     })
   }
   return badges

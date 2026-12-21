@@ -158,7 +158,9 @@ export async function fetchMyCourseReview(
   return normalizeReview(data as Record<string, unknown>)
 }
 
-/** Sertifikat kursus siswa ini sudah terbit untuk kursus tersebut? */
+/** Sertifikat kursus VALID siswa ini untuk kursus tersebut?
+ *  Sertifikat revoked tidak membuka ulasan/rating mentor (audit
+ *  22 Des 2026) — sama dengan policy server migrasi 211. */
 export async function hasCourseCertificate(
   userId: string,
   courseId: string,
@@ -169,6 +171,7 @@ export async function hasCourseCertificate(
     .eq('user_id', userId)
     .eq('course_id', courseId)
     .eq('type', 'course')
+    .eq('status', 'valid')
     .limit(1)
   if (error || !Array.isArray(data)) return false
   return data.length > 0

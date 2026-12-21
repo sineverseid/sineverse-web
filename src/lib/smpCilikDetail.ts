@@ -11,23 +11,15 @@ export interface CilikConcept {
   points: string[]
   example: string
 }
-export interface CilikQuizQ {
-  q: string
-  options: string[]
-  answer: number
-  why: string
-}
 export interface CilikDetail {
   goal: string
   concepts: CilikConcept[]
   trySteps: string[]
   mistakes: string[]
-  quiz: CilikQuizQ[]
   forum: string
 }
 
 const c = (title: string, visual: CilikVisual | undefined, points: string[], example: string): CilikConcept => ({ title, visual, points, example })
-const q = (question: string, options: string[], answer: number, why: string): CilikQuizQ => ({ q: question, options, answer, why })
 
 export const CILIK_DETAIL: Record<number, CilikDetail> = {
   1: {
@@ -41,11 +33,6 @@ export const CILIK_DETAIL: Record<number, CilikDetail> = {
     ],
     trySteps: ['Pilih 1 benda di rumah, misalnya cangkir atau boneka.', 'Foto Long Shot: mundur sampai benda dan tempatnya terlihat.', 'Foto Medium Shot: maju sampai benda terlihat setengah layar.', 'Foto Close Up: dekatkan HP sampai detail benda memenuhi layar.', 'Bandingkan tiga foto. Rasa apa yang berubah?'],
     mistakes: ['Memakai zoom sampai gambar pecah. Berpindah dengan kakimu lebih baik.', 'Semua foto ukurannya sama. Cek lagi: utuh, setengah, besar.', 'Benda kepotong tidak sengaja di tepi layar.'],
-    quiz: [
-      q('Tokoh terlihat utuh dan tempatnya terlihat. Itu…', ['Long Shot', 'Close Up', 'Medium Shot'], 0, 'Long Shot menunjukkan tokoh utuh dan tempatnya.'),
-      q('Wajah tokoh memenuhi layar. Itu…', ['Long Shot', 'Close Up', 'Angle'], 1, 'Close Up membuat penonton dekat dengan rasa tokoh.'),
-      q('Supaya gambar tidak pecah, lebih baik…', ['Zoom maksimal', 'Berpindah dengan kaki', 'Goyang-goyangkan HP'], 1, 'Mendekat dengan kaki menjaga gambar tetap jernih.'),
-    ],
     forum: 'Foto mana yang paling kuat menurutmu: Long Shot, Medium Shot, atau Close Up? Ceritakan rasanya dalam 2 kalimat.',
   },
   2: {
@@ -58,11 +45,6 @@ export const CILIK_DETAIL: Record<number, CilikDetail> = {
     ],
     trySteps: ['Latih kalimat izin ke keluarga di rumah.', 'Periksa kamarmu: data pribadi apa yang bisa terlihat kamera?', 'Tulis Janji Berkarya Aman, minimal 5 aturan bahasamu sendiri.', 'Simpan janji itu. Baca lagi sebelum syuting.'],
     mistakes: ['Merekam orang diam-diam karena malu minta izin.', 'Menulis alamat atau nama sekolah di judul film.', 'Memakai lagu terkenal tanpa izin dan tanpa sumber.'],
-    quiz: [
-      q('Sebelum memfilmkan adikmu, kamu harus…', ['Langsung rekam', 'Minta izin dulu', 'Sembunyi-sembunyi'], 1, 'Izin dulu, baru merekam.'),
-      q('Yang tidak boleh tampil di film adalah…', ['Cangkir di meja', 'Alamat rumahmu', 'Boneka kesayangan'], 1, 'Alamat rumah adalah data pribadi.'),
-      q('Musik orang lain yang kamu pakai harus…', ['Disembunyikan', 'Bebas dipakai dan sumbernya ditulis', 'Diakui karyamu'], 1, 'Hargai karya orang lain dan tulis sumbernya.'),
-    ],
     forum: 'Aturan aman apa yang paling penting menurutmu? Tulis satu aturan dan alasannya.',
   },
   3: {
@@ -74,11 +56,6 @@ export const CILIK_DETAIL: Record<number, CilikDetail> = {
     ],
     trySteps: ['Keliling rumah 5 menit. Catat 5 benda atau kegiatan menarik.', 'Ubah tiap catatan jadi pertanyaan “Apa yang terjadi kalau…?”', 'Pilih 1 ide yang paling bisa kamu rekam.', 'Tulis premisnya dalam 2 kalimat.'],
     mistakes: ['Menunggu ide besar sampai tidak mulai-mulai.', 'Premis hanya berisi tokoh, tanpa masalah.', 'Memilih ide yang butuh lokasi jauh atau banyak pemain.'],
-    quiz: [
-      q('Premis yang baik berisi…', ['Tokoh dan masalah', 'Daftar alat', 'Judul saja'], 0, 'Premis = tokoh + masalah dalam 2 kalimat.'),
-      q('Ide cerita bisa datang dari…', ['Benda di rumah', 'Harus luar negeri', 'Harus film terkenal'], 0, 'Hal kecil di rumah bisa jadi cerita besar.'),
-      q('Ide terbaik untukmu adalah yang…', ['Paling mahal', 'Bisa kamu rekam dan selesaikan', 'Paling panjang'], 1, 'Selesai lebih penting daripada besar.'),
-    ],
     forum: 'Tulis premismu dalam 2 kalimat. Baca premis temanmu dan beri satu semangat.',
   },
   4: {
@@ -91,11 +68,6 @@ export const CILIK_DETAIL: Record<number, CilikDetail> = {
     ],
     trySteps: ['Tulis tokohmu: siapa dan apa maunya.', 'Tulis masalah dan akhir ceritanya.', 'Bagi cerita jadi 6 gambar penting.', 'Gambar 6 kotak sederhana. Tulis Shot Size di tiap kotak.'],
     mistakes: ['Storyboard digambar terlalu detail sampai lama. Sederhana saja.', 'Semua kotak Shot Size-nya sama.', 'Cerita berubah total dari premis tanpa alasan.'],
-    quiz: [
-      q('Cerita seru punya…', ['Tokoh, masalah, akhir', 'Hanya tokoh', 'Hanya judul'], 0, 'Tiga bagian itu membuat cerita utuh.'),
-      q('Storyboard gunanya…', ['Menghias kertas', 'Merencanakan gambar sebelum syuting', 'Mengganti film'], 1, 'Storyboard adalah rencana gambar film.'),
-      q('Di bawah kotak storyboard ditulis…', ['Shot Size', 'Harga HP', 'Nama sekolah'], 0, 'Shot Size membantu saat merekam.'),
-    ],
     forum: 'Masalah apa yang dihadapi tokohmu? Tulis satu kalimat.',
   },
   5: {
@@ -108,11 +80,6 @@ export const CILIK_DETAIL: Record<number, CilikDetail> = {
     ],
     trySteps: ['Pilih 1 benda di rumah.', 'Foto dengan cahaya depan. HP mendatar, dua tangan.', 'Foto membelakangi cahaya. Bandingkan.', 'Foto dari Angle bawah dan Angle atas. Rasa apa yang berubah?'],
     mistakes: ['HP tegak untuk film. Putar jadi mendatar.', 'Memegang HP satu tangan sampai gambar goyang.', 'Tokoh membelakangi jendela sampai wajahnya gelap.'],
-    quiz: [
-      q('Film direkam dengan HP…', ['Tegak', 'Mendatar', 'Terbalik'], 1, 'Film ditonton mendatar.'),
-      q('Angle dari bawah membuat tokoh terasa…', ['Gagah', 'Kecil', 'Hilang'], 0, 'Dari bawah, tokoh terlihat besar dan gagah.'),
-      q('Wajah terlihat jelas bila cahaya…', ['Dari belakang', 'Dari depan', 'Tidak ada cahaya'], 1, 'Cahaya depan menerangi wajah.'),
-    ],
     forum: 'Angle mana yang paling kamu suka untuk benda pilihanmu? Kenapa?',
   },
   6: {
@@ -124,11 +91,6 @@ export const CILIK_DETAIL: Record<number, CilikDetail> = {
     ],
     trySteps: ['Pilih 1 kegiatan sederhana di rumah.', 'Rekam Long Shot 5 detik.', 'Maju, rekam Medium Shot 5 detik.', 'Maju lagi, rekam Close Up 5 detik.', 'Tonton berurutan. Ceritanya terasa?'],
     mistakes: ['Zoom sampai gambar pecah.', 'Klip terlalu pendek, baru mulai sudah berhenti.', 'HP goyang karena dipegang satu tangan.'],
-    quiz: [
-      q('Urutan yang enak ditonton…', ['Close Up terus', 'Long Shot, Medium Shot, Close Up', 'Acak saja'], 1, 'Dari tempat, ke gerak, ke rasa.'),
-      q('Tiap klip direkam minimal…', ['1 detik', '5 detik', '1 jam'], 1, '5 detik memberi ruang untuk edit.'),
-      q('Mengubah Shot Size sebaiknya…', ['Zoom', 'Berpindah dengan kaki', 'Menggoyang HP'], 1, 'Kaki menjaga gambar jernih.'),
-    ],
     forum: 'Kegiatan apa yang kamu rekam? Bagian Close Up-nya menunjukkan apa?',
   },
   7: {
@@ -140,11 +102,6 @@ export const CILIK_DETAIL: Record<number, CilikDetail> = {
     ],
     trySteps: ['Cari ruangan paling tenang di rumah.', 'Sandarkan HP di tumpukan buku, setinggi mulutmu.', 'Rekam dirimu bercerita 30 detik.', 'Dengarkan hasilnya. Kata apa yang kurang jelas?', 'Coba Pan dan Tilt masing-masing satu kali, pelan-pelan.'],
     mistakes: ['HP terlalu jauh sampai suara kecil dan bergema.', 'Pan terlalu cepat sampai gambar buram.', 'Suara TV atau kipas lebih keras dari suaramu.'],
-    quiz: [
-      q('Suara paling jelas bila HP…', ['Jauh dari mulut', 'Dekat sumber suara', 'Di dalam tas'], 1, 'Suara dekat terdengar jelas.'),
-      q('Pan adalah gerakan…', ['Menyamping pelan', 'Naik-turun', 'Melompat'], 0, 'Pan geser menyamping.'),
-      q('Tilt adalah gerakan…', ['Menyamping', 'Naik-turun pelan', 'Berputar cepat'], 1, 'Tilt geser naik atau turun.'),
-    ],
     forum: 'Suara apa di rumahmu yang paling jelas terekam? Ceritakan.',
   },
   8: {
@@ -156,11 +113,6 @@ export const CILIK_DETAIL: Record<number, CilikDetail> = {
     ],
     trySteps: ['Rekam 3 klip pendek satu kegiatan.', 'Buka aplikasi edit gratis di HP.', 'Potong bagian goyang di awal dan akhir tiap klip.', 'Susun jadi video sekitar 30 detik.', 'Tonton ulang. Bagian mana yang membingungkan?'],
     mistakes: ['Semua klip dimasukkan tanpa dipotong.', 'Urutan acak sampai cerita tidak paham.', 'Menghapus klip asli sebelum hasil akhir tersimpan.'],
-    quiz: [
-      q('Cut artinya…', ['Menambah klip', 'Memotong klip', 'Menghapus film'], 1, 'Cut memotong bagian yang tidak perlu.'),
-      q('Urutan klip yang baik…', ['Acak', 'Awal, tengah, akhir jelas', 'Paling panjang dulu'], 1, 'Urutan membuat cerita paham.'),
-      q('Klip asli sebaiknya…', ['Langsung dihapus', 'Disimpan', 'Dibagikan semua'], 1, 'Klip asli adalah cadanganmu.'),
-    ],
     forum: 'Bagian apa yang kamu potong dari klipmu? Kenapa?',
   },
   9: {
@@ -172,11 +124,6 @@ export const CILIK_DETAIL: Record<number, CilikDetail> = {
     ],
     trySteps: ['Tambahkan judul dan namamu di awal video.', 'Pilih musik bebas pakai. Catat sumbernya.', 'Atur volume musik di bawah suara utama.', 'Tonton ulang. Judul terbaca? Suara jelas?'],
     mistakes: ['Judul kecil dan cepat hilang.', 'Musik lebih keras dari suara tokoh.', 'Lupa menulis sumber musik.'],
-    quiz: [
-      q('Judul film harus…', ['Kecil', 'Terbaca jelas', 'Sembunyi'], 1, 'Judul terbaca membuat penonton siap.'),
-      q('Musik yang dipakai harus…', ['Lagu terkenal apa saja', 'Bebas dipakai dan sumbernya ditulis', 'Tanpa sumber'], 1, 'Musik aman menghargai pemiliknya.'),
-      q('Volume musik sebaiknya…', ['Di atas suara', 'Di bawah suara utama', 'Paling keras'], 1, 'Suara utama tetap yang utama.'),
-    ],
     forum: 'Judul film pendekmu apa? Kenapa kamu memilih judul itu?',
   },
   10: {
@@ -188,11 +135,6 @@ export const CILIK_DETAIL: Record<number, CilikDetail> = {
     ],
     trySteps: ['Tulis premis final film solomu.', 'Gambar storyboard lengkap dengan Shot Size.', 'Buat shot list berurutan.', 'Cek: semua bisa direkam di rumah dengan HP?', 'Kumpulkan rencanamu.'],
     mistakes: ['Rencana butuh lokasi jauh atau banyak pemain.', 'Storyboard tanpa Shot Size.', 'Benda penting belum disiapkan di rumah.'],
-    quiz: [
-      q('Shot list adalah…', ['Daftar gambar yang direkam', 'Daftar belanja', 'Daftar lagu'], 0, 'Shot list memandu syutingmu.'),
-      q('Film solomu direkam…', ['Di rumah dengan HP', 'Harus studio', 'Harus luar kota'], 0, 'Solo di rumah, cukup kamera HP.'),
-      q('Storyboard membantumu…', ['Bingung', 'Tidak bingung saat syuting', 'Menghapus cerita'], 1, 'Rencana gambar membuat syuting tenang.'),
-    ],
     forum: 'Judul film solomu apa? Ceritakan premisnya dalam 2 kalimat.',
   },
   11: {
@@ -205,11 +147,6 @@ export const CILIK_DETAIL: Record<number, CilikDetail> = {
     ],
     trySteps: ['Siapkan benda dan tempat sesuai shot list.', 'Rekam tiap adegan minimal 2 take.', 'Centang shot list yang selesai.', 'Tulis jurnal syutingmu hari ini.', 'Kumpulkan laporan syutingnya.'],
     mistakes: ['Hanya satu take lalu menyesal saat editing.', 'Lupa mencentang sampai ada gambar terlewat.', 'Memfilmkan keluarga tanpa izin.'],
-    quiz: [
-      q('Tiap adegan direkam minimal…', ['1 take', '2 take', '10 take'], 1, 'Dua take memberi pilihan terbaik.'),
-      q('Jurnal berisi…', ['Proses dan belajarmu', 'Alamat rumah', 'Kata sandi'], 0, 'Jurnal mencatat prosesmu.'),
-      q('Keluarga boleh tampil bila…', ['Dipaksa', 'Berizin', 'Diam-diam'], 1, 'Izin dulu, baru merekam.'),
-    ],
     forum: 'Bagian syuting apa yang paling seru atau paling sulit? Ceritakan.',
   },
   12: {
@@ -222,11 +159,6 @@ export const CILIK_DETAIL: Record<number, CilikDetail> = {
     ],
     trySteps: ['Edit film solomu sampai utuh 1–3 menit.', 'Tonton ulang penuh. Catat 1–2 perbaikan.', 'Perbaiki, lalu simpan file akhir.', 'Lengkapi jurnal dan tulis refleksi.', 'Kumpulkan film, jurnal, dan refleksimu.'],
     mistakes: ['Mengedit terus tanpa pernah selesai.', 'Musik menutupi suara tokoh.', 'Menayangkan tanpa izin orang tua atau wali.'],
-    quiz: [
-      q('Film solomu berdurasi…', ['1–3 menit', '1 jam', '10 detik'], 0, 'Film solo pertamamu 1–3 menit.'),
-      q('Sebelum mengumpulkan, kamu harus…', ['Menonton ulang penuh', 'Menghapus klip asli', 'Mengganti judul diam-diam'], 0, 'Tonton ulang menangkap kesalahan.'),
-      q('Tayang di etalase perlu…', ['Izin orang tua/wali', 'Tidak perlu izin', 'Izin teman'], 0, 'Izin orang tua atau wali menjaga keamananmu.'),
-    ],
     forum: 'Apa yang paling kamu banggakan dari film pertamamu? Ceritakan ke teman-temanmu.',
   },
 }

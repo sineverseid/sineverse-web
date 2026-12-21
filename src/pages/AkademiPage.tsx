@@ -66,6 +66,9 @@ export default function AkademiPage() {
     { done: number; total: number }
   > | null>(null)
   const [myTab, setMyTab] = useState<'aktif' | 'selesai'>('aktif')
+  // Sertifikat kursus valid saya: gerbang antar-kursus Muda berurutan
+  // (audit 22 Des 2026). Pendaftaran lama tidak dikunci (grandfather).
+  const [myValidCertCourseIds, setMyValidCertCourseIds] = useState<Set<string> | null>(null)
   // Tab status course (admin): Aktif = ada mentor, Nonaktif = tanpa mentor.
   const [adminStatusTab, setAdminStatusTab] = useState<'semua' | 'aktif' | 'nonaktif'>('semua')
   // Filter jenjang kursus (admin, Fase 1 Sineas Cilik migrasi 090).
@@ -206,18 +209,16 @@ export default function AkademiPage() {
   // Baca modules/lessons langsung tetap sah di sini: progres hanya
   // ditampilkan untuk course yang saya ikuti (enrolled, migrasi 165);
   // course lain memang tidak mengembalikan baris dan tidak dipakai.
-  // Sineas Muda: lesson selesai dari lesson_progress. Sineas Cilik:
-  // sumber benarnya tugas TERKUMPUL (bukan draf) per pertemuan —
-  // sama seperti Beranda/kunci berurutan (audit 19 Des 2026);
-  // lesson_progress anak tidak menentukan progres Akademi.
+  // Lesson selesai dari lesson_progress untuk Muda dan Cilik:
+  // progres Cilik disinkronkan server dari semua langkah pertemuan
+  // (migrasi 212), bukan tugas saja (audit 22 Des 2026).
   useEffect(() => {
     if (!user || !isSiswa || courses.length === 0) return
     const uid = user.id
-    const smp = profile?.jenjang === 'smp'
     let cancelled = false
     async function loadMine() {
       try {
-        const [{ data: mods }, { data: less }, { data: enr }, { data: prog }] =
+        const [{ data: mods }, { data: less }, { data: enr }, { data: prog }, { data: certs }] =
           await Promise.all([
             supabase.from('modules').select('id,course_id'),
             supabase.from('lessons').select('id,module_id'),
@@ -227,40 +228,20 @@ export default function AkademiPage() {
               .select('lesson_id')
               .eq('user_id', uid)
               .eq('status', 'completed'),
+            supabase
+              .from('certificates')
+              .select('course_id')
+              .eq('user_id', uid)
+              .eq('type', 'course')
+              .eq('status', 'valid'),
           ])
         if (cancelled) return
         const moduleCourse = new Map(
           ((mods ?? []) as { id: string; course_id: string }[]).map((m) => [m.id, m.course_id]),
         )
-        let completedLessonIds = new Set(
+        const completedLessonIds = new Set(
           ((prog ?? []) as { lesson_id: string }[]).map((p) => p.lesson_id),
         )
-        if (smp) {
-          const [{ data: asg }, { data: subs }] = await Promise.all([
-            supabase.from('assignments').select('id,lesson_id'),
-            supabase
-              .from('submissions')
-              .select('assignment_id,is_draft')
-              .eq('user_id', uid),
-          ])
-          if (cancelled) return
-          const submittedIds = new Set(
-            ((subs ?? []) as { assignment_id: string; is_draft?: boolean | null }[])
-              .filter((s) => !s.is_draft)
-              .map((s) => s.assignment_id),
-          )
-          const byLesson = new Map<string, string[]>()
-          for (const a of (asg ?? []) as { id: string; lesson_id: string }[]) {
-            const list = byLesson.get(a.lesson_id) ?? []
-            list.push(a.id)
-            byLesson.set(a.lesson_id, list)
-          }
-          completedLessonIds = new Set(
-            [...byLesson.entries()]
-              .filter(([, ids]) => ids.length > 0 && ids.every((id) => submittedIds.has(id)))
-              .map(([lessonId]) => lessonId),
-          )
-        }
         const per = new Map<string, { done: number; total: number }>()
         for (const c of courses) per.set(c.id, { done: 0, total: 0 })
         for (const l of (less ?? []) as { id: string; module_id: string }[]) {
@@ -276,10 +257,18 @@ export default function AkademiPage() {
           new Set(((enr ?? []) as { course_id: string }[]).map((e) => e.course_id)),
         )
         setMyCourseProgress(per)
+        setMyValidCertCourseIds(
+          new Set(
+            ((certs ?? []) as { course_id: string | null }[])
+              .map((r) => r.course_id)
+              .filter((x): x is string => Boolean(x)),
+          ),
+        )
       } catch {
         if (!cancelled) {
           setMyEnrolledIds(new Set())
           setMyCourseProgress(new Map())
+          setMyValidCertCourseIds(new Set())
         }
       }
     }
@@ -433,12 +422,31 @@ export default function AkademiPage() {
 
   // Rekomendasi (siswa): course kurikulum yang belum saya ambil,
   // urutan RPS, maks 4. Bagian disembunyikan bila tidak ada.
+  // Kursus Muda berikutnya terkunci sampai sertifikat valid kursus
+  // sebelumnya terbit (pendaftaran baru; pendaftaran lama tetap bisa
+  // lanjut). Dipakai label kartu + urutan rekomendasi.
+  const sequentialLocked = (c: Course): boolean => {
+    if (!isSiswa || profile?.jenjang === 'smp') return false
+    if (!myEnrolledIds || myEnrolledIds.has(c.id)) return false
+    const idx = (RPS_COURSE_ORDER as readonly string[]).indexOf(c.id)
+    if (idx <= 0 || myValidCertCourseIds === null) return false
+    return !myValidCertCourseIds.has(RPS_COURSE_ORDER[idx - 1])
+  }
+  const sequentialLockNote = (c: Course): string | null => {
+    if (!sequentialLocked(c)) return null
+    const idx = (RPS_COURSE_ORDER as readonly string[]).indexOf(c.id)
+    const prev = courses.find((x) => x.id === RPS_COURSE_ORDER[idx - 1])
+    return `🔒 Terkunci berurutan — selesaikan dulu Kursus ${idx}${prev ? `: ${prev.title}` : ''} sampai sertifikatnya terbit.`
+  }
   const recommendations = useMemo(
-    () =>
-      myEnrolledIds
-        ? kurikulumCourses.filter((c) => !myEnrolledIds.has(c.id)).slice(0, 4)
-        : [],
-    [kurikulumCourses, myEnrolledIds],
+    () => {
+      if (!myEnrolledIds) return []
+      const belum = kurikulumCourses.filter((c) => !myEnrolledIds.has(c.id))
+      const terbuka = belum.filter((c) => !sequentialLocked(c))
+      return (terbuka.length > 0 ? terbuka : belum).slice(0, 4)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kurikulumCourses, myEnrolledIds, myValidCertCourseIds, profile?.jenjang],
   )
 
   // Course tanpa mentor (untuk Pengajuan mentor, mentor saja).
@@ -755,12 +763,17 @@ export default function AkademiPage() {
           </p>
           <div className="course-list">
             {recommendations.map((c) => (
-              <CourseCard
-                key={c.id}
-                course={c}
-                mentorName={c.mentor_id ? mentorNames.get(c.mentor_id) : undefined}
-                metaExtra={cardMetaExtra(c)}
-              />
+              <div key={c.id}>
+                <CourseCard
+                  course={c}
+                  status={sequentialLocked(c) ? 'Terkunci' : null}
+                  mentorName={c.mentor_id ? mentorNames.get(c.mentor_id) : undefined}
+                  metaExtra={cardMetaExtra(c)}
+                />
+                {sequentialLockNote(c) && (
+                  <p className="muted">{sequentialLockNote(c)}</p>
+                )}
+              </div>
             ))}
           </div>
         </section>
@@ -921,7 +934,16 @@ export default function AkademiPage() {
         ) : (
           <div className="course-list">
             {filtered.map((c) => (
-              <CourseCard key={c.id} course={c} metaExtra={cardMetaExtra(c)} />
+              <div key={c.id}>
+                <CourseCard
+                  course={c}
+                  status={sequentialLocked(c) ? 'Terkunci' : null}
+                  metaExtra={cardMetaExtra(c)}
+                />
+                {sequentialLockNote(c) && (
+                  <p className="muted">{sequentialLockNote(c)}</p>
+                )}
+              </div>
             ))}
           </div>
         )}

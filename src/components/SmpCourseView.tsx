@@ -17,6 +17,10 @@ export interface SmpCourseViewProps {
   modules: (Module & { lessons: Lesson[] })[]
   assignments: Assignment[]
   submittedAssignmentIds: Set<string>
+  /** Lesson tuntas semua langkah (lesson_progress tersinkron server,
+   *  migrasi 212). Status Selesai + banner + kuesioner dari sini,
+   *  bukan tugas saja (audit 22 Des 2026). */
+  completedLessonIds?: Set<string>
   locked: (index: number) => boolean
   badges: SmpBadge[]
   finalAssignment: Assignment | null
@@ -27,6 +31,7 @@ export default function SmpCourseView({
   modules,
   assignments,
   submittedAssignmentIds,
+  completedLessonIds,
   locked,
   badges,
   finalAssignment,
@@ -43,12 +48,13 @@ export default function SmpCourseView({
     const submitted =
       lessonAssignments.length > 0 &&
       lessonAssignments.every((a) => submittedAssignmentIds.has(a.id))
-    return { submitted, isLocked: !submitted && locked(index) }
+    const complete = completedLessonIds?.has(lesson.id) ?? false
+    return { submitted, complete, isLocked: !complete && locked(index) }
   }
-  const doneCount = allLessons.filter((l, i) => stateOf(l, i).submitted).length
+  const doneCount = allLessons.filter((l, i) => stateOf(l, i).complete).length
   const nextIndex = allLessons.findIndex((l, i) => {
     const s = stateOf(l, i)
-    return !s.submitted && !s.isLocked
+    return !s.complete && !s.isLocked
   })
   const nextLesson = nextIndex >= 0 ? allLessons[nextIndex] : null
 
@@ -78,8 +84,13 @@ export default function SmpCourseView({
           <Icon name="play" size={20} />
           {doneCount > 0 ? `Lanjut Pertemuan ${nextIndex + 1}` : `Mulai Pertemuan ${nextIndex + 1}`}
         </Link>
-      ) : (
+      ) : total > 0 && doneCount === total ? (
         <p className="cilik-all-done">Semua pertemuan selesai. Hebat, Sineas Cilik!</p>
+      ) : (
+        <p className="cilik-all-done">
+          {doneCount} dari {total} pertemuan tuntas. Selesaikan semua langkah
+          pertemuan yang terbuka, ya.
+        </p>
       )}
 
       <div className="cilik-modules">
@@ -91,20 +102,20 @@ export default function SmpCourseView({
                 counter += 1
                 const index = counter - 1
                 const meeting = counter
-                const { submitted, isLocked } = stateOf(lesson, index)
+                const { submitted, complete, isLocked } = stateOf(lesson, index)
                 const content = cilikMeeting(meeting)
-                const status = submitted ? 'Selesai' : isLocked ? 'Terkunci' : 'Mulai'
+                const status = complete ? 'Selesai' : isLocked ? 'Terkunci' : submitted ? 'Lanjut' : 'Mulai'
                 const card = (
                   <>
                     <span className={`cilik-thumb cilik-thumb-${content?.tone ?? 'mint'}`} aria-hidden="true">
-                      <Icon name={submitted ? 'check' : (content?.icon ?? 'play')} size={26} />
+                      <Icon name={complete ? 'check' : (content?.icon ?? 'play')} size={26} />
                     </span>
                     <span className="cilik-mission-text">
                       <span className="cilik-mission-meeting">Pertemuan {meeting}</span>
                       <span className="cilik-mission-title">{lesson.title}</span>
                     </span>
                     <span
-                      className={`cilik-status${submitted ? ' is-done' : isLocked ? ' is-locked' : ' is-start'}`}
+                      className={`cilik-status${complete ? ' is-done' : isLocked ? ' is-locked' : ' is-start'}`}
                     >
                       {status}
                     </span>

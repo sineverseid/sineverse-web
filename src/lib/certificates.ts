@@ -548,6 +548,10 @@ export interface GraduationStatus {
   /** Batas review Founder dari server (null bila belum ada pengajuan). */
   deadline_at?: string | null
   estimate_days?: string
+  /** Proyek Akhir kelulusan sudah selesai/dinilai (migrasi 211):
+   *  syarat sertifikat kelulusan selain 10 sertifikat kursus valid. */
+  final_project_done?: boolean
+  final_project_status?: string | null
 }
 
 export async function getMyGraduationStatus(): Promise<GraduationStatus> {

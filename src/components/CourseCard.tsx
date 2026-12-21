@@ -9,7 +9,7 @@ import Icon from './icons'
 import type { Course } from '../lib/types'
 import { isSmpCourse } from '../lib/jenjang'
 
-export type CourseStatus = 'Aktif' | 'Selesai'
+export type CourseStatus = 'Aktif' | 'Selesai' | 'Terkunci'
 
 export interface CourseCardProps {
   course: Course

@@ -13,11 +13,8 @@ import { fmtDateOnly } from '../lib/guarded'
 import { parseSmpLessonContent } from '../lib/smpStudent'
 import { cilikMeeting } from '../lib/smpCilikContent'
 import { CILIK_DETAIL } from '../lib/smpCilikDetail'
-import type { CilikQuizQ } from '../lib/smpCilikDetail'
-import { CILIK_PRETEST } from '../lib/smpCilikPretest'
-import { CILIK_PRETEST_EXTRA, CILIK_POSTTEST_EXTRA } from '../lib/smpCilikQuestions'
 import {
-  fetchCilikDbQuiz, fetchCilikQuizScores, recordCilikQuizScore, submitCilikDbQuiz,
+  fetchCilikDbQuiz, fetchCilikQuizScores, submitCilikDbQuiz,
 } from '../lib/cilikQuiz'
 import type {
   CilikDbQuiz, CilikDbSubmitResult, CilikQuizKind, CilikQuizScore,
@@ -80,14 +77,13 @@ function Paragraphs({ text }: { text: string }) {
   )
 }
 
-/** Satu soal siap tampil. Soal DB: answer = -1 (kunci hanya di server),
- *  verdict + penjelasan datang dari hasil submit_cilik_quiz. */
+/** Satu soal siap tampil dari server. Kunci tidak pernah ada di
+ *  frontend (audit 22 Des 2026): verdict + penjelasan datang dari
+ *  hasil submit_cilik_quiz sesudah Selesai. */
 interface QuizItem {
-  id?: string
+  id: string
   q: string
   options: string[]
-  answer: number
-  why: string
 }
 
 export interface SmpLessonViewProps {
@@ -140,10 +136,12 @@ export default function SmpLessonView({
   const [quizIndex, setQuizIndex] = useState<Record<CilikQuizKind, number>>({ awal: 0, akhir: 0 })
   const [quizConfirm, setQuizConfirm] = useState<Set<CilikQuizKind>>(new Set())
   const [quizError, setQuizError] = useState<string | null>(null)
-  // Soal dari DB (diisi mentor). undefined = belum dimuat, null = tidak
-  // ada soal DB / RPC gagal -> soal bawaan platform yang dipakai.
+  // Soal hanya dari DB/server. undefined = belum dimuat, null = soal
+  // belum tersedia / pertemuan terkunci / gagal dimuat (tombol muat
+  // ulang). Tidak ada soal bawaan + kunci di bundle lagi.
   const [dbQuiz, setDbQuiz] = useState<Partial<Record<CilikQuizKind, CilikDbQuiz | null>>>({})
   const [dbResult, setDbResult] = useState<Partial<Record<CilikQuizKind, CilikDbSubmitResult | null>>>({})
+  const [quizLoadNonce, setQuizLoadNonce] = useState(0)
   const [timeLeft, setTimeLeft] = useState<Record<CilikQuizKind, number | null>>({ awal: null, akhir: null })
   const [forumCount, setForumCount] = useState(0)
   const [mySubs, setMySubs] = useState<Submission[]>([])
@@ -168,13 +166,25 @@ export default function SmpLessonView({
         .filter((s) => s.assignment_id === assignment.id && !s.is_draft)
         .sort((a, b) => +new Date(b.submitted_at) - +new Date(a.submitted_at))
       setMySubs(mine)
-      if (mine[0]) {
-        const files = await fetchSubmissionFiles(mine[0].id).catch(() => [])
-        setSubFiles({ [mine[0].id]: files })
-        if (files.length > 0) {
+      // Bukti terbaru + bukti terakhir yang dinilai (kirim ulang
+      // sesudah dinilai tidak menyembunyikan nilai mentor lama).
+      const graded = mine.find((x) => x.score !== null) ?? null
+      const wanted = [mine[0], graded].filter(
+        (x, i, arr): x is Submission => Boolean(x) && arr.indexOf(x) === i,
+      )
+      if (wanted.length > 0) {
+        const perSub = await Promise.all(
+          wanted.map(async (sub) => ({
+            id: sub.id,
+            files: await fetchSubmissionFiles(sub.id).catch(() => []),
+          })),
+        )
+        setSubFiles(Object.fromEntries(perSub.map((x) => [x.id, x.files])))
+        const allFiles = perSub.flatMap((x) => x.files)
+        if (allFiles.length > 0) {
           const { data } = await supabase.storage
             .from('submission-files')
-            .createSignedUrls(files.map((f) => f.file_path), 3600)
+            .createSignedUrls(allFiles.map((f) => f.file_path), 3600)
           const map: Record<string, string> = {}
           for (const x of data ?? []) if (x.signedUrl && x.path) map[x.path] = x.signedUrl
           setSubFileUrls(map)
@@ -216,29 +226,19 @@ export default function SmpLessonView({
       if (alive) setDbQuiz({ awal: null, akhir: null })
     })
     return () => { alive = false }
-  }, [lesson.id])
+  }, [lesson.id, quizLoadNonce])
 
   const markDone = useCallback((key: string) => {
     setDoneSteps((prev) => new Set(prev).add(key))
     void supabase.rpc('mark_lesson_step_done', { p_lesson: lesson.id, p_step: key }).then(() => {})
   }, [lesson.id])
 
-  const hardcodedPretest: CilikQuizQ[] = meetingNumber !== null
-    ? [...(CILIK_PRETEST[meetingNumber] ?? []), ...(CILIK_PRETEST_EXTRA[meetingNumber] ?? [])]
-    : []
-  const hardcodedPosttest: CilikQuizQ[] = meetingNumber !== null
-    ? [...(detail?.quiz ?? []), ...(CILIK_POSTTEST_EXTRA[meetingNumber] ?? [])]
-    : []
-  // DB-first: soal mentor di DB menang; kosong/gagal -> bawaan.
-  const toItems = (kind: CilikQuizKind, fallback: CilikQuizQ[]): QuizItem[] => {
-    const db = dbQuiz[kind]
-    if (db && db.questions.length > 0) {
-      return db.questions.map((qq) => ({ id: qq.id, q: qq.q, options: qq.options, answer: -1, why: '' }))
-    }
-    return fallback.map((qq) => ({ q: qq.q, options: qq.options, answer: qq.answer, why: qq.why }))
-  }
-  const pretestQs = toItems('awal', hardcodedPretest)
-  const posttestQs = toItems('akhir', hardcodedPosttest)
+  const toItems = (kind: CilikQuizKind): QuizItem[] =>
+    (dbQuiz[kind]?.questions ?? []).map((qq) => ({
+      id: qq.id, q: qq.q, options: qq.options,
+    }))
+  const pretestQs = toItems('awal')
+  const posttestQs = toItems('akhir')
 
   const videoResource = resources.find(
     (r) => r.kind === 'video' && r.file_path && r.title.startsWith('Video Bahan Ajar'),
@@ -275,124 +275,36 @@ export default function SmpLessonView({
     setStep(n)
   }
 
-  const scoreOf = (kind: CilikQuizKind, qs: QuizItem[]) =>
-    qs.filter((qq, i) => qq.answer >= 0 && quizPick[kind][i] === qq.answer).length
-
-  // Skor cadangan bila submit DB gagal: cocokkan teks soal DB dengan
-  // soal bawaan pertemuan ini (seed DB berasal dari soal yang sama).
-  const fallbackScoreOf = (kind: CilikQuizKind, qs: QuizItem[]) => {
-    const pool = [...hardcodedPretest, ...hardcodedPosttest]
-    return qs.filter((qq, i) => {
-      const picked = quizPick[kind][i]
-      if (picked === undefined) return false
-      if (qq.answer >= 0) return picked === qq.answer
-      const match = pool.find((h) => h.q === qq.q)
-      return match !== undefined && qq.options[picked] === match.options[match.answer]
-    }).length
-  }
-
   const recordQuiz = useCallback(async (kind: CilikQuizKind, qs: QuizItem[]) => {
     // Tes hanya 1 kali (Arif 21 Des 21:34 WIB): skor yang sudah ada
-    // berarti tes tertutup, tidak dikerjakan lagi.
+    // berarti tes tertutup, tidak dikerjakan lagi. Penilaian hanya
+    // di server dari jawaban (audit 22 Des 2026) — tidak ada skor
+    // bebas dari klien dan tidak ada kunci di frontend.
     if (quizRecorded.has(kind) || quizScores[kind]) return
+    const db = dbQuiz[kind]
+    if (!db || db.questions.length === 0 || qs.length === 0) {
+      setQuizError('Soal belum tersedia. Muat ulang soal, lalu coba lagi ya.')
+      return
+    }
     setQuizFinished((prev) => new Set(prev).add(kind))
     setQuizConfirm((prev) => { const n = new Set(prev); n.delete(kind); return n })
     setQuizRecorded((prev) => new Set(prev).add(kind))
     setQuizError(null)
-    const db = dbQuiz[kind]
     try {
-      if (db && db.questions.length > 0) {
-        // Soal DB: server menilai, memberi detail benar/salah +
-        // penjelasan, dan mencatat bintang.
-        const result = await submitCilikDbQuiz(lesson.id, db, quizPick[kind])
-        setDbResult((prev) => ({ ...prev, [kind]: result }))
-        setQuizScores((prev) => ({
-          ...prev,
-          [kind]: {
-            lesson_id: lesson.id,
-            kind,
-            best_score: result.score,
-            total: result.total,
-            attempts: result.attempts ?? (prev[kind]?.attempts ?? 0) + 1,
-          },
-        }))
-      } else {
-        const answers: Record<string, string> = {}
-        qs.forEach((qq, i) => {
-          const picked = quizPick[kind][i]
-          if (picked !== undefined && qq.options[picked] !== undefined) {
-            answers[qq.id ?? String(i)] = qq.options[picked]
-          }
-        })
-        const detail = qs.map((qq, i) => ({
-          id: qq.id ?? null,
-          correct: quizPick[kind][i] !== undefined && quizPick[kind][i] === qq.answer,
-          correct_answer: qq.options[qq.answer] ?? null,
-          explanation: qq.why,
-        }))
-        const saved = await recordCilikQuizScore(
-          lesson.id, kind, scoreOf(kind, qs), qs.length, answers, detail)
-        setQuizScores((prev) => ({ ...prev, [kind]: { lesson_id: lesson.id, kind, ...saved } }))
-      }
+      const result = await submitCilikDbQuiz(lesson.id, db, quizPick[kind])
+      setDbResult((prev) => ({ ...prev, [kind]: result }))
+      setQuizScores((prev) => ({
+        ...prev,
+        [kind]: {
+          lesson_id: lesson.id,
+          kind,
+          best_score: result.score,
+          total: result.total,
+          attempts: result.attempts ?? (prev[kind]?.attempts ?? 0) + 1,
+        },
+      }))
       markDone(kind === 'awal' ? 'pretest' : 'posttest')
     } catch (e) {
-      if (db && db.questions.length > 0) {
-        // RPC DB gagal: jangan sampai langkah macet — catat skor lewat
-        // jalur lama dengan skor cadangan dari soal bawaan.
-        try {
-          const fallbackScore = fallbackScoreOf(kind, qs)
-          // Detail benar/salah dari soal bawaan yang teksnya sama,
-          // supaya hasil tetap jelas walau RPC DB gagal.
-          const pool = [...hardcodedPretest, ...hardcodedPosttest]
-          setDbResult((prev) => ({
-            ...prev,
-            [kind]: {
-              score: fallbackScore,
-              total: qs.length,
-              bestScore: null,
-              attempts: null,
-              detail: qs.map((qq, i) => {
-                const match = pool.find((h) => h.q === qq.q)
-                const picked = quizPick[kind][i]
-                return {
-                  id: qq.id ?? null,
-                  correct: match !== undefined && picked !== undefined
-                    ? qq.options[picked] === match.options[match.answer]
-                    : null,
-                  correctIndex: match ? qq.options.indexOf(match.options[match.answer]) : null,
-                  correctAnswer: match ? match.options[match.answer] : null,
-                  explanation: match?.why ?? '',
-                }
-              }),
-            },
-          }))
-          const fbAnswers: Record<string, string> = {}
-          qs.forEach((qq, i) => {
-            const picked = quizPick[kind][i]
-            if (picked !== undefined && qq.options[picked] !== undefined) {
-              fbAnswers[qq.id ?? String(i)] = qq.options[picked]
-            }
-          })
-          const fbDetail = qs.map((qq, i) => {
-            const match = pool.find((h) => h.q === qq.q)
-            const picked = quizPick[kind][i]
-            return {
-              id: qq.id ?? null,
-              correct: match !== undefined && picked !== undefined
-                ? qq.options[picked] === match.options[match.answer]
-                : false,
-              correct_answer: match ? match.options[match.answer] : null,
-              explanation: match?.why ?? '',
-            }
-          })
-          const saved = await recordCilikQuizScore(
-            lesson.id, kind, fallbackScore, qs.length, fbAnswers, fbDetail,
-          )
-          setQuizScores((prev) => ({ ...prev, [kind]: { lesson_id: lesson.id, kind, ...saved } }))
-          markDone(kind === 'awal' ? 'pretest' : 'posttest')
-          return
-        } catch { /* jatuh ke pesan gagal di bawah */ }
-      }
       const msg = e instanceof Error ? e.message : ''
       if (msg.includes('hanya bisa 1 kali') && user) {
         // Sudah pernah dikerjakan: tes tertutup, tampilkan nilai finalnya.
@@ -408,6 +320,7 @@ export default function SmpLessonView({
         } catch { /* jatuh ke pesan gagal di bawah */ }
       }
       setQuizRecorded((prev) => { const n = new Set(prev); n.delete(kind); return n })
+      setQuizFinished((prev) => { const n = new Set(prev); n.delete(kind); return n })
       setQuizError(msg || 'Skor belum tersimpan. Coba lagi ya.')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -462,7 +375,7 @@ export default function SmpLessonView({
             detail: saved.detail,
           }
         : null)
-    const score = result ? result.score : saved ? saved.best_score : scoreOf(kind, qs)
+    const score = result ? result.score : saved ? saved.best_score : 0
     const total = saved?.total ?? qs.length
     const left = timeLeft[kind]
     const finished = quizFinished.has(kind) || Boolean(saved)
@@ -484,6 +397,25 @@ export default function SmpLessonView({
           ⏱ {qs.length} soal · {left !== null ? fmtTimer(left) : fmtTimer(qs.length * 60)}
           {finished ? ' · Selesai' : ''}
         </p>
+        {!finished && qs.length === 0 && (
+          <div className="cilik-quiz-card">
+            {dbQuiz[kind] === undefined ? (
+              <p>Memuat soal…</p>
+            ) : (
+              <>
+                <p>Soal belum tersedia. Periksa koneksimu, lalu muat ulang soal ya.</p>
+                <button type="button" className="cilik-big-btn"
+                  onClick={() => {
+                    setDbQuiz((prev) => ({ ...prev, [kind]: undefined }))
+                    setQuizLoadNonce((n) => n + 1)
+                  }}>
+                  Muat Ulang Soal
+                </button>
+              </>
+            )}
+            {quizError && <p className="cilik-forum-error">{quizError}</p>}
+          </div>
+        )}
         {!finished && qq && (
           <>
             <p className="cilik-quiz-progress">
@@ -564,9 +496,9 @@ export default function SmpLessonView({
               const correctIndex = det
                 ? det.correctIndex
                   ?? (det.correctAnswer ? q.options.indexOf(det.correctAnswer) : -1)
-                : q.answer
+                : -1
               const isRight = det?.correct ?? (picked !== undefined && picked === correctIndex)
-              const why = det?.explanation || q.why
+              const why = det?.explanation ?? ''
               return (
                 <div key={`${q.id ?? q.q}-${i}`} className="cilik-quiz-card">
                   <strong>{i + 1}. {q.q}</strong>
@@ -650,25 +582,42 @@ export default function SmpLessonView({
     setSubmitting(true); setSubmitNotice(null)
     try {
       const version = mySubs.length + 1
-      const uploaded: { path: string; name: string; size: number; url: string }[] = []
+      const uploaded: {
+        path: string; name: string; size: number; url: string
+        photo: boolean; video: boolean
+      }[] = []
       for (const f of uploadFiles) {
         const safeName = f.name.replace(/[^a-zA-Z0-9._-]+/g, '_')
         const path = `${courseId}/${assignment.id}/${user.id}/v${version}-${Date.now().toString(36)}-${safeName}`
         const { path: finalPath, url } = await uploadFileToBucket('submission-files', path, f)
-        uploaded.push({ path: finalPath, name: f.name, size: f.size, url })
+        uploaded.push({
+          path: finalPath, name: f.name, size: f.size, url,
+          photo: isPhoto(f), video: isVideo(f),
+        })
       }
+      // Server memvalidasi file_url sebagai bukti utama sesuai
+      // evidence_kind (audit 22 Des 2026): file yang cocok jenisnya
+      // harus jadi yang pertama, bukan sekadar file pertama dipilih.
+      const cocok = (u: (typeof uploaded)[number]) =>
+        kind === 'foto' ? u.photo
+        : kind === 'video' ? u.video
+        : kind === 'foto_atau_video' ? u.photo || u.video
+        : true
+      const ordered = [...uploaded].sort(
+        (a, b) => Number(cocok(b)) - Number(cocok(a)),
+      )
       const { data: inserted, error } = await supabase.from('submissions').insert({
         assignment_id: assignment.id,
         user_id: user.id,
         content: processNote.trim(),
-        file_url: uploaded[0]?.url ?? null,
+        file_url: ordered[0]?.url ?? null,
         version,
         is_draft: false,
       }).select().single()
       if (error) throw error
       if (uploaded.length > 0 && inserted) {
         await addSubmissionFiles((inserted as { id: string }).id,
-          uploaded.map((u) => ({ file_path: u.path, file_name: u.name, file_size: u.size })))
+          ordered.map((u) => ({ file_path: u.path, file_name: u.name, file_size: u.size })))
       }
       setUploadFiles([]); setProcessNote('')
       setResubmitOpen(false)
@@ -681,6 +630,7 @@ export default function SmpLessonView({
   }
 
   const latestSub = mySubs[0] ?? null
+  const latestGraded = mySubs.find((x) => x.score !== null) ?? null
   const latestFiles = latestSub ? (subFiles[latestSub.id] ?? []) : []
 
   const renderSubmitForm = () => {
@@ -739,24 +689,31 @@ export default function SmpLessonView({
   // (pola .tugas-thumbs halaman tugas), ketuk untuk ukuran penuh.
   const renderProof = () => {
     if (!submitted) return null
-    const graded = latestSub !== null && latestSub.score !== null
-    const hasil = graded ? (smpRubricLevelLabel(latestSub.score) ?? 'Sudah dinilai') : null
+    // Kirim ulang sesudah dinilai tidak menyembunyikan nilai mentor
+    // lama (audit 22 Des 2026): badge + catatan dari pengumpulan
+    // terakhir yang dinilai, pil menunggu untuk kiriman terbaru.
+    const graded = latestGraded !== null
+    const hasil = graded ? (smpRubricLevelLabel(latestGraded.score) ?? 'Sudah dinilai') : null
+    const resubmittedAfterGrading =
+      latestSub !== null && latestGraded !== null && latestSub.id !== latestGraded.id
     const images = latestFiles.filter((f) => isImageName(f.file_name) && subFileUrls[f.file_path])
     const others = latestFiles.filter((f) => !(isImageName(f.file_name) && subFileUrls[f.file_path]))
     return (
       <div className="cilik-proof-card">
         <div className="cilik-proof-pills">
           <span className="tugas-pill is-done">✓ Terkumpul</span>
-          {latestSub && !graded && (
-            <span className="tugas-pill is-waiting">⏳ Menunggu dinilai mentor</span>
+          {latestSub && latestSub.score === null && (
+            <span className="tugas-pill is-waiting">
+              ⏳ {resubmittedAfterGrading ? 'Kirim ulang menunggu dinilai mentor' : 'Menunggu dinilai mentor'}
+            </span>
           )}
         </div>
         {graded && hasil && (
           <div className="cilik-grade-badge" aria-label={`Nilai mentor: ${hasil}`}>
             <span className="cilik-grade-label">Nilai dari mentor</span>
-            <strong>{RUBRIC_ICON[latestSub.score ?? 0] ?? '⭐'} {hasil}</strong>
-            {latestSub.graded_at && (
-              <span className="cilik-grade-date">Dinilai {fmtDateOnly(latestSub.graded_at)}</span>
+            <strong>{RUBRIC_ICON[latestGraded?.score ?? 0] ?? '⭐'} {hasil}</strong>
+            {latestGraded?.graded_at && (
+              <span className="cilik-grade-date">Dinilai {fmtDateOnly(latestGraded.graded_at)}</span>
             )}
           </div>
         )}
@@ -787,10 +744,10 @@ export default function SmpLessonView({
                 ))}
               </ul>
             )}
-            {latestSub.feedback && (
+            {(latestGraded?.feedback ?? latestSub.feedback) && (
               <div className="tugas-mentor-note">
                 <strong>Catatan mentor</strong>
-                <p>{latestSub.feedback}</p>
+                <p>{latestGraded?.feedback ?? latestSub.feedback}</p>
               </div>
             )}
             {latestSub.content && (
@@ -987,10 +944,10 @@ export default function SmpLessonView({
             <strong>Penilaian mentor:</strong>
             {([1, 2, 3, 4] as const).map((level) => (
               <span key={level}
-                className={latestSub?.score === level ? 'is-achieved' : undefined}>
+                className={latestGraded?.score === level ? 'is-achieved' : undefined}>
                 {level === 1 ? '🌱 Perlu Latihan Lagi' : level === 2 ? '⭐ Sudah Bisa'
                   : level === 3 ? '🌟 Bagus' : '🏆 Luar Biasa'}
-                {latestSub?.score === level ? ' ✓' : ''}
+                {latestGraded?.score === level ? ' ✓' : ''}
               </span>
             ))}
           </div>

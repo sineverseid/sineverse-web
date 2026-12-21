@@ -253,7 +253,8 @@ export async function fetchProjectReviews(projectId: string): Promise<FinalProje
 }
 
 /** Jumlah kursus Sineas Muda berbeda yang sudah diselesaikan siswa
- *  (sertifikat type='course', definisi yang sama dengan gerbang
+ *  (sertifikat type='course' berstatus valid — revoked tidak
+ *  dihitung, audit 22 Des 2026; definisi yang sama dengan gerbang
  *  Ulasan Kursus/Rating Mentor). Dipakai progres "x dari 10 kursus
  *  selesai" dan gerbang Proyek Akhir kelulusan (migrasi 185:
  *  pendaftaran hanya terbuka setelah 10 sertifikat kursus terbit). */
@@ -263,7 +264,8 @@ export async function fetchMyCompletedCourseCount(userId: string): Promise<numbe
       .from('certificates')
       .select('course_id')
       .eq('user_id', userId)
-      .eq('type', 'course'),
+      .eq('type', 'course')
+      .eq('status', 'valid'),
     supabase.from('courses').select('id,jenjang'),
   ])
   if (certs.error) throw certs.error

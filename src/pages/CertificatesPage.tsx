@@ -420,7 +420,22 @@ export function CertificatesPage() {
           ) : (
             <p>
               {graduation.completed} dari {graduation.required} kursus selesai.
-              Semua selesai? Pengajuan otomatis ke Founder — tidak perlu daftar manual.
+              {graduation.completed >= graduation.required &&
+              graduation.final_project_done === false ? (
+                <>
+                  {' '}Proyek Akhir kelulusan
+                  {graduation.final_project_status
+                    ? ` masih berstatus ${graduation.final_project_status}`
+                    : ' belum selesai/dinilai'}
+                  . Sertifikat kelulusan diajukan otomatis ke Founder
+                  setelah Proyek Akhir selesai/dinilai — tidak perlu daftar manual.
+                </>
+              ) : (
+                <>
+                  {' '}Semua selesai dan Proyek Akhir selesai/dinilai?
+                  Pengajuan otomatis ke Founder — tidak perlu daftar manual.
+                </>
+              )}
             </p>
           )}
         </div>

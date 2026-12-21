@@ -142,6 +142,10 @@ export default function FinalProjectsPage() {
       setNotice('Proyek Akhir kelulusan masih terkunci. Selesaikan dulu 10 kursus Sineas Muda sampai sertifikatnya terbit.')
       return
     }
+    if (activeProject) {
+      setNotice('Kamu sudah punya satu Proyek Akhir aktif. Selesaikan proyek itu dulu; proyek baru hanya bisa dibuat bila proyek sebelumnya ditolak.')
+      return
+    }
     if (submissionPath === 'karya_sudah_dibuat' && creditFile && !creditFile.type.startsWith('image/')) {
       setNotice('Bukti credit title harus berupa gambar (screenshot).')
       return
@@ -169,8 +173,13 @@ export default function FinalProjectsPage() {
         title: project.title,
       })
       navigate(`/proyek-akhir/${project.id}`)
-    } catch {
-      setNotice('Gagal mendaftarkan Proyek Akhir. Coba lagi.')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      setNotice(
+        msg.includes('satu Proyek Akhir aktif') || msg.includes('masih terkunci')
+          ? msg
+          : 'Gagal mendaftarkan Proyek Akhir. Coba lagi.',
+      )
     } finally {
       setCreating(false)
     }
@@ -180,6 +189,12 @@ export default function FinalProjectsPage() {
   // Dipublikasikan" hanya berisi proyek orang lain (proyek sendiri, baik
   // sebagai pemilik maupun anggota tim, sudah ada di "Proyek Saya").
   const myIds = new Set(mine.map((p) => p.id))
+  // Hanya 1 Proyek Akhir aktif (audit 22 Des 2026, migrasi 211):
+  // proyek baru hanya bila proyek sebelumnya ditolak.
+  const activeProject = mine.find((p) =>
+    ['draft', 'in_progress', 'submitted', 'under_review', 'revision', 'approved', 'published']
+      .includes(p.status),
+  ) ?? null
   const publishedOthers = published.filter((p) => !myIds.has(p.id))
   // P54: potong deskripsi panjang seperti DeadlinesPage (~120 karakter).
   const snippet = (d: string) => (d.length > 120 ? `${d.slice(0, 120).trimEnd()}…` : d)
@@ -250,8 +265,8 @@ export default function FinalProjectsPage() {
           ? 'Progres kursus belum bisa dimuat.'
           : `${completedCount} dari 10 kursus selesai.`}
         {(completedCount ?? 0) >= 10
-          ? ' Sepuluh kursus selesai — Proyek Akhir kelulusan terbuka.'
-          : ' Proyek Akhir kelulusan terbuka setelah sertifikat 10 kursus Sineas Muda terbit.'}
+          ? ' Sepuluh kursus selesai — Proyek Akhir kelulusan terbuka. Sertifikat kelulusan terbit setelah Proyek Akhir selesai/dinilai dan direview Founder.'
+          : ' Proyek Akhir kelulusan terbuka setelah sertifikat 10 kursus Sineas Muda terbit. Sertifikat kelulusan juga mensyaratkan Proyek Akhir selesai/dinilai.'}
       </p>
 
       {(completedCount ?? 0) < 10 ? (
@@ -262,6 +277,18 @@ export default function FinalProjectsPage() {
           memilih: membuat film sendiri di rumah, atau mengajukan karya yang
           sudah kamu buat (misalnya bersama teman ekskul) dengan bukti namamu
           di credit title.
+        </p>
+      </section>
+      ) : activeProject ? (
+      <section className="section" aria-label="Proyek Akhir aktif">
+        <h2>Daftarkan Proyek Akhir</h2>
+        <p className="empty">
+          Kamu sudah punya satu Proyek Akhir aktif:{' '}
+          <Link to={`/proyek-akhir/${activeProject.id}`}>{activeProject.title}</Link>
+          {' '}({FINAL_PROJECT_STATUS_LABEL[activeProject.status]}). Selesaikan
+          proyek itu dulu; proyek baru hanya bisa dibuat bila proyek
+          sebelumnya ditolak. Sertifikat kelulusan terbit setelah Proyek
+          Akhir selesai/dinilai dan direview Founder.
         </p>
       </section>
       ) : (

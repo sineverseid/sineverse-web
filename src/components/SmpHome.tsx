@@ -130,7 +130,7 @@ export default function SmpHome({
   const primary: SmpCourseProgress | null = data?.progress[0] ?? null
   const available = data?.availableCourses[0] ?? null
   const total = primary?.lessonStates.length ?? 0
-  const done = primary?.submittedLessonCount ?? 0
+  const done = primary?.completedLessonCount ?? 0
   const nextLesson = primary?.nextLesson ?? null
   const earnedBadges = primary?.badges.filter((b) => b.earned) ?? []
   const nextBadge = primary?.badges.find((b) => !b.earned) ?? null
@@ -157,7 +157,7 @@ export default function SmpHome({
   // yang masih terkunci tidak ditampilkan di Beranda (21 Des 2026).
   const submittedIds = primary?.submittedIds ?? new Set<string>()
   const tasks = (primary?.lessonStates ?? [])
-    .filter((s) => !s.locked && !s.submitted)
+    .filter((s) => !s.locked && !s.complete)
     .flatMap((s) => s.assignments)
     .filter((a) => !submittedIds.has(a.id))
     .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))
@@ -167,7 +167,7 @@ export default function SmpHome({
   }
 
   const module5 = primary?.lessonStates.filter((s) => s.module.order_index === 5) ?? []
-  const module5Done = module5.filter((s) => s.submitted).length
+  const module5Done = module5.filter((s) => s.complete).length
   const module5Started = module5.some((s) => !s.locked)
 
   const RING_CIRC = 2 * Math.PI * 42

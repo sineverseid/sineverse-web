@@ -34,7 +34,7 @@ import SmpBadgeGrid from '../components/SmpBadgeGrid'
 import SmpCourseView from '../components/SmpCourseView'
 import { isSmpStudent } from '../lib/childSafety'
 import { useAuth } from '../context/AuthContext'
-import { courseIllustration, GRADEBOOK_WEIGHTS, PASSING_GRADE, rpsWeekLabel } from '../lib/brand'
+import { courseIllustration, GRADEBOOK_WEIGHTS, PASSING_GRADE, RPS_COURSE_ORDER, rpsWeekLabel } from '../lib/brand'
 import { isSmpCourse } from '../lib/jenjang'
 import { computeSmpBadges, SMP_RUBRIC_LEVELS } from '../lib/smpBadges'
 import { fetchCilikQuizScores } from '../lib/cilikQuiz'
@@ -217,6 +217,12 @@ export default function CourseDetailPage() {
   // Posttest Cilik yang sudah dikerjakan, untuk syarat badge modul
   // (sama dengan Beranda/Profil dan server migrasi 200).
   const [cilikPosttestDone, setCilikPosttestDone] = useState<Set<string>>(new Set())
+  // Gerbang antar-kursus Sineas Muda berurutan (audit 22 Des 2026,
+  // migrasi 211): pendaftaran BARU ke Kursus N+1 wajib sertifikat
+  // valid Kursus N. Pendaftaran lama tetap bisa lanjut (grandfather
+  // server) — blok ini hanya untuk yang belum terdaftar.
+  const [myValidCertCourseIds, setMyValidCertCourseIds] = useState<Set<string> | null>(null)
+  const [prevCourseTitle, setPrevCourseTitle] = useState<string | null>(null)
   // Pengakuan Kelas Daring tersimpan (migrasi 164): kunci
   // `${lessonId}:${liveClassId}` milik siswa ini. Gagal dimuat bukan
   // fail-open — langkahnya tetap belum selesai sampai siswa mengakui
@@ -676,6 +682,45 @@ export default function CourseDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, course?.id])
 
+  useEffect(() => {
+    if (!user || !course) return
+    const idx = (RPS_COURSE_ORDER as readonly string[]).indexOf(course.id)
+    if (idx <= 0) {
+      setMyValidCertCourseIds(new Set())
+      setPrevCourseTitle(null)
+      return
+    }
+    let alive = true
+    const prevId = RPS_COURSE_ORDER[idx - 1]
+    void Promise.all([
+      supabase
+        .from('certificates')
+        .select('course_id')
+        .eq('user_id', user.id)
+        .eq('type', 'course')
+        .eq('status', 'valid'),
+      supabase.from('courses').select('title').eq('id', prevId).maybeSingle(),
+    ]).then(([certs, prev]) => {
+      if (!alive) return
+      setMyValidCertCourseIds(
+        new Set(
+          ((certs.data ?? []) as { course_id: string | null }[])
+            .map((r) => r.course_id)
+            .filter((x): x is string => Boolean(x)),
+        ),
+      )
+      setPrevCourseTitle(
+        (prev.data as { title?: string } | null)?.title ?? null,
+      )
+    }).catch(() => {
+      // Gagal cek: jangan kunci UI karena data gagal dibaca —
+      // server tetap menegakkan gerbang saat mendaftar.
+      if (alive) setMyValidCertCourseIds(new Set([prevId]))
+    })
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, course?.id])
+
   if (loading) {
     return (
       <div className="page">
@@ -708,6 +753,19 @@ export default function CourseDetailPage() {
   const isCourseMentor = user !== null && course.mentor_id !== null && course.mentor_id === user.id
   const isOtherMentor =
     profile?.role === 'mentor' && course.mentor_id !== null && course.mentor_id !== user?.id
+  const courseOrderIdx = (RPS_COURSE_ORDER as readonly string[]).indexOf(course.id)
+  const sequentialPrevId =
+    courseOrderIdx > 0 ? RPS_COURSE_ORDER[courseOrderIdx - 1] : null
+  const sequentialLocked =
+    !enrolled &&
+    profile?.role === 'siswa' &&
+    profile?.jenjang !== 'smp' &&
+    sequentialPrevId !== null &&
+    myValidCertCourseIds !== null &&
+    !myValidCertCourseIds.has(sequentialPrevId)
+  const sequentialLockMessage = sequentialLocked
+    ? `Kursus ini terkunci berurutan. Selesaikan dulu Kursus ${courseOrderIdx}: ${prevCourseTitle ?? 'kursus sebelumnya'} sampai sertifikatnya terbit, lalu daftar kursus ini.`
+    : null
   // B21: Blok nilai hanya untuk siswa terdaftar. Mentor pengampu dan
   // admin melihat ringkasan kelas (Total Siswa + Tingkat Selesai) di
   // stat-grid, bukan nilai diri sendiri yang kosong. Kursus SMP tidak
@@ -876,13 +934,13 @@ export default function CourseDetailPage() {
     // Migrasi 196: terbuka hanya setelah semua langkah pertemuan
     // sebelumnya selesai (Posttest paling akhir), dicek server.
     if (cilikUnlocked) return cilikUnlocked[allLessons[index].id] === false
+    // Cadangan sebelum jawaban server tiba: pertemuan sebelumnya
+    // harus tuntas semua langkah (lesson_progress tersinkron).
     const prev = allLessons[index - 1]
-    const prevAssignments = courseAssignments.filter((a) => a.lesson_id === prev.id)
-    if (prevAssignments.length === 0) return false
-    return !prevAssignments.every((a) => submittedAssignmentIds.has(a.id))
+    return !doneIds.has(prev.id)
   }
   const smpBadges = smpCourse
-    ? computeSmpBadges(modules, courseAssignments, submittedAssignmentIds, cilikPosttestDone)
+    ? computeSmpBadges(modules, courseAssignments, submittedAssignmentIds, cilikPosttestDone, doneIds)
     : []
   const smpFinalAssignment = smpCourse
     ? (courseAssignments.find((a) => a.kind === 'final_practice') ?? null)
@@ -898,6 +956,7 @@ export default function CourseDetailPage() {
         modules={modules}
         assignments={courseAssignments}
         submittedAssignmentIds={submittedAssignmentIds}
+        completedLessonIds={doneIds}
         locked={smpLessonLocked}
         badges={smpBadges}
         finalAssignment={smpFinalAssignment}
@@ -1278,7 +1337,7 @@ export default function CourseDetailPage() {
       // error lain tetap memakai pesan generik (mis. pesan mentah Supabase).
       const msg = err instanceof Error ? err.message : ''
       setCodeError(
-        msg.includes('daftar tunggu')
+        msg.includes('daftar tunggu') || msg.includes('terkunci berurutan')
           ? msg
           : friendlyError(err, 'Gagal mendaftar ke kursus.'),
       )
@@ -1426,6 +1485,13 @@ export default function CourseDetailPage() {
         </>
       ) : isOtherMentor ? (
         <p className="notice-box">Kursus ini diampu mentor lain.</p>
+      ) : sequentialLocked ? (
+        <>
+          <p className="notice-box notice-box--locked">🔒 {sequentialLockMessage}</p>
+          <button type="button" className="btn-mint" disabled>
+            Terkunci Berurutan
+          </button>
+        </>
       ) : (
         <>
           <button type="button" className="btn-mint" onClick={handleEnrollClick} disabled={busy}>

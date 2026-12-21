@@ -41,33 +41,13 @@ export async function fetchCilikQuizScores(userId?: string): Promise<CilikQuizSc
   }) as CilikQuizScore[]
 }
 
-export async function recordCilikQuizScore(
-  lessonId: string,
-  kind: CilikQuizKind,
-  score: number,
-  total: number,
-  answers?: Record<string, string> | null,
-  detail?: unknown[] | null,
-): Promise<{ best_score: number; total: number; attempts: number }> {
-  const { data, error } = await supabase.rpc('record_cilik_quiz_score', {
-    p_lesson_id: lessonId,
-    p_kind: kind,
-    p_score: score,
-    p_total: total,
-    p_answers: answers ?? null,
-    p_detail: detail ?? null,
-  })
-  if (error) throw error
-  const row = Array.isArray(data) ? data[0] : data
-  return row as { best_score: number; total: number; attempts: number }
-}
-
 // ---------------------------------------------------------------------------
 // Soal Pretest/Posttest Sineas Cilik dari database (diisi mentor lewat
 // Kelola Materi). Soal diambil TANPA kunci lewat RPC get_cilik_quiz;
 // penilaian di server lewat submit_cilik_quiz yang sekaligus mencatat
-// bintang. Bila RPC belum ada / soal DB kosong, pemanggil jatuh ke soal
-// bawaan platform + recordCilikQuizScore di atas.
+// bintang. Tidak ada jalur skor bebas dari klien (audit 22 Des 2026,
+// migrasi 212): record_cilik_quiz_score hanya jalur internal server,
+// soal + kunci tidak lagi ada di bundle frontend.
 //
 // Kontrak yang dipakai frontend:
 //   get_cilik_quiz(p_lesson_id, p_kind) -> baris soal
@@ -179,7 +159,8 @@ function parseDbQuestions(data: unknown): CilikDbQuestion[] {
     .map(({ id, q, options }) => ({ id, q, options }))
 }
 
-/** Soal DB satu pertemuan, atau null bila kosong/gagal (pakai bawaan). */
+/** Soal DB satu pertemuan, atau null bila kosong/gagal/terkunci.
+ *  Server menolak soal pertemuan yang masih terkunci (migrasi 212). */
 export async function fetchCilikDbQuiz(
   lessonId: string,
   kind: CilikQuizKind,
@@ -195,8 +176,8 @@ export async function fetchCilikDbQuiz(
       const questions = parseDbQuestions(data)
       if (questions.length > 0) return { questions, rpcKind }
     } catch {
-      // RPC belum ada / jaringan gagal: coba kandidat berikutnya,
-      // lalu pemanggil memakai soal bawaan.
+      // RPC gagal / pertemuan terkunci: coba kandidat berikutnya,
+      // lalu pemanggil menampilkan pesan soal belum tersedia.
     }
   }
   return null

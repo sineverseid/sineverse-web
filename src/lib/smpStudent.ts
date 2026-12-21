@@ -3,8 +3,8 @@
 // Beranda, Proyek, dan Profil siswa SMP memakai muatan yang sama:
 // kursus SMP yang diambil, modul/pertemuan berurutan, tugas +
 // pengumpulan, badge (Fase 3), dan pertemuan berikutnya menurut kunci
-// berurutan Fase 3 (pertemuan terbuka setelah tugas pertemuan
-// sebelumnya dikumpulkan). Tanpa persentase, tanpa peringkat —
+// berurutan (pertemuan terbuka setelah semua langkah pertemuan
+// sebelumnya tuntas). Tanpa persentase, tanpa peringkat —
 // kemajuan ditampilkan sebagai "x dari y tugas terkumpul" dan badge.
 //
 // Penurunan aman: sebelum migrasi 090–092 diterapkan tidak ada kursus
@@ -18,7 +18,9 @@ import {
   fetchAssignmentsForLessons,
   fetchCourseLessons,
   fetchCourses,
+  fetchDiscussionsForLessons,
   fetchEnrollments,
+  fetchLessonResourceSummaries,
   fetchModules,
   fetchSubmissions,
   supabase,
@@ -44,7 +46,13 @@ export interface SmpLessonState {
   assignments: Assignment[]
   /** Semua tugas pertemuan ini sudah dikumpulkan siswa. */
   submitted: boolean
-  /** Terkunci kunci berurutan Fase 3 (tugas pertemuan sebelumnya belum terkumpul). */
+  /** Tuntas SEMUA langkah (Pretest, Kenali, Video, Presentasi,
+   *  Modul, Penugasan, Forum 2x, Posttest) — cermin
+   *  cilik_lesson_complete server (audit 22 Des 2026). Progres,
+   *  banner selesai, dan kunci pertemuan memakai ini, bukan
+   *  tugas saja. */
+  complete: boolean
+  /** Terkunci: pertemuan sebelumnya belum tuntas semua langkah. */
   locked: boolean
 }
 
@@ -58,9 +66,12 @@ export interface SmpCourseProgress {
   badges: SmpBadge[]
   /** Skor Pretest/Posttest siswa ini di kursus ini. */
   quizScores: CilikQuizScore[]
-  /** Pertemuan berikutnya yang belum tuntas; null = semua tugas terkumpul. */
+  /** Pertemuan berikutnya yang belum tuntas semua langkah dan
+   *  tidak terkunci; null = semua pertemuan tuntas. */
   nextLesson: SmpLessonState | null
   submittedLessonCount: number
+  /** Pertemuan tuntas semua langkah (x dari 12). */
+  completedLessonCount: number
 }
 
 export interface SmpHomeData {
@@ -71,6 +82,7 @@ export interface SmpHomeData {
 
 async function loadCourseProgress(
   course: Course,
+  userId: string,
   submissions: Submission[],
   quizScores: CilikQuizScore[],
 ): Promise<SmpCourseProgress> {
@@ -78,9 +90,29 @@ async function loadCourseProgress(
     fetchModules(course.id),
     fetchCourseLessons(course.id),
   ])
-  const assignments = await fetchAssignmentsForLessons(lessons.map((l) => l.id))
-  // Sumber benar progres Sineas Cilik = tugas TERKUMPUL (bukan draf,
-  // bukan lesson_progress). Draf tidak membuka pertemuan berikutnya.
+  const lessonIds = lessons.map((l) => l.id)
+  const [assignments, discussions, resourcesByLesson, stepRows] =
+    await Promise.all([
+      fetchAssignmentsForLessons(lessonIds),
+      fetchDiscussionsForLessons(lessonIds).catch(() => []),
+      fetchLessonResourceSummaries(lessonIds).catch(
+        () => ({}) as Record<string, { kind: string; title: string; file_path?: string | null }[]>,
+      ),
+      (async (): Promise<{ lesson_id: string; step_key: string }[]> => {
+        try {
+          const { data } = await supabase
+            .from('lesson_step_progress')
+            .select('lesson_id,step_key')
+            .eq('user_id', userId)
+            .in('lesson_id', lessonIds)
+          return (data ?? []) as { lesson_id: string; step_key: string }[]
+        } catch {
+          return []
+        }
+      })(),
+    ])
+  // Ketuntasan pertemuan = semua langkah (cermin cilik_step_done
+  // server migrasi 196/212), bukan tugas saja. Draf tidak dihitung.
   const submittedIds = new Set(
     submissions.filter((s) => !s.is_draft).map((s) => s.assignment_id),
   )
@@ -90,8 +122,38 @@ async function loadCourseProgress(
   }))
   const moduleById = new Map(mods.map((m) => [m.id, m]))
 
+  const stepsByLesson = new Map<string, Set<string>>()
+  for (const r of stepRows) {
+    const set = stepsByLesson.get(r.lesson_id) ?? new Set<string>()
+    set.add(r.step_key)
+    stepsByLesson.set(r.lesson_id, set)
+  }
+  const forumByLesson = new Map<string, number>()
+  for (const d of discussions) {
+    if (d.user_id !== userId || d.moderation_status === 'ditolak') continue
+    forumByLesson.set(d.lesson_id, (forumByLesson.get(d.lesson_id) ?? 0) + 1)
+  }
+  const quizDone = (lessonId: string, kind: 'awal' | 'akhir') =>
+    quizScores.some((q) => q.lesson_id === lessonId && q.kind === kind)
+
   const lessonStates: SmpLessonState[] = lessons.map((lesson, i) => {
     const lessonAssignments = assignments.filter((a) => a.lesson_id === lesson.id)
+    const steps = stepsByLesson.get(lesson.id) ?? new Set<string>()
+    const submitted =
+      lessonAssignments.length > 0 &&
+      lessonAssignments.every((a) => submittedIds.has(a.id))
+    const hasVideoAjar = (resourcesByLesson[lesson.id] ?? []).some(
+      (r) => r.kind === 'video' && r.file_path && r.title.startsWith('Video Bahan Ajar'),
+    )
+    const complete =
+      quizDone(lesson.id, 'awal') &&
+      steps.has('kenali') &&
+      (!hasVideoAjar || steps.has('video')) &&
+      steps.has('presentasi') &&
+      steps.has('modul') &&
+      (lessonAssignments.length === 0 || submitted) &&
+      (forumByLesson.get(lesson.id) ?? 0) >= 2 &&
+      quizDone(lesson.id, 'akhir')
     return {
       lesson,
       // Modul selalu ada (lesson berasal dari modul kursus ini); fallback
@@ -105,28 +167,22 @@ async function loadCourseProgress(
       },
       meetingNumber: i + 1,
       assignments: lessonAssignments,
-      submitted:
-        lessonAssignments.length > 0 &&
-        lessonAssignments.every((a) => submittedIds.has(a.id)),
+      submitted,
+      complete,
       locked: false,
     }
   })
-  // Kunci berurutan 12 pertemuan (kumulatif, cermin trigger server
-  // migrasi 163): pertemuan i terkunci bila ADA pertemuan sebelumnya
-  // yang tugasnya belum semua terkumpul (pertemuan tanpa tugas tidak
-  // mengunci).
-  let earlierUnsubmitted = false
+  // Kunci berurutan 12 pertemuan (kumulatif, cermin
+  // smp_lesson_unlocked server): pertemuan i terkunci bila ADA
+  // pertemuan sebelumnya yang belum tuntas semua langkah.
+  let earlierIncomplete = false
   for (let i = 0; i < lessonStates.length; i += 1) {
-    lessonStates[i].locked = earlierUnsubmitted
-    if (lessonStates[i].assignments.length > 0 && !lessonStates[i].submitted) {
-      earlierUnsubmitted = true
-    }
+    lessonStates[i].locked = earlierIncomplete
+    if (!lessonStates[i].complete) earlierIncomplete = true
   }
 
   const nextLesson =
-    lessonStates.find((s) => s.assignments.length > 0 && !s.submitted) ??
-    lessonStates.find((s) => !s.submitted) ??
-    null
+    lessonStates.find((s) => !s.complete && !s.locked) ?? null
 
   return {
     course,
@@ -142,12 +198,14 @@ async function loadCourseProgress(
       new Set(
         quizScores.filter((q) => q.kind === 'akhir').map((q) => q.lesson_id),
       ),
+      new Set(lessonStates.filter((s) => s.complete).map((s) => s.lesson.id)),
     ),
     quizScores: quizScores.filter((q) =>
       lessons.some((l) => l.id === q.lesson_id),
     ),
     nextLesson,
     submittedLessonCount: lessonStates.filter((s) => s.submitted).length,
+    completedLessonCount: lessonStates.filter((s) => s.complete).length,
   }
 }
 
@@ -165,7 +223,7 @@ export async function loadSmpHomeData(userId: string): Promise<SmpHomeData> {
   const availableCourses = smpCourses.filter((c) => !enrolledIds.has(c.id))
   const quizScores = await fetchCilikQuizScores(userId).catch(() => [])
   const progress = await Promise.all(
-    enrolled.map((course) => loadCourseProgress(course, submissions, quizScores)),
+    enrolled.map((course) => loadCourseProgress(course, userId, submissions, quizScores)),
   )
   return { progress, availableCourses }
 }

@@ -32,6 +32,10 @@ interface MeetingRow {
   posttest: CilikQuizScore | null
   assignment: Assignment | null
   submission: Submission | null
+  /** Pengumpulan terakhir yang sudah dinilai mentor (bisa bukan yang
+   *  terbaru bila siswa kirim ulang sesudah dinilai — nilai lama
+   *  tidak boleh hilang dari tampilan, audit 22 Des 2026). */
+  gradedSubmission: Submission | null
   forumCount: number
   completed: boolean
   locked: boolean
@@ -95,11 +99,20 @@ export default function CilikGradebook({
         }
         // Pengumpulan terbaru yang bukan draf, sama seperti penilaian.
         const submissionByAssignment = new Map<string, Submission>()
+        // Pengumpulan terakhir yang sudah dinilai: kirim ulang sesudah
+        // dinilai tidak menyembunyikan nilai + catatan mentor lama.
+        const gradedByAssignment = new Map<string, Submission>()
         for (const s of submissions) {
           if (s.is_draft) continue
           const prev = submissionByAssignment.get(s.assignment_id)
           if (!prev || +new Date(s.submitted_at) > +new Date(prev.submitted_at)) {
             submissionByAssignment.set(s.assignment_id, s)
+          }
+          if (s.score !== null) {
+            const prevGraded = gradedByAssignment.get(s.assignment_id)
+            if (!prevGraded || +new Date(s.submitted_at) > +new Date(prevGraded.submitted_at)) {
+              gradedByAssignment.set(s.assignment_id, s)
+            }
           }
         }
         const quizByLessonKind = new Map<string, CilikQuizScore>()
@@ -123,6 +136,7 @@ export default function CilikGradebook({
           assignments,
           submittedIds,
           posttestDoneIds,
+          completedIds,
         )
         const badgeByModuleId = new Map<string, SmpBadge>()
         lessonsPerModule.forEach((x, i) => {
@@ -148,6 +162,9 @@ export default function CilikGradebook({
               assignment,
               submission: assignment
                 ? (submissionByAssignment.get(assignment.id) ?? null)
+                : null,
+              gradedSubmission: assignment
+                ? (gradedByAssignment.get(assignment.id) ?? null)
                 : null,
               forumCount: forumByLesson.get(lesson.id) ?? 0,
               completed,
@@ -219,7 +236,13 @@ export default function CilikGradebook({
           {badge && !badge.earned && <p className="muted cilik-grade-badge-progress">{badge.progressText}</p>}
           <div className="cilik-grade-rows">
             {meetings.map((m) => {
-              const rubric = m.submission ? smpRubricLevelLabel(m.submission.score) : null
+              const rubric = m.gradedSubmission
+                ? smpRubricLevelLabel(m.gradedSubmission.score)
+                : null
+              const resubmittedAfterGrading =
+                m.submission !== null &&
+                m.gradedSubmission !== null &&
+                m.submission.id !== m.gradedSubmission.id
               return (
                 <article
                   key={m.lesson.id}
@@ -243,7 +266,11 @@ export default function CilikGradebook({
                     <div>
                       <dt>Penugasan</dt>
                       <dd>
-                        {rubric ?? (m.submission ? 'Terkumpul, menunggu nilai' : '—')}
+                        {rubric
+                          ? `${rubric}${resubmittedAfterGrading ? ' · kirim ulang menunggu nilai' : ''}`
+                          : m.submission
+                            ? 'Terkumpul, menunggu nilai'
+                            : '—'}
                       </dd>
                     </div>
                     <div>
@@ -255,8 +282,10 @@ export default function CilikGradebook({
                       <dd>{scoreText(m.posttest)}</dd>
                     </div>
                   </dl>
-                  {m.submission?.feedback && (
-                    <p className="cilik-grade-feedback">Catatan mentor: {m.submission.feedback}</p>
+                  {(m.gradedSubmission?.feedback ?? m.submission?.feedback) && (
+                    <p className="cilik-grade-feedback">
+                      Catatan mentor: {m.gradedSubmission?.feedback ?? m.submission?.feedback}
+                    </p>
                   )}
                 </article>
               )

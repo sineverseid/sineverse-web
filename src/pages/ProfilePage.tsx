@@ -19,6 +19,7 @@ import {
   fetchCourseLessons,
   fetchCourses,
   fetchEnrollments,
+  fetchLessonProgress,
   fetchModules,
   fetchMyCertificates,
   fetchSubmissions,
@@ -69,6 +70,10 @@ export default function ProfilePage() {
           submissions.filter((s) => !s.is_draft).map((s) => s.assignment_id),
         )
         const quizScores = await fetchCilikQuizScores(user!.id).catch(() => [])
+        const progressRows = await fetchLessonProgress(user!.id).catch(() => [])
+        const completedIds = new Set(
+          progressRows.filter((p) => p.status === 'completed').map((p) => p.lesson_id),
+        )
         const posttestDone = new Set(
           quizScores.filter((q) => q.kind === 'akhir').map((q) => q.lesson_id),
         )
@@ -86,7 +91,7 @@ export default function ProfilePage() {
             return {
               courseId: course.id,
               courseTitle: course.title,
-              badges: computeSmpBadges(modulesWithLessons, assignments, submittedIds, posttestDone),
+              badges: computeSmpBadges(modulesWithLessons, assignments, submittedIds, posttestDone, completedIds),
             }
           }),
         )
