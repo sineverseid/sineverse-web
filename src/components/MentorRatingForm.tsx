@@ -1,9 +1,13 @@
 // Rating siswa untuk mentor pengampu kursus (migrasi 127, KPI nomor 4).
-// Hanya tampil untuk siswa terdaftar; satu rating per mentor per kursus,
-// bisa diubah. Server (RLS mentor_ratings) yang menggerbang.
+// Hanya bisa diisi setelah kursus selesai dan sertifikat kursus terbit
+// (migrasi 182, gerbang yang sama dengan Ulasan Kursus 174); sebelum
+// itu blok tampil terkunci tanpa bintang. Satu rating per mentor per
+// kursus, bisa diubah setelah terbuka. Server (RLS mentor_ratings)
+// yang menggerbang.
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { isSmpStudent } from '../lib/childSafety'
+import { hasCourseCertificate } from '../lib/courseReviews'
 import { friendlyError } from '../lib/friendlyError'
 import { fetchProfileNames, supabase } from '../lib/supabase'
 
@@ -26,6 +30,7 @@ export default function MentorRatingForm({
   // Sineas Cilik tidak memberi rating bintang ke mentor dan nama
   // mentor tidak ditampilkan ke anak (audit 19 Des 2026).
   const smp = isSmpStudent(profile)
+  const [hasCertificate, setHasCertificate] = useState<boolean | null>(null)
   const [teachers, setTeachers] = useState<Teacher[]>([])
   const [mine, setMine] = useState<Record<string, number>>({})
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -36,6 +41,10 @@ export default function MentorRatingForm({
     if (smp) return
     let cancelled = false
     async function load() {
+      const cert = await hasCourseCertificate(studentId, courseId)
+      if (cancelled) return
+      setHasCertificate(cert)
+      if (!cert) return
       const { data: coRows } = await supabase
         .from('course_teachers')
         .select('user_id')
@@ -99,7 +108,21 @@ export default function MentorRatingForm({
     }
   }
 
-  if (smp || teachers.length === 0) return null
+  if (smp || hasCertificate === null) return null
+
+  if (!hasCertificate) {
+    return (
+      <section className="section" aria-label="Rating mentor">
+        <h2>Rating Mentor</h2>
+        <p className="muted">
+          Terkunci — rating mentor terbuka setelah kursus selesai dan sertifikat
+          kursus terbit.
+        </p>
+      </section>
+    )
+  }
+
+  if (teachers.length === 0) return null
 
   return (
     <section className="section" aria-label="Rating mentor">

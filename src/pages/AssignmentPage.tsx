@@ -46,6 +46,10 @@ export default function AssignmentPage() {
   // in_progress/completed) — menutup jalan pintas tautan tugas
   // langsung. Syaratnya dibuka, bukan ditandai selesai.
   const [materiOpened, setMateriOpened] = useState<boolean | null>(null)
+  // Migrasi 182: praktik akhir terkunci sampai semua tugas mingguan
+  // terkumpul + langkah wajib pertemuan terakhir selesai. null =
+  // belum dicek (fail-closed untuk siswa).
+  const [finalUnlocked, setFinalUnlocked] = useState<boolean | null>(null)
   // Fase 3 SMP: tugas kursus SMP dinilai rubrik empat tingkat, bukan
   // nilai angka/persen. Kolom jenjang belum ada = bukan SMP.
   const [smpAssignment, setSmpAssignment] = useState(false)
@@ -76,6 +80,13 @@ export default function AssignmentPage() {
         }
         if (cancelled) return
         setAssignment(data as AssignmentRow | null)
+        if (data && (data as AssignmentRow).kind === 'final_practice') {
+          const { data: unlocked, error: rpcError } = await supabase.rpc(
+            'final_practice_unlocked',
+            { p_user: currentUser.id, p_assignment: assignmentId },
+          )
+          if (!cancelled) setFinalUnlocked(!rpcError && unlocked === true)
+        }
         // Migrasi 152: materi lesson pemilik tugas sudah dibuka?
         // Gagal cek = terkunci (fail-closed); membuka materi lalu
         // kembali ke sini akan mengecek ulang.
@@ -186,6 +197,17 @@ export default function AssignmentPage() {
   if (!assignment) return <div className="page"><p className="empty">Tugas tidak ditemukan.</p><Link to="/akademi">Kembali ke Akademi</Link></div>
 
   const latest = subs.find((s) => !s.is_draft) ?? subs[0]
+  // Praktik akhir terkunci untuk siswa yang belum memenuhi gerbang
+  // dan belum pernah mengumpulkan; admin/mentor mode pantau dan
+  // pengiriman yang sudah ada tetap bisa dibaca.
+  const finalLocked =
+    assignment.kind === 'final_practice' &&
+    !smpAssignment &&
+    !isAdmin &&
+    !isCourseMentor &&
+    enrolled === true &&
+    !latest &&
+    finalUnlocked !== true
   const nextVersion = subs.reduce((m, s) => Math.max(m, s.version ?? 1), 0) + 1
   const isLate = assignment.due_date ? new Date() > new Date(assignment.due_date) : false
 
@@ -419,6 +441,18 @@ export default function AssignmentPage() {
           Praktik akhir kursus ini. Selesaikan semua tugas mingguan dulu, lalu kirim file karyamu atau tulis tautan karyamu di catatan proses. Nilai praktik akhir minimal 70 untuk lulus kursus.
         </p>
       )}
+      {finalLocked ? (
+        <div className="notice-box">
+          <p>
+            Proyek akhir masih terkunci. Terbuka setelah semua tugas mingguan
+            terkumpul dan langkah wajib pertemuan terakhir selesai (pretest,
+            materi, video, presentasi).
+          </p>
+          <Link to={`/lesson/${assignment.lesson_id}`} className="btn btn-primary">
+            Ke Pertemuan Terakhir
+          </Link>
+        </div>
+      ) : (
       <section className="section">
         {smpAssignment ? (
           <>
@@ -461,6 +495,7 @@ export default function AssignmentPage() {
         )}
         {rubricNote && <p className="muted">{rubricNote}</p>}
       </section>
+      )}
 
       {latest && (
         <section className="section">
@@ -491,6 +526,10 @@ export default function AssignmentPage() {
       ) : enrolled !== true ? (
         <p className="notice-box">
           Tugas ini hanya bisa dikumpulkan oleh siswa yang terdaftar di kursusnya. Daftar dulu di halaman kursus, lalu kembali ke sini untuk mengumpulkan tugas.
+        </p>
+      ) : finalLocked ? (
+        <p className="notice-box">
+          Formulir pengumpulan terbuka setelah gerbang proyek akhir terpenuhi.
         </p>
       ) : (assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment && materiOpened !== true ? (
         <div className="notice-box">

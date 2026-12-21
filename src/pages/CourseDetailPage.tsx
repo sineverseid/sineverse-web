@@ -188,6 +188,9 @@ export default function CourseDetailPage() {
   // Tugas + diskusi course untuk panel tab (dimuat dari lesson course).
   const [courseAssignments, setCourseAssignments] = useState<Assignment[]>([])
   const [courseDiscussions, setCourseDiscussions] = useState<Discussion[]>([])
+  // Gerbang proyek akhir (migrasi 182): null = belum dicek (tampil
+  // terkunci, fail-closed untuk siswa), true = terbuka.
+  const [finalUnlocked, setFinalUnlocked] = useState<boolean | null>(null)
   // Baris statistik mentor/admin (22 Nov 2026): Total Siswa +
   // Tingkat Selesai dari enrollments + lesson_progress asli.
   // null = belum dimuat; students null = query gagal (tampil "—").
@@ -227,6 +230,25 @@ export default function CourseDetailPage() {
   // Klaim saya untuk course ini (bila ada) — status + alasan penolakan
   // dibutuhkan untuk menampilkan alasan dan tombol ajukan ulang (022).
   const [myClaim, setMyClaim] = useState<{ id: string; status: string; decision_note: string | null } | null>(null)
+
+  // Gerbang proyek akhir dicek ke server (migrasi 182) begitu daftar
+  // tugas kursus termuat. Gagal cek = tetap terkunci untuk siswa.
+  useEffect(() => {
+    const fin = courseAssignments.find((a) => a.kind === 'final_practice')
+    if (!fin || !user) {
+      setFinalUnlocked(null)
+      return
+    }
+    let cancelled = false
+    void supabase
+      .rpc('final_practice_unlocked', { p_user: user.id, p_assignment: fin.id })
+      .then(({ data, error: rpcError }) => {
+        if (!cancelled) setFinalUnlocked(!rpcError && data === true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [courseAssignments, user])
 
   useEffect(() => {
     if (!id) return
@@ -1397,23 +1419,39 @@ export default function CourseDetailPage() {
       </details>
     ) : null
 
-  // Proyek akhir course ini (praktik akhir), ditampilkan jelas sejak
-  // awal seperti katalog course pada umumnya. SMP punya bagian badge
-  // sendiri, jadi kartu ini hanya untuk Sineas Muda.
+  // Proyek akhir course ini (praktik akhir) adalah karya penutup:
+  // siswa tahu ada proyek akhir di akhir kursus, tetapi kartu tampil
+  // TERKUNCI sampai gerbang server terbuka (migrasi 182: semua tugas
+  // mingguan terkumpul + langkah wajib pertemuan terakhir selesai).
+  // Petunjuk rinci dan formulir kumpul tidak dibuka sebelum itu,
+  // konsisten dengan alur berurutan. SMP punya bagian badge sendiri,
+  // jadi kartu ini hanya untuk Sineas Muda. Mentor/admin mode pantau
+  // tidak dikunci (applyStepLocks false); tugas yang sudah pernah
+  // dikumpulkan tetap bisa dibuka untuk melihat nilai.
   const finalAssignment = smpCourse
     ? null
     : (courseAssignments.find((a) => a.kind === 'final_practice') ?? null)
+  const finalSubmitted =
+    finalAssignment !== null &&
+    mySubmissions.some((s) => s.assignment_id === finalAssignment.id && !s.is_draft)
+  const finalOpen = !applyStepLocks || finalSubmitted || finalUnlocked === true
   const finalProjectCard = finalAssignment ? (
     <div className="final-project-card">
       <p className="final-project-label">Proyek Akhir</p>
       <h3>{finalAssignment.title}</h3>
-      <p>
-        Karya penutup kursus. Baca petunjuknya dari awal, kerjakan setelah
-        pertemuan terakhir.
-      </p>
-      <Link to={`/tugas/${finalAssignment.id}`} className="btn btn-primary btn-small">
-        Lihat Proyek Akhir ›
-      </Link>
+      {finalOpen ? (
+        <>
+          <p>Karya penutup kursus. Kerjakan setelah pertemuan terakhir.</p>
+          <Link to={`/tugas/${finalAssignment.id}`} className="btn btn-primary btn-small">
+            Lihat Proyek Akhir ›
+          </Link>
+        </>
+      ) : (
+        <p>
+          Karya penutup kursus. Terkunci — terbuka setelah semua tugas mingguan
+          terkumpul dan langkah wajib pertemuan terakhir selesai.
+        </p>
+      )}
     </div>
   ) : null
 
@@ -1554,6 +1592,12 @@ export default function CourseDetailPage() {
   // dikumpulkan tetap bisa dibuka (melihat nilai/catatan mentor).
   const tabAssignmentLocked = (a: Assignment): string | null => {
     if (smpCourse || !applyStepLocks) return null
+    if (a.kind === 'final_practice') {
+      if (mySubmissions.some((sub) => sub.assignment_id === a.id && !sub.is_draft)) return null
+      return finalUnlocked === true
+        ? null
+        : 'semua tugas mingguan terkumpul dan langkah wajib pertemuan terakhir'
+    }
     if ((a.kind ?? 'weekly') !== 'weekly') return null
     const lesson = allLessons.find((l) => l.id === a.lesson_id)
     if (!lesson) return null
