@@ -1404,7 +1404,8 @@ export default function LessonDetailPage() {
             const key = ['materi', 'video', 'presentasi', 'referensi', 'pendukung'][step - 1]
             if (!stepDoneKeys.has(key)) {
               setStepDoneKeys((prev) => new Set(prev).add(key))
-              void supabase.rpc('mark_lesson_step_done', { p_lesson: lesson.id, p_step: key })
+              // .then() wajib: builder PostgREST malas, tanpa then RPC tidak terkirim.
+              void supabase.rpc('mark_lesson_step_done', { p_lesson: lesson.id, p_step: key }).then(() => {})
             }
           }
         }}
