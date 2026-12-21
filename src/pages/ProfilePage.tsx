@@ -11,7 +11,7 @@ import ProfilePhotoUpload from '../components/ProfilePhotoUpload'
 import SmpBadgeGrid from '../components/SmpBadgeGrid'
 import { useAuth } from '../context/AuthContext'
 import PageHeader from '../components/PageHeader'
-import { isSmpCourse, jenjangLabel, jenjangListLabel } from '../lib/jenjang'
+import { isSmpCourse } from '../lib/jenjang'
 import { computeSmpBadges } from '../lib/smpBadges'
 import type { SmpBadge } from '../lib/smpBadges'
 import {
@@ -30,14 +30,13 @@ import type { Certificate } from '../lib/types'
 import { fmtDateOnly } from '../lib/guarded'
 
 export default function ProfilePage() {
-  const { user, profile, changePassword, refreshProfile, signOut } = useAuth()
+  const { user, profile, changePassword, signOut } = useAuth()
   const [photoBroken, setPhotoBroken] = useState(false)
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [pwMessage, setPwMessage] = useState<string | null>(null)
   const [pwError, setPwError] = useState<string | null>(null)
   const [pwBusy, setPwBusy] = useState(false)
-  const [refreshMessage, setRefreshMessage] = useState<string | null>(null)
   // Badge SMP (Fase 3): null = belum dimuat / bukan siswa SMP.
   const [smpBadgeGroups, setSmpBadgeGroups] = useState<
     { courseId: string; courseTitle: string; badges: SmpBadge[] }[] | null
@@ -154,8 +153,6 @@ export default function ProfilePage() {
   // (yang terlihat live pada Mentor Uji) — pakai `||` supaya string
   // kosong/null sama-sama jatuh ke 'siswa'. Label tampil Indonesia.
   const role = profile?.role || 'siswa'
-  const ROLE_LABEL: Record<string, string> = { siswa: profile?.jenjang === 'smp' ? 'Sineas Cilik' : 'Sineas Muda', mentor: 'Mentor Sineas', admin: 'Admin', founder: 'Founder' }
-  const roleLabelShort = ROLE_LABEL[role] ?? role
   const roleLabel =
     role === 'admin'
       ? 'Admin SINEVERSE'
@@ -210,7 +207,7 @@ export default function ProfilePage() {
           </div>
         )}
         <p className="profile-name">{profile?.name ?? '—'}</p>
-        <p className="profile-sub">{roleLabel}</p>
+        <p className="profile-sub"><span className="profile-role-pill">{roleLabel}</span></p>
         <ProfilePhotoUpload />
       </div>
 
@@ -222,7 +219,6 @@ export default function ProfilePage() {
             {menuItem('/suara-siswa', 'message', 'Suara Siswa & Mentor')}
             {menuItem('/karya-smp', 'showcase', 'Karya Saya')}
             {menuItem('/proyek-smp', 'project', 'Proyek Film Solo')}
-            {menuItem('/sertifikat', 'certificate', 'Sertifikat Saya')}
             {menuItem('/notifikasi/pengaturan', 'settings', 'Pengaturan Notifikasi')}
             {menuItem('/bantuan', 'info', 'Bantuan & FAQ')}
           </>
@@ -291,7 +287,7 @@ export default function ProfilePage() {
       </ul>
 
       {isSmpStudent && (
-        <section className="section" aria-label="Badge Saya">
+        <section className="section profile-card" aria-label="Badge Saya">
           <div className="dash-section-head">
             <h2>Badge Saya</h2>
           </div>
@@ -300,9 +296,7 @@ export default function ProfilePage() {
           ) : smpBadgeGroups === null ? (
             <p className="muted">Memuat badge…</p>
           ) : smpBadgeGroups.length === 0 ? (
-            <p className="muted">
-              Belum ada kursus. Badge tampil di sini setelah kamu mulai.
-            </p>
+            <p className="muted">Belum ada kursus.</p>
           ) : (
             smpBadgeGroups.map((g) => (
               <div key={g.courseTitle}>
@@ -316,181 +310,53 @@ export default function ProfilePage() {
 
       {isSmpStudent && (
         <>
-          <section className="section" aria-label="Sertifikat penyelesaian">
-            <div className="dash-section-head">
-              <h2>Sertifikat Penyelesaian</h2>
+          <section className="section profile-card" aria-label="Sertifikat penyelesaian">
+            <div className="profile-card-head">
+              <span className="profile-card-icon"><Icon name="certificate" size={22} /></span>
+              <h2>Sertifikat</h2>
+              <span className={`profile-status-pill ${certificates && certificates.length > 0 ? 'is-ok' : 'is-wait'}`}>
+                {certificates === null ? 'Memuat…' : certificates.length > 0 ? `${certificates.length} terbit` : 'Belum terbit'}
+              </span>
             </div>
-            {certificates === null ? (
-              <p className="muted">Memuat sertifikat…</p>
-            ) : certificates.length === 0 ? (
-              <p className="muted">
-                Selesaikan semua tugas + film solo untuk dapat sertifikat. Semangat!
-              </p>
-            ) : (
-              <ul className="smp-certificate-list">
+            {certificates !== null && certificates.length === 0 && (
+              <p className="profile-card-text">Selesaikan tugas + film solo untuk dapat sertifikat.</p>
+            )}
+            {certificates !== null && certificates.length > 0 && (
+              <ul className="profile-cert-list">
                 {certificates.map((c) => (
                   <li key={c.id}>
                     <strong>{c.program_name ?? 'Sertifikat Penyelesaian SINEVERSE'}</strong>
-                    <span className="muted">
-                      {' '}
-                      · Terbit {fmtDateOnly(c.issued_at)} · Nomor {c.serial}
-                    </span>
+                    <span>Terbit {fmtDateOnly(c.issued_at)} · No. {c.serial}</span>
                   </li>
                 ))}
               </ul>
             )}
-            <p>
-              <Link to="/sertifikat">Buka halaman Sertifikat Saya</Link>
-            </p>
+            <Link to="/sertifikat" className="btn btn-primary profile-card-btn">Sertifikat Saya</Link>
           </section>
 
-          <section className="section" aria-label="Persetujuan orang tua">
-            <div className="dash-section-head">
-              <h2>Persetujuan Orang Tua/Wali</h2>
+          <section className="section profile-card" aria-label="Persetujuan orang tua">
+            <div className="profile-card-head">
+              <span className="profile-card-icon"><Icon name="shield" size={22} /></span>
+              <h2>Persetujuan Orang Tua</h2>
+              <span className={`profile-status-pill ${consentState?.state === 'disetujui' ? 'is-ok' : 'is-wait'}`}>
+                {consentState === null ? 'Memuat…' : consentState.state === 'disetujui' ? '✓ Disetujui' : consentStatusLabel(consentState.state)}
+              </span>
             </div>
-            {consentState === null ? (
-              <p className="muted">Memuat status persetujuan…</p>
-            ) : consentState.state === 'belum_aktif' ? (
-              <p>
-                Sistem izin orang tua/wali sedang disiapkan.
-              </p>
-            ) : (
-              <p>
-                Status persetujuan akunmu:{' '}
-                <strong>{consentStatusLabel(consentState.state)}</strong>. Izin ini membuat akunmu aktif dan aman.
-              </p>
-            )}
-            <p className="muted">
-              Data orang tua/wali dan kontakmu tidak tampil untuk siswa lain.
-            </p>
-            <p>
-              <Link to="/panduan-orang-tua">Panduan Orang Tua</Link> ·{' '}
-              <Link to="/kebijakan-perlindungan-anak">Kebijakan Perlindungan Anak</Link> ·{' '}
-              <Link to="/aturan-komunitas-smp">Aturan Komunitas Siswa SMP</Link>
-            </p>
+            <p className="profile-card-text">Data orang tua dan kontakmu tidak tampil untuk siswa lain.</p>
+            <div className="profile-link-row">
+              <Link to="/panduan-orang-tua">Panduan Orang Tua</Link>
+              <Link to="/kebijakan-perlindungan-anak">Perlindungan Anak</Link>
+              <Link to="/aturan-komunitas-smp">Aturan Komunitas</Link>
+            </div>
           </section>
         </>
       )}
 
-      <section className="section">
-        <div className="dash-section-head">
-          <h2>Data Akun</h2>
+      <section className="section profile-card">
+        <div className="profile-card-head">
+          <span className="profile-card-icon"><Icon name="settings" size={22} /></span>
+          <h2>Ganti Password</h2>
         </div>
-        <dl className="profile-list">
-          <div>
-            <dt>Nama</dt>
-            <dd>{profile?.name ?? '—'}</dd>
-          </div>
-          <div>
-            <dt>Email</dt>
-            <dd>{profile?.email ?? user?.email ?? '—'}</dd>
-          </div>
-          <div>
-            <dt>Peran</dt>
-            <dd>{roleLabelShort}</dd>
-          </div>
-          {role === 'siswa' && (
-            <div>
-              <dt>Jenjang</dt>
-              <dd>{jenjangLabel(profile?.jenjang)}</dd>
-            </div>
-          )}
-          {role === 'mentor' && (
-            <div>
-              <dt>Jenjang yang Diampu</dt>
-              <dd>{jenjangListLabel(profile?.jenjang_diampu)}</dd>
-            </div>
-          )}
-          {(role === 'siswa' || role === 'mentor') && (
-            <div>
-              <dt>{role === 'mentor' ? 'Sekolah / Institusi Afiliasi' : 'Sekolah'}</dt>
-              <dd>{profile?.school ?? '—'}</dd>
-            </div>
-          )}
-          {role === 'siswa' && (
-            <div>
-              <dt>Kelas</dt>
-              <dd>{profile?.kelas ?? '—'}</dd>
-            </div>
-          )}
-          {(role === 'siswa' || role === 'mentor') && (
-            <div>
-              <dt>{role === 'mentor' ? 'Bidang Keahlian & Minat' : 'Minat'}</dt>
-              <dd>
-                {profile?.interests && profile.interests.length > 0
-                  ? profile.interests.join(', ')
-                  : '—'}
-              </dd>
-            </div>
-          )}
-          {/* Data pribadi anak (tanggal lahir, jenis kelamin, telepon)
-              tidak ditampilkan di profil siswa SMP. */}
-          {role === 'siswa' && !isSmpStudent && (
-          <>
-          <div>
-            <dt>Tanggal Lahir</dt>
-            <dd>
-              {profile?.birth_date
-                ? (() => {
-                    const d = new Date(profile.birth_date)
-                    return Number.isNaN(d.getTime())
-                      ? profile.birth_date
-                      : d.toLocaleDateString('id-ID', { dateStyle: 'long' })
-                  })()
-                : '—'}
-            </dd>
-          </div>
-          <div>
-            <dt>Jenis Kelamin</dt>
-            <dd>{profile?.gender ?? '—'}</dd>
-          </div>
-          </>
-          )}
-          {!isSmpStudent && (
-          <div>
-            <dt>Telepon / WA</dt>
-            <dd>{profile?.phone ?? '—'}</dd>
-          </div>
-          )}
-          {!isSmpStudent && (
-          <div>
-            <dt>Kota</dt>
-            <dd>{profile?.city ?? '—'}</dd>
-          </div>
-          )}
-          <div>
-            <dt>Bio</dt>
-            <dd>
-              {profile?.bio?.trim() ? (
-                profile.bio
-              ) : (
-                <span className="muted">Belum ada bio.</span>
-              )}
-            </dd>
-          </div>
-        </dl>
-        {refreshMessage && <p className="notice-box">{refreshMessage}</p>}
-        <p className="muted">
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => {
-              setRefreshMessage(null)
-              void refreshProfile().then(() => setRefreshMessage('Profil dimuat ulang.'))
-            }}
-          >
-            Muat ulang profil
-          </button>
-        </p>
-        <p>
-          <Link to="/profil/edit" className="btn btn-secondary">
-            Edit Profil
-          </Link>
-        </p>
-      </section>
-
-      <section className="section">
-        <h2>Ganti Password</h2>
         <form className="form" onSubmit={handleChangePassword}>
           <label>
             Password Baru
