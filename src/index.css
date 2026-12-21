@@ -3381,49 +3381,35 @@ button.activity-toggle {
   object-position: center;
 }
 
-/* Header SMP (21 Des 2026, pilihan Arif): foto tiga siswa seragam
-   SINEVERSE semua pegang alat film di atas, panel navy teks di
-   bawah. Tanpa maskot di header Beranda. */
-.smp-dash-hero {
-  background: #172438;
-  display: flex;
-  flex-direction: column;
-}
-
+/* Header SMP (21 Des 2026): susunan sama seperti header Beranda
+   semula (satu kartu, foto latar penuh + lapisan navy miring),
+   hanya fotonya tiga siswa seragam SINEVERSE pegang lampu,
+   clapperboard, kamera. Posisi foto digeser ke kanan supaya
+   wajah siswa tidak tertutup teks di kiri. */
 .smp-dash-hero-photo {
-  display: block;
-  width: 100%;
-  height: clamp(210px, 62vw, 300px);
-  object-fit: cover;
-  object-position: center 32%;
+  width: 72%;
+  left: auto;
+  right: 0;
+  object-position: center 22%;
 }
 
-.dash-hero .smp-dash-hero-content {
-  max-width: none;
-  padding: 1.25rem 1.25rem 1.5rem;
-}
-
-.smp-dash-hero-content h1 {
-  font-size: 1.45rem;
-}
-
-.smp-dash-hero .btn-mint,
-.smp-dash-hero .btn-outline-light {
-  white-space: nowrap;
-}
-
-@media (min-width: 760px) {
+@media (max-width: 759px) {
   .smp-dash-hero-photo {
-    height: 340px;
-    object-position: center 30%;
+    width: 68%;
+    object-position: 72% 20%;
   }
 
   .dash-hero .smp-dash-hero-content {
-    max-width: 34rem;
+    max-width: 16.5rem;
+    padding: 1.25rem 1rem 1.4rem;
   }
 
   .smp-dash-hero-content h1 {
-    font-size: 1.8rem;
+    font-size: 1.28rem;
+  }
+
+  .smp-dash-hero-content p {
+    font-size: 0.92rem;
   }
 }
 

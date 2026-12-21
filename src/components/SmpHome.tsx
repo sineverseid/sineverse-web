@@ -176,12 +176,14 @@ export default function SmpHome({
 
   return (
     <>
-      <section className="dash-hero smp-dash-hero">
+      <section className="dash-hero">
         <img
           src="./sineas-cilik/header-beranda.svg"
           alt="Tiga siswa Sineas Cilik berseragam SINEVERSE memegang alat film"
-          className="smp-dash-hero-photo"
+          className="dash-hero-photo smp-dash-hero-photo"
         />
+        <div className="dash-hero-shade" aria-hidden="true" />
+        <div className="dash-hero-accent" aria-hidden="true" />
         <div className="dash-hero-content smp-dash-hero-content">
           <h1>Halo, Sineas Cilik!</h1>
           <p>{heroSub}</p>
