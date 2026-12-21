@@ -1,12 +1,11 @@
 // Dashboard siswa, dipisah dari HomePage (audit kecepatan 21 Des
 // 2026): dimuat malas hanya untuk siswa login, tamu landing tidak
 // ikut mengunduhnya di bundle awal.
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import CommunityHomeCard from './CommunityHomeCard'
 import { Link } from 'react-router-dom'
 import Icon from './icons'
 import { fmtDate, fmtDateOnly } from '../lib/guarded'
-import { fetchStudentCommunitySummary } from '../lib/studentCommunity'
-import type { StudentCommunitySummary } from '../lib/studentCommunity'
 import { topRecommendations } from '../lib/recommendations'
 import { courseIllustration, rpsWeekLabel } from '../lib/brand'
 import AnnouncementHomeCard from './AnnouncementHomeCard'
@@ -47,7 +46,6 @@ interface SiswaHomeProps {
 
 export default function SiswaHome(props: SiswaHomeProps) {
   const {
-    userId,
     profileName,
     school,
     kelas,
@@ -175,26 +173,7 @@ export default function SiswaHome(props: SiswaHomeProps) {
   // "Sekarang" ditangkap sekali saat komponen dipasang (bukan di useMemo).
   const [now] = useState(() => Date.now())
 
-  // Ringkasan Student Community (Fase 2, migrasi 063).
-  const [communitySummary, setCommunitySummary] = useState<StudentCommunitySummary | null>(null)
-  const [communitySummaryFailed, setCommunitySummaryFailed] = useState(false)
 
-  // Ringkasan komunitas dimuat terpisah dan TIDAK boleh merusak halaman:
-  // bila migrasi 063 belum ada / belum ada ruang resmi, kartu menampilkan
-  // pesan jujur.
-  useEffect(() => {
-    let cancelled = false
-    fetchStudentCommunitySummary(userId)
-      .then((s) => {
-        if (!cancelled) setCommunitySummary(s)
-      })
-      .catch(() => {
-        if (!cancelled) setCommunitySummaryFailed(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [userId])
   const upcomingEvents = useMemo(() => {
     return events
       .filter((e) => e.starts_at && new Date(e.starts_at).getTime() >= now)
@@ -398,69 +377,7 @@ export default function SiswaHome(props: SiswaHomeProps) {
         )}
       </section>
 
-      {/* Student Community (Fase 2, migrasi 063) — ruang resmi siswa +
-          mentor + admin; aktivitas terbaru + diskusi baru + unread. */}
-      <section className="section">
-        <div className="dash-section-head">
-          <h2>Komunitas Siswa</h2>
-        </div>
-        {communitySummaryFailed ? (
-          <p className="muted">
-            Ringkasan komunitas belum bisa dimuat — komunitas siswa belum aktif di server.
-          </p>
-        ) : !communitySummary ? (
-          <p className="muted">Memuat ringkasan komunitas…</p>
-        ) : !communitySummary.communityId ? (
-          <p className="muted">Ruang resmi Komunitas Siswa belum diaktifkan oleh admin.</p>
-        ) : (
-          <>
-            <p>
-              {communitySummary.newCount > 0
-                ? `${communitySummary.newCount} diskusi baru 7 hari terakhir.`
-                : 'Belum ada diskusi baru 7 hari terakhir.'}
-              {communitySummary.unread > 0
-                ? ` ${communitySummary.unread} balasan/mention belum dibaca.`
-                : ''}
-            </p>
-            {communitySummary.latest ? (
-              <p
-                className="muted"
-                style={{
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-                title={`${communitySummary.latest.authorName}: ${
-                  communitySummary.latest.title ?? communitySummary.latest.body
-                }`}
-              >
-                Terakhir dari {communitySummary.latest.authorName} ·{' '}
-                {fmtDate(communitySummary.latest.createdAt)}:{' '}
-                {communitySummary.latest.title ??
-                  communitySummary.latest.body.slice(0, 120)}
-                {!communitySummary.latest.title &&
-                communitySummary.latest.body.length > 120
-                  ? '…'
-                  : ''}
-              </p>
-            ) : (
-              <p className="muted">Belum ada postingan di komunitas.</p>
-            )}
-          </>
-        )}
-        <p>
-          <Link
-            to={
-              communitySummary?.communityId
-                ? `/komunitas/${communitySummary.communityId}`
-                : '/komunitas'
-            }
-            className="btn btn-primary"
-          >
-            Buka Komunitas Siswa
-          </Link>
-        </p>
-      </section>
+      <CommunityHomeCard variant="muda" />
 
 
       <section className="section">

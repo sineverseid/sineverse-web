@@ -36,6 +36,7 @@ import {
 } from '../lib/smpBadgeAwards'
 import SmpBadgeDetail from './SmpBadgeDetail'
 import AnnouncementHomeCard from './AnnouncementHomeCard'
+import CommunityHomeCard from './CommunityHomeCard'
 
 const QUICK_TILES: { to: string; label: string; icon: IconName }[] = [
   { to: '/akademi', label: 'Belajar', icon: 'academy' },
@@ -335,19 +336,7 @@ export default function SmpHome({
             )}
           </section>
 
-          <section className="section">
-            <div className="dash-section-head">
-              <h2>Komunitas</h2>
-            </div>
-            <p>
-              Bareng Sineas Cilik se-Indonesia. Semua postingan diperiksa; tanpa pesan pribadi.
-            </p>
-            <p>
-              <Link to="/komunitas" className="btn btn-primary">
-                Buka Komunitas
-              </Link>
-            </p>
-          </section>
+          <CommunityHomeCard variant="cilik" />
 
 
           <section className="section">

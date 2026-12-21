@@ -8628,7 +8628,7 @@ a.cilik-mission:hover { border-color: var(--film-green); }
 .community-home-visual { position:relative; flex:0 0 118px; display:flex; align-items:center; justify-content:center; }
 .community-home-visual img { width:118px; height:118px; object-fit:contain; }
 .community-home-muda .community-home-visual img, .community-home-mentor .community-home-visual img { object-fit:cover; border-radius:14px; }
-.community-home-badge { position:absolute; top:-4px; right:-4px; min-width:28px; height:28px; padding:0 7px; border-radius:999px; background:#E5484D; color:#fff; font-weight:800; font-size:.85rem; display:flex; align-items:center; justify-content:center; border:2px solid #fff; }
+.community-home-badge { position:absolute; top:-4px; left:-4px; min-width:28px; height:28px; padding:0 7px; border-radius:999px; background:#E5484D; color:#fff; font-weight:800; font-size:.85rem; display:flex; align-items:center; justify-content:center; border:2px solid #fff; }
 .community-home-body { display:flex; flex-direction:column; gap:.35rem; min-width:0; flex:1; }
 .community-home-body strong { font-size:1.15rem; line-height:1.25; }
 .community-home-tagline { color:#A3E6C4; font-weight:600; }
