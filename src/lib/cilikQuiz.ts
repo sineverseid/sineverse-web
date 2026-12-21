@@ -1,6 +1,7 @@
-// Skor Cek Awal (pretest) dan Cek Akhir (posttest) Sineas Cilik.
-// Penilaian versi anak: bintang terbaik 0–3 per tes per pertemuan,
-// tercatat di server (migrasi 193–194), tampil untuk siswa dan
+// Skor Pretest dan Posttest Sineas Cilik. Tiap tes hanya bisa
+// dikerjakan 1 kali (Arif 21 Des 2026 21:34 WIB, migrasi 203):
+// sesudah Selesai tes tertutup, yang tampil hanya nilai dan
+// pembahasannya. Tercatat di server, tampil untuk siswa dan
 // mentor, ikut syarat badge. Tanpa persen, tanpa peringkat.
 import { supabase } from './supabase'
 
@@ -12,6 +13,10 @@ export interface CilikQuizScore {
   best_score: number
   total: number
   attempts: number
+  /** Jawaban satu-satunya pengerjaan: {question_id: teks pilihan}. */
+  answers?: Record<string, string> | null
+  /** Hasil per soal satu-satunya pengerjaan (migrasi 203). */
+  detail?: CilikDbResultItem[] | null
 }
 
 /** Skor kuis satu siswa (semua pertemuan), atau semua siswa bila
@@ -19,11 +24,21 @@ export interface CilikQuizScore {
 export async function fetchCilikQuizScores(userId?: string): Promise<CilikQuizScore[]> {
   let query = supabase
     .from('cilik_quiz_scores')
-    .select('lesson_id,kind,best_score,total,attempts')
+    .select('lesson_id,kind,best_score,total,attempts,answers,detail')
   if (userId) query = query.eq('user_id', userId)
   const { data, error } = await query
   if (error) throw error
-  return (data ?? []) as CilikQuizScore[]
+  return (data ?? []).map((row) => {
+    const r = row as CilikQuizScore & { detail?: unknown }
+    return {
+      ...r,
+      detail: Array.isArray(r.detail)
+        ? r.detail
+            .map(parseDbResultItem)
+            .filter((d): d is CilikDbResultItem => d !== null)
+        : null,
+    }
+  }) as CilikQuizScore[]
 }
 
 export async function recordCilikQuizScore(
@@ -31,12 +46,16 @@ export async function recordCilikQuizScore(
   kind: CilikQuizKind,
   score: number,
   total: number,
+  answers?: Record<string, string> | null,
+  detail?: unknown[] | null,
 ): Promise<{ best_score: number; total: number; attempts: number }> {
   const { data, error } = await supabase.rpc('record_cilik_quiz_score', {
     p_lesson_id: lessonId,
     p_kind: kind,
     p_score: score,
     p_total: total,
+    p_answers: answers ?? null,
+    p_detail: detail ?? null,
   })
   if (error) throw error
   const row = Array.isArray(data) ? data[0] : data
