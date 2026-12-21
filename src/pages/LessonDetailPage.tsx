@@ -339,6 +339,11 @@ export default function LessonDetailPage() {
   // dibuka; hanya satu bagian terbuka sekali klik agar halaman tidak
   // memanjang di HP. null = semua tertutup.
   const [openStep, setOpenStep] = useState<number | null>(null)
+  // Ceklis per langkah (migrasi 181): kunci langkah yang sudah dibuka
+  // sendiri oleh siswa. Video Ajar tidak di sini — ceklisnya dari
+  // video_watch_progress >=80% (videoWatchDone).
+  const [stepDoneKeys, setStepDoneKeys] = useState<Set<string>>(new Set())
+  const [videoWatchDone, setVideoWatchDone] = useState(false)
 
   // Kunci berurutan (19 Des 2026): materi TIDAK lagi otomatis ditandai
   // mulai saat halaman lesson dibuka — itu membuat semua langkah
@@ -359,6 +364,56 @@ export default function LessonDetailPage() {
       .catch(() => { /* status apa adanya; server juga menjaga urutan */ })
     return () => { cancelled = true }
   }, [openStep, user, lesson, status, profile?.role, mentorId, quizzes, quizAttempts, quizError])
+
+  // Muat ceklis per langkah + status tontonan video lesson ini.
+  useEffect(() => {
+    if (!user || !lesson) return
+    let cancelled = false
+    void supabase
+      .from('lesson_step_progress')
+      .select('step_key')
+      .eq('user_id', user.id)
+      .eq('lesson_id', lesson.id)
+      .then(({ data }) => {
+        if (!cancelled && data) {
+          setStepDoneKeys(new Set(data.map((r: { step_key: string }) => r.step_key)))
+        }
+      })
+    const videoIds = resources
+      .filter((r) => r.kind === 'video' && r.title.startsWith('Video Ajar SINEVERSE'))
+      .map((r) => r.id)
+    if (videoIds.length > 0) {
+      void supabase
+        .from('video_watch_progress')
+        .select('lesson_resource_id, completed_at')
+        .eq('user_id', user.id)
+        .in('lesson_resource_id', videoIds)
+        .then(({ data }) => {
+          if (!cancelled && data) {
+            setVideoWatchDone(data.some((r: { completed_at: string | null }) => !!r.completed_at))
+          }
+        })
+    }
+    return () => { cancelled = true }
+  }, [user, lesson, resources])
+
+  // Buka kartu langkah 2-6 = aktivitas langkah itu sendiri: tandai
+  // langkah tersebut saja (migrasi 181), setelah Pretest selesai.
+  // Video Ajar tidak ditandai di sini; ceklisnya menunggu 80% tontonan.
+  useEffect(() => {
+    if (openStep === null || openStep < 1 || openStep > 5) return
+    if (!user || !lesson) return
+    if (profile?.role === 'admin' || profile?.role === 'founder' || mentorId === user.id) return
+    const pretests = quizzes.filter((q) => (q.kind ?? 'quiz') === 'pretest')
+    const pretestDone =
+      pretests.length === 0 || !!quizError ||
+      pretests.some((q) => quizAttempts.some((a) => a.quiz_id === q.id))
+    if (!pretestDone) return
+    const key = ['materi', 'video', 'presentasi', 'referensi', 'pendukung'][openStep - 1]
+    if (stepDoneKeys.has(key)) return
+    setStepDoneKeys((prev) => new Set(prev).add(key))
+    void supabase.rpc('mark_lesson_step_done', { p_lesson: lesson.id, p_step: key })
+  }, [openStep, user, lesson, profile?.role, mentorId, quizzes, quizAttempts, quizError, stepDoneKeys])
 
   const canModerate = profile?.role === 'mentor' || profile?.role === 'admin'
   // Mode pantau (migrasi 022): admin boleh MEMBUKA lesson untuk memantau,
@@ -436,6 +491,8 @@ export default function LessonDetailPage() {
       // (mis. "Status: Selesai" padahal lesson baru belum selesai) sampai
       // fetch progres lesson baru selesai.
       setStatus('not_started')
+      setStepDoneKeys(new Set())
+      setVideoWatchDone(false)
       setAssignments([])
       setQuizzes([])
       setQuizAttempts([])
@@ -870,7 +927,26 @@ export default function LessonDetailPage() {
   const attemptedQuiz = (list: Quiz[]) =>
     list.some((q) => quizAttempts.some((a) => a.quiz_id === q.id))
   const pretestDone = pretests.length === 0 || attemptedQuiz(pretests) || !!quizError
-  const materiDone = status === 'in_progress' || status === 'completed'
+  // Ceklis PER LANGKAH (21 Des 2026): dulu langkah 2-6 semua membaca
+  // status lesson_progress, jadi membuka Materi Inti mencentang Video,
+  // Presentasi, Referensi, dan Pendukung sekaligus. Sekarang tiap
+  // langkah hanya tercentang setelah aktivitasnya sendiri: Materi/
+  // Presentasi/Referensi/Pendukung setelah kartunya dibuka (migrasi
+  // 181), Video Ajar setelah >=80% ditonton (video_watch_progress).
+  const lessonCompleted = status === 'completed'
+  const hasVideoAjar = resources.some(
+    (r) => r.kind === 'video' && r.title.startsWith('Video Ajar SINEVERSE'),
+  )
+  const hasPresentasi = resources.some((r) => r.kind === 'pdf')
+  const materiDone = lessonCompleted || stepDoneKeys.has('materi')
+  const videoDone = lessonCompleted || videoWatchDone ||
+    (!hasVideoAjar && stepDoneKeys.has('video'))
+  const presentasiDone = lessonCompleted || stepDoneKeys.has('presentasi')
+  const referensiDone = lessonCompleted || stepDoneKeys.has('referensi')
+  const pendukungDone = lessonCompleted || stepDoneKeys.has('pendukung')
+  // Gerbang ke Tugas: materi inti + video + presentasi (bila ada).
+  // Referensi/Pendukung bacaan tambahan, tidak mengunci.
+  const materiBlockDone = materiDone && videoDone && (!hasPresentasi || presentasiDone)
   const tugasDone = assignments.length === 0 || submittedAssignment || !!assignError
   const upcomingLive = liveClasses.filter(
     (lc) => lc.scheduled_at && new Date(lc.scheduled_at).getTime() >= Date.now(),
@@ -899,10 +975,12 @@ export default function LessonDetailPage() {
   const posttestDone = posttests.length === 0 || attemptedQuiz(posttests) || !!quizError
   // Kehadiran 1 pertemuan = langkah 1 s.d. 10 (Pre Test s.d. Post Test).
   const attendanceDone =
-    pretestDone && materiDone && tugasDone && vconDone && diskusiDone && posttestDone
+    pretestDone && materiBlockDone && tugasDone && vconDone && diskusiDone && posttestDone
   const unfinishedSteps: string[] = []
   if (!pretestDone) unfinishedSteps.push('Pretest')
-  if (!materiDone) unfinishedSteps.push('Materi')
+  if (!materiDone) unfinishedSteps.push('Materi Inti')
+  else if (!videoDone) unfinishedSteps.push('Video Ajar (tonton sampai 80%)')
+  else if (hasPresentasi && !presentasiDone) unfinishedSteps.push('Presentasi')
   if (!tugasDone) unfinishedSteps.push('Penugasan Terstruktur')
   if (!vconDone) unfinishedSteps.push('Tautan Kelas Daring')
   if (!diskusiDone) unfinishedSteps.push('Forum Diskusi')
@@ -913,10 +991,10 @@ export default function LessonDetailPage() {
   // tepat sebelumnya. Tanpa ini, langkah akhir bisa terbuka hanya
   // karena Posttest kebetulan sudah dikerjakan padahal Tugas/Forum belum.
   const lockedMateri = applyLocks && !pretestDone
-  const lockedTugas = applyLocks && !(pretestDone && materiDone)
-  const lockedVcon = applyLocks && !(pretestDone && materiDone && tugasDone)
-  const lockedDiskusi = applyLocks && !(pretestDone && materiDone && tugasDone && vconDone)
-  const lockedPosttest = applyLocks && !(pretestDone && materiDone && tugasDone && vconDone && diskusiDone)
+  const lockedTugas = applyLocks && !(pretestDone && materiBlockDone)
+  const lockedVcon = applyLocks && !(pretestDone && materiBlockDone && tugasDone)
+  const lockedDiskusi = applyLocks && !(pretestDone && materiBlockDone && tugasDone && vconDone)
+  const lockedPosttest = applyLocks && !(pretestDone && materiBlockDone && tugasDone && vconDone && diskusiDone)
   // Langkah pertama yang belum selesai, untuk pesan kunci yang jujur.
   const firstUnfinished = unfinishedSteps[0] ?? 'langkah sebelumnya'
 
@@ -1750,10 +1828,10 @@ export default function LessonDetailPage() {
             terkunci, putih = terbuka-belum-selesai. */}
         <li className={flowClass(pretestDone, false)} title="Pretest">Pretest</li>
         <li className={flowClass(materiDone, lockedMateri)} title="Materi Inti SINEVERSE">Materi Inti</li>
-        <li className={flowClass(materiDone, lockedMateri)} title={videoStepLabel}>{videoStepLabel}</li>
-        <li className={flowClass(materiDone, lockedMateri)} title="Presentasi">Presentasi</li>
-        <li className={flowClass(materiDone, lockedMateri)} title="Referensi Luar">Referensi Luar</li>
-        <li className={flowClass(materiDone, lockedMateri)} title="Pendukung Lainnya">Pendukung Lainnya</li>
+        <li className={flowClass(videoDone, lockedMateri)} title={videoStepLabel}>{videoStepLabel}</li>
+        <li className={flowClass(presentasiDone, lockedMateri)} title="Presentasi">Presentasi</li>
+        <li className={flowClass(referensiDone, lockedMateri)} title="Referensi Luar">Referensi Luar</li>
+        <li className={flowClass(pendukungDone, lockedMateri)} title="Pendukung Lainnya">Pendukung Lainnya</li>
         <li className={flowClass(tugasDone, lockedTugas)} title="Penugasan Terstruktur">Tugas</li>
         <li className={flowClass(vconDone, lockedVcon)} title="Tautan Kelas Daring">Tautan Kelas Daring</li>
         <li className={flowClass(diskusiDone, lockedDiskusi)} title="Forum Diskusi">Forum</li>
@@ -1820,7 +1898,7 @@ export default function LessonDetailPage() {
       {activityCard(
         2,
         `3. ${videoStepLabel}`,
-        materiDone,
+        videoDone,
         lockedMateri,
         lockedMateri ? (
           lockBox(firstUnfinished)
@@ -1839,6 +1917,7 @@ export default function LessonDetailPage() {
                       resourceId={r.id}
                       src={r.url}
                       title={resourceLabel(r)}
+                      onCompleted={() => setVideoWatchDone(true)}
                       durationHint={
                         r.body && /^[0-9]+$/.test(r.body.trim())
                           ? Number(r.body.trim())
@@ -1904,7 +1983,7 @@ export default function LessonDetailPage() {
       {activityCard(
         3,
         '4. Presentasi',
-        materiDone,
+        presentasiDone,
         lockedMateri,
         lockedMateri ? (
           lockBox(firstUnfinished)
@@ -1932,7 +2011,7 @@ export default function LessonDetailPage() {
       {activityCard(
         4,
         '5. Referensi Luar',
-        materiDone,
+        referensiDone,
         lockedMateri,
         lockedMateri ? (
           lockBox(firstUnfinished)
@@ -1961,7 +2040,7 @@ export default function LessonDetailPage() {
       {activityCard(
         5,
         '6. Pendukung Lainnya',
-        materiDone,
+        pendukungDone,
         lockedMateri,
         lockedMateri ? (
           lockBox(firstUnfinished)

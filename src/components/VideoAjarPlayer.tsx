@@ -31,13 +31,15 @@ interface Props {
   title: string
   /** Durasi detik dari lesson_resources.body (angka) bila ada. */
   durationHint?: number | null
+  /** Dipanggil saat ceklis 80% tercapai, agar kartu langkah ikut tercentang. */
+  onCompleted?: () => void
 }
 
 const HEARTBEAT_MS = 5000
 const MAX_RANGE_PER_CALL = 10 // server menolak > 20; potong lebih kecil
 const SEEK_TOLERANCE_S = 3
 
-export default function VideoAjarPlayer({ resourceId, src, title, durationHint }: Props) {
+export default function VideoAjarPlayer({ resourceId, src, title, durationHint, onCompleted }: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [percent, setPercent] = useState(0)
   const [completed, setCompleted] = useState(false)
@@ -59,7 +61,7 @@ export default function VideoAjarPlayer({ resourceId, src, title, durationHint }
   const applyStatus = (s: WatchStatus | null) => {
     if (!s) return
     setPercent((prev) => Math.max(prev, Math.min(100, s.percent ?? 0)))
-    if (s.completed) setCompleted(true)
+    if (s.completed) { setCompleted(true); onCompleted?.() }
   }
 
   // Kirim satu rentang [from, to] (detik bulat), dipotong <= 10 detik per
