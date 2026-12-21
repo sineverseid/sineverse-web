@@ -3381,30 +3381,26 @@ button.activity-toggle {
   object-position: center;
 }
 
-/* Header SMP (21 Des 2026): gradasi navy-hijau + maskot Saka &
-   Kirana utuh di kanan, teks di kiri tidak bentrok latar. */
+/* Header SMP (21 Des 2026, pilihan Arif): foto tiga siswa seragam
+   SINEVERSE semua pegang alat film di atas, panel navy teks di
+   bawah. Tanpa maskot di header Beranda. */
 .smp-dash-hero {
-  background: linear-gradient(120deg, #172438 55%, #16865e 130%);
-  min-height: 208px;
+  background: #172438;
   display: flex;
-  align-items: center;
+  flex-direction: column;
 }
 
-.smp-dash-hero-mascot {
-  position: absolute;
-  right: 0.35rem;
-  bottom: 0;
-  z-index: 1;
-  height: 84%;
-  max-height: 280px;
-  width: auto;
-  object-fit: contain;
-  object-position: bottom right;
-  pointer-events: none;
+.smp-dash-hero-photo {
+  display: block;
+  width: 100%;
+  height: clamp(210px, 62vw, 300px);
+  object-fit: cover;
+  object-position: center 32%;
 }
 
 .dash-hero .smp-dash-hero-content {
-  max-width: 57%;
+  max-width: none;
+  padding: 1.25rem 1.25rem 1.5rem;
 }
 
 .smp-dash-hero-content h1 {
@@ -3417,12 +3413,17 @@ button.activity-toggle {
 }
 
 @media (min-width: 760px) {
-  .smp-dash-hero {
-    min-height: 300px;
+  .smp-dash-hero-photo {
+    height: 340px;
+    object-position: center 30%;
   }
 
   .dash-hero .smp-dash-hero-content {
-    max-width: 26rem;
+    max-width: 34rem;
+  }
+
+  .smp-dash-hero-content h1 {
+    font-size: 1.8rem;
   }
 }
 
