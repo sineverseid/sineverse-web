@@ -1,17 +1,19 @@
-// SINEVERSE — halaman pelajaran siswa SMP (Fase 4 tampilan siswa SMP).
+// SINEVERSE — ruang belajar Sineas Cilik: halaman pertemuan satu
+// langkah satu layar (mockup disetujui Arif 21 Des 2026).
 //
-// Mengganti alur 11 langkah lama (pretest/posttest/kuesioner) khusus
-// untuk siswa SMP di kursus SMP menjadi alur ringkas:
-// Tujuan → Materi → Aktivitas → Tugas → Kumpulkan. Teks besar dan
-// terbaca di HP. Kunci berurutan per pertemuan Fase 3 tetap
-// ditegakkan di LessonDetailPage sebelum tampilan ini dirender;
-// mentor/admin tetap memakai alur lama (alat kerja mereka).
-// Slot video yang belum ada tampil rapi sebagai "video pendamping
-// menyusul" — tanpa tautan karangan.
-import type { ReactNode } from 'react'
+// Langkah 1 Kenali: maskot pemandu, kalimat inti, kartu istilah
+// bahasa film (Long Shot, Medium Shot, Close Up, Shot Size,
+// Framing, Angle). Langkah 2 Coba Sendiri: misi ringkas di rumah.
+// Langkah 3 Kumpulkan: tugas + tautan pengumpulan. Materi panjang
+// asli tetap ada sebagai "Baca selengkapnya" opsional. Slot video
+// hanya tampil bila videonya ada. Maskot hanya di ruang belajar
+// Sineas Cilik ini. Kunci berurutan per pertemuan ditegakkan di
+// LessonDetailPage sebelum tampilan ini dirender.
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fmtDateOnly } from '../lib/guarded'
 import { parseSmpLessonContent } from '../lib/smpStudent'
+import { cilikMeeting } from '../lib/smpCilikContent'
 import type { Assignment, Lesson, LessonResource } from '../lib/types'
 
 function videoEmbed(url: string): { kind: 'youtube' | 'vimeo' | 'link'; embedUrl?: string } {
@@ -36,28 +38,6 @@ function Paragraphs({ text }: { text: string }) {
   )
 }
 
-function StepSection({
-  step,
-  title,
-  children,
-}: {
-  step: number
-  title: string
-  children: ReactNode
-}) {
-  return (
-    <section className="smp-card smp-lesson-step" aria-label={title}>
-      <h2>
-        <span className="smp-step-number" aria-hidden="true">
-          {step}
-        </span>
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
 export interface SmpLessonViewProps {
   lesson: Lesson
   courseId: string
@@ -71,6 +51,8 @@ export interface SmpLessonViewProps {
   next: Lesson | null
 }
 
+const STEP_LABELS = ['Kenali', 'Coba Sendiri', 'Kumpulkan']
+
 export default function SmpLessonView({
   lesson,
   courseId,
@@ -83,157 +65,208 @@ export default function SmpLessonView({
   prev,
   next,
 }: SmpLessonViewProps) {
+  const [step, setStep] = useState(submittedAssignment ? 3 : 1)
   const sections = parseSmpLessonContent(lesson.content)
+  const content = cilikMeeting(meetingNumber)
   const videoResource = resources.find((r) => r.kind === 'video' && r.url)
   const videoUrl = lesson.video_url || videoResource?.url || null
   const embed = videoUrl ? videoEmbed(videoUrl) : null
   const otherResources = resources.filter(
     (r) => r !== videoResource && r.title !== 'Topik diskusi' && (r.url || r.body),
   )
-
-  let step = 0
-  const nextStep = () => {
-    step += 1
-    return step
-  }
+  const headline = content?.headline ?? lesson.title
+  const core = content?.core ?? sections.tujuan ?? ''
 
   return (
-    <div className="page smp-lesson">
-      <p className="smp-eyebrow">
-        <Link to={`/course/${courseId}`}>{courseTitle}</Link>
-        {meetingNumber !== null && totalMeetings > 0
-          ? ` · Pertemuan ${meetingNumber} dari ${totalMeetings}`
-          : ''}
-      </p>
-      <h1>{lesson.title}</h1>
-      <ol className="smp-lesson-flow" aria-label="Langkah">
-        <li>Tujuan</li>
-        <li>Materi</li>
-        <li>Aktivitas</li>
-        <li>Tugas</li>
-        <li>Kumpulkan</li>
-      </ol>
+    <div className="page cilik-lesson">
+      <div className="cilik-lesson-top">
+        <p className="cilik-lesson-eyebrow">
+          <Link to={`/course/${courseId}`}>{courseTitle}</Link>
+          {meetingNumber !== null && totalMeetings > 0
+            ? ` · Pertemuan ${meetingNumber} dari ${totalMeetings}`
+            : ''}
+        </p>
+        <p className="cilik-lesson-stepcount">
+          Langkah {step} dari 3
+        </p>
+      </div>
+      <div className="cilik-step-bars" role="tablist" aria-label="Langkah pertemuan">
+        {STEP_LABELS.map((label, i) => (
+          <button
+            key={label}
+            type="button"
+            role="tab"
+            aria-selected={step === i + 1}
+            aria-label={`Langkah ${i + 1}: ${label}`}
+            className={`cilik-step-bar${step === i + 1 ? ' is-active' : step > i + 1 ? ' is-done' : ''}`}
+            onClick={() => setStep(i + 1)}
+          />
+        ))}
+      </div>
 
-      {sections.tujuan && (
-        <StepSection step={nextStep()} title="Tujuan">
-          <Paragraphs text={sections.tujuan} />
-        </StepSection>
-      )}
-
-      <StepSection step={nextStep()} title="Materi">
-        {embed?.embedUrl ? (
-          <div className="smp-video-frame">
-            <iframe
-              src={embed.embedUrl}
-              title={`Video: ${lesson.title}`}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
+      {step === 1 && (
+        <section aria-label="Kenali">
+          <h1>{headline}</h1>
+          {core && <p className="cilik-core">{core}</p>}
+          <div className="cilik-guide">
+            <img
+              className="cilik-guide-mascot"
+              src="/sineas-cilik/saka-kirana-pandu.svg"
+              alt="Saka dan Kirana memandumu"
+              width={548}
+              height={640}
             />
-          </div>
-        ) : videoUrl ? (
-          <p className="notice-box">
-            <a href={videoUrl} target="_blank" rel="noreferrer">
-              Tonton video
-            </a>
-          </p>
-        ) : (
-          <div className="smp-video-slot" role="note">
-            <strong>Video menyusul</strong>
-            <p>
-              Video sedang dibuat. Belajar dari teks di bawah ya.
+            <p className="cilik-guide-bubble">
+              Halo, Sineas Cilik! Aku Saka, ini Kirana. Yuk kenali{' '}
+              {meetingNumber === 1 || meetingNumber === 6
+                ? 'bahasa gambar film'
+                : 'materi pertemuan ini'}
+              .
             </p>
           </div>
-        )}
-        {sections.materi ? (
-          <Paragraphs text={sections.materi} />
-        ) : (
-          <p>Materi sedang dibuat mentor.</p>
-        )}
-        {otherResources.length > 0 && (
-          <>
-            <h3>Tambahan</h3>
-            <ul className="smp-resource-list">
-              {otherResources.map((r) => (
-                <li key={r.id}>
-                  {r.url ? (
-                    <a href={r.url} target="_blank" rel="noreferrer">
-                      {r.title}
-                    </a>
-                  ) : (
-                    <strong>{r.title}</strong>
-                  )}
-                  {r.body?.trim() ? <p>{r.body.trim()}</p> : null}
+
+          {embed?.embedUrl ? (
+            <div className="smp-video-frame">
+              <iframe
+                src={embed.embedUrl}
+                title={`Video: ${lesson.title}`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          ) : videoUrl ? (
+            <p className="notice-box">
+              <a href={videoUrl} target="_blank" rel="noreferrer">
+                Tonton video
+              </a>
+            </p>
+          ) : null}
+
+          {content && content.terms.length > 0 && (
+            <ul className="cilik-term-grid">
+              {content.terms.map((t) => (
+                <li key={t.term} className="cilik-term-card">
+                  <strong>{t.term}</strong>
+                  <span>{t.desc}</span>
                 </li>
               ))}
             </ul>
-          </>
-        )}
-      </StepSection>
+          )}
 
-      {sections.aktivitas && (
-        <StepSection step={nextStep()} title="Aktivitas">
-          <Paragraphs text={sections.aktivitas} />
-          <p className="muted">
-            Pakai HP-mu. Minta izin dulu sebelum merekam atau memotret orang.
-          </p>
-        </StepSection>
+          {(sections.tujuan || sections.materi || otherResources.length > 0) && (
+            <details className="cilik-read-more">
+              <summary>Baca selengkapnya</summary>
+              {sections.tujuan && (
+                <>
+                  <h2>Tujuan</h2>
+                  <Paragraphs text={sections.tujuan} />
+                </>
+              )}
+              {sections.materi && (
+                <>
+                  <h2>Materi</h2>
+                  <Paragraphs text={sections.materi} />
+                </>
+              )}
+              {otherResources.length > 0 && (
+                <ul className="smp-resource-list">
+                  {otherResources.map((r) => (
+                    <li key={r.id}>
+                      {r.url ? (
+                        <a href={r.url} target="_blank" rel="noreferrer">
+                          {r.title}
+                        </a>
+                      ) : (
+                        <strong>{r.title}</strong>
+                      )}
+                      {r.body?.trim() ? <p>{r.body.trim()}</p> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </details>
+          )}
+
+          <button type="button" className="cilik-big-btn" onClick={() => setStep(2)}>
+            Aku Paham, Lanjut
+          </button>
+          <p className="cilik-next-hint">Langkah berikutnya: coba sendiri.</p>
+        </section>
       )}
 
-      <StepSection step={nextStep()} title="Tugas">
-        {sections.tugas ? <Paragraphs text={sections.tugas} /> : null}
-        {assignments.length === 0 ? (
-          <p>Tidak ada tugas di sini.</p>
-        ) : (
-          <ul className="smp-assignment-list">
-            {assignments.map((a) => (
-              <li key={a.id}>
-                <strong>{a.title}</strong>
-                {a.due_date ? (
-                  <span className="muted"> · Batas {fmtDateOnly(a.due_date)}</span>
-                ) : null}
-                {a.description?.trim() ? <p>{a.description.trim()}</p> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="muted">
-          Mentor menilai dengan 4 tingkat: Perlu Latihan Lagi, Sudah Bisa, Bagus, Luar Biasa. Berani coba dan jujur ya.
-        </p>
-      </StepSection>
+      {step === 2 && (
+        <section aria-label="Coba Sendiri">
+          <h1>Coba Sendiri</h1>
+          <div className="cilik-mission-card">
+            <span className="cilik-mission-num" aria-hidden="true">
+              1
+            </span>
+            <div>
+              <strong>Misi di rumah</strong>
+              <p>{content?.mission ?? sections.aktivitas ?? 'Kerjakan tugas pertemuan ini.'}</p>
+            </div>
+          </div>
+          {content?.note && <p className="cilik-note">{content.note}</p>}
+          {sections.aktivitas && content && (
+            <details className="cilik-read-more">
+              <summary>Baca selengkapnya</summary>
+              <Paragraphs text={sections.aktivitas} />
+            </details>
+          )}
+          <button type="button" className="cilik-big-btn" onClick={() => setStep(3)}>
+            Sudah Coba, Lanjut
+          </button>
+          <button type="button" className="cilik-back-btn" onClick={() => setStep(1)}>
+            ← Kembali
+          </button>
+        </section>
+      )}
 
-      <StepSection step={nextStep()} title="Kumpulkan">
-        {assignments.length === 0 ? (
-          <p>Selesai. Lanjut ke pertemuan berikut.</p>
-        ) : submittedAssignment ? (
-          <>
-            <p>
+      {step === 3 && (
+        <section aria-label="Kumpulkan">
+          <h1>Kumpulkan</h1>
+          {assignments.length === 0 ? (
+            <p>Selesai. Lanjut ke pertemuan berikut.</p>
+          ) : submittedAssignment ? (
+            <div className="cilik-done-card">
               <strong>Tugas sudah terkumpul. Hebat!</strong>
-            </p>
-            <p>
-              {next
-                ? 'Pertemuan berikut sudah terbuka.'
-                : 'Ini yang terakhir. Film solo pertamamu siap tampil di Etalase SMP.'}
-            </p>
-          </>
-        ) : (
-          <>
-            <p>
-              Kumpulkan tugasmu. Setelah itu, pertemuan berikut terbuka.
-            </p>
-            <p>
-              {assignments.map((a) => (
-                <Link key={a.id} to={`/tugas/${a.id}`} className="btn btn-primary">
-                  Kumpulkan: {a.title}
-                </Link>
-              ))}
-            </p>
-          </>
-        )}
-        <p className="muted">
-          Mau bertanya? Tulis di{' '}
-          <Link to="/komunitas">komunitas pelajar SMP Indonesia</Link>. Mentor membaca dulu sebelum tampil. Tunggu sebentar ya.
-        </p>
-      </StepSection>
+              <p>
+                {next
+                  ? 'Pertemuan berikut sudah terbuka.'
+                  : 'Ini yang terakhir. Film solo pertamamu siap tampil di Etalase SMP.'}
+              </p>
+            </div>
+          ) : (
+            <>
+              <ul className="cilik-submit-list">
+                {assignments.map((a) => (
+                  <li key={a.id}>
+                    <strong>{a.title}</strong>
+                    {a.due_date ? (
+                      <span className="muted"> · Batas {fmtDateOnly(a.due_date)}</span>
+                    ) : null}
+                    {a.description?.trim() ? <p>{a.description.trim()}</p> : null}
+                    <Link to={`/tugas/${a.id}`} className="cilik-big-btn">
+                      Kumpulkan Tugas
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="cilik-next-hint">
+                Setelah terkumpul, pertemuan berikut terbuka. Mentor menilai dengan rubrik:
+                Perlu Latihan Lagi, Sudah Bisa, Bagus, Luar Biasa.
+              </p>
+            </>
+          )}
+          <p className="muted">
+            Mau bertanya? Tulis di <Link to="/komunitas">komunitas pelajar SMP Indonesia</Link>.
+            Mentor membaca dulu sebelum tampil.
+          </p>
+          <button type="button" className="cilik-back-btn" onClick={() => setStep(2)}>
+            ← Kembali
+          </button>
+        </section>
+      )}
 
       <nav className="smp-lesson-nav" aria-label="Pindah pertemuan">
         {prev ? (
@@ -244,7 +277,7 @@ export default function SmpLessonView({
           <span />
         )}
         <Link to={`/course/${courseId}`} className="btn btn-ghost">
-          Semua
+          Semua Pertemuan
         </Link>
         {next ? (
           <Link to={`/lesson/${next.id}`} className="btn btn-secondary">

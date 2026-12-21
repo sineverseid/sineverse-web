@@ -31,6 +31,8 @@ import MentorRatingForm from '../components/MentorRatingForm'
 import CourseReviewForm from '../components/CourseReviewForm'
 import Icon from '../components/icons'
 import SmpBadgeGrid from '../components/SmpBadgeGrid'
+import SmpCourseView from '../components/SmpCourseView'
+import { isSmpStudent } from '../lib/childSafety'
 import { useAuth } from '../context/AuthContext'
 import { courseIllustration, GRADEBOOK_WEIGHTS, PASSING_GRADE, rpsWeekLabel } from '../lib/brand'
 import { isSmpCourse } from '../lib/jenjang'
@@ -844,6 +846,23 @@ export default function CourseDetailPage() {
   const smpFinalAssignment = smpCourse
     ? (courseAssignments.find((a) => a.kind === 'final_practice') ?? null)
     : null
+
+  // Ruang belajar Sineas Cilik baru (21 Des 2026, mockup disetujui
+  // Arif): siswa SMP terdaftar melihat daftar misi bermaskot.
+  // Mentor/admin/tamu tetap memakai tampilan kursus biasa.
+  if (smpCourse && enrolled && isSmpStudent(profile)) {
+    return (
+      <SmpCourseView
+        course={course}
+        modules={modules}
+        assignments={courseAssignments}
+        submittedAssignmentIds={submittedAssignmentIds}
+        locked={smpLessonLocked}
+        badges={smpBadges}
+        finalAssignment={smpFinalAssignment}
+      />
+    )
+  }
 
   // Ikon per langkah — sama dengan kartu lesson (D24.1): "?" untuk kuis,
   // dokumen untuk materi, clipboard untuk tugas, tautan untuk VCON,

@@ -8346,3 +8346,83 @@ button.fd-table-row { min-height: 48px; }
   }
   .fd-header-badge { width: auto; }
 }
+
+/* --- Ruang belajar Sineas Cilik baru (21 Des 2026) ---
+   Mockup disetujui Arif: daftar misi ala Ruangguru + satu langkah
+   satu layar, maskot Saka & Kirana hanya di ruang belajar Cilik,
+   istilah bahasa film. HP 390, desktop HP 980, laptop 1280. */
+.cilik-course, .cilik-lesson { max-width: 760px; margin-left: auto; margin-right: auto; }
+.cilik-hero { display: flex; align-items: center; gap: 1rem; background: var(--navy); color: var(--soft-white); border-radius: 20px; padding: 1.25rem; overflow: hidden; }
+.cilik-hero-text { flex: 1; min-width: 0; }
+.cilik-hero-eyebrow { margin: 0; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mint); }
+.cilik-hero h1 { margin: 0.3rem 0 0.5rem; font-size: 1.9rem; line-height: 1.15; color: #fff; }
+.cilik-hero p { margin: 0 0 0.8rem; }
+.cilik-progress-pill { display: inline-block; background: var(--film-green); color: #fff; font-weight: 800; border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.9rem; }
+.cilik-hero-mascot { width: 42%; max-width: 220px; height: auto; flex: 0 0 auto; }
+.cilik-next-btn { display: flex; align-items: center; justify-content: center; gap: 0.5rem; background: var(--film-green); color: #fff; font-weight: 800; font-size: 1.05rem; border-radius: 999px; padding: 0.95rem 1.25rem; margin: 1rem 0 1.25rem; text-decoration: none; }
+.cilik-next-btn:hover { filter: brightness(1.07); }
+.cilik-all-done { background: var(--mint-soft); color: #0c5c40; font-weight: 800; border-radius: 14px; padding: 1rem; text-align: center; margin: 1rem 0 1.25rem; }
+.cilik-module h2 { font-size: 1.05rem; color: var(--navy); margin: 1.1rem 0 0.55rem; }
+.cilik-mission-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.cilik-mission { display: flex; align-items: center; gap: 0.85rem; background: #fff; border: 1px solid var(--light-grey); border-radius: 14px; padding: 0.6rem 0.8rem; text-decoration: none; color: inherit; min-height: 64px; }
+a.cilik-mission:hover { border-color: var(--film-green); }
+.cilik-mission.is-locked { opacity: 0.75; }
+.cilik-thumb { flex: 0 0 auto; width: 64px; height: 52px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--navy); }
+.cilik-thumb-mint { background: #d9f2e4; } .cilik-thumb-sky { background: #dbeafe; }
+.cilik-thumb-sun { background: #fef3c7; } .cilik-thumb-lilac { background: #ede9fe; }
+.cilik-thumb-peach { background: #ffe4d6; }
+.cilik-mission-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cilik-mission-meeting { font-size: 0.8rem; color: var(--film-green); font-weight: 700; }
+.cilik-mission-title { font-weight: 800; color: var(--navy); line-height: 1.3; }
+.cilik-status { flex: 0 0 auto; font-weight: 800; font-size: 0.88rem; border-radius: 999px; padding: 0.4rem 1rem; }
+.cilik-status.is-start { background: var(--film-green); color: #fff; }
+.cilik-status.is-locked { background: #eef1f5; color: #5b6b7f; border: 1px solid var(--light-grey); }
+.cilik-status.is-done { background: var(--mint-soft); color: #0c5c40; }
+.cilik-badges { margin-top: 1.75rem; background: #fff; border: 1px solid var(--light-grey); border-radius: 16px; padding: 1.1rem 1.15rem; }
+.cilik-badges h2 { margin-top: 0; color: var(--navy); }
+
+.cilik-lesson-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.cilik-lesson-eyebrow { margin: 0; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--film-green); }
+.cilik-lesson-eyebrow a { color: inherit; }
+.cilik-lesson-stepcount { margin: 0; font-weight: 700; color: #5b6b7f; white-space: nowrap; }
+.cilik-step-bars { display: flex; gap: 0.5rem; margin: 0.7rem 0 1.2rem; }
+.cilik-step-bar { flex: 1; height: 10px; border: 0; border-radius: 999px; background: #dfe6ee; cursor: pointer; padding: 0; }
+.cilik-step-bar.is-active { background: var(--film-green); }
+.cilik-step-bar.is-done { background: var(--mint); }
+.cilik-lesson h1 { font-size: 1.9rem; line-height: 1.2; color: var(--navy); margin: 0 0 0.35rem; }
+.cilik-core { font-size: 1.1rem; color: #41546c; margin: 0 0 1rem; }
+.cilik-guide { display: flex; align-items: center; gap: 0.9rem; background: #e8f6ee; border-radius: 18px; padding: 0.9rem 1rem; margin-bottom: 1rem; }
+.cilik-guide-mascot { width: 104px; height: auto; flex: 0 0 auto; }
+.cilik-guide-bubble { background: #fff; border-radius: 14px; padding: 0.85rem 1rem; margin: 0; font-weight: 700; color: var(--navy); line-height: 1.45; }
+.cilik-term-grid { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.7rem; }
+.cilik-term-card { background: #fff; border: 1px solid var(--light-grey); border-radius: 14px; padding: 0.9rem; display: flex; flex-direction: column; gap: 0.3rem; text-align: center; }
+.cilik-term-card strong { color: var(--navy); letter-spacing: 0.04em; }
+.cilik-term-card span { color: #41546c; font-size: 0.92rem; line-height: 1.4; }
+.cilik-read-more { background: #fff; border: 1px solid var(--light-grey); border-radius: 14px; padding: 0.85rem 1rem; margin-bottom: 1rem; line-height: 1.65; }
+.cilik-read-more summary { font-weight: 800; color: var(--film-green); cursor: pointer; }
+.cilik-read-more h2 { font-size: 1.05rem; color: var(--navy); }
+.cilik-big-btn { display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; background: var(--film-green); color: #fff; font-weight: 800; font-size: 1.08rem; border: 0; border-radius: 999px; padding: 1rem 1.25rem; cursor: pointer; text-decoration: none; margin: 0.5rem 0; }
+.cilik-big-btn:hover { filter: brightness(1.07); }
+.cilik-back-btn { display: block; margin: 0.4rem auto; background: none; border: 0; color: var(--film-green); font-weight: 800; font-size: 1rem; cursor: pointer; padding: 0.5rem 1rem; }
+.cilik-next-hint { text-align: center; color: #5b6b7f; }
+.cilik-mission-card { display: flex; gap: 0.9rem; align-items: flex-start; background: #fff; border: 1px solid var(--light-grey); border-radius: 16px; padding: 1.1rem; margin-bottom: 0.8rem; }
+.cilik-mission-card p { margin: 0.3rem 0 0; font-size: 1.05rem; line-height: 1.55; }
+.cilik-mission-num { flex: 0 0 auto; width: 2.2rem; height: 2.2rem; border: 2px solid var(--film-green); color: var(--film-green); border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; }
+.cilik-note { background: #fff7dd; border-radius: 12px; padding: 0.85rem 1rem; font-weight: 700; color: var(--navy); }
+.cilik-done-card { background: var(--mint-soft); border-radius: 16px; padding: 1.1rem; color: #0c5c40; }
+.cilik-submit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.cilik-submit-list li { background: #fff; border: 1px solid var(--light-grey); border-radius: 16px; padding: 1.1rem; line-height: 1.6; }
+
+@media (min-width: 980px) {
+  .cilik-course, .cilik-lesson { max-width: 980px; }
+  .cilik-hero { padding: 1.75rem 2rem; }
+  .cilik-hero h1 { font-size: 2.4rem; }
+  .cilik-hero-mascot { max-width: 280px; }
+  .cilik-modules { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.5rem; align-items: start; }
+  .cilik-guide-mascot { width: 140px; }
+  .cilik-lesson h1 { font-size: 2.3rem; }
+}
+@media (min-width: 1280px) {
+  .cilik-course { max-width: 1100px; }
+  .cilik-lesson { max-width: 980px; }
+}
