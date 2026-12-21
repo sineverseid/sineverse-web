@@ -89,6 +89,17 @@ export interface Module {
   release_label?: string | null
 }
 
+/** Isi ringkas Sineas Cilik yang diisi mentor (lessons.mentor_content
+ *  jsonb). Siswa membaca ini lebih dulu; kosong = teks bawaan platform. */
+export interface MentorContent {
+  headline?: string | null
+  core?: string | null
+  mission?: string | null
+  note?: string | null
+  forum?: string | null
+  goal?: string | null
+}
+
 export interface Lesson {
   id: string
   module_id: string
@@ -96,6 +107,8 @@ export interface Lesson {
   order_index: number
   video_url: string | null
   content: string | null
+  /** Materi ringkas dari mentor (Sineas Cilik). Belum ada kolom = undefined. */
+  mentor_content?: MentorContent | null
   created_at: string
   lesson_code?: string | null
   /** Tanggal + jam penutupan forum diskusi pertemuan ini (migrasi 087,

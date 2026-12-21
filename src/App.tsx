@@ -73,6 +73,7 @@ const MentorRubricsPage = lazy(() => import('./pages/MentorRubricsPage'))
 const MentorVideosPage = lazy(() => import('./pages/MentorVideosPage'))
 const MentorAnalyticsPage = lazy(() => import('./pages/MentorAnalyticsPage'))
 const MentorCourseBuilderPage = lazy(() => import('./pages/MentorCourseBuilderPage'))
+const MentorKelolaMateriPage = lazy(() => import('./pages/MentorKelolaMateriPage'))
 const MentorDiscussionsPage = lazy(() => import('./pages/MentorDiscussionsPage'))
 const MentorGroupPage = lazy(() => import('./pages/MentorGroupPage'))
 const MentorStudentsPage = lazy(() => import('./pages/MentorStudentsPage'))
@@ -301,6 +302,14 @@ export default function App() {
               element={
                 <RoleRoute roles={['mentor', 'admin']}>
                   <MentorCourseBuilderPage />
+                </RoleRoute>
+              }
+            />
+            <Route
+              path="mentor/kelola-materi"
+              element={
+                <RoleRoute roles={['mentor', 'admin']}>
+                  <MentorKelolaMateriPage />
                 </RoleRoute>
               }
             />

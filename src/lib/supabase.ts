@@ -665,6 +665,15 @@ async function assertCourseTeacherOrAdmin(courseId: string, action: string): Pro
   }
   if (!course) return
   if (course.mentor_id !== null && course.mentor_id === userId) return
+  // Mentor pendamping (course_teachers) juga pengampu: boleh menulis
+  // konten kursusnya, sama seperti RLS server.
+  const { data: coTeacher } = await supabase
+    .from('course_teachers')
+    .select('course_id')
+    .eq('course_id', courseId)
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (coTeacher) return
   const role = await userRole(userId)
   if (role === null) return
   if (role === 'admin') return

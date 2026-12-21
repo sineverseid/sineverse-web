@@ -16,8 +16,12 @@ import { CILIK_DETAIL } from '../lib/smpCilikDetail'
 import type { CilikQuizQ } from '../lib/smpCilikDetail'
 import { CILIK_PRETEST } from '../lib/smpCilikPretest'
 import { CILIK_PRETEST_EXTRA, CILIK_POSTTEST_EXTRA } from '../lib/smpCilikQuestions'
-import { fetchCilikQuizScores, recordCilikQuizScore } from '../lib/cilikQuiz'
-import type { CilikQuizKind, CilikQuizScore } from '../lib/cilikQuiz'
+import {
+  fetchCilikDbQuiz, fetchCilikQuizScores, recordCilikQuizScore, submitCilikDbQuiz,
+} from '../lib/cilikQuiz'
+import type {
+  CilikDbQuiz, CilikDbSubmitResult, CilikQuizKind, CilikQuizScore,
+} from '../lib/cilikQuiz'
 import { useAuth } from '../context/AuthContext'
 import {
   addSubmissionFiles,
@@ -76,6 +80,16 @@ function Paragraphs({ text }: { text: string }) {
   )
 }
 
+/** Satu soal siap tampil. Soal DB: answer = -1 (kunci hanya di server),
+ *  verdict + penjelasan datang dari hasil submit_cilik_quiz. */
+interface QuizItem {
+  id?: string
+  q: string
+  options: string[]
+  answer: number
+  why: string
+}
+
 export interface SmpLessonViewProps {
   lesson: Lesson
   courseId: string
@@ -126,6 +140,10 @@ export default function SmpLessonView({
   const [quizIndex, setQuizIndex] = useState<Record<CilikQuizKind, number>>({ awal: 0, akhir: 0 })
   const [quizConfirm, setQuizConfirm] = useState<Set<CilikQuizKind>>(new Set())
   const [quizError, setQuizError] = useState<string | null>(null)
+  // Soal dari DB (diisi mentor). undefined = belum dimuat, null = tidak
+  // ada soal DB / RPC gagal -> soal bawaan platform yang dipakai.
+  const [dbQuiz, setDbQuiz] = useState<Partial<Record<CilikQuizKind, CilikDbQuiz | null>>>({})
+  const [dbResult, setDbResult] = useState<Partial<Record<CilikQuizKind, CilikDbSubmitResult | null>>>({})
   const [timeLeft, setTimeLeft] = useState<Record<CilikQuizKind, number | null>>({ awal: null, akhir: null })
   const [forumCount, setForumCount] = useState(0)
   const [mySubs, setMySubs] = useState<Submission[]>([])
@@ -184,17 +202,40 @@ export default function SmpLessonView({
     return () => { alive = false }
   }, [user, lesson.id])
 
+  useEffect(() => {
+    let alive = true
+    void Promise.all([
+      fetchCilikDbQuiz(lesson.id, 'awal'),
+      fetchCilikDbQuiz(lesson.id, 'akhir'),
+    ]).then(([awal, akhir]) => {
+      if (alive) setDbQuiz({ awal, akhir })
+    }).catch(() => {
+      if (alive) setDbQuiz({ awal: null, akhir: null })
+    })
+    return () => { alive = false }
+  }, [lesson.id])
+
   const markDone = useCallback((key: string) => {
     setDoneSteps((prev) => new Set(prev).add(key))
     void supabase.rpc('mark_lesson_step_done', { p_lesson: lesson.id, p_step: key }).then(() => {})
   }, [lesson.id])
 
-  const pretestQs = meetingNumber !== null
+  const hardcodedPretest: CilikQuizQ[] = meetingNumber !== null
     ? [...(CILIK_PRETEST[meetingNumber] ?? []), ...(CILIK_PRETEST_EXTRA[meetingNumber] ?? [])]
     : []
-  const posttestQs = meetingNumber !== null
+  const hardcodedPosttest: CilikQuizQ[] = meetingNumber !== null
     ? [...(detail?.quiz ?? []), ...(CILIK_POSTTEST_EXTRA[meetingNumber] ?? [])]
     : []
+  // DB-first: soal mentor di DB menang; kosong/gagal -> bawaan.
+  const toItems = (kind: CilikQuizKind, fallback: CilikQuizQ[]): QuizItem[] => {
+    const db = dbQuiz[kind]
+    if (db && db.questions.length > 0) {
+      return db.questions.map((qq) => ({ id: qq.id, q: qq.q, options: qq.options, answer: -1, why: '' }))
+    }
+    return fallback.map((qq) => ({ q: qq.q, options: qq.options, answer: qq.answer, why: qq.why }))
+  }
+  const pretestQs = toItems('awal', hardcodedPretest)
+  const posttestQs = toItems('akhir', hardcodedPosttest)
 
   const videoResource = resources.find(
     (r) => r.kind === 'video' && r.file_path && r.title.startsWith('Video Bahan Ajar'),
@@ -226,35 +267,110 @@ export default function SmpLessonView({
     setStep(n)
   }
 
-  const scoreOf = (kind: CilikQuizKind, qs: CilikQuizQ[]) =>
-    qs.filter((qq, i) => quizPick[kind][i] === qq.answer).length
+  const scoreOf = (kind: CilikQuizKind, qs: QuizItem[]) =>
+    qs.filter((qq, i) => qq.answer >= 0 && quizPick[kind][i] === qq.answer).length
 
-  const recordQuiz = useCallback(async (kind: CilikQuizKind, qs: CilikQuizQ[]) => {
+  // Skor cadangan bila submit DB gagal: cocokkan teks soal DB dengan
+  // soal bawaan pertemuan ini (seed DB berasal dari soal yang sama).
+  const fallbackScoreOf = (kind: CilikQuizKind, qs: QuizItem[]) => {
+    const pool = [...hardcodedPretest, ...hardcodedPosttest]
+    return qs.filter((qq, i) => {
+      const picked = quizPick[kind][i]
+      if (picked === undefined) return false
+      if (qq.answer >= 0) return picked === qq.answer
+      const match = pool.find((h) => h.q === qq.q)
+      return match !== undefined && qq.options[picked] === match.options[match.answer]
+    }).length
+  }
+
+  const recordQuiz = useCallback(async (kind: CilikQuizKind, qs: QuizItem[]) => {
     if (quizRecorded.has(kind)) return
     setQuizFinished((prev) => new Set(prev).add(kind))
     setQuizConfirm((prev) => { const n = new Set(prev); n.delete(kind); return n })
     setQuizRecorded((prev) => new Set(prev).add(kind))
     setQuizError(null)
+    const db = dbQuiz[kind]
     try {
-      const saved = await recordCilikQuizScore(lesson.id, kind, scoreOf(kind, qs), qs.length)
-      setQuizScores((prev) => ({ ...prev, [kind]: { lesson_id: lesson.id, kind, ...saved } }))
+      if (db && db.questions.length > 0) {
+        // Soal DB: server menilai, memberi detail benar/salah +
+        // penjelasan, dan mencatat bintang.
+        const result = await submitCilikDbQuiz(lesson.id, db, quizPick[kind])
+        setDbResult((prev) => ({ ...prev, [kind]: result }))
+        setQuizScores((prev) => ({
+          ...prev,
+          [kind]: {
+            lesson_id: lesson.id,
+            kind,
+            best_score: result.bestScore ?? Math.max(prev[kind]?.best_score ?? 0, result.score),
+            total: result.total,
+            attempts: result.attempts ?? (prev[kind]?.attempts ?? 0) + 1,
+          },
+        }))
+      } else {
+        const saved = await recordCilikQuizScore(lesson.id, kind, scoreOf(kind, qs), qs.length)
+        setQuizScores((prev) => ({ ...prev, [kind]: { lesson_id: lesson.id, kind, ...saved } }))
+      }
       markDone(kind === 'awal' ? 'pretest' : 'posttest')
     } catch (e) {
+      if (db && db.questions.length > 0) {
+        // RPC DB gagal: jangan sampai langkah macet — catat skor lewat
+        // jalur lama dengan skor cadangan dari soal bawaan.
+        try {
+          const fallbackScore = fallbackScoreOf(kind, qs)
+          // Detail benar/salah dari soal bawaan yang teksnya sama,
+          // supaya hasil tetap jelas walau RPC DB gagal.
+          const pool = [...hardcodedPretest, ...hardcodedPosttest]
+          setDbResult((prev) => ({
+            ...prev,
+            [kind]: {
+              score: fallbackScore,
+              total: qs.length,
+              bestScore: null,
+              attempts: null,
+              detail: qs.map((qq, i) => {
+                const match = pool.find((h) => h.q === qq.q)
+                const picked = quizPick[kind][i]
+                return {
+                  id: qq.id ?? null,
+                  correct: match !== undefined && picked !== undefined
+                    ? qq.options[picked] === match.options[match.answer]
+                    : null,
+                  correctIndex: match ? qq.options.indexOf(match.options[match.answer]) : null,
+                  correctAnswer: match ? match.options[match.answer] : null,
+                  explanation: match?.why ?? '',
+                }
+              }),
+            },
+          }))
+          const saved = await recordCilikQuizScore(
+            lesson.id, kind, fallbackScore, qs.length,
+          )
+          setQuizScores((prev) => ({ ...prev, [kind]: { lesson_id: lesson.id, kind, ...saved } }))
+          markDone(kind === 'awal' ? 'pretest' : 'posttest')
+          return
+        } catch { /* jatuh ke pesan gagal di bawah */ }
+      }
       setQuizRecorded((prev) => { const n = new Set(prev); n.delete(kind); return n })
       setQuizError(e instanceof Error ? e.message : 'Skor belum tersimpan. Coba lagi ya.')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lesson.id, quizPick, quizRecorded, markDone])
+  }, [lesson.id, quizPick, quizRecorded, markDone, dbQuiz])
 
   // Timer: 1 menit per soal. Waktu habis = jawaban terkirim otomatis.
   const timerRef = useRef<Record<CilikQuizKind, number | null>>({ awal: null, akhir: null })
+  const timerTotalRef = useRef<Record<CilikQuizKind, number>>({ awal: 0, akhir: 0 })
   useEffect(() => {
     const kind: CilikQuizKind | null = step === 1 ? 'awal' : step === 5 ? 'akhir' : null
     if (!kind || quizFinished.has(kind)) return
     const qs = kind === 'awal' ? pretestQs : posttestQs
     if (qs.length === 0) return
-    if (timerRef.current[kind] === null) {
+    const answeredYet = Object.keys(quizPick[kind]).length > 0
+    if (timerRef.current[kind] === null
+      || (!answeredYet && timerTotalRef.current[kind] !== qs.length)) {
+      // Soal DB yang baru termuat bisa mengubah jumlah soal: timer
+      // mengikuti jumlah terbaru selama belum ada jawaban.
       timerRef.current[kind] = qs.length * 60
+      timerTotalRef.current[kind] = qs.length
       setTimeLeft((p) => ({ ...p, [kind]: qs.length * 60 }))
     }
     const iv = window.setInterval(() => {
@@ -270,12 +386,13 @@ export default function SmpLessonView({
     }, 1000)
     return () => window.clearInterval(iv)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, quizFinished])
+  }, [step, quizFinished, dbQuiz])
 
   // Hasil, tanda benar/salah, dan penjelasan HANYA tampil setelah siswa
   // memilih Selesai (atau timer habis) — Arif 21 Des 20:33 WIB.
-  const renderQuiz = (kind: CilikQuizKind, qs: CilikQuizQ[]) => {
-    const score = scoreOf(kind, qs)
+  const renderQuiz = (kind: CilikQuizKind, qs: QuizItem[]) => {
+    const result = dbResult[kind] ?? null
+    const score = result ? result.score : scoreOf(kind, qs)
     const saved = quizScores[kind]
     const left = timeLeft[kind]
     const finished = quizFinished.has(kind)
@@ -292,12 +409,14 @@ export default function SmpLessonView({
       void recordQuiz(kind, qs)
     }
     const retry = () => {
+      setDbResult((prev) => ({ ...prev, [kind]: null }))
       setQuizPick((prev) => ({ ...prev, [kind]: {} }))
       setQuizRecorded((prev) => { const n = new Set(prev); n.delete(kind); return n })
       setQuizFinished((prev) => { const n = new Set(prev); n.delete(kind); return n })
       setQuizConfirm((prev) => { const n = new Set(prev); n.delete(kind); return n })
       setQuizIndex((prev) => ({ ...prev, [kind]: 0 }))
       timerRef.current[kind] = qs.length * 60
+      timerTotalRef.current[kind] = qs.length
       setTimeLeft((p) => ({ ...p, [kind]: qs.length * 60 }))
     }
     return (
@@ -324,7 +443,7 @@ export default function SmpLessonView({
               <strong>{qi + 1}. {qq.q}</strong>
               <div className="cilik-quiz-options">
                 {qq.options.map((opt, oi) => (
-                  <button key={opt} type="button" aria-pressed={quizPick[kind][qi] === oi}
+                  <button key={`${opt}-${oi}`} type="button" aria-pressed={quizPick[kind][qi] === oi}
                     className={quizPick[kind][qi] === oi ? 'is-picked' : ''}
                     onClick={() => setQuizPick((prev) => ({
                       ...prev, [kind]: { ...prev[kind], [qi]: oi },
@@ -385,23 +504,34 @@ export default function SmpLessonView({
             </div>
             {qs.map((q, i) => {
               const picked = quizPick[kind][i]
-              const isRight = picked === q.answer
+              // Detail server (soal DB) dicocokkan per id soal, lalu urutan.
+              const det = result
+                ? result.detail.find((d) => d.id !== null && d.id === q.id) ?? result.detail[i]
+                : undefined
+              const correctIndex = det
+                ? det.correctIndex
+                  ?? (det.correctAnswer ? q.options.indexOf(det.correctAnswer) : -1)
+                : q.answer
+              const isRight = det?.correct ?? (picked !== undefined && picked === correctIndex)
+              const why = det?.explanation || q.why
               return (
-                <div key={q.q} className="cilik-quiz-card">
+                <div key={`${q.id ?? q.q}-${i}`} className="cilik-quiz-card">
                   <strong>{i + 1}. {q.q}</strong>
                   <p className={`cilik-quiz-verdict${isRight ? ' is-right' : ' is-wrong'}`}>
                     {isRight ? '✓ Jawabanmu benar' : picked === undefined ? '✗ Belum dijawab' : '✗ Jawabanmu belum tepat'}
                   </p>
                   <div className="cilik-quiz-options">
                     {q.options.map((opt, oi) => (
-                      <button key={opt} type="button" disabled
-                        className={oi === q.answer ? 'is-correct' : picked === oi ? 'is-wrong' : ''}>
-                        {oi === q.answer ? '✓ ' : picked === oi ? '✗ ' : ''}{opt}
+                      <button key={`${opt}-${oi}`} type="button" disabled
+                        className={oi === correctIndex ? 'is-correct' : picked === oi ? 'is-wrong' : ''}>
+                        {oi === correctIndex ? '✓ ' : picked === oi ? '✗ ' : ''}{opt}
                       </button>
                     ))}
                   </div>
-                  {!isRight && <p className="cilik-quiz-why">Jawaban yang benar: <strong>{q.options[q.answer]}</strong></p>}
-                  <p className="cilik-quiz-why">Penjelasan: {q.why}</p>
+                  {!isRight && correctIndex >= 0 && q.options[correctIndex] && (
+                    <p className="cilik-quiz-why">Jawaban yang benar: <strong>{q.options[correctIndex]}</strong></p>
+                  )}
+                  {why && <p className="cilik-quiz-why">Penjelasan: {why}</p>}
                 </div>
               )
             })}
@@ -413,8 +543,17 @@ export default function SmpLessonView({
 
   const sections = parseSmpLessonContent(lesson.content)
   const content = cilikMeeting(meetingNumber)
-  const headline = content?.headline ?? lesson.title
-  const core = content?.core ?? sections.tujuan ?? ''
+  // Materi mentor (DB) menang atas teks bawaan; istilah visual + detail
+  // konsep tetap bawaan platform.
+  const mc = lesson.mentor_content ?? null
+  const mcText = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null)
+  const headline = mcText(mc?.headline) ?? content?.headline ?? lesson.title
+  const core = mcText(mc?.core) ?? content?.core ?? sections.tujuan ?? ''
+  const mission = mcText(mc?.mission) ?? content?.mission ?? sections.aktivitas
+    ?? 'Kerjakan tugas pertemuan ini.'
+  const missionNote = mcText(mc?.note) ?? content?.note ?? null
+  const goal = mcText(mc?.goal) ?? detail?.goal ?? null
+  const forumPrompt = mcText(mc?.forum) ?? detail?.forum ?? null
   const presentasiDone = doneSteps.has('presentasi')
   const modulDone = doneSteps.has('modul')
   const videoDone = !videoResource || doneSteps.has('video') || videoDoneLocal
@@ -624,12 +763,12 @@ export default function SmpLessonView({
               ))}
             </ul>
           )}
-          {(sections.tujuan || sections.materi) && (
+          {(sections.tujuan || sections.materi || goal) && (
             <details className="cilik-read-more">
               <summary>Baca selengkapnya</summary>
               {detail ? (
                 <div className="cilik-detail">
-                  <h2>Tujuan pertemuan ini</h2><p>{detail.goal}</p>
+                  <h2>Tujuan pertemuan ini</h2><p>{goal ?? detail.goal}</p>
                   {detail.concepts.map((konsep) => (
                     <article key={konsep.title} className="cilik-concept">
                       <h3>{konsep.title}</h3>
@@ -647,7 +786,9 @@ export default function SmpLessonView({
                 </div>
               ) : (
                 <>
-                  {sections.tujuan && (<><h2>Tujuan</h2><Paragraphs text={sections.tujuan} /></>)}
+                  {(goal || sections.tujuan) && (
+                    <><h2>Tujuan</h2><Paragraphs text={goal ?? sections.tujuan ?? ''} /></>
+                  )}
                   {sections.materi && (<><h2>Materi</h2><Paragraphs text={sections.materi} /></>)}
                 </>
               )}
@@ -711,10 +852,10 @@ export default function SmpLessonView({
             <span className="cilik-mission-num" aria-hidden="true">1</span>
             <div>
               <strong>Misi di rumah</strong>
-              <p>{content?.mission ?? sections.aktivitas ?? 'Kerjakan tugas pertemuan ini.'}</p>
+              <p>{mission}</p>
             </div>
           </div>
-          {content?.note && <p className="cilik-note">{content.note}</p>}
+          {missionNote && <p className="cilik-note">{missionNote}</p>}
           {sections.aktivitas && content && (
             <details className="cilik-read-more">
               <summary>Baca selengkapnya</summary>
@@ -739,8 +880,8 @@ export default function SmpLessonView({
         <section aria-label="Forum Diskusi">
           <h1>Forum Diskusi 💬</h1>
           <p className="cilik-core">Tulis 2 tanggapan. Boleh tambah gambar/file.</p>
-          {detail && (
-            <CilikForum lessonId={lesson.id} prompt={detail.forum}
+          {forumPrompt && (
+            <CilikForum lessonId={lesson.id} prompt={forumPrompt}
               onMyCountChange={(count) => {
                 setForumCount(count)
                 if (count >= 2) markDone('forum')
