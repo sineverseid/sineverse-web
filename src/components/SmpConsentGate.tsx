@@ -41,11 +41,13 @@ const ALLOWED_PREFIXES = [
 const SMP_BLOCKED_PREFIXES = ['/mentors', '/jam-kantor', '/kru', '/proyek']
 
 // Menu Sineas Cilik: Beranda, Belajar, Komunitas, Proyek (solo),
-// Karya, Profil. Rute di luar menu tetap tertutup untuk akses
-// langsung via URL — Sekolah, Pertumbuhan, Mentor, Portofolio,
+// Karya, Gradebook, Profil. Rute di luar menu tetap tertutup untuk
+// akses langsung via URL — Sekolah, Pertumbuhan, Mentor, Portofolio,
 // Acara, Webinar (termasuk /webinar/:id/daftar), Pustaka, Etalase
-// umum, Proyek Akhir, kompetisi, ujian, nilai, tenggat, RPS, dan
-// halaman perkenalan publik.
+// umum, Proyek Akhir, kompetisi, ujian, tenggat, RPS, dan halaman
+// perkenalan publik. /nilai TERBUKA (Arif 21 Des 2026): Gradebook
+// khusus Sineas Cilik milik siswa itu sendiri (bintang + rubrik +
+// badge, tanpa persen/peringkat).
 // Detail karya /showcase/:id TETAP terbuka (formulir izin tampil
 // ada di sana, dijangkau dari halaman Karya SMP).
 const SMP_CLOSED_PREFIXES = [
@@ -59,7 +61,6 @@ const SMP_CLOSED_PREFIXES = [
   '/proyek-akhir',
   '/kompetisi',
   '/ujian',
-  '/nilai',
   '/tenggat',
   '/rps',
   // Survei NPS + voting usulan (rating 0-10, lintas jenjang) dan
@@ -165,7 +166,7 @@ export default function SmpConsentGate({ children }: { children: ReactNode }) {
       <div className="page">
         <h1>Halaman ini tertutup</h1>
         <p className="notice-box">
-          Demi keamananmu, pakai menu ini: Beranda, Belajar, Komunitas, Proyek, Karya, Profil. Film akhirmu dibuat sendiri di rumah. Ngobrol di Komunitas, ada mentor yang menjaga.
+          Demi keamananmu, pakai menu ini: Beranda, Belajar, Komunitas, Proyek, Karya, Gradebook, Profil. Film akhirmu dibuat sendiri di rumah. Ngobrol di Komunitas, ada mentor yang menjaga.
         </p>
         <p>
           <Link to="/" className="btn btn-primary">
