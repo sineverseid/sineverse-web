@@ -24,6 +24,7 @@ import {
   fetchSubmissions,
 } from '../lib/supabase'
 import { consentStatusLabel, fetchMyAccountConsent } from '../lib/childSafety'
+import { fetchCilikQuizScores } from '../lib/cilikQuiz'
 import type { AccountConsentState } from '../lib/childSafety'
 import type { Certificate } from '../lib/types'
 import { fmtDateOnly } from '../lib/guarded'
@@ -66,6 +67,10 @@ export default function ProfilePage() {
         const enrolledIds = new Set(enrollments.map((e) => e.course_id))
         const smpCourses = courses.filter((c) => enrolledIds.has(c.id) && isSmpCourse(c))
         const submittedIds = new Set(submissions.map((s) => s.assignment_id))
+        const quizScores = await fetchCilikQuizScores(user!.id).catch(() => [])
+        const posttestDone = new Set(
+          quizScores.filter((q) => q.kind === 'akhir').map((q) => q.lesson_id),
+        )
         const groups = await Promise.all(
           smpCourses.map(async (course) => {
             const [mods, lessons] = await Promise.all([
@@ -80,7 +85,7 @@ export default function ProfilePage() {
             return {
               courseId: course.id,
               courseTitle: course.title,
-              badges: computeSmpBadges(modulesWithLessons, assignments, submittedIds),
+              badges: computeSmpBadges(modulesWithLessons, assignments, submittedIds, posttestDone),
             }
           }),
         )

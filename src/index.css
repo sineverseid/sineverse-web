@@ -8454,3 +8454,22 @@ a.cilik-mission:hover { border-color: var(--film-green); }
 .cilik-forum-card { background:#eef4ff; border-radius:16px; padding:1rem 1.1rem; margin:1rem 0; display:grid; gap:.4rem; }
 .cilik-forum-card p { margin:0; line-height:1.55; }
 .cilik-forum-link { font-weight:800; color:var(--film-green); }
+
+/* Forum Diskusi Sineas Cilik di halaman pertemuan + hasil Pretest/Posttest */
+.cilik-forum-prompt { font-weight: 700; color: var(--navy); }
+.cilik-forum-safe { color: #41546c; font-size: .92rem; }
+.cilik-forum-list { list-style: none; margin: .6rem 0; padding: 0; display: grid; gap: .6rem; }
+.cilik-forum-item { background: #fff; border: 1px solid var(--light-grey); border-radius: 14px; padding: .8rem .95rem; }
+.cilik-forum-item p { margin: .25rem 0 0; line-height: 1.55; }
+.cilik-forum-author { font-weight: 800; color: var(--navy); display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.cilik-forum-badge { font-style: normal; font-size: .78rem; font-weight: 700; background: #fff7dd; color: #7a5b00; border-radius: 999px; padding: .15rem .55rem; }
+.cilik-forum-badge.is-rejected { background: #fdecec; color: #8a2b2b; }
+.cilik-forum-replies { list-style: none; margin: .6rem 0 0; padding: 0 0 0 .9rem; display: grid; gap: .5rem; border-left: 3px solid var(--mint-soft, #d9f2e4); }
+.cilik-forum-reply-btn { margin-top: .55rem; border: 1.5px solid var(--film-green); background: #fff; color: var(--film-green); font-weight: 800; border-radius: 999px; padding: .45rem 1rem; min-height: 44px; cursor: pointer; }
+.cilik-forum-form { display: grid; gap: .5rem; margin-top: .7rem; }
+.cilik-forum-form label { font-weight: 800; color: var(--navy); }
+.cilik-forum-form textarea { width: 100%; box-sizing: border-box; border: 1.5px solid var(--light-grey); border-radius: 14px; padding: .8rem .95rem; font: inherit; line-height: 1.5; background: #fff; }
+.cilik-forum-notice { background: #e8f6ee; border-radius: 10px; padding: .6rem .8rem; }
+.cilik-forum-error { background: #fdecec; border-radius: 10px; padding: .6rem .8rem; }
+.cilik-quiz-result { background: #fff7dd; border-radius: 14px; padding: .9rem 1rem; margin: .8rem 0; display: grid; gap: .6rem; }
+.cilik-quiz-result p { margin: 0; font-weight: 700; color: var(--navy); }

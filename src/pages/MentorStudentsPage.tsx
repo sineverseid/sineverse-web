@@ -63,6 +63,40 @@ export default function MentorStudentsPage() {
   const [courseFilter, setCourseFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [query, setQuery] = useState('')
+  const [quizTotals, setQuizTotals] = useState<
+    { userId: string; awal: number; akhir: number; meetings: number }[]
+  >([])
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const { data } = await supabase
+          .from('cilik_quiz_scores')
+          .select('user_id,lesson_id,kind,best_score,total')
+        if (cancelled || !data) return
+        const byUser = new Map<string, { awal: number; akhir: number; lessons: Set<string> }>()
+        for (const r of data as { user_id: string; lesson_id: string; kind: string; best_score: number }[]) {
+          const cur = byUser.get(r.user_id) ?? { awal: 0, akhir: 0, lessons: new Set<string>() }
+          if (r.kind === 'awal') cur.awal += r.best_score
+          else cur.akhir += r.best_score
+          cur.lessons.add(r.lesson_id)
+          byUser.set(r.user_id, cur)
+        }
+        setQuizTotals(
+          [...byUser.entries()].map(([userId, v]) => ({
+            userId,
+            awal: v.awal,
+            akhir: v.akhir,
+            meetings: v.lessons.size,
+          })),
+        )
+      } catch {
+        // Skor kuis gagal dimuat tidak merusak halaman siswa.
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     if (!user) return
@@ -406,6 +440,43 @@ export default function MentorStudentsPage() {
           )}
         </section>
         </>
+      )}
+      {courses.some((c) => isSmpCourse(c)) && (
+        <section className="section">
+          <div className="dash-section-head">
+            <h2>Skor Pretest &amp; Posttest Sineas Cilik</h2>
+          </div>
+          {quizTotals.length === 0 ? (
+            <p className="muted">Belum ada siswa Sineas Cilik yang mengerjakan Pretest/Posttest.</p>
+          ) : (
+            <div className="grade-table-wrap">
+              <table className="grade-table">
+                <thead>
+                  <tr>
+                    <th>Siswa</th>
+                    <th>Pertemuan Dikerjakan</th>
+                    <th>Total Bintang Pretest</th>
+                    <th>Total Bintang Posttest</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {quizTotals.map((q) => (
+                    <tr key={q.userId}>
+                      <td>{rows?.find((r) => r.userId === q.userId)?.name ?? 'Siswa Sineas Cilik'}</td>
+                      <td>{q.meetings} dari 12</td>
+                      <td>{q.awal} ⭐</td>
+                      <td>{q.akhir} ⭐</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="muted">
+            Tiap pertemuan Pretest dan Posttest 3 soal, bintang terbaik yang tercatat.
+            Tanpa persen dan tanpa peringkat antar siswa.
+          </p>
+        </section>
       )}
       {user &&
         courses

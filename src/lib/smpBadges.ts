@@ -75,35 +75,35 @@ const MODULE_BADGE_LABELS: Record<
     key: 'mata-film',
     label: 'Mata Film',
     description: 'Selesai Modul 1 — Mengenal Film: membaca gambar dan berkarya dengan aman.',
-    requirement: 'Kumpulkan semua tugas di Modul 1 — Mengenal Film.',
+    requirement: 'Kumpulkan semua tugas dan kerjakan Posttest tiap pertemuan di Modul 1 — Mengenal Film.',
     image: './illustrations/badges/mata-film.svg',
   },
   2: {
     key: 'penulis-cerita',
     label: 'Penulis Cerita',
     description: 'Selesai Modul 2 — Menulis Cerita: ide, tokoh, dan cerita enam kotak.',
-    requirement: 'Kumpulkan semua tugas di Modul 2 — Menulis Cerita.',
+    requirement: 'Kumpulkan semua tugas dan kerjakan Posttest tiap pertemuan di Modul 2 — Menulis Cerita.',
     image: './illustrations/badges/penulis-cerita.svg',
   },
   3: {
     key: 'juru-kamera-hp',
     label: 'Juru Kamera HP',
     description: 'Selesai Modul 3 — Kamera HP: gambar stabil, ukuran gambar, dan suara jelas.',
-    requirement: 'Kumpulkan semua tugas di Modul 3 — Kamera HP.',
+    requirement: 'Kumpulkan semua tugas dan kerjakan Posttest tiap pertemuan di Modul 3 — Kamera HP.',
     image: './illustrations/badges/juru-kamera-hp.svg',
   },
   4: {
     key: 'penyunting-hebat',
     label: 'Penyunting Hebat',
     description: 'Selesai Modul 4 — Editing Dasar: memotong, menyusun, judul, dan musik aman.',
-    requirement: 'Kumpulkan semua tugas di Modul 4 — Editing Dasar.',
+    requirement: 'Kumpulkan semua tugas dan kerjakan Posttest tiap pertemuan di Modul 4 — Editing Dasar.',
     image: './illustrations/badges/penyunting-hebat.svg',
   },
   5: {
     key: 'pembuat-film',
     label: 'Pembuat Film',
     description: 'Selesai Modul 5 — Produksi Film Solo: merencanakan, syuting di rumah, dan tampil di Etalase SMP.',
-    requirement: 'Kumpulkan semua tugas di Modul 5 — Produksi Film Solo.',
+    requirement: 'Kumpulkan semua tugas dan kerjakan Posttest tiap pertemuan di Modul 5 — Produksi Film Solo.',
     image: './illustrations/badges/pembuat-film.svg',
   },
 }
@@ -149,6 +149,11 @@ export function computeSmpBadges(
   modules: (Module & { lessons: Lesson[] })[],
   assignments: Assignment[],
   submittedAssignmentIds: ReadonlySet<string>,
+  /** Lesson yang Posttest-nya sudah dikerjakan (skor tercatat).
+   *  Badge modul = tugas terkumpul + Posttest tiap pertemuan modul
+   *  dikerjakan (penilaian Kuis Seru, Arif 21 Des 2026). Bila tidak
+   *  diisi, syarat lama (tugas saja) yang dipakai. */
+  posttestDoneLessonIds?: ReadonlySet<string>,
 ): SmpBadge[] {
   const sorted = [...modules].sort((a, b) => a.order_index - b.order_index)
   const badges: SmpBadge[] = sorted.map((m) => {
@@ -156,6 +161,11 @@ export function computeSmpBadges(
     const moduleAssignments = assignments.filter((a) => lessonIds.has(a.lesson_id))
     const done = moduleAssignments.filter((a) => submittedAssignmentIds.has(a.id)).length
     const total = moduleAssignments.length
+    const quizTotal = m.lessons.length
+    const quizDone = posttestDoneLessonIds
+      ? m.lessons.filter((l) => posttestDoneLessonIds.has(l.id)).length
+      : quizTotal
+    const quizOk = quizDone >= quizTotal
     const named = MODULE_BADGE_LABELS[m.order_index]
     return {
       id: `modul-${m.id}`,
@@ -166,13 +176,13 @@ export function computeSmpBadges(
       requirement:
         named?.requirement ?? `Kumpulkan semua tugas di ${m.title}.`,
       founderNote: named ? SMP_BADGE_FOUNDER_NOTES[named.key] : undefined,
-      earned: total > 0 && done >= total,
+      earned: total > 0 && done >= total && quizOk,
       progressText:
         total === 0
           ? 'Belum ada tugas di modul ini'
-          : done >= total
-            ? 'Semua tugas terkumpul'
-            : `${done} dari ${total} tugas terkumpul`,
+          : done >= total && quizOk
+            ? 'Semua tugas dan Posttest selesai'
+            : `${done} dari ${total} tugas terkumpul · Posttest ${quizDone} dari ${quizTotal} pertemuan`,
     }
   })
 

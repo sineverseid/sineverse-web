@@ -128,7 +128,7 @@ export default function SmpCourseView({
 
       <section className="cilik-badges" aria-label="Badge Kamu">
         <h2>Badge Kamu</h2>
-        <p>Modul lengkap = badge. Film solomu dinilai dengan rubrik, bukan nilai persen.</p>
+        <p>Modul lengkap = badge: tugas terkumpul dan Posttest tiap pertemuan dikerjakan. Pretest dan Posttest dinilai bintang, film solomu dinilai rubrik, bukan nilai persen.</p>
         <SmpBadgeGrid badges={badges} courseId={course.id} />
         {finalAssignment && (
           <p>

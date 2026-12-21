@@ -33,6 +33,8 @@ import type {
   Submission,
 } from './types'
 import type { ParentConsent } from './childSafety'
+import { fetchCilikQuizScores } from './cilikQuiz'
+import type { CilikQuizScore } from './cilikQuiz'
 
 export interface SmpLessonState {
   lesson: Lesson
@@ -54,6 +56,8 @@ export interface SmpCourseProgress {
   submissions: Submission[]
   submittedIds: Set<string>
   badges: SmpBadge[]
+  /** Skor Pretest/Posttest siswa ini di kursus ini. */
+  quizScores: CilikQuizScore[]
   /** Pertemuan berikutnya yang belum tuntas; null = semua tugas terkumpul. */
   nextLesson: SmpLessonState | null
   submittedLessonCount: number
@@ -68,6 +72,7 @@ export interface SmpHomeData {
 async function loadCourseProgress(
   course: Course,
   submissions: Submission[],
+  quizScores: CilikQuizScore[],
 ): Promise<SmpCourseProgress> {
   const [mods, lessons] = await Promise.all([
     fetchModules(course.id),
@@ -130,7 +135,17 @@ async function loadCourseProgress(
     assignments,
     submissions,
     submittedIds,
-    badges: computeSmpBadges(modules, assignments, submittedIds),
+    badges: computeSmpBadges(
+      modules,
+      assignments,
+      submittedIds,
+      new Set(
+        quizScores.filter((q) => q.kind === 'akhir').map((q) => q.lesson_id),
+      ),
+    ),
+    quizScores: quizScores.filter((q) =>
+      lessons.some((l) => l.id === q.lesson_id),
+    ),
     nextLesson,
     submittedLessonCount: lessonStates.filter((s) => s.submitted).length,
   }
@@ -148,8 +163,9 @@ export async function loadSmpHomeData(userId: string): Promise<SmpHomeData> {
   const smpCourses = courses.filter((c) => isSmpCourse(c))
   const enrolled = smpCourses.filter((c) => enrolledIds.has(c.id))
   const availableCourses = smpCourses.filter((c) => !enrolledIds.has(c.id))
+  const quizScores = await fetchCilikQuizScores(userId).catch(() => [])
   const progress = await Promise.all(
-    enrolled.map((course) => loadCourseProgress(course, submissions)),
+    enrolled.map((course) => loadCourseProgress(course, submissions, quizScores)),
   )
   return { progress, availableCourses }
 }

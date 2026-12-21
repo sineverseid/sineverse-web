@@ -15,8 +15,17 @@ import { fmtDateOnly } from '../lib/guarded'
 import { parseSmpLessonContent } from '../lib/smpStudent'
 import { cilikMeeting } from '../lib/smpCilikContent'
 import { CILIK_DETAIL } from '../lib/smpCilikDetail'
+import type { CilikQuizQ } from '../lib/smpCilikDetail'
+import { CILIK_PRETEST } from '../lib/smpCilikPretest'
+import {
+  fetchCilikQuizScores,
+  recordCilikQuizScore,
+} from '../lib/cilikQuiz'
+import type { CilikQuizKind, CilikQuizScore } from '../lib/cilikQuiz'
+import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import CilikTermVisual from './CilikTermVisual'
+import CilikForum from './CilikForum'
 import type { Assignment, Lesson, LessonResource } from '../lib/types'
 
 function videoEmbed(url: string): { kind: 'youtube' | 'vimeo' | 'link'; embedUrl?: string } {
@@ -54,8 +63,8 @@ export interface SmpLessonViewProps {
   next: Lesson | null
 }
 
-const STEP_LABELS = ['Kenali', 'Coba Sendiri', 'Kuis Seru', 'Kumpulkan']
-const STEP_KEYS = ['kenali', 'coba', 'kuis', 'kumpulkan']
+const STEP_LABELS = ['Pretest', 'Kenali', 'Coba Sendiri', 'Posttest', 'Forum', 'Kumpulkan']
+const STEP_KEYS = ['pretest', 'kenali', 'coba', 'posttest', 'forum', 'kumpulkan']
 
 export default function SmpLessonView({
   lesson,
@@ -69,9 +78,16 @@ export default function SmpLessonView({
   prev,
   next,
 }: SmpLessonViewProps) {
-  const [step, setStep] = useState(submittedAssignment ? 4 : 1)
+  const { user } = useAuth()
+  const [step, setStep] = useState(submittedAssignment ? 6 : 1)
   const [doneSteps, setDoneSteps] = useState<Set<string>>(new Set())
-  const [quizPick, setQuizPick] = useState<Record<number, number>>({})
+  const [quizPick, setQuizPick] = useState<Record<CilikQuizKind, Record<number, number>>>({
+    awal: {},
+    akhir: {},
+  })
+  const [quizScores, setQuizScores] = useState<Partial<Record<CilikQuizKind, CilikQuizScore>>>({})
+  const [quizRecorded, setQuizRecorded] = useState<Set<CilikQuizKind>>(new Set())
+  const [forumCount, setForumCount] = useState(0)
   const detail = meetingNumber !== null ? CILIK_DETAIL[meetingNumber] : undefined
   useEffect(() => {
     let alive = true
@@ -79,13 +95,111 @@ export default function SmpLessonView({
       .then(({ data }) => { if (alive && data) setDoneSteps(new Set(data.map((r: {step_key:string}) => r.step_key))) })
     return () => { alive = false }
   }, [lesson.id])
+  useEffect(() => {
+    if (!user) return
+    let alive = true
+    void fetchCilikQuizScores(user.id)
+      .then((rows) => {
+        if (!alive) return
+        const mine: Partial<Record<CilikQuizKind, CilikQuizScore>> = {}
+        for (const r of rows) if (r.lesson_id === lesson.id) mine[r.kind] = r
+        setQuizScores(mine)
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [user, lesson.id])
   const markDone = (key: string) => {
     setDoneSteps((prev) => new Set(prev).add(key))
     void supabase.rpc('mark_lesson_step_done', { p_lesson: lesson.id, p_step: key }).then(() => {})
   }
-  const goStep = (n: number) => { if (n > step) markDone(STEP_KEYS[step - 1]); setStep(n) }
-  const quizScore = detail ? detail.quiz.filter((qq, i) => quizPick[i] === qq.answer).length : 0
-  const quizAllAnswered = detail ? detail.quiz.every((_, i) => quizPick[i] !== undefined) : false
+  const goStep = (n: number) => {
+    // Kenali/Coba tercentang saat lanjut; Pretest/Posttest dari skor
+    // tercatat, Forum dari >=2 tanggapan (sama seperti Muda),
+    // Kumpulkan dari tugas terkumpul.
+    if (n > step && (step === 2 || step === 3)) markDone(STEP_KEYS[step - 1])
+    setStep(n)
+  }
+  const pretestQs = meetingNumber !== null ? (CILIK_PRETEST[meetingNumber] ?? []) : []
+  const posttestQs = detail?.quiz ?? []
+  const scoreOf = (kind: CilikQuizKind, qs: CilikQuizQ[]) =>
+    qs.filter((qq, i) => quizPick[kind][i] === qq.answer).length
+  const allAnswered = (kind: CilikQuizKind, qs: CilikQuizQ[]) =>
+    qs.length > 0 && qs.every((_, i) => quizPick[kind][i] !== undefined)
+
+  const recordQuiz = async (kind: CilikQuizKind, qs: CilikQuizQ[]) => {
+    if (quizRecorded.has(kind)) return
+    setQuizRecorded((prev) => new Set(prev).add(kind))
+    try {
+      const saved = await recordCilikQuizScore(lesson.id, kind, scoreOf(kind, qs), qs.length)
+      setQuizScores((prev) => ({
+        ...prev,
+        [kind]: { lesson_id: lesson.id, kind, ...saved },
+      }))
+      markDone(kind === 'awal' ? 'pretest' : 'posttest')
+    } catch {
+      setQuizRecorded((prev) => { const n = new Set(prev); n.delete(kind); return n })
+    }
+  }
+
+  const renderQuiz = (kind: CilikQuizKind, qs: CilikQuizQ[]) => {
+    const answered = allAnswered(kind, qs)
+    const score = scoreOf(kind, qs)
+    const saved = quizScores[kind]
+    return (
+      <>
+        {qs.map((qq, qi) => (
+          <div key={qq.q} className="cilik-quiz-card">
+            <strong>{qi + 1}. {qq.q}</strong>
+            <div className="cilik-quiz-options">
+              {qq.options.map((opt, oi) => {
+                const picked = quizPick[kind][qi] === oi
+                const correct = oi === qq.answer
+                return (
+                  <button key={opt} type="button"
+                    className={picked ? (correct ? 'is-correct' : 'is-wrong') : ''}
+                    onClick={() => setQuizPick((prev) => ({
+                      ...prev,
+                      [kind]: { ...prev[kind], [qi]: oi },
+                    }))}>
+                    {opt}
+                  </button>
+                )
+              })}
+            </div>
+            {quizPick[kind][qi] !== undefined && (
+              <p className="cilik-quiz-why">{quizPick[kind][qi] === qq.answer ? '⭐ Betul! ' : 'Belum tepat. '}{qq.why}</p>
+            )}
+          </div>
+        ))}
+        {answered && (
+          <div className="cilik-quiz-result">
+            <p>
+              Skormu: {'⭐'.repeat(score)}{'☆'.repeat(Math.max(qs.length - score, 0))}{' '}
+              {score} dari {qs.length} bintang.
+              {saved ? ` Bintang terbaikmu tercatat: ${saved.best_score} dari ${saved.total}.` : ''}
+            </p>
+            {!quizRecorded.has(kind) ? (
+              <button type="button" className="cilik-big-btn" onClick={() => void recordQuiz(kind, qs)}>
+                Simpan Skor
+              </button>
+            ) : (
+              <button type="button" className="cilik-back-btn" onClick={() => {
+                setQuizPick((prev) => ({ ...prev, [kind]: {} }))
+                setQuizRecorded((prev) => { const n = new Set(prev); n.delete(kind); return n })
+              }}>
+                Coba Lagi untuk Bintang Lebih Baik
+              </button>
+            )}
+          </div>
+        )}
+        {!answered && saved && (
+          <p className="cilik-note">
+            Bintang terbaikmu sebelumnya: {saved.best_score} dari {saved.total} ⭐
+          </p>
+        )}
+      </>
+    )
+  }
   const sections = parseSmpLessonContent(lesson.content)
   const content = cilikMeeting(meetingNumber)
   const videoResource = resources.find((r) => r.kind === 'video' && r.url)
@@ -107,7 +221,7 @@ export default function SmpLessonView({
             : ''}
         </p>
         <p className="cilik-lesson-stepcount">
-          Langkah {step} dari 4
+          Langkah {step} dari 6
         </p>
       </div>
       <div className="cilik-step-bars" role="tablist" aria-label="Langkah pertemuan">
@@ -126,7 +240,7 @@ export default function SmpLessonView({
 
       <ol className="cilik-checklist" aria-label="Ceklis langkah">
         {STEP_LABELS.map((label, i) => {
-          const done = doneSteps.has(STEP_KEYS[i]) || (i === 3 && submittedAssignment)
+          const done = doneSteps.has(STEP_KEYS[i]) || (i === 4 && forumCount >= 2) || (i === 5 && submittedAssignment)
           return (
             <li key={label}>
               <button type="button" className={done ? 'is-done' : ''} onClick={() => goStep(i + 1)}>
@@ -138,6 +252,17 @@ export default function SmpLessonView({
       </ol>
 
       {step === 1 && (
+        <section aria-label="Pretest">
+          <h1>Pretest ⭐</h1>
+          <p className="cilik-core">Sebelum belajar, cek dulu pemahaman awalmu. Salah itu wajar. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
+          {renderQuiz('awal', pretestQs)}
+          <button type="button" className="cilik-big-btn" onClick={() => goStep(2)}>
+            Lanjut Kenali Materi
+          </button>
+        </section>
+      )}
+
+      {step === 2 && (
         <section aria-label="Kenali">
           <h1>{headline}</h1>
           {core && <p className="cilik-core">{core}</p>}
@@ -240,14 +365,14 @@ export default function SmpLessonView({
             </details>
           )}
 
-          <button type="button" className="cilik-big-btn" onClick={() => goStep(2)}>
+          <button type="button" className="cilik-big-btn" onClick={() => goStep(3)}>
             Aku Paham, Lanjut
           </button>
           <p className="cilik-next-hint">Langkah berikutnya: coba sendiri di rumah.</p>
         </section>
       )}
 
-      {step === 2 && (
+      {step === 3 && (
         <section aria-label="Coba Sendiri">
           <h1>Coba Sendiri</h1>
           <div className="cilik-mission-card">
@@ -266,45 +391,8 @@ export default function SmpLessonView({
               <Paragraphs text={sections.aktivitas} />
             </details>
           )}
-          <button type="button" className="cilik-big-btn" onClick={() => goStep(3)}>
-            Sudah Coba, Lanjut Kuis
-          </button>
-          <button type="button" className="cilik-back-btn" onClick={() => setStep(1)}>
-            ← Kembali
-          </button>
-        </section>
-      )}
-
-      {step === 3 && (
-        <section aria-label="Kuis Seru">
-          <h1>Kuis Seru ⭐</h1>
-          <p className="cilik-core">Jawab santai saja. Tidak ada nilai angka, yang penting kamu paham.</p>
-          {detail?.quiz.map((qq, qi) => (
-            <div key={qq.q} className="cilik-quiz-card">
-              <strong>{qi + 1}. {qq.q}</strong>
-              <div className="cilik-quiz-options">
-                {qq.options.map((opt, oi) => {
-                  const picked = quizPick[qi] === oi
-                  const correct = oi === qq.answer
-                  return (
-                    <button key={opt} type="button"
-                      className={picked ? (correct ? 'is-correct' : 'is-wrong') : ''}
-                      onClick={() => setQuizPick((prev) => ({ ...prev, [qi]: oi }))}>
-                      {opt}
-                    </button>
-                  )
-                })}
-              </div>
-              {quizPick[qi] !== undefined && (
-                <p className="cilik-quiz-why">{quizPick[qi] === qq.answer ? '⭐ Betul! ' : 'Belum tepat. '}{qq.why}</p>
-              )}
-            </div>
-          ))}
-          {quizAllAnswered && (
-            <p className="cilik-note">Kamu dapat {'⭐'.repeat(Math.max(quizScore, 1))} dari {detail?.quiz.length} bintang. Hebat!</p>
-          )}
           <button type="button" className="cilik-big-btn" onClick={() => goStep(4)}>
-            Lanjut Kumpulkan
+            Sudah Coba, Lanjut Posttest
           </button>
           <button type="button" className="cilik-back-btn" onClick={() => setStep(2)}>
             ← Kembali
@@ -313,6 +401,53 @@ export default function SmpLessonView({
       )}
 
       {step === 4 && (
+        <section aria-label="Posttest">
+          <h1>Posttest ⭐</h1>
+          <p className="cilik-core">Setelah belajar, cek pemahamanmu. Skor bintangmu masuk penilaian dan tercatat untuk mentor.</p>
+          {renderQuiz('akhir', posttestQs)}
+          {quizScores.awal && quizScores.akhir && (
+            <p className="cilik-note">
+              Pretest {quizScores.awal.best_score}⭐ → Posttest {quizScores.akhir.best_score}⭐.{' '}
+              {quizScores.akhir.best_score > quizScores.awal.best_score
+                ? 'Naik! Kamu makin paham. Hebat!'
+                : quizScores.akhir.best_score === quizScores.awal.best_score
+                  ? 'Tetap kuat. Terus berlatih ya!'
+                  : 'Tidak apa-apa, baca lagi materinya lalu coba lagi.'}
+            </p>
+          )}
+          <button type="button" className="cilik-big-btn" onClick={() => goStep(5)}>
+            Lanjut Forum
+          </button>
+          <button type="button" className="cilik-back-btn" onClick={() => setStep(3)}>
+            ← Kembali
+          </button>
+        </section>
+      )}
+
+      {step === 5 && (
+        <section aria-label="Forum Diskusi">
+          <h1>Forum Diskusi 💬</h1>
+          <p className="cilik-core">Diskusi dengan teman-temanmu sesuai materi pertemuan ini. Tulis tanggapan dan balas tanggapan teman. Dua tanggapan = langkah ini selesai.</p>
+          {detail && (
+            <CilikForum
+              lessonId={lesson.id}
+              prompt={detail.forum}
+              onMyCountChange={(count) => {
+                setForumCount(count)
+                if (count >= 2) markDone('forum')
+              }}
+            />
+          )}
+          <button type="button" className="cilik-big-btn" onClick={() => goStep(6)}>
+            Lanjut Kumpulkan
+          </button>
+          <button type="button" className="cilik-back-btn" onClick={() => setStep(4)}>
+            ← Kembali
+          </button>
+        </section>
+      )}
+
+      {step === 6 && (
         <section aria-label="Kumpulkan">
           <h1>Kumpulkan</h1>
           {assignments.length === 0 ? (
@@ -350,19 +485,7 @@ export default function SmpLessonView({
               <p className="cilik-next-hint">Setelah terkumpul, pertemuan berikut terbuka.</p>
             </>
           )}
-          {detail && (
-            <div className="cilik-forum-card">
-              <strong>💬 Forum Diskusi</strong>
-              <p>{detail.forum}</p>
-              <Link to="/komunitas" className="cilik-forum-link">Tulis di komunitas pelajar SMP →</Link>
-              <span className="muted">Mentor membaca dulu sebelum tampil.</span>
-            </div>
-          )}
-          <p className="muted">
-            Mau bertanya? Tulis di <Link to="/komunitas">komunitas pelajar SMP Indonesia</Link>.
-            Mentor membaca dulu sebelum tampil.
-          </p>
-          <button type="button" className="cilik-back-btn" onClick={() => goStep(2)}>
+          <button type="button" className="cilik-back-btn" onClick={() => setStep(5)}>
             ← Kembali
           </button>
         </section>
