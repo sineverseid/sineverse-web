@@ -1,9 +1,10 @@
 // SINEVERSE — Final Project (Tahap 5, migrasi 016): daftar + pendaftaran.
 // "Proyek Saya" = proyek yang saya miliki atau ikuti sebagai anggota tim;
 // "Proyek yang Dipublikasikan" = proyek berstatus published (terbaca semua
-// anggota). Banner panduan menampilkan jumlah course yang sudah selesai
-// (sertifikat course) sebagai anjuran lunak — pendaftaran tetap dibuka
-// walau belum menyelesaikan 10 course.
+// anggota). Pendaftaran terkunci sampai sertifikat 10 kursus Sineas
+// Muda terbit (keputusan Arif 21 Des 2026, migrasi 185); sebelum itu
+// halaman menampilkan progres "x dari 10 kursus selesai" tanpa
+// formulir. Server menolak pendaftaran dini (trigger + policy).
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -130,6 +131,10 @@ export default function FinalProjectsPage() {
       setNotice('Mentor dan admin tidak mendaftarkan Proyek Akhir sebagai siswa.')
       return
     }
+    if ((completedCount ?? 0) < 10) {
+      setNotice('Proyek Akhir kelulusan masih terkunci. Selesaikan dulu 10 kursus Sineas Muda sampai sertifikatnya terbit.')
+      return
+    }
     setCreating(true)
     setNotice(null)
     try {
@@ -222,9 +227,20 @@ export default function FinalProjectsPage() {
         {completedCount === null
           ? 'Progres kursus belum bisa dimuat.'
           : `${completedCount} dari 10 kursus selesai.`}
-        {' '}Idealnya setelah 10 kursus, tapi boleh daftar sekarang.
+        {(completedCount ?? 0) >= 10
+          ? ' Sepuluh kursus selesai — Proyek Akhir kelulusan terbuka.'
+          : ' Proyek Akhir kelulusan terbuka setelah sertifikat 10 kursus Sineas Muda terbit.'}
       </p>
 
+      {(completedCount ?? 0) < 10 ? (
+      <section className="section" aria-label="Proyek Akhir terkunci">
+        <h2>Daftarkan Proyek Akhir</h2>
+        <p className="empty">
+          Terkunci — selesaikan 10 kursus Sineas Muda dulu. Film kelulusan ini
+          adalah pembuktian akhir dari semua yang kamu pelajari.
+        </p>
+      </section>
+      ) : (
       <section className="section">
         <h2>Daftarkan Proyek Akhir</h2>
         <form className="form" onSubmit={handleCreate}>
@@ -264,6 +280,7 @@ export default function FinalProjectsPage() {
           </button>
         </form>
       </section>
+      )}
       </>
       ))}
 
@@ -271,7 +288,7 @@ export default function FinalProjectsPage() {
       <section className="section">
         <h2>Proyek Saya ({mine.length})</h2>
         {mine.length === 0 ? (
-          <p className="empty">Belum ada proyek. Daftarkan di atas.</p>
+          <p className="empty">{(completedCount ?? 0) >= 10 || isReviewer ? 'Belum ada proyek. Daftarkan di atas.' : 'Belum ada proyek.'}</p>
         ) : (
           <ul>
             {mine.map((p) => (

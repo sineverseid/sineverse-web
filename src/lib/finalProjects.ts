@@ -235,16 +235,32 @@ export async function fetchProjectReviews(projectId: string): Promise<FinalProje
   return (data ?? []) as FinalProjectReview[]
 }
 
-/** Jumlah course berbeda yang sudah diselesaikan siswa (sertifikat course).
- *  Dipakai sebagai panduan "X/10 course selesai" — bukan gerbang keras. */
+/** Jumlah kursus Sineas Muda berbeda yang sudah diselesaikan siswa
+ *  (sertifikat type='course', definisi yang sama dengan gerbang
+ *  Ulasan Kursus/Rating Mentor). Dipakai progres "x dari 10 kursus
+ *  selesai" dan gerbang Proyek Akhir kelulusan (migrasi 185:
+ *  pendaftaran hanya terbuka setelah 10 sertifikat kursus terbit). */
 export async function fetchMyCompletedCourseCount(userId: string): Promise<number> {
-  const { data, error } = await supabase
-    .from('certificates')
-    .select('course_id')
-    .eq('user_id', userId)
-    .eq('type', 'course')
-  if (error) throw error
-  return new Set(((data ?? []) as { course_id: string }[]).map((r) => r.course_id)).size
+  const [certs, muda] = await Promise.all([
+    supabase
+      .from('certificates')
+      .select('course_id')
+      .eq('user_id', userId)
+      .eq('type', 'course'),
+    supabase.from('courses').select('id,jenjang'),
+  ])
+  if (certs.error) throw certs.error
+  if (muda.error) throw muda.error
+  const mudaIds = new Set(
+    ((muda.data ?? []) as { id: string; jenjang: string[] | null }[])
+      .filter((c) => (c.jenjang ?? []).some((j) => j === 'sma' || j === 'smk'))
+      .map((c) => c.id),
+  )
+  return new Set(
+    ((certs.data ?? []) as { course_id: string }[])
+      .map((r) => r.course_id)
+      .filter((id) => mudaIds.has(id)),
+  ).size
 }
 
 // ---------------------------------------------------------------------------
