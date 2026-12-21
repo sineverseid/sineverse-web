@@ -8652,3 +8652,35 @@ a.cilik-mission:hover { border-color: var(--film-green); }
 .community-home-post span { overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 .community-home-cta { margin-top:auto; align-self:flex-start; background:#16865E; color:#fff; font-weight:800; border-radius:999px; padding:.55rem 1rem; }
 @media (max-width:480px){ .community-home-card{gap:.75rem;padding:.85rem} .community-home-visual{flex-basis:92px} .community-home-visual img{width:92px;height:92px} .community-home-body strong{font-size:1.05rem} }
+
+/* Ruang Kendali Produksi — simulasi keputusan Pendukung Lainnya Sineas Muda (22 Des 2026) */
+.rk { display:flex; flex-direction:column; gap:.9rem; }
+.rk-head { background:linear-gradient(135deg,#172438 0%,#1d3a5f 60%,#16865E 140%); color:#fff; border-radius:16px; padding:1rem 1.1rem; }
+.rk-kicker { margin:0; font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#A3E6C4; }
+.rk-peran { margin:.3rem 0 0; font-size:1.08rem; font-weight:800; line-height:1.3; }
+.rk-intro { margin:.35rem 0 0; color:#E7EEF6; }
+.rk-progress { margin:.6rem 0 0; display:inline-block; background:rgba(255,255,255,.14); border-radius:999px; padding:.2rem .7rem; font-size:.85rem; font-weight:700; }
+.rk-scene { background:#fff; border:1px solid #E2E8F0; border-radius:16px; padding:.95rem 1rem; }
+.rk-scene-title { margin:0 0 .4rem; font-weight:800; color:#172438; }
+.rk-situasi { margin:0 0 .7rem; color:#334155; }
+.rk-choices { display:flex; flex-direction:column; gap:.5rem; }
+.rk-choice { display:flex; gap:.6rem; align-items:flex-start; text-align:left; width:100%; background:#F5F7FA; border:1.5px solid #D7DEE8; border-radius:12px; padding:.65rem .8rem; font:inherit; color:#1d2735; cursor:pointer; }
+.rk-choice:hover { border-color:#16865E; }
+.rk-choice:focus-visible { outline:3px solid #A3E6C4; outline-offset:2px; }
+.rk-choice-letter { flex:0 0 auto; width:26px; height:26px; border-radius:50%; background:#172438; color:#fff; font-weight:800; font-size:.85rem; display:flex; align-items:center; justify-content:center; }
+.rk-choice.is-tepat { background:#E6F6EE; border-color:#16865E; }
+.rk-choice.is-tepat .rk-choice-letter { background:#16865E; }
+.rk-choice.is-salah { background:#FDECEC; border-color:#E5484D; }
+.rk-choice.is-salah .rk-choice-letter { background:#E5484D; }
+.rk-choice.is-jawaban { border-color:#16865E; border-style:dashed; }
+.rk-akibat { margin-top:.7rem; border-radius:12px; padding:.7rem .85rem; }
+.rk-akibat p { margin:0; }
+.rk-akibat.is-tepat { background:#E6F6EE; }
+.rk-akibat.is-salah { background:#FFF7E6; }
+.rk-kenapa { margin-top:.45rem !important; color:#334155; }
+.rk-bekal { background:#172438; color:#fff; border-radius:16px; padding:1rem 1.1rem; }
+.rk-bekal-title { margin:0 0 .4rem; font-weight:800; font-size:1.05rem; }
+.rk-bekal p { margin:.2rem 0; }
+.rk-bekal ul { margin:.4rem 0 .8rem; padding-left:1.2rem; }
+.rk-bekal li { margin:.25rem 0; }
+.rk-download { margin:0; }

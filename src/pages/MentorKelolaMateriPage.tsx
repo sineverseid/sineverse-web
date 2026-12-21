@@ -31,7 +31,7 @@ import WorkspaceNav from '../components/WorkspaceNav'
 import { MENTOR_NAV } from '../lib/workspaceNav'
 import EmptyState from '../components/EmptyState'
 
-export type BahanSlot = 'video' | 'presentasi' | 'modul'
+export type BahanSlot = 'video' | 'presentasi' | 'modul' | 'kendali'
 export type QuizSectionKind = 'pretest' | 'posttest'
 
 export interface KmQuestion {
@@ -103,16 +103,19 @@ const SLOT_LABEL: Record<BahanSlot, string> = {
   video: '🎬 Video Bahan Ajar',
   presentasi: '📊 Presentasi SINEVERSE',
   modul: '📘 Modul Bahan Ajar',
+  kendali: '🎛️ Ruang Kendali Produksi',
 }
 const SLOT_HINT: Record<BahanSlot, string> = {
   video: 'File video.',
   presentasi: 'File PDF.',
   modul: 'File PDF.',
+  kendali: 'PDF versi cetak simulasi keputusan Pendukung Lainnya; isi interaktifnya tetap.',
 }
 const SLOT_ACCEPT: Record<BahanSlot, string> = {
   video: 'video/*',
   presentasi: 'application/pdf',
   modul: 'application/pdf',
+  kendali: 'application/pdf',
 }
 
 /** Judul bahan persis pola yang dicari halaman siswa. */
@@ -123,6 +126,7 @@ function bahanTitle(course: Course, lesson: Lesson, slot: BahanSlot): string {
       : `Video Ajar SINEVERSE — ${lesson.title}`
   }
   if (slot === 'presentasi') return `Presentasi SINEVERSE — ${lesson.title}`
+  if (slot === 'kendali') return `Ruang Kendali Produksi SINEVERSE — ${lesson.title}`
   // Modul Sineas Muda tampil di langkah Referensi Bacaan (22 Des 2026).
   return isSmpCourse(course)
     ? `Modul Bahan Ajar — ${lesson.title}`
@@ -138,6 +142,7 @@ function bahanSlotOf(resource: LessonResource): BahanSlot | null {
   if (resource.title.startsWith('Presentasi SINEVERSE')) return 'presentasi'
   if (resource.title.startsWith('Modul Bahan Ajar')
     || resource.title.startsWith('Modul Pembelajaran SINEVERSE')) return 'modul'
+  if (resource.title.startsWith('Ruang Kendali Produksi SINEVERSE')) return 'kendali'
   return null
 }
 
@@ -497,12 +502,12 @@ export function KelolaMateriEditor({
         <summary>
           <span>🎒 Bahan Ajar</span>
           <span className="km-section-meta">
-            {(['video', 'presentasi', 'modul'] as BahanSlot[])
-              .filter((slot) => slotResource(slot)).length}/3 terisi
+            {((cilik ? ['video', 'presentasi', 'modul'] : ['video', 'presentasi', 'modul', 'kendali']) as BahanSlot[])
+              .filter((slot) => slotResource(slot)).length}/{cilik ? 3 : 4} terisi
           </span>
         </summary>
         <div className="km-section-body">
-          {(['video', 'presentasi', 'modul'] as BahanSlot[]).map((slot) => {
+          {((cilik ? ['video', 'presentasi', 'modul'] : ['video', 'presentasi', 'modul', 'kendali']) as BahanSlot[]).map((slot) => {
             const current = slotResource(slot)
             const file = bahanFiles[slot]
             return (
@@ -706,7 +711,10 @@ export function KelolaMateriView({
 
   const lessonStatus = (l: Lesson): string => {
     const resources = data.resourcesByLesson[l.id] ?? []
-    const bahan = (['video', 'presentasi', 'modul'] as BahanSlot[])
+    const bahanSlots = (course && isSmpCourse(course)
+      ? ['video', 'presentasi', 'modul']
+      : ['video', 'presentasi', 'modul', 'kendali']) as BahanSlot[]
+    const bahan = bahanSlots
       .filter((slot) => resources.some((r) => bahanSlotOf(r) === slot)).length
     const quizzes = data.quizzesByLesson[l.id] ?? []
     const count = (kind: QuizSectionKind) => {
@@ -715,7 +723,7 @@ export function KelolaMateriView({
     }
     const hasTask = (data.assignmentsByLesson[l.id] ?? [])
       .some((a) => (a.kind ?? 'weekly') === 'weekly' && a.counts_toward_grade !== false)
-    return `Bahan ${bahan}/3 · Pretest ${count('pretest')} · Posttest ${count('posttest')} · Tugas ${hasTask ? '✓' : '—'}`
+    return `Bahan ${bahan}/${bahanSlots.length} · Pretest ${count('pretest')} · Posttest ${count('posttest')} · Tugas ${hasTask ? '✓' : '—'}`
   }
 
   return (
@@ -994,8 +1002,9 @@ export default function MentorKelolaMateriPage() {
       // Modul Muda kind 'reading' ber-file_path: tampil di Referensi
       // Bacaan, bukan kartu Presentasi (yang mengambil kind 'pdf').
       const kind = slot === 'video' ? 'video'
+        : slot === 'kendali' ? 'file'
         : slot === 'modul' && !isSmpCourse(course) ? 'reading' : 'pdf'
-      const problem = await validateLessonFile(file, kind === 'reading' ? 'pdf' : kind)
+      const problem = await validateLessonFile(file, kind === 'reading' || kind === 'file' ? 'pdf' : kind)
       if (problem) throw new Error(problem)
       const uploaded = await uploadLessonFile(file, lesson.id, user.id)
       const { error: err } = await supabase.from('lesson_resources').insert({
@@ -1004,7 +1013,11 @@ export default function MentorKelolaMateriPage() {
         title: bahanTitle(course, { ...lesson, title: lesson.title }, slot),
         url: uploaded.url,
         file_path: uploaded.path,
-        body: null,
+        // Ganti PDF Ruang Kendali: JSON simulasi interaktif dipertahankan.
+        body: slot === 'kendali'
+          ? ((data.resourcesByLesson[lesson.id] ?? [])
+              .find((r) => bahanSlotOf(r) === 'kendali')?.body ?? null)
+          : null,
       })
       if (err) {
         await deleteLessonFile(uploaded.path)

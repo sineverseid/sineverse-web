@@ -218,6 +218,133 @@ function PresentasiItem({ title, url, downloadLabel = 'Download Presentasi' }: {
   )
 }
 
+// Ruang Kendali Produksi (22 Des 2026): simulasi keputusan produksi
+// khusus tiap pertemuan Sineas Muda di langkah Pendukung Lainnya,
+// menggantikan template Pustaka yang diulang. Datanya JSON di body
+// baris kind 'file' berjudul "Ruang Kendali Produksi SINEVERSE …";
+// file_path-nya PDF versi cetak untuk diunduh. Siswa memilih
+// keputusan, akibat + penjelasan langsung tampil.
+type KendaliPilihan = { teks: string; akibat: string; tepat?: boolean }
+type KendaliAdegan = {
+  judul: string
+  situasi: string
+  pilihan: KendaliPilihan[]
+  penjelasan: string
+}
+type KendaliData = {
+  peran: string
+  intro: string
+  adegan: KendaliAdegan[]
+  bekal: string[]
+}
+
+function parseKendali(body: string | null | undefined): KendaliData | null {
+  if (!body) return null
+  try {
+    const d = JSON.parse(body) as KendaliData
+    if (!Array.isArray(d.adegan) || d.adegan.length === 0) return null
+    return d
+  } catch {
+    return null
+  }
+}
+
+function RuangKendaliItem({ resource }: { resource: LessonResource }) {
+  const data = parseKendali(resource.body)
+  const [dipilih, setDipilih] = useState<Record<number, number>>({})
+  if (!data) {
+    return resource.url ? (
+      <PresentasiItem title={resource.title} url={resource.url} downloadLabel="Download Ruang Kendali" />
+    ) : (
+      <p>{resource.title}</p>
+    )
+  }
+  const terjawab = data.adegan.filter((_, i) => dipilih[i] !== undefined).length
+  const tepatCount = data.adegan.filter(
+    (a, i) => dipilih[i] !== undefined && a.pilihan[dipilih[i]]?.tepat,
+  ).length
+  const selesai = terjawab === data.adegan.length
+  return (
+    <div className="rk">
+      <div className="rk-head">
+        <p className="rk-kicker">Ruang Kendali Produksi</p>
+        <p className="rk-peran">{data.peran}</p>
+        <p className="rk-intro">{data.intro}</p>
+        <p className="rk-progress" aria-live="polite">
+          {terjawab} dari {data.adegan.length} adegan diputuskan
+          {terjawab > 0 ? ` · ${tepatCount} keputusan tepat` : ''}
+        </p>
+      </div>
+      {data.adegan.map((ad, i) => {
+        const pick = dipilih[i]
+        return (
+          <div key={i} className="rk-scene">
+            <p className="rk-scene-title">
+              Adegan {i + 1} — {ad.judul}
+            </p>
+            <p className="rk-situasi">{ad.situasi}</p>
+            <div className="rk-choices">
+              {ad.pilihan.map((p, j) => {
+                const isPick = pick === j
+                const revealed = pick !== undefined
+                return (
+                  <button
+                    key={j}
+                    type="button"
+                    aria-pressed={isPick}
+                    className={`rk-choice${isPick ? (p.tepat ? ' is-tepat' : ' is-salah') : ''}${
+                      revealed && !isPick && p.tepat ? ' is-jawaban' : ''
+                    }`}
+                    onClick={() => setDipilih((prev) => ({ ...prev, [i]: j }))}
+                  >
+                    <span className="rk-choice-letter">{'ABC'[j]}</span>
+                    <span>{p.teks}</span>
+                  </button>
+                )
+              })}
+            </div>
+            {pick !== undefined && (
+              <div className={`rk-akibat${ad.pilihan[pick]?.tepat ? ' is-tepat' : ' is-salah'}`} aria-live="polite">
+                <p>
+                  <strong>{ad.pilihan[pick]?.tepat ? 'Keputusan tepat. ' : 'Akibatnya: '}</strong>
+                  {ad.pilihan[pick]?.akibat}
+                </p>
+                <p className="rk-kenapa">
+                  <strong>Kenapa begitu: </strong>
+                  {ad.penjelasan}
+                </p>
+              </div>
+            )}
+          </div>
+        )
+      })}
+      {selesai && (
+        <div className="rk-bekal">
+          <p className="rk-bekal-title">
+            Simulasi selesai — {tepatCount} dari {data.adegan.length} keputusan tepat.
+          </p>
+          <p>Bekal ini bawa ke Penugasan Terstruktur pertemuan ini:</p>
+          <ul>
+            {data.bekal.map((b, i) => (
+              <li key={i}>{b}</li>
+            ))}
+          </ul>
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => setDipilih({})}>
+            Ulangi Simulasi
+          </button>
+        </div>
+      )}
+      {resource.url && (
+        <p className="rk-download">
+          <a className="btn btn-secondary btn-small" href={resource.url} target="_blank" rel="noreferrer">
+            <Icon name="download" size={16} /> Download Versi Cetak (PDF)
+          </a>
+        </p>
+      )}
+    </div>
+  )
+}
+
 function videoEmbed(url: string): { kind: 'youtube' | 'vimeo' | 'link'; embedUrl?: string } {
   const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/)
   if (yt) return { kind: 'youtube', embedUrl: `https://www.youtube-nocookie.com/embed/${yt[1]}` }
@@ -1118,6 +1245,15 @@ export default function LessonDetailPage() {
   const lainResources = materiResources.filter(
     (r) => (r.kind === 'image' || r.kind === 'file')
       && !r.title.startsWith('Presentasi PPT SINEVERSE'),
+  )
+  // Ruang Kendali Produksi (22 Des 2026): simulasi keputusan khusus
+  // pertemuan ini, tampil interaktif di Pendukung Lainnya. Bahan
+  // pendukung lain (tautan luar terkurasi) tetap tampil di bawahnya.
+  const kendaliResources = lainResources.filter((r) =>
+    r.title.startsWith('Ruang Kendali Produksi SINEVERSE'),
+  )
+  const pendukungLainResources = lainResources.filter(
+    (r) => !r.title.startsWith('Ruang Kendali Produksi SINEVERSE'),
   )
 
   // Kartu langkah hanya tampil bila langkah itu memang ada di pertemuan
@@ -2134,22 +2270,29 @@ export default function LessonDetailPage() {
         lockedMateri ? (
           lockBox(firstUnfinished)
         ) : (
-          <ul className="list">
-            {lainResources.map((r, i) => (
-              <li key={r.id}>
-                {r.url ? (
-                  <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)}</a>
-                ) : (
-                  <span>{resourceLabel(r, i)}</span>
-                )}
-                {r.kind === 'image' && r.url ? (
-                  <div>
-                    <img src={r.url} alt={resourceLabel(r, i)} style={{ maxWidth: '100%' }} />
-                  </div>
-                ) : null}
-              </li>
+          <>
+            {kendaliResources.map((r) => (
+              <RuangKendaliItem key={r.id} resource={r} />
             ))}
-          </ul>
+            {pendukungLainResources.length > 0 && (
+              <ul className="list">
+                {pendukungLainResources.map((r, i) => (
+                  <li key={r.id}>
+                    {r.url ? (
+                      <a href={r.url} target="_blank" rel="noreferrer">{resourceLabel(r, i)}</a>
+                    ) : (
+                      <span>{resourceLabel(r, i)}</span>
+                    )}
+                    {r.kind === 'image' && r.url ? (
+                      <div>
+                        <img src={r.url} alt={resourceLabel(r, i)} style={{ maxWidth: '100%' }} />
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         ),
       )}
 
