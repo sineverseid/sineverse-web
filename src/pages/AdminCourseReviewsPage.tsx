@@ -274,7 +274,11 @@ export default function AdminCourseReviewsPage() {
               </div>
               <p style={{ margin: '0.5rem 0 0.35rem', lineHeight: 1.55 }}>{review.review}</p>
               <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
+                {review.course_jenjang?.includes('smp') ? 'Sineas Cilik · ' : ''}
                 Kuesioner: rata-rata {questionnaireAverage(review.questionnaire)}/5
+                {review.mentor_rating
+                  ? ` · Rating Mentor Sineas: ${review.mentor_rating}/5 ★`
+                  : ''}
                 {review.suggestion ? ` · Saran: ${review.suggestion}` : ''}
               </p>
             </div>

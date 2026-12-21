@@ -21,6 +21,28 @@ export const COURSE_REVIEW_QUESTIONS = [
   'Saya mau merekomendasikan SINEVERSE ke teman saya.',
 ] as const
 
+/** 8 pernyataan kuesioner Sineas Cilik (bahasa anak, migrasi 205).
+ *  Nomor 4-5 tentang Mentor Sineas. */
+export const CILIK_REVIEW_QUESTIONS = [
+  'Materinya gampang kupahami.',
+  'Gambar dan contohnya membantuku belajar.',
+  'Tugasnya seru dan bisa kukerjakan di rumah.',
+  'Mentor Sineas membantuku dengan baik.',
+  'Catatan mentor membantuku jadi lebih bagus.',
+  'Aku jadi lebih bisa membuat film.',
+  'Belajar di SINEVERSE gampang di HP-ku.',
+  'Aku mau belajar film lagi di SINEVERSE.',
+] as const
+
+/** Pilihan wajah senang untuk kuesioner Cilik (nilai 1-5). */
+export const CILIK_REVIEW_SCALE = [
+  { face: '😖', label: 'Tidak suka' },
+  { face: '😕', label: 'Kurang' },
+  { face: '😐', label: 'Biasa saja' },
+  { face: '🙂', label: 'Senang' },
+  { face: '🤩', label: 'Senang sekali' },
+] as const
+
 export const COURSE_REVIEW_SCALE = [
   'Sangat tidak setuju',
   'Tidak setuju',
@@ -38,6 +60,8 @@ export interface CourseReview {
   suggestion: string | null
   review: string
   is_featured: boolean
+  mentor_id: string | null
+  mentor_rating: number | null
   created_at: string
 }
 
@@ -60,10 +84,11 @@ export interface AdminCourseReview extends CourseReview {
   student_name: string | null
   student_photo_url: string | null
   course_title: string | null
+  course_jenjang: string[] | null
 }
 
 const REVIEW_COLUMNS =
-  'id, user_id, course_id, rating, questionnaire, suggestion, review, is_featured, created_at'
+  'id, user_id, course_id, rating, questionnaire, suggestion, review, is_featured, mentor_id, mentor_rating, created_at'
 
 function asQuestionnaire(value: unknown): number[] {
   if (!Array.isArray(value)) return []
@@ -80,6 +105,8 @@ function normalizeReview(row: Record<string, unknown>): CourseReview {
     suggestion: typeof row.suggestion === 'string' ? row.suggestion : null,
     review: String(row.review ?? ''),
     is_featured: row.is_featured === true,
+    mentor_id: typeof row.mentor_id === 'string' ? row.mentor_id : null,
+    mentor_rating: typeof row.mentor_rating === 'number' ? row.mentor_rating : null,
     created_at: String(row.created_at),
   }
 }
@@ -152,6 +179,8 @@ export interface CourseReviewInput {
   questionnaire: number[]
   suggestion: string
   review: string
+  mentorId?: string | null
+  mentorRating?: number | null
 }
 
 /** Kirim ulasan (sekali per kursus, tidak bisa diubah). */
@@ -169,6 +198,8 @@ export async function submitCourseReview(
       questionnaire: input.questionnaire,
       suggestion: input.suggestion.trim() || null,
       review: input.review.trim(),
+      mentor_id: input.mentorId ?? null,
+      mentor_rating: input.mentorRating ?? null,
     })
     .select(REVIEW_COLUMNS)
     .single()
@@ -183,7 +214,7 @@ export async function fetchAdminCourseReviews(): Promise<AdminCourseReview[]> {
   const { data, error } = await supabase
     .from('course_reviews')
     .select(
-      `${REVIEW_COLUMNS}, profiles(name, photo_url), courses(title)`,
+      `${REVIEW_COLUMNS}, profiles(name, photo_url), courses(title, jenjang)`,
     )
     .order('created_at', { ascending: false })
   if (error) {
@@ -192,13 +223,16 @@ export async function fetchAdminCourseReviews(): Promise<AdminCourseReview[]> {
   if (!Array.isArray(data)) return []
   return (data as Record<string, unknown>[]).map((row) => {
     const profile = row.profiles as { name?: unknown; photo_url?: unknown } | null
-    const course = row.courses as { title?: unknown } | null
+    const course = row.courses as { title?: unknown; jenjang?: unknown } | null
     return {
       ...normalizeReview(row),
       student_name: typeof profile?.name === 'string' ? profile.name : null,
       student_photo_url:
         typeof profile?.photo_url === 'string' ? profile.photo_url : null,
       course_title: typeof course?.title === 'string' ? course.title : null,
+      course_jenjang: Array.isArray(course?.jenjang)
+        ? (course.jenjang as string[])
+        : null,
     }
   })
 }

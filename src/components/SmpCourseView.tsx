@@ -6,6 +6,8 @@
 import { Link } from 'react-router-dom'
 import Icon from './icons'
 import SmpBadgeGrid from './SmpBadgeGrid'
+import CilikCourseReviewForm from './CilikCourseReviewForm'
+import { useAuth } from '../context/AuthContext'
 import { cilikMeeting } from '../lib/smpCilikContent'
 import type { SmpBadge } from '../lib/smpBadges'
 import type { Assignment, Course, Lesson, Module } from '../lib/types'
@@ -29,6 +31,7 @@ export default function SmpCourseView({
   badges,
   finalAssignment,
 }: SmpCourseViewProps) {
+  const { user } = useAuth()
   const orderedModules = [...modules]
     .sort((a, b) => a.order_index - b.order_index)
     .filter((m) => m.lessons.length > 0)
@@ -134,6 +137,15 @@ export default function SmpCourseView({
           <p>
             Proyek akhir: <Link to={`/tugas/${finalAssignment.id}`}>{finalAssignment.title}</Link>
           </p>
+        )}
+        {user && (
+          <CilikCourseReviewForm
+            courseId={course.id}
+            courseTitle={course.title}
+            userId={user.id}
+            mentorId={course.mentor_id}
+            complete={total > 0 && doneCount === total}
+          />
         )}
         <p className="muted">
           <Link to="/komunitas">Komunitas pelajar SMP</Link>: diperiksa mentor dulu.
