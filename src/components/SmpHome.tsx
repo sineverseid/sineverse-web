@@ -44,7 +44,8 @@ const QUICK_TILES: { to: string; label: string; icon: IconName }[] = [
   { to: '/proyek-smp', label: 'Proyek', icon: 'project' },
   { to: '/karya-smp', label: 'Karya', icon: 'showcase' },
   { to: '/pengumuman', label: 'Pengumuman', icon: 'announcement' },
-  { to: '/profil', label: 'Badge', icon: 'chart' },
+  { to: '/nilai', label: 'Gradebook', icon: 'chart' },
+  { to: '/profil', label: 'Badge', icon: 'trophy' },
   { to: '/profil', label: 'Profil', icon: 'user' },
 ]
 
