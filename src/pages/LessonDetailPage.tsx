@@ -272,27 +272,143 @@ function parseKendali(body: string | null | undefined): KendaliData | null {
   }
 }
 
-/** Poin jawaban ketik per adegan (maks 5): kelengkapan alasan. */
-function poinJawaban(teks: string): number {
-  const t = teks.trim()
-  if (t.length < 20) return t.length === 0 ? 0 : 1
-  let poin = 2
-  if (t.length >= 60) poin = 3
-  if (t.length >= 120) poin = 4
-  const adaAlasan = /(karena|supaya|agar|sehingga|alasannya|tujuannya)/i.test(t)
-  const adaContoh = /(misalnya|contohnya|seperti|langkah|pertama|kedua|lalu|kemudian)/i.test(t)
-  if (poin >= 3 && adaAlasan && adaContoh) poin = 5
-  else if (poin >= 3 && (adaAlasan || adaContoh)) poin = Math.min(5, poin + 1)
-  return poin
+/**
+ * Penilaian jawaban ketik per adegan (maks 5 poin), jujur dan
+ * spesifik (Arif 22 Des 01:42 WIB: umpan balik tidak boleh sama
+ * untuk semua jawaban). Dinilai dari isi jawaban terhadap
+ * tantangan adegan itu sendiri:
+ * - ketikan ngasal / tidak nyambung dengan tantangan: 0 poin,
+ *   umpan balik menyebut bahwa jawabannya belum menjawab tantangan;
+ * - singkat tapi nyambung: poin sebagian, diarahkan menambah
+ *   alasan dan langkah konkret yang belum ada;
+ * - lengkap (nyambung + alasan + langkah konkret): poin penuh,
+ *   pujian menyebut kata kunci yang benar-benar mereka tulis.
+ * Kata kunci diambil dari judul, aspek, situasi, tantangan,
+ * penjelasan, dan pilihan tepat adegan tersebut, jadi tiap
+ * pertemuan dinilai terhadap materinya sendiri.
+ */
+const KATA_UMUM = new Set(
+  ('yang dan di ke dari untuk dengan adalah ini itu saya kamu kita mereka dia akan sudah belum bisa harus juga atau tetapi tapi karena supaya agar sehingga saat ketika dalam pada oleh sebagai lebih sangat hanya saja ada tidak bukan jangan mau ingin perlu tentang seperti misalnya contohnya pertama kedua lalu kemudian setelah sebelum antara setiap semua satu dua tiga apa bagaimana kenapa mengapa siapa kapan dimana mana bila jika kalau maka jadi tetap masih lagi pun lah kah nya aku kau anda kami kalian tersebut yakni yaitu antara terhadap melalui bagi para seorang sebuah suatu hal cara agar supaya demi tanpa hingga sampai sejak karena oleh sebab akibat jadi namun sedangkan padahal meskipun walaupun andaikan seandainya asalkan kecuali selain melainkan bahkan justru malah apalagi terlebih terutama khususnya umumnya biasanya seringkali kadang selalu pernah sedang tengah telah selesai mulai berhenti lanjut terus kembali datang pergi membuat melakukan menggunakan memakai mengambil memberi melihat mendengar merasa berpikir tahu kenal ingat lupa suka ingin harap coba usaha bantu ajar latih kerja main tulis baca dengar tonton buat hasil karya pilih memilih keputusan alasan langkah konkret jaga menjaga tetap sengaja hasil siap siapkan cek kerjakan rapi bagus penting pelan selesai baik benar tepat guna gunakan pakai memakai cara langkah contoh nyata langsung pelan-pelan semuanya film video adegan siswa guru mentor kelas pertemuan materi tugas penugasan rumah sekolah teman orang benda tempat waktu hari malam pagi siang sore').split(' '),
+)
+
+function akarKata(kata: string): string {
+  let k = kata.toLowerCase().replace(/[^a-z0-9]/g, '')
+  k = k.replace(/(nya|lah|kah|pun)$/, '')
+  k = k.replace(/^(meng|meny|mem|men|me|peng|peny|pem|pen|pe|ber|ter|per|di|ke|se)/, '')
+  k = k.replace(/(kan|an|i)$/, '')
+  return k
 }
 
-function umpanJawaban(teks: string): string {
-  const poin = poinJawaban(teks)
-  if (poin >= 5) return 'Alasanmu lengkap dan konkret: ada keputusan, alasan, dan langkah nyata. Pertahankan cara berpikir ini di Penugasan.'
-  if (poin >= 4) return 'Jawabanmu sudah kuat. Tambahkan satu contoh konkret dari rumahmu supaya rencananya makin terasa nyata.'
-  if (poin >= 3) return 'Keputusanmu sudah ada. Perkuat dengan alasan "karena…" dan langkah pertamanya supaya tidak berhenti di niat.'
-  if (poin >= 1) return 'Masih terlalu singkat. Tulis keputusanmu, alasannya, dan langkah konkret pertamanya dalam 2–3 kalimat.'
-  return 'Belum ada jawaban tertulis. Keputusan yang dipikir sendiri adalah inti simulasi ini.'
+function kataIsi(teks: string): string[] {
+  return teks
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((k) => k.length >= 3 && !KATA_UMUM.has(k))
+}
+
+function kataNgasal(kata: string): boolean {
+  if (kata.length < 4) return false
+  const vokal = (kata.match(/[aiueo]/g) ?? []).length
+  if (vokal === 0) return true
+  if (vokal / kata.length < 0.18) return true
+  if (/[^aiueo]{5,}/.test(kata)) return true
+  if (/(.)\1\1/.test(kata)) return true
+  return false
+}
+
+function nilaiJawaban(teks: string, ad: KendaliAdegan): { poin: number; umpan: string } {
+  const t = teks.trim()
+  const aspek = ad.aspek?.trim() || ad.judul
+  if (!t) {
+    return {
+      poin: 0,
+      umpan: `Belum ada jawaban untuk tantangan "${ad.judul}". Tulis keputusanmu sendiri soal ${aspek.toLowerCase()} dalam 2-3 kalimat.`,
+    }
+  }
+  const kataJawaban = t.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+  const isiJawaban = kataIsi(t)
+  const ngasal = kataJawaban.filter(kataNgasal).length
+  const rasioNgasal = kataJawaban.length ? ngasal / kataJawaban.length : 0
+
+  // Kata kunci adegan ini: bentuk asli untuk disebut di umpan balik,
+  // akar kata untuk pencocokan.
+  const sumberKunci = [
+    ad.judul,
+    aspek,
+    ad.tantangan ?? '',
+    ad.situasi,
+    ad.penjelasan,
+    ...ad.pilihan.flatMap((p) => [p.teks, p.akibat]),
+  ].join(' ')
+  const kunci = new Map<string, string>()
+  for (const k of kataIsi(sumberKunci)) {
+    const akar = akarKata(k)
+    if (akar.length >= 3 && !kunci.has(akar)) kunci.set(akar, k)
+  }
+  const nyambung: string[] = []
+  for (const k of isiJawaban) {
+    const akar = akarKata(k)
+    let asli = kunci.get(akar)
+    if (!asli && akar.length >= 4) {
+      // "closeup" menyentuh "close", "emosional" menyentuh "emosi".
+      for (const [akarKunci, bentukAsli] of kunci) {
+        if (akarKunci.length >= 4 && (akar.startsWith(akarKunci) || akarKunci.startsWith(akar))) {
+          asli = bentukAsli
+          break
+        }
+      }
+    }
+    if (asli && !nyambung.includes(asli)) nyambung.push(asli)
+  }
+
+  const kutipan = kataJawaban.slice(0, 7).join(' ')
+  const adaAlasan = /(karena|supaya|agar|sehingga|alasannya|tujuannya|biar|demi)/i.test(t)
+  const adaLangkah =
+    /(pertama|kedua|lalu|kemudian|setelah itu|langkah|mulai|pakai|gunakan|menggunakan|dengan hp|di rumah|rekam|foto|tulis|buat|atur|pilih|tentukan|susun|cek|uji|coba)/i.test(t) ||
+    /\d/.test(t)
+  const belumSelesai = /\b(harus|dan|yang|untuk|karena|dengan|supaya|agar|di|ke|dari)$/i.test(t)
+
+  if (rasioNgasal >= 0.3 || (nyambung.length === 0 && ngasal > 0)) {
+    return {
+      poin: 0,
+      umpan: `Jawaban "${kutipan}..." belum menjawab tantangan "${ad.judul}", jadi belum dapat poin. Tulis keputusan nyatamu soal ${aspek.toLowerCase()}: apa yang kamu pilih, kenapa, dan langkah pertamamu.`,
+    }
+  }
+  if (nyambung.length === 0) {
+    return {
+      poin: kataJawaban.length >= 12 ? 1 : 0,
+      umpan: `Jawabanmu belum menyentuh inti adegan "${ad.judul}" (${aspek.toLowerCase()}). Kaitkan keputusanmu langsung dengan tantangannya, lalu beri alasan "karena..." dan satu langkah konkret.`,
+    }
+  }
+
+  let poin = nyambung.length >= 2 ? 2 : 1
+  if (adaAlasan) poin += 1
+  if (adaLangkah) poin += 1
+  if (kataJawaban.length >= 22 && nyambung.length >= 4) poin += 1
+  if (belumSelesai) poin = Math.min(poin, 1)
+  poin = Math.min(5, poin)
+
+  const disebut = nyambung.slice(0, 3).join(', ')
+  const kurang: string[] = []
+  if (!adaAlasan) kurang.push('alasan "karena..." di balik keputusanmu')
+  if (!adaLangkah) kurang.push('langkah konkret pertamamu')
+  if (kataJawaban.length < 22) kurang.push('satu contoh nyata dari rumah atau HP-mu')
+
+  let umpan: string
+  if (belumSelesai) {
+    umpan = `Kalimatmu berhenti di tengah ("...${kataJawaban.slice(-3).join(' ')}"), jadi maksudmu soal ${disebut} belum terbaca utuh. Selesaikan kalimatnya, lalu tambahkan ${kurang[0] ?? 'alasanmu'}.`
+  } else if (poin >= 5) {
+    umpan = `Kuat. Kamu menyebut ${disebut} dan mengaitkannya dengan alasan serta langkah nyata, jadi keputusanmu soal ${aspek.toLowerCase()} terasa bisa langsung dikerjakan. Bawa cara berpikir ini ke Penugasan.`
+  } else if (poin >= 4) {
+    umpan = `Sudah nyambung dan beralasan: ${disebut} memang inti adegan ini. Supaya makin meyakinkan, tambahkan ${kurang[0] ?? 'satu detail konkret lagi'}.`
+  } else if (poin >= 3) {
+    umpan = `Arahmu benar, ${disebut} sudah menyentuh tantangan "${ad.judul}". Yang masih kurang: ${kurang.join(' dan ')}. Tambahkan itu supaya keputusanmu tidak berhenti di niat.`
+  } else if (poin >= 2) {
+    umpan = `Baru menyentuh ${disebut}, tapi jawabanmu masih terlalu tipis untuk tantangan "${ad.judul}". Tulis 2-3 kalimat: keputusanmu, ${kurang.join(', ')}.`
+  } else {
+    umpan = `Kamu baru menyebut ${disebut} tanpa menjelaskan keputusanmu soal ${aspek.toLowerCase()}. Lengkapi dengan ${kurang.join(', ')} supaya jawabanmu benar-benar menjawab tantangannya.`
+  }
+  return { poin, umpan }
 }
 
 function verdictAspek(skor: number): string {
@@ -306,7 +422,8 @@ function hitungHasil(data: KendaliData, dipilih: Record<number, number>, jawaban
   const perAdegan = data.adegan.map((ad, i) => {
     const tepat = dipilih[i] !== undefined && !!ad.pilihan[dipilih[i]]?.tepat
     const poinPilihan = tepat ? 20 : 0
-    const poinKetik = poinJawaban(jawaban[i] ?? '')
+    const nilai = nilaiJawaban(jawaban[i] ?? '', ad)
+    const poinKetik = nilai.poin
     const skorAspek = Math.round(((poinPilihan + poinKetik) / 25) * 100)
     return {
       tepat,
@@ -317,7 +434,7 @@ function hitungHasil(data: KendaliData, dipilih: Record<number, number>, jawaban
         skor: skorAspek,
         verdict: verdictAspek(skorAspek),
       } as KendaliAspek,
-      umpan: umpanJawaban(jawaban[i] ?? ''),
+      umpan: nilai.umpan,
     }
   })
   const skor = perAdegan.reduce((s, a) => s + a.poinPilihan + a.poinKetik, 0)
@@ -556,7 +673,7 @@ function RuangKendaliItem({
             </div>
             <p className="rk-skor-note">
               {tepatCount} dari {total} keputusan tepat (+20 poin tiap keputusan tepat, maks +5 poin
-              tiap jawaban ketik). Nilai dihitung dari ketepatan keputusan dan kelengkapan alasan tertulis.
+              tiap jawaban ketik). Nilai dihitung dari ketepatan keputusan dan isi jawaban ketikmu: kesesuaian dengan tantangan, alasan, dan langkah konkret.
             </p>
             <div className="rk-aspek-list">
               {hasil.perAdegan.map((a, i) => (
