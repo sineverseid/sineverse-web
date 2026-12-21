@@ -1,6 +1,6 @@
 // SINEVERSE, Halaman lesson — ALUR MENTARI 11 LANGKAH (pilot, RENCANA.md):
 // Pretest → Materi Inti SINEVERSE (buatan sendiri) → Video Pendukung →
-// Presentasi → Referensi Luar → Pendukung Lainnya → Penugasan → LINK VCON → Forum →
+// Presentasi → Referensi Bacaan → Pendukung Lainnya → Penugasan → LINK VCON → Forum →
 // Posttest. Tiap langkah terkunci sampai langkah sebelumnya
 // selesai (hanya untuk siswa peserta; admin/mentor tidak dikunci).
 // Embed video (YouTube/Vimeo) atau kartu tautan eksternal, navigasi
@@ -983,7 +983,7 @@ export default function LessonDetailPage() {
   // Langkah 2-6: Materi Inti SINEVERSE = lesson.content + resource
   // reading berjudul "Materi Inti SINEVERSE" (buatan sendiri, tanpa
   // tautan luar). Video Pendukung = video luar terkurasi. Presentasi =
-  // pdf. Referensi Luar = link + reading bertautan (buku/artikel pihak
+  // pdf. Referensi Bacaan = link + reading bertautan (buku/artikel pihak
   // lain, label jujur). Pendukung Lainnya = image/file.
   // Resource 'Topik diskusi' disembunyikan di sini (tampil di Forum Diskusi).
   const discussionPrompt = resources.find(
@@ -1012,9 +1012,10 @@ export default function LessonDetailPage() {
   const lainResources = materiResources.filter((r) => r.kind === 'image' || r.kind === 'file')
 
   // Kartu langkah hanya tampil bila langkah itu memang ada di pertemuan
-  // ini (21 Des 2026): Pretest hanya di pertemuan materi pertama tiap
-  // kursus, Posttest hanya di pertemuan terakhir, Referensi Luar /
-  // Pendukung Lainnya hanya bila ada isinya, Penugasan hanya bila ada
+  // ini. Sejak migrasi 186 (21 Des 2026) setiap pertemuan materi punya
+  // Pretest + Posttest berisi soal dan Referensi Bacaan + Pendukung
+  // Lainnya terisi, jadi kartunya tampil lagi karena isinya ada.
+  // Penugasan hanya bila ada
   // tugas (Orientasi tidak punya), Tautan Kelas Daring hanya bila ada
   // kelas yang dijadwalkan (info "belum dijadwalkan" tampil sebagai
   // catatan satu baris di bawah strip alur, bukan kartu kosong).
@@ -1861,7 +1862,7 @@ export default function LessonDetailPage() {
         <li className={flowClass(videoDone, lockedMateri)} title={videoStepLabel}>{videoStepLabel}</li>
         <li className={flowClass(presentasiDone, lockedMateri)} title="Presentasi">Presentasi</li>
         {showReferensi && (
-          <li className={flowClass(referensiDone, lockedMateri)} title="Referensi Luar">Referensi Luar</li>
+          <li className={flowClass(referensiDone, lockedMateri)} title="Referensi Bacaan">Referensi Bacaan</li>
         )}
         {showPendukung && (
           <li className={flowClass(pendukungDone, lockedMateri)} title="Pendukung Lainnya">Pendukung Lainnya</li>
@@ -1907,7 +1908,7 @@ export default function LessonDetailPage() {
       {/* Langkah 2-6: Materi Inti SINEVERSE (buatan sendiri: teks
           lesson.content + poin kunci/contoh/latihan + diagram course),
           lalu pendukung berlabel jujur: Video Pendukung (kanal luar),
-          Presentasi, Referensi Luar (buku/artikel pihak lain),
+          Presentasi, Referensi Bacaan (buku/artikel pihak lain),
           Pendukung Lainnya. Bila terkunci, tiap kartu kotak kunci. */}
       {activityCard(
         1,
@@ -2055,7 +2056,7 @@ export default function LessonDetailPage() {
       )}
       {showReferensi && activityCard(
         4,
-        `${stepNo('referensi')}. Referensi Luar`,
+        `${stepNo('referensi')}. Referensi Bacaan`,
         referensiDone,
         lockedMateri,
         lockedMateri ? (
@@ -2063,8 +2064,8 @@ export default function LessonDetailPage() {
         ) : (
           <>
             <p className="muted">
-              Buku dan artikel dari pihak lain untuk bacaan tambahan.
-              Penulis atau penerbitnya tertulis pada judul tautan.
+              Bacaan tambahan untuk pertemuan ini, termasuk Bacaan
+              Pustaka SINEVERSE dari tim Academic &amp; Curriculum.
             </p>
             <ul className="list">
               {artikelResources.map((r, i) => (

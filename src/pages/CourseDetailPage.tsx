@@ -942,7 +942,7 @@ export default function CourseDetailPage() {
       (r) => !(r.kind === 'reading' && r.title === 'Topik diskusi'),
     )
     const buku = resources.filter((r) => r.kind === 'reading' && r.title.startsWith('Materi Inti SINEVERSE'))
-    // Referensi Luar = tautan buku/artikel pihak lain saja. Materi
+    // Referensi Bacaan = tautan buku/artikel pihak lain saja. Materi
     // inti buatan SINEVERSE tidak pernah dilabeli referensi luar,
     // dan video (kind 'video') tidak dihitung sebagai referensi.
     const referensi = resources.filter(
@@ -1112,7 +1112,7 @@ export default function CourseDetailPage() {
           ppt.length === 0 ? <p className="no-content">Belum ada presentasi. Baca materi inti di langkah 2.</p> : resourceRows(ppt),
         )}
         {meetingStepCard(
-          lesson.id, 4, 'Referensi Luar', materiDone, lockedMateri, firstUnfinished,
+          lesson.id, 4, 'Referensi Bacaan', materiDone, lockedMateri, firstUnfinished,
           artikel.length === 0 ? <p className="no-content">Belum ada referensi luar. Bahan utama ada di materi inti langkah 2.</p> : resourceRows(artikel),
         )}
         {meetingStepCard(

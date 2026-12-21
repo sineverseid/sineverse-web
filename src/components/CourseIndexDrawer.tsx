@@ -13,7 +13,7 @@ export const COURSE_INDEX_STEPS = [
   'Materi Inti SINEVERSE',
   'Video Pendukung',
   'Presentasi',
-  'Referensi Luar',
+  'Referensi Bacaan',
   'Pendukung Lainnya',
   'Penugasan Terstruktur',
   'Tautan Kelas Daring',
