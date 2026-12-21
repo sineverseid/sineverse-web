@@ -7966,7 +7966,7 @@ button.fd-table-row { min-height: 48px; }
 .fm-record-actions { display: flex; gap: .45rem; flex: none; }
 .fm-form { display: grid; gap: .8rem; margin-top: 1rem; }
 .fm-form h3 { margin: 0; font-size: .95rem; }
-.fm-form label { display: grid; gap: .35rem; font-weight: 700; font-size: .9rem; }
+.fm-form label:not(.checkbox-item) { display: grid; gap: .35rem; font-weight: 700; font-size: .9rem; }
 .fm-form input:not([type='checkbox']):not([type='radio']), .fm-form select, .fm-form textarea {
   font: inherit; font-weight: 400; min-height: 48px; padding: .6rem .7rem;
   border: 1px solid var(--light-grey); border-radius: 10px; background: #fff; color: #172438; width: 100%;
@@ -8136,7 +8136,7 @@ button.fd-table-row { min-height: 48px; }
   margin: 0;
   text-align: center;
 }
-.launch-waitlist-form label {
+.launch-waitlist-form label:not(.checkbox-item):not(.launch-waitlist-consent) {
   display: grid;
   gap: 0.35rem;
   font-weight: 700;
@@ -8209,7 +8209,7 @@ button.fd-table-row { min-height: 48px; }
 .webinar-quota-grid strong{font-size:1.3rem;color:var(--navy)}
 .webinar-price{font-size:1.6rem;font-weight:900;color:var(--film-green)}
 .webinar-register{display:grid;gap:1rem}
-.webinar-register>label{display:grid;gap:.35rem;font-weight:600}
+.webinar-register>label:not(.checkbox-item){display:grid;gap:.35rem;font-weight:600}
 .webinar-terms{padding-left:1.3rem;line-height:1.55}
 .webinar-kirim{min-height:52px;letter-spacing:.08em;justify-self:start;padding-inline:2.2rem}
 
