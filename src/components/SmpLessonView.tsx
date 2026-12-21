@@ -34,6 +34,39 @@ import type { Assignment, Lesson, LessonResource, Submission, SubmissionFile } f
 
 const PdfPreview = lazy(() => import('./PdfPreview'))
 
+// Preview bahan ajar langsung tampil tanpa tombol Lihat (Arif 21 Des
+// 20:35 WIB). Tercentang saat kartunya benar-benar terlihat di layar
+// siswa (IntersectionObserver), bukan sekadar halaman dibuka.
+function BahanPreview({ url, title, onSeen }: { url: string; title: string; onSeen: () => void }) {
+  const ref = useRef<HTMLDivElement | null>(null)
+  const seenRef = useRef(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || seenRef.current) return
+    if (typeof IntersectionObserver === 'undefined') {
+      seenRef.current = true
+      onSeen()
+      return
+    }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting) && !seenRef.current) {
+        seenRef.current = true
+        onSeen()
+        io.disconnect()
+      }
+    }, { threshold: 0.2 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [onSeen])
+  return (
+    <div ref={ref}>
+      <Suspense fallback={<p className="muted">Memuat preview…</p>}>
+        <PdfPreview url={url} title={title} />
+      </Suspense>
+    </div>
+  )
+}
+
 function Paragraphs({ text }: { text: string }) {
   return (
     <>
@@ -102,8 +135,6 @@ export default function SmpLessonView({
   const [processNote, setProcessNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitNotice, setSubmitNotice] = useState<string | null>(null)
-  const [showPresentasi, setShowPresentasi] = useState(false)
-  const [showModul, setShowModul] = useState(false)
   const [videoDoneLocal, setVideoDoneLocal] = useState(false)
   const detail = meetingNumber !== null ? CILIK_DETAIL[meetingNumber] : undefined
   const assignment = assignments[0] ?? null
@@ -389,6 +420,8 @@ export default function SmpLessonView({
   const modulDone = doneSteps.has('modul')
   const videoDone = !videoResource || doneSteps.has('video') || videoDoneLocal
   const bahanDone = presentasiDone && modulDone && videoDone
+  const markPresentasiSeen = useCallback(() => markDone('presentasi'), [markDone])
+  const markModulSeen = useCallback(() => markDone('modul'), [markDone])
 
   const downloadPdf = async (r: LessonResource, key: string) => {
     markDone(key)
@@ -643,16 +676,7 @@ export default function SmpLessonView({
               <strong>📊 File Presentasi SINEVERSE {presentasiDone ? '✓' : ''}</strong>
               {presentasi?.url ? (
                 <>
-                  {!showPresentasi ? (
-                    <button type="button" className="cilik-big-btn"
-                      onClick={() => { setShowPresentasi(true); markDone('presentasi') }}>
-                      Lihat Presentasi
-                    </button>
-                  ) : (
-                    <Suspense fallback={<p className="muted">Memuat preview presentasi…</p>}>
-                      <PdfPreview url={presentasi.url} title={presentasi.title} />
-                    </Suspense>
-                  )}
+                  <BahanPreview url={presentasi.url} title={presentasi.title} onSeen={markPresentasiSeen} />
                   <button type="button" className="cilik-back-btn"
                     onClick={() => void downloadPdf(presentasi, 'presentasi')}>
                     ⬇ Download Presentasi
@@ -664,16 +688,7 @@ export default function SmpLessonView({
               <strong>📘 Modul Bahan Ajar SINEVERSE {modulDone ? '✓' : ''}</strong>
               {modul?.url ? (
                 <>
-                  {!showModul ? (
-                    <button type="button" className="cilik-big-btn"
-                      onClick={() => { setShowModul(true); markDone('modul') }}>
-                      Lihat Modul
-                    </button>
-                  ) : (
-                    <Suspense fallback={<p className="muted">Memuat preview modul…</p>}>
-                      <PdfPreview url={modul.url} title={modul.title} />
-                    </Suspense>
-                  )}
+                  <BahanPreview url={modul.url} title={modul.title} onSeen={markModulSeen} />
                   <button type="button" className="cilik-back-btn"
                     onClick={() => void downloadPdf(modul, 'modul')}>
                     ⬇ Download Modul
@@ -685,7 +700,7 @@ export default function SmpLessonView({
 
           <button type="button" className="cilik-big-btn" disabled={!bahanDone}
             onClick={() => { markDone('kenali'); setStepTouched(true); setStep(3) }}>
-            {bahanDone ? 'Aku Paham, Lanjut' : 'Lihat Presentasi dan Modul Dulu'}
+            {bahanDone ? 'Aku Paham, Lanjut' : 'Baca Presentasi dan Modul Dulu'}
           </button>
           <p className="cilik-next-hint">Langkah berikutnya: Penugasan Terstruktur.</p>
         </section>
