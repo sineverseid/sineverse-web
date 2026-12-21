@@ -3286,7 +3286,6 @@ export default function LessonDetailPage() {
             to={`/lesson/${prev.id}`}
             className="btn btn-secondary lesson-nav-title"
             title={prev.title}
-            style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '1 1 0', minWidth: 0 }}
           >
             ← {prev.title}
           </Link>
@@ -3298,7 +3297,6 @@ export default function LessonDetailPage() {
             to={`/lesson/${next.id}`}
             className="btn btn-secondary lesson-nav-title"
             title={next.title}
-            style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '1 1 0', minWidth: 0 }}
           >
             {next.title} →
           </Link>

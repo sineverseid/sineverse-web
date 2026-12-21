@@ -1980,6 +1980,22 @@ label.checkbox-item input[type='radio'] {
   margin: 1.5rem 0;
 }
 
+/* Judul pertemuan di tombol nav harus utuh terbaca (Arif 22 Des
+   01:49 WIB: teks kepotong di tepi kotak navy). Judul panjang
+   membungkus ke baris berikutnya, tidak dipotong/ellipsis. */
+.lesson-nav-title {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  font-size: 0.9rem;
+  padding: 0.8rem 0.7rem;
+}
+
 .discussion-list {
   list-style: none;
   margin: 0 0 1rem;
