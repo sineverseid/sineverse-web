@@ -1,5 +1,5 @@
 // Laporan webinar untuk Founder (migrasi 133): agregat peserta,
-// pendapatan, konversi. Hanya lihat, tanpa data pribadi peserta.
+// pendapatan, konversi. Keuangan diatur di FounderWebinarFinance (215).
 import { useEffect, useState } from 'react'
 import {
   formatRupiah,
@@ -77,8 +77,9 @@ export default function FounderWebinarReport() {
         ))}
       </div>
       <p className="fd-note">
-        Founder hanya melihat laporan. Pengelolaan webinar, peserta, dan
-        pembayaran dilakukan admin di Admin &gt; Webinar.
+        Keuangan webinar (harga, rekening tujuan, konfirmasi pembayaran)
+        diatur Founder di Menu Founder &gt; Keuangan Webinar. Operasional
+        webinar dan peserta dibantu admin di Admin &gt; Webinar.
       </p>
     </div>
   )

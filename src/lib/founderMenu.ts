@@ -1,4 +1,4 @@
-// SINEVERSE — Menu Founder lengkap 18 menu (migrasi 117).
+// SINEVERSE — Menu Founder lengkap 19 menu (migrasi 117, keuangan webinar 215).
 // Data nyata dari RPC get_founder_overview(); catatan yang belum punya
 // tabel platform disimpan di founder_records (CRUD hanya Founder).
 import type { IconName } from '../components/icons'
@@ -52,6 +52,7 @@ export const FOUNDER_MENU: FounderMenuGroup[] = [
       { slug: 'sistem', label: 'Kesehatan Sistem', icon: 'settings', desc: 'Kondisi website, konten, dan kapasitas.' },
       { slug: 'moderasi', label: 'Moderasi & Keamanan', icon: 'shield', desc: 'Laporan konten bermasalah dan akun ter-flag.' },
       { slug: 'tim', label: 'Tim & Akses', icon: 'admin', desc: 'Daftar staf, role, dan hak akses.' },
+      { slug: 'keuangan-webinar', label: 'Keuangan Webinar', icon: 'event', desc: 'Harga webinar, rekening tujuan, dan konfirmasi pembayaran peserta.' },
     ],
   },
   {

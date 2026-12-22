@@ -922,7 +922,7 @@ export default function FounderHome({ profileName }: { profileName: string }) {
           </button>
         </div>
         <div className="fd-quick">
-          <Link to="/founder/menu" className="fd-quick-btn" aria-label="Buka Menu Founder 18 menu">
+          <Link to="/founder/menu" className="fd-quick-btn" aria-label="Buka Menu Founder 19 menu">
             <Icon name="admin" size={16} /> Menu Founder
           </Link>
           <Link to="/founder/pengumuman" className="fd-quick-btn" aria-label="Buka halaman Pengumuman Founder">

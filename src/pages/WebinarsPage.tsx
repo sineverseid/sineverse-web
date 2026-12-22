@@ -285,7 +285,7 @@ function RegisterView({ webinar: w }: { webinar: PublicWebinar }) {
   return (
     <div className="page webinar-page">
       <Link to={`/webinar/${w.id}`} className="webinar-back">← Detail Acara</Link>
-      <PageHeader icon="event" title="Daftar Acara" subtitle="Online. Isi data, bayar, admin konfirmasi." />
+      <PageHeader icon="event" title="Daftar Acara" subtitle="Online. Isi data, bayar, lalu pembayaran dikonfirmasi." />
 
       {done ? (
         <div className="notice-box" role="status">
@@ -294,7 +294,7 @@ function RegisterView({ webinar: w }: { webinar: PublicWebinar }) {
             : 'Pendaftaran diterima. Cek email kamu untuk konfirmasinya.'}</strong>
           {done.amountIdr > 0 && done.paymentStatus === 'menunggu' && (
             <>
-              <p>Total pembayaran <strong>{formatRupiah(done.amountIdr)}</strong>. Status: menunggu konfirmasi admin.</p>
+              <p>Total pembayaran <strong>{formatRupiah(done.amountIdr)}</strong>. Status: menunggu konfirmasi pembayaran.</p>
               {done.paymentInstructions && <p style={{ whiteSpace: 'pre-wrap' }}>{done.paymentInstructions}</p>}
               <p>Sudah bayar? Balas email dengan bukti transfer. Tautan dikirim setelah terkonfirmasi.</p>
             </>

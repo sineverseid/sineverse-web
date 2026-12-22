@@ -21,7 +21,7 @@ import { fetchSmpBendaWajib, loadSmpHomeData } from '../lib/smpStudent'
 import type { SmpBendaWajib, SmpCourseProgress } from '../lib/smpStudent'
 
 const STAGE_HINT: Record<number, string> = {
-  10: 'Rencana film soloku: ide, naskah, Benda Wajib, jadwal syuting di rumah.',
+  10: 'Rencana film soloku: ide, naskah, Benda Wajib (sendok), jadwal syuting di rumah.',
   11: 'Hari syuting di rumah. Minta izin keluarga yang tampil, jaga keselamatan.',
   12: 'Edit final, kredit nama depan saja. Kumpul film + jurnal, lalu masukan baik di Etalase SMP.',
 }
@@ -145,7 +145,9 @@ export default function SmpProyekPage() {
           <li>
             <strong>Benda Wajib:</strong>{' '}
             {bendaWajib
-              ? `${bendaWajib.benda} — masukkan benda ini secara wajar ke dalam film solomu.${bendaWajib.catatan?.trim() ? ` ${bendaWajib.catatan.trim()}` : ''}`
+              ? bendaWajib.catatan?.trim()
+                ? `${bendaWajib.benda} — ${bendaWajib.catatan.trim()}`
+                : `${bendaWajib.benda} — masukkan benda ini secara wajar ke dalam film solomu.`
               : 'belum diumumkan. Mentor mengumumkannya di awal Modul 5; belum ada pengumuman tercatat, jadi belum ada benda yang harus kamu siapkan.'}
           </li>
           <li>

@@ -1,11 +1,11 @@
-// Admin Webinar Umum (migrasi 133): buat/edit webinar, peserta, konfirmasi
-// pembayaran manual, kirim tautan masuk, kehadiran, sertifikat acara,
-// ekspor CSV, instruksi pembayaran.
+// Admin Webinar Umum (migrasi 133): buat/edit webinar, peserta, kirim
+// tautan masuk, kehadiran, sertifikat acara, ekspor CSV. Keuangan
+// (harga, rekening tujuan, konfirmasi pembayaran) diatur Founder
+// sejak migrasi 215; di sini hanya lihat.
 import { useCallback, useEffect, useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import { useAuth } from '../context/AuthContext'
 import {
-  adminConfirmWebinarPayment,
   adminDeleteWebinar,
   adminUploadWebinarPoster,
   adminIssueWebinarCertificate,
@@ -134,7 +134,7 @@ export default function AdminWebinarsPage() {
       <PageHeader
         icon="event"
         title="Webinar Umum"
-        subtitle="Webinar berbayar untuk umum tanpa akun. Pembayaran manual dikonfirmasi di sini, tautan masuk dikirim lewat email."
+        subtitle="Webinar untuk umum tanpa akun. Keuangan webinar diatur Founder; admin membantu operasional, peserta, dan tautan masuk."
       />
       {error && <p className="error-box">{error}</p>}
       {notice && <p className="notice-box" role="status">{notice}</p>}
@@ -201,16 +201,16 @@ export default function AdminWebinarsPage() {
               onChange={(e) => setForm({ ...form, ends_at: e.target.value })}
             />
           </label>
-          <label>
-            Harga (Rp, 0 = gratis)
-            <input
-              type="number"
-              min={0}
-              step={1000}
-              value={form.price_idr}
-              onChange={(e) => setForm({ ...form, price_idr: Number(e.target.value) })}
-            />
-          </label>
+          <div>
+            <span style={{ display: 'block', fontWeight: 600, marginBottom: '0.35rem' }}>
+              Harga
+            </span>
+            <p className="muted" style={{ margin: 0 }}>
+              {form.id
+                ? `${formatRupiah(form.price_idr)} — keuangan webinar diatur Founder, admin hanya melihat.`
+                : 'Webinar baru dibuat gratis dulu. Keuangan webinar diatur Founder: harga diatur Founder setelah webinar dibuat.'}
+            </p>
+          </div>
           <label>
             Kuota (kosong = tanpa batas)
             <input
@@ -304,31 +304,16 @@ export default function AdminWebinarsPage() {
       <section className="card" style={{ padding: '1.25rem', marginBottom: '1rem' }}>
         <h2 style={{ marginTop: 0 }}>Instruksi Pembayaran</h2>
         <p className="muted">
-          Tampil ke pendaftar setelah daftar dan di email konfirmasi. Isi bank,
-          nomor rekening, atas nama, dan cara kirim bukti transfer.
+          Keuangan webinar diatur Founder. Rekening tujuan di bawah hanya
+          dapat dilihat admin; yang mengubah Founder di Menu Founder &gt;
+          Keuangan Webinar.
         </p>
-        <form
-          className="form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void run('settings', async () => {
-              await adminWebinarSettings(instructions)
-              return 'Instruksi pembayaran tersimpan.'
-            })
-          }}
-        >
+        <div className="form">
           <label>
-            Instruksi
-            <textarea
-              value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
-              rows={4}
-            />
+            Instruksi (lihat saja)
+            <textarea value={instructions} readOnly rows={4} />
           </label>
-          <button type="submit" className="btn btn-primary" disabled={busy === 'settings'}>
-            Simpan Instruksi
-          </button>
-        </form>
+        </div>
       </section>
 
       <section className="card" style={{ padding: '1.25rem', marginBottom: '1rem' }}>
@@ -425,31 +410,10 @@ export default function AdminWebinarsPage() {
                 </p>
                 {r.proof_note && <p className="muted">Bukti: {r.proof_note}</p>}
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  {r.payment_status !== 'terkonfirmasi' && (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-small"
-                      disabled={busy !== ''}
-                      onClick={() => void run(r.id, async () => {
-                        await adminConfirmWebinarPayment(r.id, true)
-                        return `Pembayaran ${r.name} terkonfirmasi, email terkirim.`
-                      })}
-                    >
-                      Konfirmasi Bayar
-                    </button>
-                  )}
                   {r.payment_status === 'menunggu' && (
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-small"
-                      disabled={busy !== ''}
-                      onClick={() => void run(r.id, async () => {
-                        await adminConfirmWebinarPayment(r.id, false)
-                        return `Pembayaran ${r.name} ditolak, email terkirim.`
-                      })}
-                    >
-                      Tolak
-                    </button>
+                    <span className="muted">
+                      Menunggu konfirmasi Founder — keuangan webinar diatur Founder.
+                    </span>
                   )}
                   <button
                     type="button"

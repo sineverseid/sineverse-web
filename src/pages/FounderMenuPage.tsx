@@ -9,6 +9,7 @@ import MentorKpiPanel from '../components/MentorKpiPanel'
 import PresenceReadOnlyPanel from '../components/PresenceReadOnlyPanel'
 import RegistrationGateToggle from '../components/RegistrationGateToggle'
 import FounderWebinarReport from '../components/FounderWebinarReport'
+import FounderWebinarFinance from '../components/FounderWebinarFinance'
 import FounderTools from '../components/FounderTools'
 import Icon from '../components/icons'
 import { getFounderContent, saveFounderContent } from '../lib/founder'
@@ -1316,6 +1317,11 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
       </Panel>
     </>)
     case 'tim': return <Tim ov={ov} reload={reload} />
+    case 'keuangan-webinar': return (
+      <Panel title="Keuangan Webinar Umum">
+        <FounderWebinarFinance />
+      </Panel>
+    )
     case 'laporan': return (<>
       <Panel title="Laporan Webinar Umum">
         <FounderWebinarReport />
@@ -1390,7 +1396,7 @@ export default function FounderMenuPage() {
           <span className="page-header-icon"><Icon name="admin" size={26} /></span>
           <div className="page-header-text">
             <h1>Menu Founder</h1>
-            <p className="muted">18 menu lengkap akun Founder, berkelompok A–E. Ketuk satu menu untuk membuka halamannya.</p>
+            <p className="muted">19 menu lengkap akun Founder, berkelompok A–E. Ketuk satu menu untuk membuka halamannya.</p>
           </div>
         </header>
         <FounderNav />
@@ -1417,7 +1423,7 @@ export default function FounderMenuPage() {
           <p className="muted">{item.desc}</p>
         </div>
       </header>
-      {slug === 'persetujuan' || slug === 'laporan' ? (
+      {slug === 'persetujuan' || slug === 'laporan' || slug === 'keuangan-webinar' ? (
         <div className="fd fm-body">
           <SectionBody slug={slug} ov={ov ?? {}} reload={() => void load()} />
         </div>

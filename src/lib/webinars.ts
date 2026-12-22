@@ -1,5 +1,7 @@
 // Webinar umum berbayar (migrasi 133). Publik tanpa akun; data peserta
-// hanya lewat RPC admin, laporan Founder agregat saja.
+// hanya lewat RPC admin/Founder. Keuangan (harga, rekening tujuan,
+// konfirmasi pembayaran) khusus Founder sejak migrasi 215; admin hanya
+// membaca dan membantu operasional non-keuangan.
 import { supabase } from './supabase'
 import { friendlyError } from './friendlyError'
 
@@ -219,9 +221,10 @@ export async function adminDeleteWebinar(id: string): Promise<string> {
   return row.title ?? 'Webinar'
 }
 
-export async function adminWebinarSettings(instructions?: string): Promise<string> {
+// Admin hanya membaca instruksi pembayaran; yang mengatur Founder.
+export async function adminWebinarSettings(): Promise<string> {
   const { data, error } = await supabase.rpc('admin_webinar_settings', {
-    p_instructions: instructions ?? null,
+    p_instructions: null,
   })
   if (error) throw new Error(friendlyError(error, 'Pengaturan pembayaran gagal dimuat.'))
   return String(data ?? '')
@@ -243,9 +246,6 @@ async function adminAction<T>(fn: string, args: Record<string, unknown>, fallbac
   return data as T
 }
 
-export const adminConfirmWebinarPayment = (id: string, approve: boolean) =>
-  adminAction<string>('admin_confirm_webinar_payment',
-    { p_registration_id: id, p_approve: approve }, 'Konfirmasi pembayaran gagal.')
 
 export const adminSendWebinarJoinLink = (id: string) =>
   adminAction<boolean>('admin_send_webinar_join_link',
@@ -264,3 +264,46 @@ export async function founderWebinarReport(): Promise<WebinarReport> {
   if (error) throw new Error(friendlyError(error, 'Laporan webinar gagal dimuat.'))
   return data as WebinarReport
 }
+
+// ---------------------------------------------------------------------------
+// Keuangan webinar khusus Founder (migrasi 215)
+// ---------------------------------------------------------------------------
+export async function founderListWebinars(): Promise<AdminWebinar[]> {
+  const { data, error } = await supabase.rpc('founder_list_webinars')
+  if (error) throw new Error(friendlyError(error, 'Daftar webinar gagal dimuat.'))
+  return (data ?? []) as AdminWebinar[]
+}
+
+export async function founderListWebinarRegistrations(
+  webinarId: string,
+): Promise<WebinarRegistration[]> {
+  const { data, error } = await supabase.rpc('founder_list_webinar_registrations', {
+    p_webinar_id: webinarId,
+  })
+  if (error) throw new Error(friendlyError(error, 'Daftar peserta gagal dimuat.'))
+  return (data ?? []) as WebinarRegistration[]
+}
+
+export async function founderSetWebinarPrice(
+  webinarId: string,
+  priceIdr: number,
+): Promise<number> {
+  const { data, error } = await supabase.rpc('founder_set_webinar_price', {
+    p_webinar_id: webinarId,
+    p_price_idr: priceIdr,
+  })
+  if (error) throw new Error(friendlyError(error, 'Harga webinar gagal disimpan.'))
+  return Number(data ?? priceIdr)
+}
+
+export async function founderWebinarSettings(instructions?: string): Promise<string> {
+  const { data, error } = await supabase.rpc('founder_webinar_settings', {
+    p_instructions: instructions ?? null,
+  })
+  if (error) throw new Error(friendlyError(error, 'Rekening tujuan gagal dimuat.'))
+  return String(data ?? '')
+}
+
+export const founderConfirmWebinarPayment = (id: string, approve: boolean) =>
+  adminAction<string>('founder_confirm_webinar_payment',
+    { p_registration_id: id, p_approve: approve }, 'Konfirmasi pembayaran gagal.')
