@@ -11,6 +11,7 @@ import { fetchLibraryItems, invalidateCatalogCache, supabase } from '../lib/supa
 import type { LibraryItem } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
+import { PUBLIC_LIBRARY } from '../lib/publicCatalog'
 import { friendlyError } from '../lib/friendlyError'
 
 function isScript(item: LibraryItem): boolean {
@@ -254,7 +255,29 @@ export function LibraryPage() {
         (user ? (
           <EmptyState message={items.length === 0 ? 'Belum ada item Pustaka.' : 'Tidak ada yang cocok. Coba kata lain.'} />
         ) : (
-          <EmptyState message="Masuk untuk membaca Pustaka SINEVERSE." actionLabel="Masuk" actionTo="/login" />
+          <>
+            {/* Tamu: pratinjau isi Pustaka (audit 22 Des 2026) — judul
+                saja, isi + unduhan tetap setelah masuk. */}
+            <p className="muted">Ini isi Pustaka. Masuk untuk membaca dan mengunduh.</p>
+            {PUBLIC_LIBRARY.map((g) => (
+              <section key={g.group} className="section" aria-label={`Pratinjau ${g.group}`}>
+                <div className="dash-section-head"><h2>{g.group}</h2></div>
+                <p className="muted">{g.note}</p>
+                <ol className="guest-preview-list">
+                  {g.titles.map((t, i) => (
+                    <li key={t}>
+                      <span className="guest-preview-num" aria-hidden="true">{i + 1}</span>
+                      <span>{t}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+            <p>
+              <Link to="/login" className="btn btn-primary">Masuk</Link>{' '}
+              <Link to="/register" className="btn btn-ghost">Ikut Daftar Tunggu</Link>
+            </p>
+          </>
         ))
       ) : (
         <ul className="course-list library-grid">

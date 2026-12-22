@@ -176,6 +176,62 @@ export default function Layout() {
     setGuestMenuOpen(false)
     window.scrollTo(0, 0)
   }, [location.pathname])
+  useEffect(() => {
+    if (!guestMenuOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setGuestMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [guestMenuOpen])
+
+  // SEO hash-routing (audit 22 Des 2026): judul + meta mengikuti halaman
+  // yang dibuka, bukan satu judul untuk semua rute.
+  useEffect(() => {
+    const p = location.pathname
+    const humanize = (slug: string) =>
+      slug.split('-').map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(' ')
+    const pages: Record<string, [string, string]> = {
+      '/': ['SINEVERSE — Belajar Film Gratis untuk Pelajar Indonesia', 'Belajar dan berkarya film gratis: Sineas Cilik untuk SMP, Sineas Muda untuk SMA/SMK, dibimbing Mentor Sineas.'],
+      '/akademi': ['Akademi — SINEVERSE', '10 Kursus Dasar Perfilman Sineas Muda: dari dasar sinematografi sampai akting untuk kamera.'],
+      '/akademi/perkenalan': ['Kenalan dengan Akademi — SINEVERSE', 'Cara belajar di Akademi SINEVERSE: kursus, pertemuan, tugas praktik, dan sertifikat.'],
+      '/sineas-cilik': ['Sineas Cilik (SMP) — SINEVERSE', 'Membuat Film Pertamaku: 12 pertemuan film solo di rumah untuk pelajar SMP, gratis dan termoderasi.'],
+      '/sineas-muda': ['Sineas Muda (SMA/SMK) — SINEVERSE', '10 kursus dasar perfilman untuk pelajar SMA/SMK, gratis, belajar sesuai ritmemu.'],
+      '/pustaka': ['Pustaka — SINEVERSE', 'Bacaan, glosarium, dan template produksi film SINEVERSE.'],
+      '/jurnal': ['Jurnal — SINEVERSE', 'Catatan dan panduan film untuk pelajar dari Redaksi SINEVERSE.'],
+      '/webinar': ['Webinar & Seminar — SINEVERSE', 'Webinar dan seminar film online untuk umum, tanpa akun.'],
+      '/tentang': ['Tentang — SINEVERSE', 'Tentang SINEVERSE, platform belajar film gratis untuk pelajar Indonesia.'],
+      '/legalitas': ['Legalitas — SINEVERSE', 'Legalitas dan status resmi SINEVERSE.'],
+      '/bantuan': ['Pusat Bantuan — SINEVERSE', 'Jawaban pertanyaan seputar belajar di SINEVERSE.'],
+      '/login': ['Masuk — SINEVERSE', 'Masuk ke akun SINEVERSE kamu.'],
+      '/register': ['Daftar — SINEVERSE', 'Daftar atau ikut daftar tunggu SINEVERSE.'],
+      '/showcase': ['Etalase — SINEVERSE', 'Karya film pelajar SINEVERSE.'],
+      '/sertifikat/verifikasi': ['Verifikasi Sertifikat — SINEVERSE', 'Cek keaslian sertifikat SINEVERSE.'],
+    }
+    let [title, desc] = pages[p] ?? ['SINEVERSE — Your World of Filmmaking', 'Platform belajar film gratis untuk pelajar Indonesia.']
+    if (p.startsWith('/jurnal/')) {
+      const t = humanize(p.slice('/jurnal/'.length))
+      title = `${t} — Jurnal SINEVERSE`
+      desc = `${t}. Artikel Jurnal SINEVERSE untuk pelajar film Indonesia.`
+    } else if (p.startsWith('/kursus/')) {
+      const t = humanize(p.slice('/kursus/'.length))
+      title = `${t} — Kursus SINEVERSE`
+      desc = `Kursus ${t} di Sineas Muda SINEVERSE, gratis untuk pelajar SMA/SMK.`
+    }
+    document.title = title
+    const setMeta = (sel: string, attr: string, val: string) => {
+      const el = document.head.querySelector(sel)
+      if (el) el.setAttribute(attr, val)
+    }
+    setMeta('meta[name="description"]', 'content', desc)
+    setMeta('meta[property="og:title"]', 'content', title)
+    setMeta('meta[property="og:description"]', 'content', desc)
+    setMeta('meta[name="twitter:title"]', 'content', title)
+    setMeta('meta[name="twitter:description"]', 'content', desc)
+    const url = `https://sineverse.online/#${p}`
+    setMeta('meta[property="og:url"]', 'content', url)
+    setMeta('link[rel="canonical"]', 'href', p === '/' ? 'https://sineverse.online/' : url)
+  }, [location.pathname])
 
   // Jaring pengaman badge: meninggalkan halaman Notifikasi selalu
   // menyegarkan hitungan dari server (satu request, hanya saat keluar
@@ -425,7 +481,7 @@ export default function Layout() {
           .filter((e): e is NavEntry => !!e && visible(e))
 
   return (
-    <div className={`app-shell${user ? ' has-bottomnav' : ''}`}>
+    <div className={`app-shell${user ? ' has-bottomnav' : ' is-guest'}`}>
       <header className="topbar">
         <Link to={role === 'founder' ? '/founder' : '/' } className="brand">
           <img src="./pwa-192x192.png" alt="Logo SINEVERSE" className="brand-logo" />
@@ -600,9 +656,13 @@ export default function Layout() {
               <NavLink to="/webinar" className="guest-webinar-link">
                 Webinar &amp; Seminar
               </NavLink>
-              <NavLink to="/login" className="guest-login-link">
-                Masuk
-              </NavLink>
+              {/* Di halaman masuk/daftar tombol header disembunyikan
+                  supaya kata Masuk tidak berulang (audit 22 Des 2026). */}
+              {location.pathname !== '/login' && location.pathname !== '/register' && (
+                <NavLink to="/login" className="guest-login-link">
+                  Masuk
+                </NavLink>
+              )}
               <button
                 type="button"
                 className="guest-menu-button"
@@ -619,17 +679,25 @@ export default function Layout() {
               <nav id="guest-menu-panel" className="guest-menu-panel" aria-label="Menu publik">
                 {[
                   { to: '/', label: 'Beranda' },
-                  { to: '/akademi/perkenalan', label: 'Akademi & Kursus' },
+                  { to: '/akademi', label: 'Akademi' },
                   { to: '/sineas-cilik', label: 'Sineas Cilik (SMP)' },
                   { to: '/sineas-muda', label: 'Sineas Muda (SMA/SMK)' },
                   { to: '/webinar', label: 'Webinar & Seminar' },
-                  { to: '/pustaka', label: 'Pustaka & Jurnal' },
-                  { to: '/tentang', label: 'Tentang, Legalitas & Bantuan' },
+                  { to: '/pustaka', label: 'Pustaka' },
+                  { to: '/jurnal', label: 'Jurnal' },
                 ].map((item) => (
                   <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={() => setGuestMenuOpen(false)}>
                     {item.label}
                   </NavLink>
                 ))}
+                {/* Tujuan terpisah, satu baris ringkas (audit 22 Des 2026):
+                    label gabungan lama menyesatkan karena hanya membuka
+                    halaman Tentang. */}
+                <div className="guest-menu-sub">
+                  <NavLink to="/tentang" onClick={() => setGuestMenuOpen(false)}>Tentang</NavLink>
+                  <NavLink to="/legalitas" onClick={() => setGuestMenuOpen(false)}>Legalitas</NavLink>
+                  <NavLink to="/bantuan" onClick={() => setGuestMenuOpen(false)}>Bantuan</NavLink>
+                </div>
                 <div className="guest-menu-cta">
                   <NavLink to="/login" className="guest-menu-login" onClick={() => setGuestMenuOpen(false)}>
                     Masuk
@@ -717,9 +785,10 @@ export default function Layout() {
               <nav className="footer-col" aria-label="Jelajahi SINEVERSE">
                 <h3>Jelajahi</h3>
                 <ul>
-                  <li><Link to="/akademi/perkenalan">Akademi</Link></li>
+                  <li><Link to="/akademi">Akademi</Link></li>
                   <li><Link to="/sineas-cilik">Sineas Cilik</Link></li>
                   <li><Link to="/sineas-muda">Sineas Muda</Link></li>
+                  <li><Link to="/pustaka">Pustaka</Link></li>
                   <li><Link to="/jurnal">Jurnal</Link></li>
                   <li>
                     <a href="/artikel/cara-membuat-film-pendek-untuk-pelajar/">

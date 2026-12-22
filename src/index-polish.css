@@ -327,3 +327,58 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
 .photo-crop-zoom input { flex:1; accent-color:var(--film-green,#16865e); height:36px; }
 .photo-crop-actions { display:grid; grid-template-columns:1fr 1.4fr; gap:.7rem; margin-top:.8rem; }
 .photo-crop-actions .btn { min-height:50px; }
+
+/* --- Perbaikan audit UI/UX 22 Des 2026 --- */
+/* FAB SINEBOT: hijau + cincin mint agar terlihat di atas footer navy;
+   tamu (tanpa bottom nav) FAB lebih rendah, ruang bawah cukup supaya
+   link footer terakhir bisa diklik dan tidak tertutup. */
+.sinebot-fab {
+  background: var(--film-green, #16865e);
+  border: 2px solid var(--mint, #a3e6c4);
+  box-shadow: 0 10px 26px rgba(23, 36, 56, .4);
+}
+.sinebot-fab:hover { background: #0f7350; }
+.is-guest .sinebot-fab { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 640px) {
+  .is-guest .main { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+  .is-guest .footer { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+  .has-bottomnav .main { padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); }
+  .has-bottomnav .footer { padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); }
+  .has-bottomnav .sinebot-fab { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Menu tamu: baris Tentang | Legalitas | Bantuan, tujuan terpisah. */
+.guest-menu-sub {
+  display: flex; gap: .15rem; margin-top: .35rem; padding-top: .35rem;
+  border-top: 1px solid #dfe6ee;
+}
+.guest-menu-sub a { flex: 1; justify-content: center; font-size: .88rem; min-height: 44px; }
+/* Pratinjau tamu Akademi/Pustaka: daftar judul ringkas. */
+.guest-preview-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .5rem; }
+@media (min-width: 720px) { .guest-preview-list { grid-template-columns: 1fr 1fr; } }
+.guest-preview-list li {
+  display: flex; gap: .7rem; align-items: flex-start; background: #fff;
+  border: 1px solid var(--light-grey, #e8edf3); border-radius: 12px; padding: .7rem .85rem;
+  font-weight: 700; color: var(--navy, #172438);
+}
+.guest-preview-list a { color: var(--navy, #172438); display: inline-flex; min-height: 24px; align-items: center; }
+.guest-preview-num {
+  flex: none; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--mint, #a3e6c4); color: var(--navy, #172438);
+  display: inline-flex; align-items: center; justify-content: center; font-size: .85rem;
+}
+.guest-preview-desc { display: block; font-weight: 500; color: var(--muted, #5b6b7c); font-size: .9rem; margin-top: .15rem; }
+/* Login & daftar tunggu HP: hero ringkas, form di layar pertama. */
+@media (max-width: 767px) {
+  .login-hero { padding: 1rem 1.1rem .9rem; margin-bottom: .9rem; }
+  .login-hero-img, .login-slogan-pill, .login-desc { display: none; }
+  .login-title { font-size: 1.7rem; margin: .2rem 0 0; }
+  .login-eyebrow { font-size: .72rem; }
+}
+/* Target sentuh >= 44px: titik slide, link footer, chip, lupa password. */
+.landing-hero-dots .dot::after { inset: -16px -12px; }
+.footer-col a { min-height: 44px; }
+.footer-sub a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .35rem; }
+.chip, .chip-button { min-height: 44px; }
+.login-forgot a, .login-forgot button { display: inline-flex; align-items: center; min-height: 44px; }
+.guest-menu-button, .guest-login-link { min-height: 44px; }
+.brand { min-height: 44px; }

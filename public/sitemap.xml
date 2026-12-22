@@ -7,7 +7,7 @@
        terpisah; versi hash tetap untuk pembaca platform. -->
   <url>
     <loc>https://sineverse.online/</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -20,6 +20,12 @@
   <url>
     <loc>https://sineverse.online/artikel/ekskul-film-di-sekolah/</loc>
     <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sineverse.online/artikel/membaca-film-pengantar-analisis-visual/</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

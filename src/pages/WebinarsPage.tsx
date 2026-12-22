@@ -105,6 +105,9 @@ export default function WebinarsPage() {
       />
       {error && <p className="error-box">{error}</p>}
 
+      {/* Daftar kosong: tab + pencarian disembunyikan (audit 22 Des 2026). */}
+      {webinars !== null && webinars.length > 0 && (
+      <>
       <div className="webinar-tabs" role="tablist" aria-label="Tampilan daftar acara">
         <button type="button" role="tab" aria-selected={view === 'kartu'}
           className={view === 'kartu' ? 'is-active' : ''} onClick={() => setView('kartu')}>
@@ -125,6 +128,8 @@ export default function WebinarsPage() {
         </label>
       </div>
 
+      </>
+      )}
       {webinars === null && !error && <p className="muted">Memuat webinar…</p>}
       {webinars !== null && filtered.length === 0 && (
         <div className="card webinar-empty">

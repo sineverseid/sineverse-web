@@ -451,7 +451,11 @@ export function JurnalPage() {
         <a href="/artikel/cara-membuat-film-pendek-untuk-pelajar/">
           Cara Membuat Film Pendek untuk Pelajar
         </a>{' '}
-        · <a href="/artikel/ekskul-film-di-sekolah/">Ekskul Film di Sekolah</a>
+        · <a href="/artikel/ekskul-film-di-sekolah/">Ekskul Film di Sekolah</a>{' '}
+        ·{' '}
+        <a href="/artikel/membaca-film-pengantar-analisis-visual/">
+          Membaca Film: Pengantar Analisis Visual
+        </a>
       </p>
       <p className="landing-section-more">
         <Link to="/">← Kembali ke Beranda</Link>
@@ -566,10 +570,13 @@ function ArticleDetailPage({
             [3] Legalitas SINEVERSE:{' '}
             <Link to="/legalitas">https://sineverse.online/#/legalitas</Link>
           </p>
-          {/* Versi statis beralamat asli hanya terbit untuk dua artikel
-              ini; artikel lain belum punya halaman statisnya (tautan
-              /artikel/<slug>/ untuk slug lain = 404). */}
-          {['cara-membuat-film-pendek-untuk-pelajar', 'ekskul-film-di-sekolah'].includes(
+          {/* Versi statis beralamat asli terbit untuk artikel publik ini;
+              Glosarium tetap khusus akun, tidak diterbitkan statis. */}
+          {[
+            'cara-membuat-film-pendek-untuk-pelajar',
+            'ekskul-film-di-sekolah',
+            'membaca-film-pengantar-analisis-visual',
+          ].includes(
             article.slug,
           ) ? (
             <p>

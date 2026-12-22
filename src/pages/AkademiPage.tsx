@@ -37,6 +37,7 @@ import type { Course, Jenjang } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
 import { friendlyError } from '../lib/friendlyError'
+import { PUBLIC_COURSES } from '../lib/publicCatalog'
 
 const KURIKULUM_INTRO =
   '10 kursus, 20 minggu. Pilih satu untuk mulai.'
@@ -790,6 +791,31 @@ export default function AkademiPage() {
         </p>
       )}
 
+      {/* Tamu: pratinjau judul 10 kursus (audit 22 Des 2026) — materi
+          tetap terkunci, tapi katalog tidak lagi halaman kosong. */}
+      {!user && !authLoading && (
+        <section className="section" aria-label="Pratinjau kursus Sineas Muda">
+          <div className="dash-section-head"><h2>10 Kursus Sineas Muda</h2></div>
+          <p className="muted">Judul kursusnya bisa kamu lihat sekarang. Materi dibuka setelah masuk.</p>
+          <ol className="guest-preview-list">
+            {PUBLIC_COURSES.map((c, i) => (
+              <li key={c.slug}>
+                <span className="guest-preview-num" aria-hidden="true">{i + 1}</span>
+                <span>
+                  <Link to={`/kursus/${c.slug}`}>{c.title}</Link>
+                  <span className="guest-preview-desc">{c.desc}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p>
+            <Link to="/register" className="btn btn-primary">Ikut Daftar Tunggu</Link>{' '}
+            <Link to="/sineas-cilik" className="btn btn-ghost">Sineas Cilik (SMP)</Link>
+          </p>
+        </section>
+      )}
+
+      {(user || authLoading) && (
       <section id="semua-kursus" className="section" aria-label={isMentor ? 'Kursus Saya' : 'Semua Kursus'}>
         <div className="dash-section-head">
           {/* P37: untuk mentor visibleCourses hanya course miliknya — judul
@@ -948,6 +974,7 @@ export default function AkademiPage() {
           </div>
         )}
       </section>
+      )}
     </div>
   )
 }

@@ -170,16 +170,16 @@ const EXPLORE_MENUS: {
 // - Nama mentor SENGAJA tidak ditampilkan di halaman publik (keputusan
 //   Arif, 9 Des 2026) — grid course hanya judul, deskripsi, minggu, level.
 const LANDING_COURSES: { id: string; slug: string; title: string; desc: string }[] = [
-  { id: '10000000-0000-4000-8000-000000000001', slug: 'dasar-sinematografi', title: 'Dasar Sinematografi', desc: 'Pengenalan kamera, komposisi, pencahayaan, dan bahasa visual film.' },
-  { id: '10000000-0000-4000-8000-000000000002', slug: 'penulisan-skenario', title: 'Penulisan Skenario', desc: 'Belajar menulis cerita, struktur tiga babak, dan format naskah film.' },
-  { id: '10000000-0000-4000-8000-000000000003', slug: 'pembuatan-storyboard', title: 'Pembuatan Storyboard', desc: 'Mengubah naskah menjadi gambar panel demi panel sebagai panduan syuting.' },
-  { id: '10000000-0000-4000-8000-000000000004', slug: 'penyutradaraan', title: 'Penyutradaraan', desc: 'Memimpin proses kreatif: mengarahkan pemain, kamera, dan kru di lokasi syuting.' },
-  { id: '10000000-0000-4000-8000-000000000005', slug: 'editing-film', title: 'Editing Film', desc: 'Merangkai gambar dan suara menjadi cerita yang utuh dengan ritme yang tepat.' },
-  { id: '10000000-0000-4000-8000-000000000006', slug: 'tata-suara-musik-film', title: 'Tata Suara & Musik Film', desc: 'Merekam, menata, dan memilih suara serta musik untuk memperkuat cerita.' },
-  { id: '10000000-0000-4000-8000-000000000007', slug: 'film-dokumenter', title: 'Film Dokumenter', desc: 'Menceritakan kisah nyata: riset, observasi, dan wawancara di lapangan.' },
-  { id: '10000000-0000-4000-8000-000000000008', slug: 'mengenal-jobdesk-crew-film', title: 'Mengenal Jobdesk Crew Film', desc: 'Mengenal peran dan tanggung jawab setiap kru dalam produksi film.' },
-  { id: '10000000-0000-4000-8000-000000000009', slug: 'produksi-manajemen-film', title: 'Produksi & Manajemen Film', desc: 'Merencanakan jadwal, anggaran, dan logistik produksi film dari awal sampai akhir.' },
-  { id: '10000000-0000-4000-8000-00000000000a', slug: 'akting-untuk-kamera', title: 'Akting untuk Kamera', desc: 'Teknik akting di depan kamera: ekspresi, blocking, dan konsistensi adegan.' },
+  { id: '10000000-0000-4000-8000-000000000001', slug: 'dasar-sinematografi', title: 'Dasar Sinematografi', desc: 'Kamera, komposisi, pencahayaan, bahasa visual.' },
+  { id: '10000000-0000-4000-8000-000000000002', slug: 'penulisan-skenario', title: 'Penulisan Skenario', desc: 'Cerita, struktur tiga babak, format naskah.' },
+  { id: '10000000-0000-4000-8000-000000000003', slug: 'pembuatan-storyboard', title: 'Pembuatan Storyboard', desc: 'Naskah jadi panel gambar panduan syuting.' },
+  { id: '10000000-0000-4000-8000-000000000004', slug: 'penyutradaraan', title: 'Penyutradaraan', desc: 'Mengarahkan pemain, kamera, dan kru.' },
+  { id: '10000000-0000-4000-8000-000000000005', slug: 'editing-film', title: 'Editing Film', desc: 'Merangkai gambar dan suara jadi cerita utuh.' },
+  { id: '10000000-0000-4000-8000-000000000006', slug: 'tata-suara-musik-film', title: 'Tata Suara & Musik Film', desc: 'Suara dan musik yang memperkuat cerita.' },
+  { id: '10000000-0000-4000-8000-000000000007', slug: 'film-dokumenter', title: 'Film Dokumenter', desc: 'Kisah nyata: riset, observasi, wawancara.' },
+  { id: '10000000-0000-4000-8000-000000000008', slug: 'mengenal-jobdesk-crew-film', title: 'Mengenal Jobdesk Crew Film', desc: 'Peran dan tanggung jawab tiap kru.' },
+  { id: '10000000-0000-4000-8000-000000000009', slug: 'produksi-manajemen-film', title: 'Produksi & Manajemen Film', desc: 'Jadwal, anggaran, dan logistik produksi.' },
+  { id: '10000000-0000-4000-8000-00000000000a', slug: 'akting-untuk-kamera', title: 'Akting untuk Kamera', desc: 'Ekspresi, blocking, konsistensi adegan.' },
 ]
 
 // Strip ringkasan hero (pilihan Arif 20 Des 2026, opsi 4): tampilkan
@@ -681,19 +681,10 @@ export default function HomePage() {
             <section className="landing-launch-banner" aria-label="Pengumuman launching SINEVERSE">
               <p className="landing-launch-eyebrow">Pengumuman Launching</p>
               <p className="landing-launch-text">
-                1 Januari 2027, SINEVERSE resmi dibuka. Belajar film gratis
-                untuk pelajar Indonesia, Sineas Cilik dan Sineas Muda,
-                dibimbing Mentor Sineas. Mulai adegan pertamamu di
-                sineverse.online.
+                1 Januari 2027, SINEVERSE resmi dibuka untuk pelajar
+                Indonesia. Pendaftaran belum dibuka — ikut daftar tunggu
+                di atas, kami kabari begitu dibuka.
               </p>
-              <p className="landing-launch-note">
-                Pendaftaran belum dibuka. Ikut daftar tunggu sekarang, kami
-                kabari begitu resmi dibuka.
-              </p>
-              <Link to="/register" className="btn btn-hero">
-                Ikut Daftar Tunggu
-                <span aria-hidden="true"> →</span>
-              </Link>
             </section>
           )}
 
@@ -785,7 +776,7 @@ export default function HomePage() {
               </article>
               <article className="jenjang-card">
                 <p className="jenjang-card-tag">Sineas Muda · SMA/SMK</p>
-                <h3>Belajar Film dari Nol sampai Produksi</h3>
+                <h3>10 Kursus Sineas Muda</h3>
                 <p>10 kursus dari kamera sampai akting, belajar sesuai ritmemu.</p>
                 <p>Gratis. Daftar dibuka 1 Januari 2027.</p>
                 <Link to="/sineas-muda" className="btn btn-primary">
