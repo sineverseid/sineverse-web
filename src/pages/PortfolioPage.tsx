@@ -4,6 +4,7 @@
 // daftar sertifikat HANYA terlihat oleh pemilik portofolio dan admin —
 // pengunjung lain tidak pernah melihat bagian itu, apa pun visibilitasnya.
 import { useEffect, useState } from 'react'
+import SignedImg from '../components/SignedImg'
 import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import MigrationNotice from '../components/MigrationNotice'
@@ -222,7 +223,7 @@ export default function PortfolioPage() {
       />
       {/* P47: foto rusak jatuh ke avatar inisial, bukan ikon gambar patah. */}
       {owner?.photo_url && !photoBroken ? (
-        <img src={owner.photo_url} alt="Foto profil" className="avatar" onError={() => setPhotoBroken(true)} />
+        <SignedImg src={owner.photo_url} alt="Foto profil" className="avatar" onError={() => setPhotoBroken(true)} />
       ) : (
         <div className="avatar avatar-placeholder" aria-label="Foto profil tidak tersedia">
           {ownerInitials(owner?.name)}

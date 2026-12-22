@@ -3,6 +3,7 @@
 // depan (is_featured); isi ulasan tidak bisa diubah admin. Founder juga
 // bisa membuka halaman ini (route admin+founder).
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import SignedImg from '../components/SignedImg'
 import PageHeader from '../components/PageHeader'
 import {
   fetchAdminCourseReviews,
@@ -217,7 +218,7 @@ export default function AdminCourseReviewsPage() {
             }}
           >
             {review.student_photo_url ? (
-              <img
+              <SignedImg
                 src={review.student_photo_url}
                 alt=""
                 style={{

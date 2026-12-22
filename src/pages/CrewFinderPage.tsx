@@ -4,6 +4,7 @@
 // aman-publik yang ditampilkan — TIDAK PERNAH email (aturan 005).
 // Hanya profil yang membuka diri (is_open_to_crew) yang muncul.
 import { useEffect, useState } from 'react'
+import SignedImg from '../components/SignedImg'
 import { Link } from 'react-router-dom'
 import MigrationNotice from '../components/MigrationNotice'
 import { useAuth } from '../context/AuthContext'
@@ -253,7 +254,7 @@ export default function CrewFinderPage() {
               <li key={r.id} className="course-card">
                 <div style={{ padding: '1.1rem 1.25rem' }}>
                   {showPhoto ? (
-                    <img
+                    <SignedImg
                       src={r.photo_url ?? ''}
                       alt={`Foto ${r.name ?? 'kru'}`}
                       className="avatar"

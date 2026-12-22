@@ -15,8 +15,10 @@ export default function FounderViewOnly({ children }: { children: ReactNode }) {
       <h1>Mode lihat saja</h1>
       <p className="empty">
         Kamu masuk sebagai Founder. Founder hanya memantau platform dan tidak
-        mengikuti kursus, mengerjakan tugas/kuis, atau ikut sebagai peserta.
-        Pratinjau kursus dan pelajaran tetap bisa dibuka dari Akademi.
+        mengikuti kursus, mengerjakan tugas/kuis, ikut komunitas/proyek/
+        sekolah, atau beraksi sebagai peserta di halaman ini. Formulir aksi
+        peserta disembunyikan supaya tidak ada tindakan yang pasti ditolak
+        server. Pratinjau kursus dan pelajaran tetap bisa dibuka dari Akademi.
       </p>
       <p>
         <Link to="/founder" className="btn btn-primary">Ke Dashboard Founder</Link>{' '}

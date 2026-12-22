@@ -16,6 +16,7 @@
 //   (moderation_reports target community), semua community dengan status
 //   persetujuan + jumlah anggota + aksi Hapus.
 import { useEffect, useState } from 'react'
+import SignedImg from '../components/SignedImg'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import MigrationNotice from '../components/MigrationNotice'
@@ -86,7 +87,7 @@ function CommunityAvatarBadge({
   const px = size ?? 48
   if (avatar.kind === 'image') {
     return (
-      <img
+      <SignedImg
         src={avatar.url}
         alt=""
         style={{ width: px, height: px, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}

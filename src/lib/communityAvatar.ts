@@ -31,9 +31,9 @@
 // ---------------------------------------------------------------------------
 
 import { dataUrlToBlob, photoToDataUrl } from './photo'
-import { uploadToBucket } from './supabase'
+import { randomStorageName, uploadToBucket } from './supabase'
 
-/** Bucket Storage untuk foto avatar komunitas (migrasi 031, publik). */
+/** Bucket Storage avatar komunitas (migrasi 031; privat sejak 213, signed URL). */
 export const COMMUNITY_AVATAR_BUCKET = 'community-avatars'
 
 /** Awalan yang menandai cover_url sebagai kode preset, bukan URL foto. */
@@ -183,7 +183,7 @@ export async function uploadCommunityAvatar(
   })
   return uploadToBucket(
     COMMUNITY_AVATAR_BUCKET,
-    `${userId}/${Date.now()}.${ext}`,
+    `${userId}/${randomStorageName(ext)}`,
     uploadFile,
   )
 }

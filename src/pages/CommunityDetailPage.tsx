@@ -11,6 +11,7 @@
 // Diskusi/Pengumuman — komposer pil di bawah, kategori lewat dropdown
 // kecil di composer (default "General Discussion").
 import { useEffect, useRef, useState } from 'react'
+import SignedImg from '../components/SignedImg'
 import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Icon from '../components/icons'
@@ -1575,7 +1576,7 @@ export default function CommunityDetailPage() {
             {(() => {
               const av = resolveCommunityAvatar(community.cover_url, displayCommunityName(community.name))
               return av.kind === 'image' ? (
-                <img src={av.url} alt="" />
+                <SignedImg src={av.url} alt="" />
               ) : (
                 <span style={{ fontWeight: 800, fontSize: '1.3rem' }}>{av.letter}</span>
               )

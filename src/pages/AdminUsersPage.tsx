@@ -211,7 +211,7 @@ export default function AdminUsersPage() {
           buildListQuery(true),
           // Jumlah per peran untuk pill (tidak terpengaruh filter/pencarian).
           Promise.all(
-            (['siswa', 'mentor', 'admin'] as Role[]).map(async (r) => {
+            (['siswa', 'mentor', 'admin', 'founder'] as Role[]).map(async (r) => {
               const { count } = await supabase
                 .from('profiles')
                 .select('id', { count: 'exact', head: true })
@@ -254,7 +254,7 @@ export default function AdminUsersPage() {
   const filtered = profiles ?? []
 
   const counts = {
-    semua: roleCounts.siswa + roleCounts.mentor + roleCounts.admin,
+    semua: roleCounts.siswa + roleCounts.mentor + roleCounts.admin + roleCounts.founder,
     siswa: roleCounts.siswa,
     mentor: roleCounts.mentor,
     admin: roleCounts.admin,

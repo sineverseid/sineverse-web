@@ -240,8 +240,8 @@ export default function App() {
             <Route path="notifikasi/pengaturan" element={<Protected><NotificationPrefsPage /></Protected>} />
             {/* Community / Schools / Clubs (Fase C) */}
             <Route path="komunitas/perkenalan" element={<IntroCommunityPage />} />
-            <Route path="komunitas" element={<Protected><CommunitiesPage /></Protected>} />
-            <Route path="komunitas/:id" element={<Protected><CommunityDetailPage /></Protected>} />
+            <Route path="komunitas" element={<Protected><FounderViewOnly><CommunitiesPage /></FounderViewOnly></Protected>} />
+            <Route path="komunitas/:id" element={<Protected><FounderViewOnly><CommunityDetailPage /></FounderViewOnly></Protected>} />
             {/* Mentor Community (Fase 1, migrasi 060/061) — grup resmi admin +
                 mentor; RoleRoute menampilkan "Akses terbatas" di tempat
                 untuk peran lain (siswa/mentor pending). */}
@@ -253,11 +253,11 @@ export default function App() {
                 </RoleRoute>
               }
             />
-            <Route path="sekolah" element={<Protected><SchoolsPage /></Protected>} />
+            <Route path="sekolah" element={<Protected><FounderViewOnly><SchoolsPage /></FounderViewOnly></Protected>} />
             {/* Projects / Crew Finder (Fase C) */}
             <Route path="proyek/perkenalan" element={<IntroProjectsPage />} />
-            <Route path="proyek" element={<Protected><ProjectsPage /></Protected>} />
-            <Route path="proyek/:id" element={<Protected><ProjectDetailPage /></Protected>} />
+            <Route path="proyek" element={<Protected><FounderViewOnly><ProjectsPage /></FounderViewOnly></Protected>} />
+            <Route path="proyek/:id" element={<Protected><FounderViewOnly><ProjectDetailPage /></FounderViewOnly></Protected>} />
             {/* Project Team Chat (Fase 3, migrasi 068) — chat privat anggota proyek. */}
             <Route path="proyek/:id/chat" element={<Protected><FounderViewOnly><ProjectChatPage /></FounderViewOnly></Protected>} />
             <Route path="proyek-akhir" element={<FinalProjectsPage />} />
@@ -265,7 +265,7 @@ export default function App() {
             <Route path="kru" element={<Protected><FounderViewOnly><CrewFinderPage /></FounderViewOnly></Protected>} />
             {/* Portfolio (Fase C) */}
             <Route path="portofolio" element={<Protected><FounderViewOnly><PortfolioPage /></FounderViewOnly></Protected>} />
-            <Route path="portofolio/:userId" element={<Protected><PortfolioPage /></Protected>} />
+            <Route path="portofolio/:userId" element={<Protected><FounderViewOnly><PortfolioPage /></FounderViewOnly></Protected>} />
             {/* Direktori Mentor (SINEVERSE Mentors) */}
             <Route path="mentors" element={<Protected><MentorsPage /></Protected>} />
             {/* Certificates (Fase D) — kini tab "Sertifikat Saya" di /acara;
@@ -283,7 +283,7 @@ export default function App() {
             <Route path="profil/edit" element={<Protected><EditProfilePage /></Protected>} />
             {/* Glosarium menu akun (18 Des 2026) — hanya pengguna login. */}
             <Route path="glosarium" element={<Protected><GlosariumPage /></Protected>} />
-            <Route path="suara-siswa" element={<Protected><SuaraSiswaPage /></Protected>} />
+            <Route path="suara-siswa" element={<Protected><FounderViewOnly><SuaraSiswaPage /></FounderViewOnly></Protected>} />
             <Route path="glosarium/:slug" element={<Protected><GlosariumArticlePage /></Protected>} />
             {/* Mentor Workspace (Fase D) — hanya mentor & admin. Siswa tidak
                 bisa mendaftar sebagai mentor dari akun siswa (24 Nov 2026):

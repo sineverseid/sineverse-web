@@ -6,7 +6,7 @@
 import { useRef, useState } from 'react'
 import type { ChangeEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { updatePhotoUrl, uploadToBucket } from '../lib/supabase'
+import { randomStorageName, updatePhotoUrl, uploadToBucket } from '../lib/supabase'
 import { friendlyError } from '../lib/friendlyError'
 
 const FRAME = 260
@@ -105,7 +105,7 @@ export default function ProfilePhotoUpload() {
       )
       if (!blob) throw new Error('Foto tidak dapat diproses.')
       const uploadFile = new File([blob], 'photo.jpg', { type: 'image/jpeg' })
-      const url = await uploadToBucket('profile-photos', `${user.id}/photo.jpg`, uploadFile)
+      const url = await uploadToBucket('profile-photos', `${user.id}/${randomStorageName('jpg')}`, uploadFile)
       if (!url) {
         setNotice('Foto belum bisa diunggah saat ini. Foto lama tetap dipakai.')
         return

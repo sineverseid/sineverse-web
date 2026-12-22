@@ -12,11 +12,12 @@ const PdfPreview = lazy(() => import('../components/PdfPreview'))
 // folder founder hanya role founder, folder admin hanya role admin.
 // Isi PDF tidak pernah masuk bundle JavaScript publik.
 //
-// Upload mandiri (Founder saja): file diunggah plain INSERT ke
-// founder/upload-<timestamp>-<slug>.<ext> (tanpa upsert; UPDATE
-// storage.objects gagal untuk authenticated). Judul disimpan di
-// nama file sesudah penanda 'upload-' dan daftar digabung dari
-// storage list, jadi tidak perlu tabel baru.
+// Upload mandiri sesuai scope peran halaman ini (213): Founder ke
+// folder founder/, Admin ke folder admin/ — RLS storage + internal_
+// documents yang menegakkan, form hanya tampil di rute peran itu
+// (founder/dokumen, admin/dokumen). File diunggah plain INSERT ke
+// <role>/upload-<timestamp>-<slug>.<ext> (tanpa upsert; UPDATE
+// storage.objects gagal untuk authenticated).
 const BUCKET = 'dokumen-internal'
 const SIGNED_SECONDS = 600
 
@@ -109,20 +110,11 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
       if (/\.(png|jpe?g|webp)$/i.test(doc.file)) {
         setPageUrls([preview.data.signedUrl])
         setPreviewKind('image')
-      } else if (doc.file.startsWith('upload-')) {
-        // PDF upload mandiri tidak punya gambar halaman statis:
-        // render langsung dengan pdf.js dari signed URL.
-        setPreviewKind('pdf')
       } else {
-        const base = doc.file.replace(/\.pdf$/, '')
-        const pages = await Promise.all([1, 2].map((n) =>
-          supabase.storage.from(BUCKET).createSignedUrl(`${role}/${base}-p${n}.png`, SIGNED_SECONDS)))
-        if (!cancelled) {
-          const urls = pages.flatMap((p) => p.data?.signedUrl ? [p.data.signedUrl] : [])
-          setPageUrls(urls)
-          // Dokumen statis tanpa gambar halaman pun tetap bisa preview.
-          setPreviewKind(urls.length ? 'static' : 'pdf')
-        }
+        // Semua PDF dirender pdf.js dari signed URL: semua halaman bisa
+        // dibaca di preview (sebelumnya dokumen statis hanya halaman
+        // 1-2 sebagai gambar). Gambar statis lama tidak lagi dipakai.
+        setPreviewKind('pdf')
       }
       setDownloadUrl(download.data?.signedUrl ?? preview.data.signedUrl)
     })()
@@ -187,7 +179,11 @@ export default function DokumenPage({ role }: { role: 'founder' | 'admin' }) {
       </p>
       <div style={{ border: '1px solid #d7dee8', borderRadius: 12, padding: 16, marginBottom: 16, background: '#fff' }}>
           <h2 style={{ marginTop: 0 }}>Upload Dokumen</h2>
-          <p className="muted">Upload PDF atau gambar langsung dari sini. Dokumen tersimpan privat dan langsung muncul di daftar tanpa deploy.</p>
+          <p className="muted">
+            Upload PDF atau gambar langsung dari sini. Dokumen tersimpan privat di folder{' '}
+            {role === 'founder' ? 'Founder dan hanya bisa dibuka akun Founder' : 'Admin dan hanya bisa dibuka akun Admin'},
+            lalu langsung muncul di daftar tanpa deploy.
+          </p>
           <label style={{ display: 'block', marginBottom: 10 }}>
             Judul dokumen
             <input

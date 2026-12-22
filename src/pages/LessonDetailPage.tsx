@@ -55,6 +55,7 @@ import { isSmpCourse } from '../lib/jenjang'
 import SmpLessonView from '../components/SmpLessonView'
 import VideoAjarPlayer from '../components/VideoAjarPlayer'
 import { isSmpStudent } from '../lib/childSafety'
+import { moderateDiscussion } from '../lib/moderation'
 import type {
   Assignment,
   Discussion,
@@ -2047,6 +2048,15 @@ export default function LessonDetailPage() {
             {r.is_pinned ? 'Lepas Sematan' : 'Sematkan'}
           </button>
         )}
+        {canModerate && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={() => void toggleHideDiscussion(r)}
+          >
+            {r.moderation_status === 'ditolak' ? 'Tampilkan Kembali' : 'Sembunyikan'}
+          </button>
+        )}
         {parent && user && parent.user_id === user.id && parent.accepted_answer_id !== r.id && (
           <button
             type="button"
@@ -2350,14 +2360,46 @@ export default function LessonDetailPage() {
 
   async function updateDiscussionFlags(discussionId: string, patch: Record<string, unknown>, okMsg: string) {
     try {
-      const { error } = await supabase.from('discussions').update(patch).eq('id', discussionId)
+      // Migrasi 213: .select('id') wajib — update yang ditolak RLS
+      // mengembalikan 0 baris tanpa error (sukses palsu pin mentor).
+      const { data: rows, error } = await supabase
+        .from('discussions').update(patch).eq('id', discussionId).select('id')
       if (error) throw error
+      if (!rows || rows.length === 0) {
+        setNotice('Tidak berubah. Hanya mentor pengampu kursus ini, moderator SMP, atau admin yang bisa memoderasi diskusi ini.')
+        return
+      }
       setDiscussions((ds) => ds.map((d) => (d.id === discussionId ? { ...d, ...patch } as Discussion : d)))
       setNotice(okMsg)
     } catch (err) {
       setNotice(isMissingTableError(err)
         ? 'Fitur ini belum aktif. Coba lagi nanti — bila terus muncul, hubungi admin lewat Pusat Bantuan.'
         : 'Gagal memperbarui diskusi. Periksa koneksi lalu coba lagi.')
+    }
+  }
+
+  // Sembunyikan / tampilkan kembali diskusi (213): rem moderasi setelah
+  // tampil. Server RPC yang memutuskan hak pengampu/admin/moderator SMP.
+  async function toggleHideDiscussion(d: Discussion) {
+    const hidden = d.moderation_status === 'ditolak'
+    try {
+      await moderateDiscussion(
+        d.id,
+        hidden ? 'tampilkan' : 'sembunyikan',
+        hidden ? null : 'Disembunyikan dari forum pelajaran',
+      )
+      setDiscussions((ds) => ds.map((x) => (
+        x.id === d.id
+          ? { ...x, moderation_status: hidden ? 'disetujui' : 'ditolak' } as Discussion
+          : x
+      )))
+      setNotice(hidden ? 'Diskusi ditampilkan kembali.' : 'Diskusi disembunyikan dari siswa lain.')
+    } catch (err) {
+      setNotice(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Gagal mengubah status diskusi. Coba lagi.',
+      )
     }
   }
 
@@ -3004,6 +3046,7 @@ export default function LessonDetailPage() {
                     {new Date(selectedThread.created_at).toLocaleString('id-ID')}
                     {selectedThread.is_pinned ? ' · Disematkan' : ''}
                     {selectedThread.is_resolved ? ' · Selesai' : ''}
+                    {selectedThread.moderation_status === 'ditolak' ? ' · Disembunyikan mentor/admin' : ''}
                   </p>
                   {attachmentBlock(attachmentFor(selectedThread.id))}
                   <div style={{ textAlign: 'left', lineHeight: 1.55 }}>{renderPostBody(selectedThread.body)}</div>
@@ -3020,6 +3063,15 @@ export default function LessonDetailPage() {
                         onClick={() => void updateDiscussionFlags(selectedThread.id, { is_pinned: !(selectedThread.is_pinned ?? false) }, selectedThread.is_pinned ? 'Diskusi dilepas dari sematan.' : 'Diskusi disematkan.')}
                       >
                         {selectedThread.is_pinned ? 'Lepas Sematan' : 'Sematkan'}
+                      </button>
+                    )}
+                    {canModerate && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-small"
+                        onClick={() => void toggleHideDiscussion(selectedThread)}
+                      >
+                        {selectedThread.moderation_status === 'ditolak' ? 'Tampilkan Kembali' : 'Sembunyikan'}
                       </button>
                     )}
                     {user && selectedThread.user_id === user.id && !selectedThread.is_resolved && (

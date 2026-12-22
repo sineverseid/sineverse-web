@@ -60,7 +60,8 @@ export default function CilikForum({
   const [replyTo, setReplyTo] = useState<string | null>(null)
   const [replyDraft, setReplyDraft] = useState('')
   const [replyFile, setReplyFile] = useState<File | null>(null)
-  const isStaff = profile?.role === 'mentor' || profile?.role === 'admin' || profile?.role === 'founder'
+  // Founder hanya memantau; moderator forum = mentor pengampu/admin (213).
+  const isStaff = profile?.role === 'mentor' || profile?.role === 'admin'
 
   const load = useCallback(async () => {
     try {
@@ -115,12 +116,16 @@ export default function CilikForum({
     }
   }
 
-  const hide = async (id: string) => {
+  const hide = async (id: string, unhide = false) => {
     try {
-      await moderateSmpContent('discussion', id, 'tolak', 'Disembunyikan mentor/admin dari forum pertemuan')
+      await moderateSmpContent(
+        'discussion', id, unhide ? 'setujui' : 'tolak',
+        unhide ? 'Ditampilkan kembali mentor/admin' : 'Disembunyikan mentor/admin dari forum pertemuan',
+      )
+      setNotice(unhide ? 'Tanggapan ditampilkan kembali.' : 'Tanggapan disembunyikan dari siswa lain.')
       await load()
-    } catch {
-      setError('Belum bisa disembunyikan. Coba lagi.')
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : 'Belum bisa diubah. Coba lagi.')
     }
   }
 
@@ -167,8 +172,10 @@ export default function CilikForum({
           {user && !mine && (
             <button type="button" className="cilik-forum-reply-btn" onClick={() => void report(r.id)}>Laporkan</button>
           )}
-          {isStaff && !rejected && (
-            <button type="button" className="cilik-forum-reply-btn" onClick={() => void hide(r.id)}>Sembunyikan</button>
+          {isStaff && (
+            <button type="button" className="cilik-forum-reply-btn" onClick={() => void hide(r.id, rejected)}>
+              {rejected ? 'Tampilkan Kembali' : 'Sembunyikan'}
+            </button>
           )}
         </span>
         {!isReply && repliesOf(r.id).length > 0 && (

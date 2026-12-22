@@ -4,6 +4,7 @@
 // dan sesi office hour-nya. Hanya data publik yang aman yang ditampilkan
 // (tanpa email, telepon, atau alamat).
 import { useEffect, useState } from 'react'
+import SignedImg from '../components/SignedImg'
 import { Link } from 'react-router-dom'
 import { fetchCourses, supabase } from '../lib/supabase'
 import type { Course, OfficeHour, Profile } from '../lib/types'
@@ -159,7 +160,7 @@ export default function MentorsPage() {
             <li key={r.profile.id} className="discussion-item">
               <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
                 {r.profile.photo_url && !brokenPhotos.has(r.profile.id) ? (
-                  <img
+                  <SignedImg
                     src={r.profile.photo_url}
                     alt={r.profile.name ?? 'Mentor'}
                     style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover' }}

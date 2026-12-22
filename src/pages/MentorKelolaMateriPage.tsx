@@ -1292,9 +1292,10 @@ export default function MentorKelolaMateriPage() {
               lesson_id: lesson.id,
               title: kind === 'pretest' ? 'Pretest' : 'Posttest',
               passing_score: 70,
-              // Posttest Muda maks. 2 percobaan; Cilik boleh mengulang,
-              // bintang terbaik yang tercatat.
-              max_attempts: kind === 'posttest' && !isSmpCourse(course) ? 2 : null,
+              // Aturan percobaan (213): Cilik pretest & posttest 1x;
+              // Muda posttest maks. 2x, pretest Muda tanpa batas.
+              // Trigger guard_posttest_max_attempts menegakkan hal sama.
+              max_attempts: isSmpCourse(course) ? 1 : kind === 'posttest' ? 2 : null,
               kind,
             })
             .select('*')
@@ -1304,11 +1305,15 @@ export default function MentorKelolaMateriPage() {
           }
           quiz = created as Quiz
         }
-        const count = (data.questionsByQuiz[quiz.id] ?? []).length
+        // order_index sesudah yang terbesar, bukan jumlah soal: sesudah
+        // soal dihapus lalu ditambah, count bisa menabrak order_index lama.
+        const existingOrders = (data.questionsByQuiz[quiz.id] ?? [])
+          .map((q) => q.order_index ?? 0)
+        const nextOrder = existingOrders.length ? Math.max(...existingOrders) + 1 : 0
         const { error: err } = await supabase.from('quiz_questions').insert({
           quiz_id: quiz.id,
           ...patch,
-          order_index: count,
+          order_index: nextOrder,
         })
         if (err) {
           throw new Error(friendlyError(err, 'Soal gagal disimpan.', { context: true }))

@@ -1642,6 +1642,15 @@ export async function fetchPublicProfile(userId: string): Promise<Profile | null
   return data as Profile | null
 }
 
+/** Nama sekolah film Etalase publik (migrasi 213): RPC sempit, karena
+ * public_profiles tidak lagi bisa dibaca anon. Hanya film published +
+ * public + show_school + bukan SMP yang mengembalikan nama. */
+export async function fetchPublicFilmSchool(filmId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('get_public_film_school', { p_film_id: filmId })
+  if (error) return null
+  return typeof data === 'string' && data.trim() ? data : null
+}
+
 export async function fetchProfileNames(userIds: string[]): Promise<Map<string, string>> {
   const map = new Map<string, string>()
   const unique = [...new Set(userIds.filter(Boolean))]
@@ -1694,6 +1703,16 @@ export async function uploadFileToBucket(
   }
   const { data } = supabase.storage.from(bucket).getPublicUrl(finalPath)
   return { path: finalPath, url: data.publicUrl }
+}
+
+/** Nama file acak tak tertebak untuk bucket foto privat (migrasi 213):
+ * path lama `${uid}/photo.jpg` bisa ditebak dari uid yang terekspos. */
+export function randomStorageName(ext: string): string {
+  const id =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`
+  return `${id}.${ext.replace(/^\./, '')}`
 }
 
 /** Upload a file to a Storage bucket. Returns the public URL, or null on

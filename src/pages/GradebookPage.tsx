@@ -1,7 +1,7 @@
 // SINEVERSE — Gradebook pribadi: hanya baris pengguna yang sedang masuk.
 // Nilai akhir (formula master prompt, keputusan Arif 21 Nov 23:18, opsi 1):
-//   Pretest 5% + Posttest 15% + Tugas mingguan 30%
-//   + Tugas praktik akhir 40% + Partisipasi diskusi 10%.
+//   gabungan berbobot lima komponen di bawah (angka bobot tidak ditulis
+//   di komentar repo publik, audit keamanan 213).
 //   Nilai akhir + status lulus HANYA tampil bila kelima komponen wajib
 //   sudah ada nilainya; komponen kosong = "Belum lengkap".
 //   Lulus bila lengkap dan >= ambang. Ujian kompetensi TIDAK masuk gradebook

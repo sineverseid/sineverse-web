@@ -33,7 +33,7 @@ import { dataUrlToBlob } from './photo'
 import { isMissingColumnError } from './guarded'
 import { requestParentConsent } from './childSafety'
 import type { GuardianInput } from './childSafety'
-import { submitMentorApplication, submitSchoolSubmission, supabase, updatePhotoUrl, uploadToBucket } from './supabase'
+import { submitMentorApplication, submitSchoolSubmission, supabase, updatePhotoUrl, uploadToBucket, randomStorageName } from './supabase'
 import type { Jenjang, MentorApplicationInput } from './types'
 import { friendlyError } from './friendlyError'
 
@@ -175,7 +175,7 @@ async function runCompletion(userId: string, email: string): Promise<CompletionR
     // nama file dengan isi sebenarnya.
     const ext = payload.photo.dataUrl.startsWith('data:image/jpeg') ? 'jpg' : payload.photo.ext
     const file = new File([blob], `photo.${ext}`, { type: blob.type })
-    const url = await uploadToBucket('profile-photos', `${userId}/photo.${ext}`, file)
+    const url = await uploadToBucket('profile-photos', `${userId}/${randomStorageName(ext)}`, file)
     if (!url) {
       throw new Error(
         'Foto profil belum terunggah: penyimpanan foto belum tersedia. Unggah fotonya lewat menu Profil setelah masuk.',

@@ -22,6 +22,7 @@
 //   "Selengkapnya"), Jelajahi 2x2 sebagai kartu navigasi langsung,
 //   CTA horizontal (teks kiri, tombol kanan).
 import { Suspense, lazy, useEffect, useState } from 'react'
+import SignedImg from '../components/SignedImg'
 import { Link } from 'react-router-dom'
 import '../index-homepage.css'
 import Icon from '../components/icons'
@@ -1000,7 +1001,7 @@ function LandingReviewsSection() {
           >
             <div className="landing-review-head">
               {review.photo_url ? (
-                <img src={review.photo_url} alt="" className="landing-review-photo" />
+                <SignedImg src={review.photo_url} alt="" className="landing-review-photo" />
               ) : (
                 <span className="landing-review-photo landing-review-initial" aria-hidden="true">
                   {review.first_name.trim().charAt(0).toUpperCase()}

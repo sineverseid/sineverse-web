@@ -28,6 +28,8 @@ export interface SchoolInterestInput {
 
 export type SubmitSchoolInterestResult = 'terkirim' | 'belum_aktif'
 
+// Formulir publik sudah ditutup dan INSERT anon dicabut (213); fungsi ini
+// dipertahankan hanya sebagai arsip API, pengiriman akan ditolak server.
 export async function submitSchoolInterest(
   input: SchoolInterestInput,
 ): Promise<SubmitSchoolInterestResult> {

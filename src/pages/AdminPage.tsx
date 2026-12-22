@@ -4,6 +4,7 @@
 // dari client), klaim mengampu + pembagian mentor kurikulum, verifikasi
 // sekolah, usulan komunitas + hapus komunitas, pengumuman, progress lengkap.
 import { useEffect, useRef, useState } from 'react'
+import SignedImg from '../components/SignedImg'
 import type { FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -1558,7 +1559,7 @@ export default function AdminPage() {
               <li key={a.id} className="post-card">
                 <div className="post-head">
                   {photos.get(a.user_id) ? (
-                    <img className="post-avatar" src={photos.get(a.user_id) as string} alt={applicantName} />
+                    <SignedImg className="post-avatar" src={photos.get(a.user_id) as string} alt={applicantName} />
                   ) : (
                     <div className="post-avatar">{applicantName.charAt(0).toUpperCase()}</div>
                   )}

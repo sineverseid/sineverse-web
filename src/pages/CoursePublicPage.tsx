@@ -11,11 +11,9 @@
 //   cukup gambarkan penjelasannya, bikin menarik, + CTA).
 // - "Yang akan kamu hasilkan" dirumuskan dari lesson praktik/evaluasi
 //   course itu sendiri — bukan hasil yang tidak didukung isi course.
-// - Info penilaian (pretest 5%, posttest 15%, tugas mingguan 30%, tugas
-//   akhir praktik 40%, diskusi 10%; lulus 70) TIDAK ditampilkan di halaman
-//   publik ini (perintah Arif, 10 Des 2026: "Gausah kasih info penilaian").
-//   Bobot itu tetap berlaku di dalam platform dan masih disebut di FAQ
-//   landing — hanya halaman course yang tidak menampilkannya.
+// - Info penilaian TIDAK ditampilkan di halaman publik ini (perintah
+//   Arif, 10 Des 2026: "Gausah kasih info penilaian"). Rinciannya hanya
+//   berlaku di dalam platform; jangan tulis angkanya di repo publik.
 //
 // Kenapa statis: tamu tidak bisa membaca tabel courses/lessons (RLS:
 // select hanya untuk authenticated), dan /course/:id butuh login.

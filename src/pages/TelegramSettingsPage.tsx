@@ -1,5 +1,6 @@
 // SINEVERSE — Notifikasi Telegram grup internal (migrasi 175).
-// Founder mengatur chat_id grup + saklar event; Admin lihat saja.
+// Founder mengatur chat_id grup + saklar event + notif uji (213);
+// Admin lihat saja, termasuk tidak bisa memicu notif uji.
 // Token bot tidak pernah lewat halaman ini: secret Edge Function.
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
@@ -50,12 +51,14 @@ export default function TelegramSettingsPage() {
     if (!settings || busy) return
     setBusy(true); setMsg(null); setError(null)
     const merged = { ...settings, ...next }
-    const { error: err } = await supabase
+    const { data: rows, error: err } = await supabase
       .from('telegram_notification_settings')
       .update({ chat_id: merged.chat_id, enabled: merged.enabled, events: merged.events, updated_at: new Date().toISOString(), updated_by: profile?.id ?? null })
       .eq('id', 1)
+      .select('id')
     setBusy(false)
     if (err) { setError(friendlyError(err, 'Gagal menyimpan.')); return }
+    if (!rows || rows.length === 0) { setError('Tidak tersimpan. Hanya Founder yang bisa mengubah pengaturan Telegram.'); return }
     setSettings(merged)
     setMsg('Tersimpan.')
   }
@@ -110,9 +113,13 @@ export default function TelegramSettingsPage() {
             </li>
           ))}
         </ul>
-        <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void test()} style={{ marginTop: 12 }}>
-          Kirim Notif Uji
-        </button>
+        {isFounder ? (
+          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void test()} style={{ marginTop: 12 }}>
+            Kirim Notif Uji
+          </button>
+        ) : (
+          <p className="muted" style={{ marginTop: 12 }}>Notif uji hanya bisa dikirim Founder. Admin hanya memantau pengaturan ini.</p>
+        )}
       </section>
       <section className="section">
         <div className="dash-section-head"><h2>Status Terakhir</h2></div>

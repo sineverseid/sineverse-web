@@ -13,6 +13,7 @@
 // bila tabel belum ada, lonceng tampil tanpa angka.
 // Saat belum login: header hanya logo + tombol Masuk (tanpa nav).
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import SignedImg from './SignedImg'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { fetchCommunities, fetchCourses, fetchLibraryItems, fetchUnreadCount, NOTIFICATIONS_READ_EVENT, subscribeToNotifications } from '../lib/supabase'
@@ -520,7 +521,7 @@ export default function Layout() {
               </Link>
               <Link to="/profil" className="header-profile" aria-label="Profil saya">
                 {profile?.photo_url ? (
-                  <img src={profile.photo_url} alt="" className="header-avatar" />
+                  <SignedImg src={profile.photo_url} alt="" className="header-avatar" />
                 ) : (
                   <Icon name="user" size={20} />
                 )}

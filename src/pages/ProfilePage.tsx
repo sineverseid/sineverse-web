@@ -3,6 +3,7 @@
 // SMP — penilaian kualitatif, bukan nilai persentase).
 // Upload foto profil: bucket profile-photos, replace-only (tidak bisa hapus).
 import { useEffect, useState } from 'react'
+import SignedImg from '../components/SignedImg'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from '../components/icons'
@@ -190,7 +191,7 @@ export default function ProfilePage() {
       <PageHeader icon="user" title="Profil Saya" />
       <div className="profile-hero">
         {profile?.photo_url && !photoBroken ? (
-          <img
+          <SignedImg
             src={profile.photo_url}
             alt="Foto profil"
             className="profile-avatar-lg"

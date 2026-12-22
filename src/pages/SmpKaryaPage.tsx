@@ -10,6 +10,7 @@
 // diminta per karya di halaman detail karya. Nama sekolah tidak
 // ditampilkan untuk karya SMP.
 import { useEffect, useState } from 'react'
+import SignedImg from '../components/SignedImg'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import EmptyState from '../components/EmptyState'
@@ -20,7 +21,7 @@ import type { ParentConsent } from '../lib/childSafety'
 import { fetchMyFinalProjects } from '../lib/finalProjects'
 import { isMissingColumnError, isMissingTableError } from '../lib/guarded'
 import { smpFilmDisplayStatus } from '../lib/smpStudent'
-import { fetchProfileNames, supabase, uploadToBucket } from '../lib/supabase'
+import { fetchProfileNames, supabase, uploadToBucket, randomStorageName } from '../lib/supabase'
 import type { Film } from '../lib/types'
 
 type Tab = 'karyaku' | 'etalase'
@@ -47,7 +48,7 @@ function FilmCard({
   return (
     <article className="smp-film-card">
       {film.poster_url && !posterBroken ? (
-        <img
+        <SignedImg
           src={film.poster_url}
           alt={`Poster ${film.title}`}
           loading="lazy"
@@ -199,7 +200,7 @@ export default function SmpKaryaPage() {
     try {
       const posterUrl = await uploadToBucket(
         'film-posters',
-        `${user.id}/${Date.now()}-${posterFile.name}`,
+        `${user.id}/${randomStorageName((posterFile.name.split('.').pop() || 'jpg').toLowerCase())}`,
         posterFile,
       )
       if (!posterUrl) {

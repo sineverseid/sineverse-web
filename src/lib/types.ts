@@ -146,7 +146,7 @@ export interface Assignment {
   due_date?: string | null
   rubric?: string | null
   // kind ditambahkan migrasi 015 (Tahap 3): 'weekly' (default) atau
-  // 'final_practice' (tugas praktik akhir, bobot 40% di gradebook).
+  // 'final_practice' (tugas praktik akhir di gradebook).
   // Opsional: tugas lama yang dibuat sebelum 015 dibaca sebagai 'weekly'.
   kind?: AssignmentKind
   /** Migrasi 150: tugas mingguan = proyek kecil nyata, wajib bukti karya. */

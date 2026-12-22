@@ -19,12 +19,13 @@
 // antrean admin menampilkan semua draft (publik maupun privat), jadi film
 // privat tetap sampai ke penilai tanpa harus dijadikan publik.
 import { useEffect, useState } from 'react'
+import SignedImg from '../components/SignedImg'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import MigrationNotice from '../components/MigrationNotice'
 import { useAuth } from '../context/AuthContext'
 import { fmtDate, isMissingTableError } from '../lib/guarded'
-import { fetchProfileNames, logAudit, supabase, uploadToBucket } from '../lib/supabase'
+import { fetchProfileNames, fetchPublicFilmSchool, logAudit, supabase, uploadToBucket, randomStorageName } from '../lib/supabase'
 import type { Film } from '../lib/types'
 import PageHeader from '../components/PageHeader'
 import EmptyState from '../components/EmptyState'
@@ -135,36 +136,14 @@ export default function ShowcasePage() {
       // sekolah referensi bila hanya school_id yang terisi.
       const withSchool = ((data ?? []) as Film[]).filter((f) => f.show_school && f.jenjang !== 'smp')
       if (withSchool.length > 0) {
-        try {
-          const ownerIds = [...new Set(withSchool.map((f) => f.owner_id))]
-          const { data: profRows } = await supabase
-            .from('public_profiles')
-            .select('id,school,school_id')
-            .in('id', ownerIds)
-          const profMap = new Map(
-            ((profRows ?? []) as { id: string; school: string | null; school_id: string | null }[]).map((p) => [p.id, p]),
-          )
-          const schoolIds = [
-            ...new Set(
-              [...profMap.values()].map((p) => p.school_id).filter((id): id is string => !!id),
-            ),
-          ]
-          const schoolNames = new Map<string, string>()
-          if (schoolIds.length > 0) {
-            const { data: sRows } = await supabase.from('schools').select('id,name').in('id', schoolIds)
-            for (const s of (sRows ?? []) as { id: string; name: string }[]) schoolNames.set(s.id, s.name)
-          }
-          const m = new Map<string, string>()
-          for (const f of withSchool) {
-            const pr = profMap.get(f.owner_id)
-            const nm = pr?.school?.trim() || (pr?.school_id ? schoolNames.get(pr.school_id) : undefined)
-            if (nm) m.set(f.id, nm)
-          }
-          setOwnerSchools(m)
-        } catch {
-          // Nama sekolah gagal dimuat: galeri tetap tampil tanpa nama sekolah.
-          setOwnerSchools(new Map())
-        }
+        // Migrasi 213: nama sekolah lewat RPC sempit get_public_film_school
+        // (public_profiles tidak lagi terbaca anon).
+        const entries = await Promise.all(
+          withSchool.map(async (f) => [f.id, await fetchPublicFilmSchool(f.id)] as const),
+        )
+        const m = new Map<string, string>()
+        for (const [id, nm] of entries) if (nm) m.set(id, nm)
+        setOwnerSchools(m)
       } else {
         setOwnerSchools(new Map())
       }
@@ -261,7 +240,7 @@ export default function ShowcasePage() {
     try {
     const posterUrl = await uploadToBucket(
       'film-posters',
-      `${user.id}/${Date.now()}-${posterFile.name}`,
+      `${user.id}/${randomStorageName((posterFile.name.split('.').pop() || 'jpg').toLowerCase())}`,
       posterFile,
     )
     if (!posterUrl) {
@@ -527,7 +506,7 @@ export default function ShowcasePage() {
             <li key={f.id} className="course-card">
               <Link to={`/showcase/${f.id}`}>
                 {showPoster ? (
-                  <img
+                  <SignedImg
                     src={f.poster_url ?? ''}
                     alt={`Poster ${f.title}`}
                     onError={() => setBrokenPosters((prev) => new Set(prev).add(f.id))}

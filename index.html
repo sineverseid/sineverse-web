@@ -7,6 +7,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#172438" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <!-- Header keamanan via meta (213): GitHub Pages tidak bisa memasang
+         header HTTP (CSP frame-ancestors, X-Frame-Options, HSTS tidak
+         mungkin di Pages). CSP meta ini membatasi sumber script/style/
+         koneksi/frame; style inline React tetap diizinkan. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=()" />
     <title>SINEVERSE — Platform Belajar Film Gratis untuk Pelajar Indonesia</title>
     <meta
       name="description"

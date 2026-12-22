@@ -75,6 +75,7 @@ const CONTENT_TABLES = [
   'project_chat_messages',
   'announcements',
   'films',
+  'discussions',
 ] as const;
 
 export type ContentTable = (typeof CONTENT_TABLES)[number];
@@ -86,7 +87,7 @@ export const TARGET_TABLE: Record<ModerationTargetType, ContentTable | null> = {
   project_chat_message: 'project_chat_messages',
   announcement: 'announcements',
   film: 'films',
-  discussion: null,
+  discussion: 'discussions',
   user: null,
 };
 
@@ -178,8 +179,9 @@ export async function blockUser(userId: string, reason: string): Promise<void> {
 
 export async function unblockUser(blockId: string, userId: string): Promise<void> {
   const adminId = await currentUserId();
-  const { error: deleteError } = await supabase.from('user_blocks').delete().eq('id', blockId);
+  const { data: rows, error: deleteError } = await supabase.from('user_blocks').delete().eq('id', blockId).select('id');
   if (deleteError) throw deleteError;
+  if (!rows || rows.length === 0) throw new Error('Blokir tidak terbuka. Mungkin sudah dibuka sebelumnya.');
   const { error: actionError } = await supabase.from('moderation_actions').insert({
     actor_id: adminId,
     action: 'buka_blokir',
@@ -239,7 +241,8 @@ export async function warnUser(userId: string, reason: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Sembunyikan / tampilkan kembali (admin, atau mentor dengan can_hide)
+// Sembunyikan / tampilkan kembali. Tabel umum: admin / mentor can_hide.
+// discussions (213): admin, mentor pengampu kursus, moderator SMP.
 // ---------------------------------------------------------------------------
 
 export async function hideContent(
@@ -257,6 +260,24 @@ export async function hideContent(
   if (error) throw error;
 }
 
+/**
+ * Moderasi diskusi pelajaran (migrasi 213): sembunyikan/tampilkan/semat.
+ * Server (RPC moderate_discussion) yang memutuskan hak: admin, mentor
+ * pengampu kursus pelajaran itu, atau moderator SMP untuk pelajaran SMP.
+ */
+export async function moderateDiscussion(
+  discussionId: string,
+  action: 'sembunyikan' | 'tampilkan' | 'sematkan' | 'lepas_semat',
+  reason?: string | null,
+): Promise<void> {
+  const { error } = await supabase.rpc('moderate_discussion', {
+    p_discussion_id: discussionId,
+    p_action: action,
+    p_reason: reason?.trim() || null,
+  });
+  if (error) throw error;
+}
+
 // Hapus paksa oleh admin (hard delete; kebijakan DELETE admin ada di
 // kelima tabel konten). Mencatat tindakan setelah berhasil.
 export async function forceDeleteContent(
@@ -265,8 +286,9 @@ export async function forceDeleteContent(
   contentId: string,
   reason?: string | null,
 ): Promise<void> {
-  const { error } = await supabase.from(table).delete().eq('id', contentId);
+  const { data: rows, error } = await supabase.from(table).delete().eq('id', contentId).select('id');
   if (error) throw error;
+  if (!rows || rows.length === 0) throw new Error('Konten tidak terhapus. Mungkin sudah terhapus atau kamu tidak berhak menghapusnya.');
   await createModerationAction('hapus_pesan', targetType, contentId, reason ?? null);
 }
 
@@ -309,7 +331,7 @@ export async function setMentorPermission(
     .eq('mentor_id', mentorId)
     .maybeSingle();
   const cur = (existing ?? {}) as Partial<MentorModerationPermission>;
-  const { error } = await supabase.from('moderation_permissions').upsert(
+  const { data: rows, error } = await supabase.from('moderation_permissions').upsert(
     {
       mentor_id: mentorId,
       can_pin: patch.can_pin ?? cur.can_pin ?? true,
@@ -320,8 +342,9 @@ export async function setMentorPermission(
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'mentor_id' },
-  );
+  ).select('mentor_id');
   if (error) throw error;
+  if (!rows || rows.length === 0) throw new Error('Hak moderasi mentor tidak tersimpan.');
 }
 
 // ---------------------------------------------------------------------------
@@ -348,16 +371,19 @@ export async function createModerationFilter(pattern: string): Promise<void> {
 }
 
 export async function setModerationFilterActive(id: string, active: boolean): Promise<void> {
-  const { error } = await supabase
+  const { data: rows, error } = await supabase
     .from('moderation_filters')
     .update({ is_active: active })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
   if (error) throw error;
+  if (!rows || rows.length === 0) throw new Error('Filter tidak berubah. Mungkin sudah dihapus.');
 }
 
 export async function deleteModerationFilter(id: string): Promise<void> {
-  const { error } = await supabase.from('moderation_filters').delete().eq('id', id);
+  const { data: rows, error } = await supabase.from('moderation_filters').delete().eq('id', id).select('id');
   if (error) throw error;
+  if (!rows || rows.length === 0) throw new Error('Filter tidak terhapus. Mungkin sudah dihapus.');
 }
 
 // ---------------------------------------------------------------------------

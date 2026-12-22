@@ -1,8 +1,9 @@
 // SINEVERSE — Gradebook Tahap 3: formula nilai akhir master prompt
 // (keputusan Arif 21 Nov 23:18, opsi 1) + definisi skor partisipasi diskusi.
 //
-//   Nilai akhir = Pretest 5% + Posttest 15% + Tugas mingguan 30%
-//               + Tugas praktik akhir 40% + Partisipasi diskusi 10%
+//   Nilai akhir = gabungan berbobot pretest, posttest, tugas mingguan,
+//   tugas praktik akhir, dan partisipasi diskusi (angka bobot tidak
+//   ditulis di komentar repo publik, audit keamanan 213).
 //   Bobot yang sama ada di GRADEBOOK_WEIGHTS (src/lib/brand.ts) dan di
 //   weights baris RPS SVS-SEM1 di DB (migrasi 015). Nilai akhir HANYA
 //   berlaku bila kelima komponen wajib sudah ada nilainya: komponen

@@ -111,6 +111,8 @@ function moderationActionLabel(action: string): string {
   if (action === 'tampilkan_kembali') return 'Tampilkan kembali'
   if (action === 'peringatan') return 'Peringatan'
   if (action === 'blokir') return 'Blokir pengguna'
+  if (action === 'sematkan') return 'Sematkan diskusi'
+  if (action === 'lepas_semat') return 'Lepas sematan diskusi'
   if (action === 'buka_blokir') return 'Buka blokir'
   return action
 }
@@ -317,7 +319,7 @@ export default function ModerationPage() {
   const [notice, setNotice] = useState<string | null>(null)
   // B73: nama pelapor + isi yang dilaporkan + tautan target.
   const [names, setNames] = useState<Map<string, string>>(new Map())
-  const [discContent, setDiscContent] = useState<Map<string, { body: string; lesson_id: string }>>(new Map())
+  const [discContent, setDiscContent] = useState<Map<string, { body: string; lesson_id: string; moderation_status: string | null }>>(new Map())
   const [targetLabels, setTargetLabels] = useState<Map<string, { label: string; to: string | null; hidden?: boolean }>>(new Map())
   // B65: satu kunci busy per laporan yang sedang diputuskan.
   const [busyKey, setBusyKey] = useState<string | null>(null)
@@ -390,11 +392,11 @@ export default function ModerationPage() {
       if (dRows.length > 0) {
         const { data: discData } = await supabase
           .from('discussions')
-          .select('id,body,lesson_id')
+          .select('id,body,lesson_id,moderation_status')
           .in('id', dRows.map((r) => r.discussion_id))
-        const map = new Map<string, { body: string; lesson_id: string }>()
-        for (const d of (discData ?? []) as { id: string; body: string; lesson_id: string }[]) {
-          map.set(d.id, { body: d.body, lesson_id: d.lesson_id })
+        const map = new Map<string, { body: string; lesson_id: string; moderation_status: string | null }>()
+        for (const d of (discData ?? []) as { id: string; body: string; lesson_id: string; moderation_status: string | null }[]) {
+          map.set(d.id, { body: d.body, lesson_id: d.lesson_id, moderation_status: d.moderation_status })
         }
         setDiscContent(map)
       }
@@ -438,9 +440,9 @@ export default function ModerationPage() {
             const row = data as { name: string } | null
             labels.set(key, row ? { label: row.name, to: `/komunitas/${r.target_id}` } : fallback)
           } else if (r.target_type === 'discussion') {
-            const { data } = await supabase.from('discussions').select('body,lesson_id').eq('id', r.target_id).maybeSingle()
-            const row = data as { body: string | null; lesson_id: string } | null
-            labels.set(key, row ? { label: row.body ? row.body.slice(0, 80) : targetTypeLabel(r.target_type), to: `/lesson/${row.lesson_id}` } : fallback)
+            const { data } = await supabase.from('discussions').select('body,lesson_id,moderation_status').eq('id', r.target_id).maybeSingle()
+            const row = data as { body: string | null; lesson_id: string; moderation_status: string | null } | null
+            labels.set(key, row ? { label: row.body ? row.body.slice(0, 80) : targetTypeLabel(r.target_type), to: `/lesson/${row.lesson_id}`, hidden: row.moderation_status === 'ditolak' } : fallback)
           } else if (r.target_type === 'film') {
             const { data } = await supabase.from('films').select('title').eq('id', r.target_id).maybeSingle()
             const row = data as { title: string } | null
@@ -486,11 +488,13 @@ export default function ModerationPage() {
     if (busyKey) return
     setBusyKey(key)
     try {
-      const { error: updErr } = await supabase
+      const { data: rows, error: updErr } = await supabase
         .from('discussion_reports')
         .update({ status, resolved_by: user?.id ?? null, resolved_at: new Date().toISOString() })
         .eq('id', r.id)
+        .select('id')
       if (updErr) setNotice(friendlyError(updErr, 'Gagal memperbarui laporan diskusi.', { context: true }))
+      else if (!rows || rows.length === 0) setNotice('Laporan diskusi tidak berubah. Mungkin sudah diproses.')
       else {
         await logAudit(`discussion_report.${status}`, 'discussion_reports', r.id, { discussion_id: r.discussion_id })
         setNotice(`Laporan diskusi ${status === 'resolved' ? 'diselesaikan' : 'ditolak'}.`)
@@ -501,15 +505,51 @@ export default function ModerationPage() {
     }
   }
 
+  /** Sembunyikan/tampilkan diskusi yang dilaporkan (213) + selesaikan
+      laporan bila menyembunyikan. */
+  async function hideDiscussionReport(r: DiscussionReport, hidden: boolean) {
+    const key = `disc-hide-${r.id}-${hidden}`
+    if (busyKey) return
+    setBusyKey(key)
+    try {
+      await hideContent('discussions', r.discussion_id, hidden, r.reason ?? undefined)
+      if (hidden) {
+        const { data: rows, error: updErr } = await supabase
+          .from('discussion_reports')
+          .update({ status: 'resolved', resolved_by: user?.id ?? null, resolved_at: new Date().toISOString() })
+          .eq('id', r.id)
+          .select('id')
+        if (updErr) throw updErr
+        if (!rows || rows.length === 0) {
+          setNotice('Diskusi disembunyikan, tetapi laporan tidak berubah. Muat ulang halaman.')
+          await load()
+          return
+        }
+        await logAudit('discussion_report.resolved', 'discussion_reports', r.id, { discussion_id: r.discussion_id })
+      }
+      setNotice(hidden ? 'Diskusi disembunyikan dan laporan diselesaikan.' : 'Diskusi ditampilkan kembali.')
+      await load()
+    } catch (err) {
+      setNotice(friendlyError(err, 'Gagal mengubah status diskusi.'))
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
   /** Ubah status laporan + audit; true bila berhasil (tanpa busy guard,
       supaya bisa dipakai handler aksi yang sudah memegang busyKey). */
   async function updateReportStatus(r: ModerationReport, status: 'resolved' | 'dismissed'): Promise<boolean> {
-    const { error: updErr } = await supabase
+    const { data: rows, error: updErr } = await supabase
       .from('moderation_reports')
       .update({ status, resolved_by: user?.id ?? null, resolved_at: new Date().toISOString() })
       .eq('id', r.id)
+      .select('id')
     if (updErr) {
       setNotice(friendlyError(updErr, 'Gagal memperbarui laporan moderasi.', { context: true }))
+      return false
+    }
+    if (!rows || rows.length === 0) {
+      setNotice('Laporan moderasi tidak berubah. Mungkin sudah diproses.')
       return false
     }
     await logAudit(`moderation_report.${status}`, 'moderation_reports', r.id, { target_type: r.target_type, target_id: r.target_id })
@@ -541,7 +581,7 @@ export default function ModerationPage() {
     const col =
       r.target_type === 'announcement'
         ? 'created_by'
-        : r.target_type === 'community_post' || r.target_type === 'community_reply'
+        : r.target_type === 'community_post' || r.target_type === 'community_reply' || r.target_type === 'discussion'
           ? 'user_id'
           : 'sender_id'
     const { data } = await supabase.from(table).select(col).eq('id', r.target_id).maybeSingle()
@@ -776,12 +816,23 @@ export default function ModerationPage() {
                 ) : (
                   <p className="muted">Isi diskusi yang dilaporkan sudah tidak tersedia.</p>
                 )}
-                {r.status === 'open' && (
-                  <div className="form-actions">
-                    <button type="button" className="btn btn-primary btn-small" disabled={busyKey !== null} onClick={() => void resolveDiscussion(r, 'resolved')}>{busyKey === `disc-${r.id}-resolved` ? 'Memproses…' : 'Selesaikan'}</button>
-                    <button type="button" className="btn btn-ghost btn-small" disabled={busyKey !== null} onClick={() => void resolveDiscussion(r, 'dismissed')}>{busyKey === `disc-${r.id}-dismissed` ? 'Memproses…' : 'Tolak Laporan'}</button>
-                  </div>
+                {content?.moderation_status === 'ditolak' && (
+                  <p className="muted">Diskusi ini sedang disembunyikan dari siswa lain.</p>
                 )}
+                <div className="form-actions">
+                  {content && content.moderation_status !== 'ditolak' && (
+                    <button type="button" className="btn btn-ghost btn-small" disabled={busyKey !== null} onClick={() => void hideDiscussionReport(r, true)}>Sembunyikan Diskusi</button>
+                  )}
+                  {content?.moderation_status === 'ditolak' && (
+                    <button type="button" className="btn btn-ghost btn-small" disabled={busyKey !== null} onClick={() => void hideDiscussionReport(r, false)}>Tampilkan Kembali</button>
+                  )}
+                  {r.status === 'open' && (
+                    <>
+                      <button type="button" className="btn btn-primary btn-small" disabled={busyKey !== null} onClick={() => void resolveDiscussion(r, 'resolved')}>{busyKey === `disc-${r.id}-resolved` ? 'Memproses…' : 'Selesaikan'}</button>
+                      <button type="button" className="btn btn-ghost btn-small" disabled={busyKey !== null} onClick={() => void resolveDiscussion(r, 'dismissed')}>{busyKey === `disc-${r.id}-dismissed` ? 'Memproses…' : 'Tolak Laporan'}</button>
+                    </>
+                  )}
+                </div>
               </li>
               )
             })}

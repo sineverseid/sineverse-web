@@ -4,12 +4,13 @@
 // untuk pemilik film sendiri. Film draft/ditolak hanya bisa dilihat
 // pemilik dan admin, pengunjung lain hanya melihat penjelasan.
 import { useEffect, useState } from 'react'
+import SignedImg from '../components/SignedImg'
 import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import MigrationNotice from '../components/MigrationNotice'
 import { useAuth } from '../context/AuthContext'
 import { fmtDate, isMissingTableError, videoEmbed } from '../lib/guarded'
-import { fetchProfileNames, logAudit, supabase } from '../lib/supabase'
+import { fetchProfileNames, fetchPublicFilmSchool, logAudit, supabase } from '../lib/supabase'
 import type { Film, FilmReview } from '../lib/types'
 import {
   consentStatusLabel,
@@ -163,26 +164,9 @@ export default function FilmDetailPage() {
           setReviewsError(revErr ? 'Ulasan gagal dimuat. Coba muat ulang halaman ini.' : null)
           // B42: nama sekolah pemilik bila show_school dicentang.
           if (f.show_school) {
-            try {
-              const { data: profRow } = await supabase
-                .from('public_profiles')
-                .select('school,school_id')
-                .eq('id', f.owner_id)
-                .maybeSingle()
-              const pr = profRow as { school: string | null; school_id: string | null } | null
-              let nm = pr?.school?.trim() || null
-              if (!nm && pr?.school_id) {
-                const { data: sRow } = await supabase
-                  .from('schools')
-                  .select('name')
-                  .eq('id', pr.school_id)
-                  .maybeSingle()
-                nm = (sRow as { name: string } | null)?.name ?? null
-              }
-              if (!cancelled) setOwnerSchool(nm)
-            } catch {
-              if (!cancelled) setOwnerSchool(null)
-            }
+            // Migrasi 213: RPC sempit, bukan public_profiles (anon dicabut).
+            const nm = await fetchPublicFilmSchool(f.id).catch(() => null)
+            if (!cancelled) setOwnerSchool(nm)
           }
           // Nama penilai (bila ditolak) dan nama pemberi ulasan independen
           // satu sama lain — dimuat paralel.
@@ -465,7 +449,7 @@ export default function FilmDetailPage() {
         </p>
       )}
       {currentFilm.poster_url && !posterBroken ? (
-        <img
+        <SignedImg
           src={currentFilm.poster_url}
           alt={`Poster ${currentFilm.title}`}
           onError={() => setPosterBroken(true)}

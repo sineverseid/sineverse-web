@@ -95,6 +95,9 @@ export default function AdminLibraryPage() {
   const [usageLimits, setUsageLimits] = useState('Untuk pembelajaran pelajar SINEVERSE.')
   const [uploading, setUploading] = useState(false)
   const [query, setQuery] = useState('')
+  // Edit item yang sama (213): update baris yang sama, id tidak berubah
+  // supaya referensi template/tautan lama tidak putus.
+  const [editing, setEditing] = useState<LibraryItem | null>(null)
 
   async function load() {
     try {
@@ -163,6 +166,56 @@ export default function AdminLibraryPage() {
     try { await supabase.storage.from(bucket).remove([path]) } catch { /* yatim, abaikan */ }
   }
 
+  function parseBody(body: string | null): { intro: string; chapters: Chapter[] } {
+    const text = body ?? ''
+    const parts = text.split(/^## /m)
+    const introText = (parts[0] ?? '').trim()
+    const parsed: Chapter[] = parts.slice(1).map((part) => {
+      const lines = part.split('\n')
+      const heading = (lines[0] ?? '').trim()
+      const rest = lines.slice(1).join('\n').trim()
+      const img = rest.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*/)
+      const chapter = newChapter()
+      chapter.heading = heading
+      chapter.caption = img ? img[1] : ''
+      chapter.imageUrl = img ? img[2] : ''
+      chapter.text = (img ? rest.slice(img[0].length) : rest).trim()
+      return chapter
+    })
+    return { intro: introText, chapters: parsed.length ? parsed : [newChapter()] }
+  }
+
+  function resetForm() {
+    setEditing(null)
+    setTitle(''); setCategory('Glosarium'); setIntro(''); setChapters([newChapter()])
+    setCoverUrl(''); setCoverFile(null); setCoverPreview(null)
+    setPdfFile(null); setPdfUrl(''); setSourceUrl(''); setLegalBasis('')
+    setTemplateFile(null); setTemplateUrl(''); setExampleFile(null); setExampleUrl('')
+    setExamplePdfFile(null); setExamplePdfUrl('')
+    setAttribution('Redaksi SINEVERSE')
+    setUsageLimits('Untuk pembelajaran pelajar SINEVERSE.')
+  }
+
+  function startEdit(item: LibraryItem) {
+    const parsed = parseBody(item.body)
+    setEditing(item)
+    setTitle(item.title)
+    setCategory(item.category ?? 'Glosarium')
+    setIntro(parsed.intro)
+    setChapters(parsed.chapters)
+    setCoverUrl(item.image_url ?? ''); setCoverFile(null); setCoverPreview(null)
+    setPdfFile(null); setPdfUrl(item.attachment_url ?? '')
+    setTemplateFile(null); setTemplateUrl(item.template_url ?? '')
+    setExampleFile(null); setExampleUrl(item.example_url ?? '')
+    setExamplePdfFile(null); setExamplePdfUrl(item.example_pdf_url ?? '')
+    setSourceUrl(item.source_url ?? '')
+    setLegalBasis(item.legal_basis ?? '')
+    setAttribution(item.attribution ?? '')
+    setUsageLimits(item.usage_limits ?? '')
+    setNotice(`Mengedit "${item.title}". ID item tetap sama setelah disimpan.`)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   async function handleAdd(e: FormEvent) {
     e.preventDefault()
     if (!title.trim()) { setNotice('Judul wajib diisi.'); return }
@@ -201,26 +254,34 @@ export default function AdminLibraryPage() {
       }
 
       let pdfToSave: string | null = pdfUrl.trim() || null
-      let pdfNameToSave: string | null = pdfToSave ? 'PDF Pustaka SINEVERSE' : null
+      let pdfNameToSave: string | null = pdfToSave
+        ? (editing && pdfToSave === editing.attachment_url ? editing.attachment_name : 'PDF Pustaka SINEVERSE')
+        : null
       if (pdfFile) {
         pdfToSave = await uploadPublic(LIBRARY_FILES_BUCKET, pdfFile)
         pdfNameToSave = pdfFile.name
       }
 
       let templateToSave: string | null = templateUrl.trim() || null
-      let templateNameToSave: string | null = templateToSave ? 'Template kosong' : null
+      let templateNameToSave: string | null = templateToSave
+        ? (editing && templateToSave === editing.template_url ? editing.template_name : 'Template kosong')
+        : null
       if (templateFile) {
         templateToSave = await uploadPublic(LIBRARY_FILES_BUCKET, templateFile)
         templateNameToSave = templateFile.name
       }
       let exampleToSave: string | null = exampleUrl.trim() || null
-      let exampleNameToSave: string | null = exampleToSave ? 'Contoh terisi' : null
+      let exampleNameToSave: string | null = exampleToSave
+        ? (editing && exampleToSave === editing.example_url ? editing.example_name : 'Contoh terisi')
+        : null
       if (exampleFile) {
         exampleToSave = await uploadPublic(LIBRARY_FILES_BUCKET, exampleFile)
         exampleNameToSave = exampleFile.name
       }
       let examplePdfToSave: string | null = examplePdfUrl.trim() || null
-      let examplePdfNameToSave: string | null = examplePdfToSave ? 'Contoh PDF' : null
+      let examplePdfNameToSave: string | null = examplePdfToSave
+        ? (editing && examplePdfToSave === editing.example_pdf_url ? editing.example_pdf_name : 'Contoh PDF')
+        : null
       if (examplePdfFile) {
         examplePdfToSave = await uploadPublic(LIBRARY_FILES_BUCKET, examplePdfFile)
         examplePdfNameToSave = examplePdfFile.name
@@ -234,7 +295,7 @@ export default function AdminLibraryPage() {
         bodyParts.push(c.text.trim())
       })
 
-      const { error: insErr } = await supabase.from('library_items').insert({
+      const payload = {
         title: title.trim(),
         category,
         body: bodyParts.join('\n\n'),
@@ -251,16 +312,24 @@ export default function AdminLibraryPage() {
         example_name: exampleNameToSave,
         example_pdf_url: examplePdfToSave,
         example_pdf_name: examplePdfNameToSave,
-      })
-      if (insErr) throw insErr
+      }
+      if (editing) {
+        const { data: rows, error: updErr } = await supabase
+          .from('library_items').update(payload).eq('id', editing.id).select('id')
+        if (updErr) throw updErr
+        if (!rows || rows.length === 0) {
+          throw new Error('Item tidak terupdate. Mungkin sudah dihapus atau kamu bukan admin.')
+        }
+      } else {
+        const { error: insErr } = await supabase.from('library_items').insert(payload)
+        if (insErr) throw insErr
+      }
 
       invalidateCatalogCache()
-      setNotice(`"${title.trim()}" ditambahkan ke Pustaka (${filled.length} bab bergambar${pdfToSave ? ', dengan PDF' : ''}).`)
-      setTitle(''); setIntro(''); setChapters([newChapter()])
-      setCoverUrl(''); setCoverFile(null); setCoverPreview(null)
-      setPdfFile(null); setPdfUrl(''); setSourceUrl(''); setLegalBasis('')
-      setTemplateFile(null); setTemplateUrl(''); setExampleFile(null); setExampleUrl('')
-      setExamplePdfFile(null); setExamplePdfUrl('')
+      setNotice(editing
+        ? `"${title.trim()}" diperbarui di Pustaka. ID item tetap sama.`
+        : `"${title.trim()}" ditambahkan ke Pustaka (${filled.length} bab bergambar${pdfToSave ? ', dengan PDF' : ''}).`)
+      resetForm()
       await load()
     } catch (err) {
       setNotice(friendlyError(err, 'Gagal menambah materi Pustaka.', { context: true }))
@@ -271,8 +340,10 @@ export default function AdminLibraryPage() {
 
   async function handleDelete(item: LibraryItem) {
     if (!window.confirm(`Hapus "${item.title}" dari Pustaka? Tindakan ini tidak bisa dibatalkan.`)) return
-    const { error: delErr } = await supabase.from('library_items').delete().eq('id', item.id)
+    const { data: rows, error: delErr } = await supabase.from('library_items').delete().eq('id', item.id).select('id')
     if (delErr) { setNotice(friendlyError(delErr, 'Gagal menghapus materi Pustaka.', { context: true })); return }
+    if (!rows || rows.length === 0) { setNotice('Item tidak terhapus. Mungkin sudah dihapus sebelumnya.'); return }
+    if (editing?.id === item.id) resetForm()
     await removeLibraryObject(item.image_url, LIBRARY_IMAGES_BUCKET)
     await removeLibraryObject(item.attachment_url, LIBRARY_FILES_BUCKET)
     await removeLibraryObject(item.template_url, LIBRARY_FILES_BUCKET)
@@ -309,7 +380,7 @@ export default function AdminLibraryPage() {
       {!loading && !error && (
         <>
           <section className="section">
-            <h2>Buat Item Pustaka Baru</h2>
+            {editing ? <h2>Edit Item Pustaka</h2> : <h2>Buat Item Pustaka Baru</h2>}
             <form className="form" onSubmit={handleAdd}>
               <label>
                 1. Judul
@@ -481,8 +552,15 @@ export default function AdminLibraryPage() {
                 <input value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} placeholder="https://…" />
               </label>
               <button type="submit" className="btn btn-primary" disabled={uploading} style={{ width: '100%', padding: '0.85rem' }}>
-                {uploading ? 'Mengunggah gambar dan PDF…' : 'Terbitkan ke Pustaka'}
+                {uploading ? 'Mengunggah gambar dan PDF…' : editing ? 'Simpan Perubahan (ID tetap sama)' : 'Terbitkan ke Pustaka'}
               </button>
+              {editing && (
+                <button type="button" className="btn btn-ghost" disabled={uploading}
+                  onClick={() => { resetForm(); setNotice('Edit dibatalkan.') }}
+                  style={{ width: '100%', padding: '0.85rem' }}>
+                  Batal Edit
+                </button>
+              )}
             </form>
           </section>
 
@@ -524,7 +602,11 @@ export default function AdminLibraryPage() {
                           {it.example_pdf_url && <> · Contoh PDF: <a href={it.example_pdf_url} target="_blank" rel="noreferrer">{it.example_pdf_name ?? 'Unduh'}</a></>}
                         </p>
                       )}
-                      <p>
+                      <p style={rowBtns}>
+                        <button type="button" className="btn btn-ghost btn-small"
+                          onClick={() => startEdit(it)}>
+                          Edit
+                        </button>
                         <button type="button" className="btn btn-ghost btn-small"
                           onClick={() => void handleDelete(it)}>
                           Hapus

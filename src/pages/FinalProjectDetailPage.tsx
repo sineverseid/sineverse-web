@@ -50,7 +50,7 @@ import type {
   FinalProjectTask,
   FinalProjectTaskStatus,
 } from '../lib/finalProjects'
-import { fetchProfileNames, logAudit, notifyIfAllowed, supabase, uploadToBucket } from '../lib/supabase'
+import { fetchProfileNames, logAudit, notifyIfAllowed, supabase, uploadToBucket, randomStorageName } from '../lib/supabase'
 
 type Tab = 'ringkasan' | 'tim' | 'tugas' | 'berkas' | 'umpan-balik' | 'penilaian'
 
@@ -517,7 +517,7 @@ export default function FinalProjectDetailPage() {
     }
     const posterUrl = await uploadToBucket(
       'film-posters',
-      `${user.id}/${Date.now()}-${posterFile.name}`,
+      `${user.id}/${randomStorageName((posterFile.name.split('.').pop() || 'jpg').toLowerCase())}`,
       posterFile,
     )
     if (!posterUrl) {
