@@ -314,7 +314,7 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           </ul>
           <h2>Kontak dan Lokasi Usaha</h2>
           <ul>
-            <li>SINEVERSE — Kp. Gebang RT02 RW05, Ds. Sukadamai, Kec. Cikupa, Kab. Tangerang, Banten.</li>
+            <li>SINEVERSE — Cikupa, Kabupaten Tangerang, Banten.</li>
             <li>Telepon/WhatsApp: <a href="tel:+6285174000085">085174000085</a></li>
             <li>Email: <a href="mailto:admin@sineverse.online">admin@sineverse.online</a></li>
           </ul>

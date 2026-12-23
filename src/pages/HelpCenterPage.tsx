@@ -616,8 +616,7 @@ export default function HelpCenterPage() {
         <h2>Kontak SINEVERSE</h2>
         <ul>
           <li>
-            Lokasi usaha: Kp. Gebang RT02 RW05, Ds. Sukadamai, Kec.
-            Cikupa, Kab. Tangerang, Banten.
+            Lokasi usaha: Cikupa, Kabupaten Tangerang, Banten.
           </li>
           <li>
             Telepon/WhatsApp:{' '}
