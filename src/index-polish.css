@@ -382,3 +382,42 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
 .login-forgot a, .login-forgot button { display: inline-flex; align-items: center; min-height: 44px; }
 .guest-menu-button, .guest-login-link { min-height: 44px; }
 .brand { min-height: 44px; }
+
+/* --- Proporsi ringkas 23 Des 2026 (keluhan Arif: laptop, HP, dan mode
+   desktop HP "besar banget ga rapih"). Footer sebelumnya 543px di
+   laptop dan 1053px di HP karena tautan footer dipaksa min-height
+   44px + gap .45rem. Sekarang footer, header, banner pasang aplikasi,
+   dan ritme section proporsional seperti platform profesional.
+   Isi, menu, warna brand, dan logo tidak berubah. --- */
+.topbar { padding: .55rem 1rem; }
+.brand { min-height: 40px; font-size: .98rem; }
+.brand-logo { width: 30px; height: 30px; }
+.topbar > a.nav-cta, .guest-login-link { padding: .45rem .85rem; font-size: .92rem; min-height: 40px; }
+.guest-menu-button { min-height: 40px; padding: .45rem .8rem; font-size: .92rem; }
+.main { padding: 1.1rem 1rem 2.25rem; }
+@media (min-width: 960px) {
+  .main { max-width: 1120px; padding: 1.5rem 1.5rem 2.75rem; }
+  h1 { font-size: 1.9rem; }
+  section > h2, .page > h2 { margin-top: 1.35rem; }
+}
+.footer { padding: 1.9rem 1rem 1.2rem; font-size: .9rem; }
+.footer-grid { gap: 1.4rem 2rem; max-width: 1120px; margin-bottom: 1.1rem; }
+.footer-col h3 { font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; margin-bottom: .55rem; }
+.footer-col p { margin-bottom: .35rem; line-height: 1.5; }
+.footer-col ul { gap: .05rem; }
+.footer-col a { min-height: 0; padding-block: .3rem; line-height: 1.4; font-size: .92rem; }
+.footer-sub { border-top: 1px solid rgba(255,255,255,.14); padding-top: .85rem; margin-top: 0; font-size: .84rem; }
+.footer-sub a { min-height: 0; padding: .2rem .3rem; }
+.install-banner { padding: .65rem 1rem; gap: .75rem; font-size: .92rem; }
+.install-banner p { font-size: .84rem; margin-top: .1rem; }
+.install-banner .btn { min-height: 38px; padding: .45rem .95rem; font-size: .9rem; }
+@media (max-width: 639px) {
+  .footer { padding: 1.6rem 1.1rem calc(5.2rem + env(safe-area-inset-bottom, 0px)); }
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 1.15rem 1.25rem; }
+  .footer-grid > .footer-col:first-child,
+  .footer-grid > .footer-col:last-child { grid-column: 1 / -1; }
+  .footer-col a { min-height: 0; padding-block: .34rem; }
+  .is-guest .footer { padding-bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)); }
+  .has-bottomnav .footer { padding-bottom: calc(8.6rem + env(safe-area-inset-bottom, 0px)); }
+  .install-banner { padding: .6rem .85rem; }
+}
