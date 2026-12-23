@@ -516,3 +516,22 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
 }
 
 .footer { word-spacing: .08em; }
+
+/* Badge KOMINFO PSE (23 Des 2026): timpa aturan footer polish di atas.
+   Grid footer jadi 6 kolom (brand + Belajar/Jelajahi/Bantuan/Kontak/
+   LAINNYA) di laptop & desktop HP; badge kotak putih teks bertumpuk. */
+.pse-badge {
+  box-sizing: border-box;
+}
+.pse-badge > span {
+  display: block;
+  width: 100%;
+}
+@media (min-width: 900px) {
+  .footer-grid {
+    grid-template-columns: 1.25fr 0.75fr 0.95fr 0.85fr 1fr 1.05fr;
+  }
+  .footer-grid > .footer-col:last-child {
+    grid-column: auto;
+  }
+}
