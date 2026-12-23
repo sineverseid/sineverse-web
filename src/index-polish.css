@@ -535,3 +535,8 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
     grid-column: auto;
   }
 }
+@media (min-width: 900px) {
+  .footer-grid { grid-template-columns: 1.15fr 0.7fr 0.9fr 0.8fr 1.15fr 1.1fr; }
+  .footer-col a[href^="mailto:"] { white-space: nowrap; }
+  .pse-badge-number { font-size: 0.66rem; white-space: nowrap; }
+}
