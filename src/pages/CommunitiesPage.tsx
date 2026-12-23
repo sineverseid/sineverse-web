@@ -362,10 +362,10 @@ export default function CommunitiesPage() {
       visible.sort((a, b) => a.name.localeCompare(b.name, 'id'))
       setItems(visible)
       void fetchCommunityUnread().then(setUnreadMap).catch(() => undefined)
-      if (isAdmin || isMentor) {
+      if (isAdmin || isMentor || isFounder) {
         void (async () => {
           const perm = isMentor ? await fetchMyModerationPermission().catch(() => null) : null
-          const allowed = isAdmin || perm?.can_moderate_smp === true
+          const allowed = isAdmin || isFounder || perm?.can_moderate_smp === true
           setCanModerateSmp(allowed)
           if (!allowed) return
           const smpIds = visible.filter((c) => c.is_smp_national_community).map((c) => c.id)
@@ -822,7 +822,7 @@ export default function CommunitiesPage() {
     )
   }
 
-  const pendingSection = (isAdmin || canModerateSmp) ? (
+  const pendingSection = (isAdmin || isFounder || canModerateSmp) ? (
     <section className="section">
       <h2>Menunggu diperiksa ({pendingPosts.length})</h2>
       {pendingPosts.length === 0 ? (
