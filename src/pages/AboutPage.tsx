@@ -144,9 +144,27 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             dan moderasi terlatih. Penetapan profil risiko menunggu
             verifikasi Komdigi.
           </p>
+          <h2>Terdaftar di KOMINFO — PSE Lingkup Privat</h2>
+          <div className="pse-legal-card">
+            <span className="pse-badge" aria-label="Terdaftar di KOMINFO, PSE Lingkup Privat">
+              <span className="pse-badge-small">Terdaftar di</span>
+              <span className="pse-badge-kominfo">KOMINFO</span>
+              <span className="pse-badge-pse">PSE Lingkup Privat</span>
+            </span>
+            <ul>
+              <li>
+                SINEVERSE terdaftar sebagai Penyelenggara Sistem Elektronik
+                (PSE) Lingkup Privat di Kementerian Komunikasi dan Digital.
+              </li>
+              <li>
+                Nomor Tanda Daftar PSE:{' '}
+                <strong>032208.01/DJAI.PSE/12/2026</strong>
+              </li>
+              <li>Terbit: 23 Desember 2026</li>
+            </ul>
+          </div>
           <h2>Status Lainnya</h2>
           <ul>
-            <li>Pendaftaran Penyelenggara Sistem Elektronik (PSE) lingkup privat: dalam proses.</li>
             <li>Merek SINEVERSE: belum terdaftar; yang tercatat di DJKI adalah hak cipta logo di atas.</li>
             <li>Izin penyelenggaraan pendidikan mengikuti ketentuan daerah dan merupakan jalur terpisah dari NIB.</li>
           </ul>

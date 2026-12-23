@@ -825,6 +825,26 @@ export default function Layout() {
                   <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>
                 </p>
               </div>
+              <nav className="footer-col" aria-label="Lainnya">
+                <h3>LAINNYA</h3>
+                <ul>
+                  <li><Link to="/bantuan">FAQ</Link></li>
+                  <li><Link to="/syarat">Syarat &amp; Ketentuan</Link></li>
+                  <li><Link to="/privasi">Ketentuan Privasi</Link></li>
+                </ul>
+                <Link
+                  to="/legalitas"
+                  className="pse-badge"
+                  aria-label="Terdaftar di KOMINFO, PSE Lingkup Privat, lihat Legalitas"
+                >
+                  <span className="pse-badge-small">Terdaftar di</span>
+                  <span className="pse-badge-kominfo">KOMINFO</span>
+                  <span className="pse-badge-pse">PSE Lingkup Privat</span>
+                </Link>
+                <p className="pse-badge-number">
+                  TDPSE 032208.01/DJAI.PSE/12/2026
+                </p>
+              </nav>
             </div>
             <div className="footer-bottom">
               <span>© SINEVERSE 2026</span>

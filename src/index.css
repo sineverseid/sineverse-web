@@ -8739,3 +8739,75 @@ a.cilik-mission:hover { border-color: var(--film-green); }
 .rk-template-title { margin:0; font-weight:800; color:#172438; }
 .rk-template-note { margin:.3rem 0 .7rem; color:#334155; }
 .rk-template-actions { display:flex; gap:.5rem; flex-wrap:wrap; }
+
+/* Badge Terdaftar di KOMINFO (PSE Lingkup Privat, TDPSE terbit
+   23 Des 2026): kotak putih gaya MySkill di kolom LAINNYA footer
+   dan kartu Legalitas. */
+.pse-badge {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 124px;
+  min-height: 104px;
+  padding: 12px 10px;
+  margin-top: 14px;
+  background: #fff;
+  border-radius: 14px;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+.pse-badge-small {
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.pse-badge-kominfo {
+  color: #0b4ea2;
+  font-size: 1.28rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+.pse-badge-pse {
+  color: #16865e;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.footer .pse-badge:hover {
+  color: inherit;
+}
+.pse-badge-number {
+  margin: 8px 0 0;
+  font-size: 0.72rem;
+  color: var(--mint);
+  word-break: break-word;
+}
+.pse-legal-card {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  flex-wrap: wrap;
+  background: #f5f7fa;
+  border: 1px solid #dbe4ee;
+  border-radius: 16px;
+  padding: 1.1rem 1.25rem;
+  margin: 0.75rem 0 1.25rem;
+}
+.pse-legal-card .pse-badge {
+  margin-top: 0;
+  flex: 0 0 auto;
+}
+.pse-legal-card ul {
+  margin: 0;
+}
+@media (min-width: 900px) {
+  .footer-grid {
+    grid-template-columns: 1.3fr 0.8fr 0.95fr 0.85fr 1fr 1.05fr;
+  }
+}
