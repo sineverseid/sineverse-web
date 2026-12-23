@@ -1,6 +1,6 @@
 // SINEVERSE — Dinding Semangat (migrasi 218, perintah Arif 23 Des 2026).
-// Pengunjung landing tanpa akun mengirim pesan semangat; pesan masuk
-// antrean moderasi dan hanya tampil setelah disetujui admin/Founder.
+// Pengunjung landing tanpa akun mengirim pesan semangat; pesan lolos filter
+// server langsung tampil; moderator bisa menyembunyikan.
 // Semua akses lewat RPC security definer (tabel tertutup untuk anon).
 import { supabase } from './supabase'
 

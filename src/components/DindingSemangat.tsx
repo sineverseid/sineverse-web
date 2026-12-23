@@ -1,6 +1,6 @@
 // SINEVERSE — Dinding Semangat di landing (migrasi 218, mockup pilihan 3
 // kartu geser + pilihan Umum, disetujui Arif 23 Des 2026).
-// Tanpa akun/email/nomor HP. Pesan tampil setelah diperiksa moderator.
+// Tanpa akun/email/nomor HP. Pesan langsung tampil setelah lolos filter.
 // Kartu contoh tidak dikarang: bila belum ada pesan tampil, yang muncul
 // ajakan jujur untuk jadi yang pertama.
 import { useEffect, useRef, useState } from 'react'
@@ -82,7 +82,7 @@ export default function DindingSemangat() {
     setNotice(null)
     if (website.trim() !== '') {
       // Bot mengisi honeypot: pura-pura berhasil, tidak dikirim.
-      setNotice('Terima kasih! Pesanmu menunggu diperiksa moderator.')
+      setNotice('Terima kasih! Pesanmu langsung tampil di sini.')
       return
     }
     if (!anonymous && name.trim() === '') {
@@ -102,9 +102,12 @@ export default function DindingSemangat() {
         anonymous,
       })
       setNotice(
-        'Terima kasih! Pesanmu menunggu diperiksa moderator, lalu tampil di sini.',
+        'Terima kasih! Pesanmu sudah tampil di Dinding Semangat.',
       )
       setMessage('')
+      setCards(await fetchDindingSemangat())
+      setActive(0)
+      rowRef.current?.scrollTo({ left: 0, behavior: 'smooth' })
     } catch (err) {
       setError(friendlyError(err, 'Pesan gagal terkirim. Coba lagi nanti.'))
     } finally {
@@ -122,7 +125,7 @@ export default function DindingSemangat() {
       </h2>
       <p className="dinding-sub">
         Geser kartunya. Kamu juga bisa tampil di sini tanpa daftar, pesan
-        tampil setelah diperiksa moderator.
+        langsung tampil di sini.
       </p>
 
       {cards.length > 0 ? (

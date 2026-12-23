@@ -832,8 +832,8 @@ export default function ModerationPage() {
       <section className="section">
         <h2>Dinding Semangat</h2>
         <p className="muted">
-          Pesan semangat dari pengunjung tanpa akun. Pesan hanya tampil di
-          landing setelah disetujui di sini.
+          Pesan semangat dari pengunjung tanpa akun. Pesan langsung tampil di
+          landing setelah lolos filter; sembunyikan di sini bila perlu.
         </p>
         {dinding === null ? <MigrationNotice migration="218" /> : dinding.length === 0 ? (
           <p className="empty">Belum ada pesan semangat.</p>
@@ -857,7 +857,7 @@ export default function ModerationPage() {
                 <div className="form-actions">
                   {row.status !== 'tampil' && (
                     <button type="button" className="btn btn-primary btn-small" disabled={busyKey !== null} onClick={() => void handleDinding(row, 'tampil')}>
-                      {busyKey === `dinding-${row.id}-tampil` ? 'Memproses…' : 'Setujui & Tampilkan'}
+                      {busyKey === `dinding-${row.id}-tampil` ? 'Memproses…' : 'Tampilkan Kembali'}
                     </button>
                   )}
                   {row.status === 'menunggu' && (
