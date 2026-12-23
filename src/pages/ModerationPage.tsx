@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import MigrationNotice from '../components/MigrationNotice'
+import DindingSemangatModeration from '../components/DindingSemangatModeration'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { activityLabel } from '../lib/activityLabels'
@@ -37,11 +38,6 @@ import type {
   UserBlock,
 } from '../lib/moderation'
 import { fetchProfileNames, logAudit, supabase } from '../lib/supabase'
-import {
-  fetchDindingQueue,
-  moderateDindingSemangat,
-} from '../lib/dindingSemangat'
-import type { DindingQueueRow } from '../lib/dindingSemangat'
 import type { AuditLogRow, DiscussionReport, ModerationReport } from '../lib/types'
 import { friendlyError } from '../lib/friendlyError'
 
@@ -335,8 +331,6 @@ export default function ModerationPage() {
   const [filters, setFilters] = useState<ModerationFilter[] | null>(null)
   const [permissions, setPermissions] = useState<MentorModerationPermission[] | null>(null)
   const [mentors, setMentors] = useState<MentorLite[] | null>(null)
-  // Dinding Semangat (218): antrean pesan semangat tanpa akun.
-  const [dinding, setDinding] = useState<DindingQueueRow[] | null>(null)
   const [newPattern, setNewPattern] = useState('')
   const [filterBusy, setFilterBusy] = useState(false)
 
@@ -345,7 +339,7 @@ export default function ModerationPage() {
       // Ketiga select independen: jalankan paralel, lalu terapkan
       // penanganan error masing-masing dengan urutan yang sama seperti
       // semula (missing table -> null, error lain -> throw).
-      const [dRes, mRes, aRes, blocksRes, actionsRes, filtersRes, permsRes, mentorsRes, dindingRes] = await Promise.all([
+      const [dRes, mRes, aRes, blocksRes, actionsRes, filtersRes, permsRes, mentorsRes] = await Promise.all([
         supabase.from('discussion_reports').select('*').order('created_at', { ascending: false }),
         supabase.from('moderation_reports').select('*').order('created_at', { ascending: false }),
         supabase.from('audit_log').select('*').order('created_at', { ascending: false }).limit(100),
@@ -355,7 +349,6 @@ export default function ModerationPage() {
         fetchModerationFilters().catch(() => null),
         fetchMentorPermissions().catch(() => null),
         fetchMentors().catch(() => null),
-        fetchDindingQueue().catch(() => null),
       ])
       if (dRes.error) {
         if (isMissingTableError(dRes.error)) setDiscReports(null)
@@ -374,7 +367,6 @@ export default function ModerationPage() {
       setFilters(filtersRes)
       setPermissions(permsRes)
       setMentors(mentorsRes)
-      setDinding(dindingRes)
       // B73 + LB8: nama pelapor/pelaku, isi diskusi yang dilaporkan, dan
       // label/tautan target laporan — supaya admin tidak memutuskan buta.
       // Semua lookup best-effort: gagal = fallback label, bukan halaman error.
@@ -799,31 +791,6 @@ export default function ModerationPage() {
     }
   }
 
-  async function handleDinding(
-    row: DindingQueueRow,
-    status: DindingQueueRow['status'],
-  ) {
-    const key = `dinding-${row.id}-${status}`
-    if (busyKey) return
-    setBusyKey(key)
-    try {
-      await moderateDindingSemangat(row.id, status)
-      await logAudit(`dinding_semangat.${status}`, 'dinding_semangat', row.id, {})
-      setNotice(
-        status === 'tampil'
-          ? 'Pesan semangat ditampilkan di landing.'
-          : status === 'ditolak'
-            ? 'Pesan semangat ditolak.'
-            : 'Pesan semangat disembunyikan.',
-      )
-      await load()
-    } catch (err) {
-      setNotice(friendlyError(err, 'Gagal memoderasi pesan semangat.', { context: true }))
-    } finally {
-      setBusyKey(null)
-    }
-  }
-
   return (
     <div className="page">
       <h1>Moderasi &amp; Log Audit</h1>
@@ -831,50 +798,7 @@ export default function ModerationPage() {
 
       <section className="section">
         <h2>Dinding Semangat</h2>
-        <p className="muted">
-          Pesan semangat dari pengunjung tanpa akun. Pesan langsung tampil di
-          landing setelah lolos filter; sembunyikan di sini bila perlu.
-        </p>
-        {dinding === null ? <MigrationNotice migration="218" /> : dinding.length === 0 ? (
-          <p className="empty">Belum ada pesan semangat.</p>
-        ) : (
-          <ul className="discussion-list">
-            {dinding.map((row) => (
-              <li key={row.id} className="discussion-item">
-                <p className="discussion-meta">
-                  {fmtDate(row.created_at)} · {row.display_name} · {row.category} ·
-                  Status:{' '}
-                  {row.status === 'menunggu'
-                    ? 'Menunggu diperiksa'
-                    : row.status === 'tampil'
-                      ? 'Tampil'
-                      : row.status === 'ditolak'
-                        ? 'Ditolak'
-                        : 'Disembunyikan'}
-                  {row.report_count > 0 ? ` · ${row.report_count} laporan` : ''}
-                </p>
-                <p>“{row.message}”</p>
-                <div className="form-actions">
-                  {row.status !== 'tampil' && (
-                    <button type="button" className="btn btn-primary btn-small" disabled={busyKey !== null} onClick={() => void handleDinding(row, 'tampil')}>
-                      {busyKey === `dinding-${row.id}-tampil` ? 'Memproses…' : 'Tampilkan Kembali'}
-                    </button>
-                  )}
-                  {row.status === 'menunggu' && (
-                    <button type="button" className="btn btn-ghost btn-small" disabled={busyKey !== null} onClick={() => void handleDinding(row, 'ditolak')}>
-                      Tolak
-                    </button>
-                  )}
-                  {row.status === 'tampil' && (
-                    <button type="button" className="btn btn-ghost btn-small" disabled={busyKey !== null} onClick={() => void handleDinding(row, 'disembunyikan')}>
-                      Sembunyikan
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+        <DindingSemangatModeration onChanged={load} />
       </section>
 
       <section className="section">

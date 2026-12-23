@@ -11,6 +11,7 @@ import RegistrationGateToggle from '../components/RegistrationGateToggle'
 import FounderWebinarReport from '../components/FounderWebinarReport'
 import FounderWebinarFinance from '../components/FounderWebinarFinance'
 import FounderTools from '../components/FounderTools'
+import DindingSemangatModeration from '../components/DindingSemangatModeration'
 import Icon from '../components/icons'
 import { getFounderContent, saveFounderContent } from '../lib/founder'
 import {
@@ -1306,7 +1307,10 @@ function SectionBody({ slug, ov, reload }: { slug: string; ov: FounderOverview; 
           ['Postingan disembunyikan', fmt(m.postingan_disembunyikan)],
           ['Diskusi menunggu', fmt(m.diskusi_menunggu)],
         ]} />
-        <p className="fd-note">Laporan &amp; postingan diputuskan admin / mentor moderator SMP; Founder memantau angka di sini dan antreannya di menu <Link to="/founder/menu/persetujuan">Persetujuan</Link>.</p>
+        <p className="fd-note">Laporan &amp; postingan diputuskan admin / mentor moderator SMP; Founder memantau angka di sini dan antreannya di menu <Link to="/founder/menu/persetujuan">Persetujuan</Link>. Pesan Dinding Semangat bisa Founder sembunyikan atau hapus langsung di bawah ini.</p>
+      </Panel>
+      <Panel title="Dinding Semangat">
+        <DindingSemangatModeration />
       </Panel>
       <Panel title="Akun ter-flag (otomatis dari laporan moderasi)">
         <AutoList empty="Belum ada akun yang dilaporkan."

@@ -61,12 +61,6 @@ export async function submitDindingSemangat(input: {
   if (error) throw error
 }
 
-/** Laporkan kartu tampil. */
-export async function reportDindingSemangat(id: string): Promise<void> {
-  const { error } = await supabase.rpc('report_dinding_semangat', { p_id: id })
-  if (error) throw error
-}
-
 /** Antrean moderasi (admin/Founder saja, RLS). null bila tabel belum ada. */
 export async function fetchDindingQueue(): Promise<DindingQueueRow[] | null> {
   const { data, error } = await supabase
@@ -107,4 +101,13 @@ export async function moderateDindingSemangat(
     p_status: status,
   })
   if (error) throw error
+}
+
+/** Hapus permanen pesan (admin/Founder saja, migrasi 220). */
+export async function deleteDindingSemangat(id: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('delete_dinding_semangat', {
+    p_id: id,
+  })
+  if (error) throw error
+  return data === true
 }

@@ -1197,10 +1197,6 @@ a.journal-card:hover {
 .dinding-card p { font-size: 17px; line-height: 1.6; font-weight: 700; margin: 12px 0 auto; overflow-wrap: anywhere; }
 .dinding-card strong { font-size: 14px; margin-top: 18px; }
 .dinding-card small { font-size: 11.5px; opacity: .85; font-weight: 700; }
-.dinding-report {
-  background: none; border: 0; padding: 0; color: inherit;
-  font: inherit; text-decoration: underline; cursor: pointer;
-}
 .dinding-dots { text-align: center; padding: 12px; }
 .dinding-dots i {
   display: inline-block; width: 8px; height: 8px; border-radius: 50%;

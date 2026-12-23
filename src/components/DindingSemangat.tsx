@@ -8,7 +8,6 @@ import type { FormEvent } from 'react'
 import {
   DINDING_CATEGORIES,
   fetchDindingSemangat,
-  reportDindingSemangat,
   submitDindingSemangat,
 } from '../lib/dindingSemangat'
 import type { DindingCard, DindingCategory } from '../lib/dindingSemangat'
@@ -24,7 +23,6 @@ const CARD_GRADIENTS = [
 export default function DindingSemangat() {
   const [cards, setCards] = useState<DindingCard[]>([])
   const [active, setActive] = useState(0)
-  const [reported, setReported] = useState<Set<string>>(new Set())
   const rowRef = useRef<HTMLDivElement>(null)
 
   const [name, setName] = useState('')
@@ -58,21 +56,6 @@ export default function DindingSemangat() {
     setActive(
       Math.min(cards.length - 1, Math.max(0, Math.round(row.scrollLeft / step))),
     )
-  }
-
-  async function onReport(card: DindingCard) {
-    if (reported.has(card.id)) return
-    setReported((prev) => new Set(prev).add(card.id))
-    try {
-      await reportDindingSemangat(card.id)
-    } catch {
-      // Laporan gagal terkirim: kembalikan tombolnya.
-      setReported((prev) => {
-        const next = new Set(prev)
-        next.delete(card.id)
-        return next
-      })
-    }
   }
 
   async function onSubmit(e: FormEvent) {
@@ -147,20 +130,7 @@ export default function DindingSemangat() {
                 </span>
                 <p>{card.message}</p>
                 <strong>{card.display_name}</strong>
-                <small>
-                  {card.category} ·{' '}
-                  {reported.has(card.id) ? (
-                    'Sudah dilaporkan'
-                  ) : (
-                    <button
-                      type="button"
-                      className="dinding-report"
-                      onClick={() => void onReport(card)}
-                    >
-                      Laporkan
-                    </button>
-                  )}
-                </small>
+                <small>{card.category}</small>
               </article>
             ))}
           </div>
