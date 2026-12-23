@@ -144,9 +144,9 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             dan moderasi terlatih. Penetapan profil risiko menunggu
             verifikasi Komdigi.
           </p>
-          <h2>Terdaftar di KOMINFO — PSE Lingkup Privat</h2>
+          <h2>Terdaftar di KOMDIGI — PSE Lingkup Privat</h2>
           <div className="pse-legal-card">
-            <span className="pse-badge" aria-label="Terdaftar di KOMINFO, PSE Lingkup Privat">
+            <span className="pse-badge" aria-label="Terdaftar di KOMDIGI, PSE Lingkup Privat">
               <span className="pse-badge-small">Terdaftar di</span>
               <img
                 src="./logo-komdigi.svg"

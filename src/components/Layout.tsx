@@ -835,7 +835,7 @@ export default function Layout() {
                 <Link
                   to="/legalitas"
                   className="pse-badge"
-                  aria-label="Terdaftar di KOMINFO, PSE Lingkup Privat, lihat Legalitas"
+                  aria-label="Terdaftar di KOMDIGI, PSE Lingkup Privat, lihat Legalitas"
                 >
                   <span className="pse-badge-small">Terdaftar di</span>
                   <img
