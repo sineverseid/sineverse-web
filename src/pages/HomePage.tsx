@@ -32,6 +32,7 @@ import { filterCoursesForProfile } from '../lib/jenjang'
 const SmpHome = lazy(() => import('../components/SmpHome'))
 const SiswaHome = lazy(() => import('../components/SiswaHome'))
 import DailyQuoteCard from '../components/DailyQuoteCard'
+import DindingSemangat from '../components/DindingSemangat'
 import { useRegistrationOpen } from '../lib/registrationGate'
 
 // Dashboard Founder dimuat malas: hanya Founder yang membutuhkannya,
@@ -866,6 +867,10 @@ export default function HomePage() {
           {/* Ulasan Siswa (migrasi 174): hanya ulasan pilihan Admin;
               sembunyi total bila belum ada yang dipilih. */}
           <LandingReviewsSection />
+
+          {/* Dinding Semangat (218): pengunjung tanpa akun bisa tampil
+              setelah pesan diperiksa moderator. */}
+          <DindingSemangat />
 
           {/* K. FAQ calon siswa — jawaban dari dokumen SINEVERSE yang ada
               (lihat FAQ_ITEMS). Butuh jawaban lebih lanjut: /bantuan. */}

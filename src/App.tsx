@@ -421,7 +421,7 @@ export default function App() {
             <Route
               path="admin/moderasi"
               element={
-                <RoleRoute roles={['admin']}>
+                <RoleRoute roles={['admin', 'founder']}>
                   <ModerationPage />
                 </RoleRoute>
               }
