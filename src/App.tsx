@@ -188,6 +188,7 @@ export default function App() {
             <Route path="sineas-muda" element={<SmaPublicPage />} />
             <Route path="privasi" element={<AboutPage section="privasi" />} />
             <Route path="syarat" element={<AboutPage section="syarat" />} />
+            <Route path="refund" element={<AboutPage section="refund" />} />
             <Route path="legalitas" element={<AboutPage section="legalitas" />} />
             <Route path="jurnal" element={<JurnalPage />} />
             <Route path="jurnal/:slug" element={<JurnalArticlePage />} />

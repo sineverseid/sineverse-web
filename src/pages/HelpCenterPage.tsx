@@ -612,6 +612,26 @@ export default function HelpCenterPage() {
         subtitle="Cari panduan atau tanya SINEBOT."
       />
 
+      <section className="section" aria-label="Kontak SINEVERSE">
+        <h2>Kontak SINEVERSE</h2>
+        <ul>
+          <li>
+            Lokasi usaha: Kp. Gebang RT02 RW05, Ds. Sukadamai, Kec.
+            Cikupa, Kab. Tangerang, Banten.
+          </li>
+          <li>
+            Telepon/WhatsApp:{' '}
+            <a href="tel:+6285174000085">085174000085</a>
+          </li>
+          <li>
+            Email:{' '}
+            <a href="mailto:admin@sineverse.online">
+              admin@sineverse.online
+            </a>
+          </li>
+        </ul>
+      </section>
+
       {(profile?.role === 'siswa' || profile?.role === 'mentor') && tourAllowed && (
         <section className="section tour-replay-card" aria-label="Tur pengenalan platform">
           <h2>Tur Pengenalan Platform</h2>

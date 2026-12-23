@@ -28,6 +28,7 @@ const ALLOWED_PREFIXES = [
   '/tentang',
   '/privasi',
   '/syarat',
+  '/refund',
   '/bantuan',
   '/persetujuan-orang-tua',
 ]

@@ -7,12 +7,13 @@ import { Link } from 'react-router-dom'
 import { getFounderContent } from '../lib/founder'
 import { useRegistrationOpen } from '../lib/registrationGate'
 
-export type AboutSection = 'tentang' | 'privasi' | 'syarat' | 'legalitas' | 'perlindungan-anak'
+export type AboutSection = 'tentang' | 'privasi' | 'syarat' | 'refund' | 'legalitas' | 'perlindungan-anak'
 
 const TABS: { id: AboutSection; label: string; to: string }[] = [
   { id: 'tentang', label: 'Tentang SINEVERSE', to: '/tentang' },
   { id: 'privasi', label: 'Kebijakan Privasi', to: '/privasi' },
   { id: 'syarat', label: 'Syarat dan Ketentuan', to: '/syarat' },
+  { id: 'refund', label: 'Kebijakan Pengembalian Dana', to: '/refund' },
   { id: 'legalitas', label: 'Legalitas', to: '/legalitas' },
   { id: 'perlindungan-anak', label: 'Perlindungan Anak', to: '/kebijakan-perlindungan-anak' },
 ]
@@ -50,7 +51,9 @@ export default function AboutPage({ section }: { section: AboutSection }) {
               ? 'Legalitas SINEVERSE'
               : section === 'perlindungan-anak'
                 ? 'Kebijakan Perlindungan Anak'
-                : 'Syarat dan Ketentuan'}
+                : section === 'refund'
+                  ? 'Kebijakan Pengembalian Dana'
+                  : 'Syarat dan Ketentuan'}
       </h1>
 
       <div className="about-tabs" role="navigation" aria-label="Halaman informasi">
@@ -265,6 +268,60 @@ export default function AboutPage({ section }: { section: AboutSection }) {
             Ada konten yang mengkhawatirkan? Tekan tombol lapor pada komentar
             atau karya tersebut, atau hubungi pengelola:{' '}
             <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>
+          </p>
+        </div>
+      )}
+
+
+      {section === 'refund' && (
+        <div className="about-body">
+          <p>
+            Pembelajaran inti SINEVERSE untuk pelajar SMP dan SMA/SMK
+            gratis. Kebijakan ini berlaku untuk layanan berbayar
+            SINEVERSE, seperti webinar/seminar umum berbayar dan
+            merchandise resmi, bila layanan tersebut dibuka.
+          </p>
+          <h2>Pengembalian Dana Penuh</h2>
+          <ul>
+            <li>Acara berbayar dibatalkan oleh SINEVERSE: dana peserta dikembalikan penuh.</li>
+            <li>Pembayaran terpotong ganda untuk transaksi yang sama: kelebihan pembayaran dikembalikan penuh.</li>
+            <li>Kegagalan teknis dari pihak SINEVERSE membuat peserta tidak dapat mengikuti acara dan tidak ada jadwal pengganti atau rekaman pengganti yang disepakati: dana dikembalikan penuh.</li>
+          </ul>
+          <h2>Perubahan Jadwal</h2>
+          <p>
+            Bila jadwal acara berubah, peserta dapat memilih mengikuti
+            jadwal baru atau meminta pengembalian dana penuh sebelum
+            acara dimulai.
+          </p>
+          <h2>Yang Tidak Dapat Dikembalikan</h2>
+          <ul>
+            <li>Peserta sudah mengikuti acara atau sudah mengakses materi berbayar yang dibeli.</li>
+            <li>Peserta tidak hadir tanpa pemberitahuan, atau membatalkan setelah acara dimulai.</li>
+            <li>Kesalahan data peserta, misalnya email atau nomor telepon yang salah, yang membuat akses tidak terkirim.</li>
+          </ul>
+          <h2>Merchandise</h2>
+          <p>
+            Produk yang diterima rusak atau tidak sesuai pesanan dapat
+            ditukar atau dananya dikembalikan. Laporkan paling lama
+            3 hari setelah produk diterima, sertakan foto produk dan
+            bukti transaksi.
+          </p>
+          <h2>Cara Mengajukan</h2>
+          <ul>
+            <li>Email ke <a href="mailto:admin@sineverse.online">admin@sineverse.online</a> atau telepon/WhatsApp <a href="tel:+6285174000085">085174000085</a>.</li>
+            <li>Sertakan nama, nama acara/produk, tanggal transaksi, dan bukti pembayaran.</li>
+            <li>Pengajuan ditinjau paling lama 3 hari kerja. Bila disetujui, dana dikembalikan ke metode pembayaran asal paling lama 14 hari kerja, mengikuti proses penyedia pembayaran dan bank.</li>
+          </ul>
+          <h2>Kontak dan Lokasi Usaha</h2>
+          <ul>
+            <li>SINEVERSE — Kp. Gebang RT02 RW05, Ds. Sukadamai, Kec. Cikupa, Kab. Tangerang, Banten.</li>
+            <li>Telepon/WhatsApp: <a href="tel:+6285174000085">085174000085</a></li>
+            <li>Email: <a href="mailto:admin@sineverse.online">admin@sineverse.online</a></li>
+          </ul>
+          <p>
+            Layanan pengaduan konsumen juga dapat disampaikan kepada
+            Direktorat Jenderal Perlindungan Konsumen dan Tertib Niaga,
+            Kementerian Perdagangan RI, WhatsApp 0853-1111-1010.
           </p>
         </div>
       )}

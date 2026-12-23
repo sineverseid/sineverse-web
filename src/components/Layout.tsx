@@ -203,6 +203,9 @@ export default function Layout() {
       '/tentang': ['Tentang — SINEVERSE', 'Tentang SINEVERSE, platform belajar film gratis untuk pelajar Indonesia.'],
       '/legalitas': ['Legalitas — SINEVERSE', 'Legalitas dan status resmi SINEVERSE.'],
       '/bantuan': ['Pusat Bantuan — SINEVERSE', 'Jawaban pertanyaan seputar belajar di SINEVERSE.'],
+      '/refund': ['Kebijakan Pengembalian Dana — SINEVERSE', 'Ketentuan pengembalian dana layanan berbayar SINEVERSE.'],
+      '/syarat': ['Syarat dan Ketentuan — SINEVERSE', 'Syarat dan ketentuan menggunakan SINEVERSE.'],
+      '/privasi': ['Kebijakan Privasi — SINEVERSE', 'Kebijakan privasi SINEVERSE.'],
       '/login': ['Masuk — SINEVERSE', 'Masuk ke akun SINEVERSE kamu.'],
       '/register': ['Daftar — SINEVERSE', 'Daftar atau ikut daftar tunggu SINEVERSE.'],
       '/showcase': ['Etalase — SINEVERSE', 'Karya film pelajar SINEVERSE.'],
@@ -830,6 +833,7 @@ export default function Layout() {
                 <ul>
                   <li><Link to="/bantuan">FAQ</Link></li>
                   <li><Link to="/syarat">Syarat &amp; Ketentuan</Link></li>
+                  <li><Link to="/refund">Kebijakan Pengembalian Dana</Link></li>
                   <li><Link to="/privasi">Ketentuan Privasi</Link></li>
                 </ul>
                 <Link
