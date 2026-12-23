@@ -771,25 +771,40 @@ export default function Layout() {
           </div>
         ) : (
           <>
+            {/* Footer Pilihan 1 ATM Notion (23 Des 2026, pilihan Arif):
+                brand + kalimat brand di kiri, empat kolom fokus
+                (Belajar, Jelajahi, Bantuan, Kontak), bottom bar ramping.
+                Semua tautan lama tetap ada. */}
             <div className="footer-grid">
-              <div className="footer-col">
-                <p>
-                  <strong>SINEVERSE</strong> — Your World of Filmmaking
+              <div className="footer-col footer-brand-col">
+                <div className="footer-brand">
+                  <img src="./pwa-192x192.png" alt="Logo SINEVERSE" />
+                  <strong>SINEVERSE</strong>
+                </div>
+                <p className="footer-quote">
+                  Sekolah film mahal,
+                  <br />
+                  belajar film tidak harus.
                 </p>
-                <p>{BRAND.description}</p>
-                <p>{BRAND.slogan}</p>
+                <p className="footer-brand-desc">
+                  {BRAND.description}
+                  <br />
+                  {BRAND.slogan}
+                </p>
               </div>
-              {/* Footer ringkas (18 Des 2026, perintah Founder): jangan
-                  menumpuk. Syarat, Kebijakan Privasi, dan Legalitas sudah
-                  jadi tab di halaman Tentang, jadi tidak diulang di sini. */}
-              <nav className="footer-col" aria-label="Jelajahi SINEVERSE">
-                <h3>Jelajahi</h3>
+              <nav className="footer-col" aria-label="Belajar di SINEVERSE">
+                <h3>Belajar</h3>
                 <ul>
                   <li><Link to="/akademi">Akademi</Link></li>
                   <li><Link to="/sineas-cilik">Sineas Cilik</Link></li>
                   <li><Link to="/sineas-muda">Sineas Muda</Link></li>
                   <li><Link to="/pustaka">Pustaka</Link></li>
                   <li><Link to="/jurnal">Jurnal</Link></li>
+                </ul>
+              </nav>
+              <nav className="footer-col" aria-label="Jelajahi SINEVERSE">
+                <h3>Jelajahi</h3>
+                <ul>
                   <li>
                     <a href="/artikel/cara-membuat-film-pendek-untuk-pelajar/">
                       Film Pendek Pelajar
@@ -811,13 +826,21 @@ export default function Layout() {
               </nav>
               <div className="footer-col">
                 <h3>Kontak</h3>
+                <p className="footer-contact-label">Email pengelola</p>
                 <p>
-                  Email pengelola:{' '}
                   <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>
                 </p>
               </div>
             </div>
-            <p className="footer-sub">© SINEVERSE 2026 · NIB 1812260080343 · <Link to="/legalitas">Legalitas</Link></p>
+            <div className="footer-bottom">
+              <span>© SINEVERSE 2026</span>
+              <span aria-hidden="true">·</span>
+              <span>NIB 1812260080343</span>
+              <span aria-hidden="true">·</span>
+              <Link to="/legalitas">Legalitas</Link>
+              <span className="footer-bottom-spacer" />
+              <span className="footer-domain">sineverse.online</span>
+            </div>
           </>
         )}
       </footer>

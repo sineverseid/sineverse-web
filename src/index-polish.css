@@ -421,3 +421,107 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
   .has-bottomnav .footer { padding-bottom: calc(8.6rem + env(safe-area-inset-bottom, 0px)); }
   .install-banner { padding: .6rem .85rem; }
 }
+
+/* --- Footer Pilihan 1 ATM Notion (23 Des 2026, pilihan Arif) ---
+   Brand + kalimat brand di kiri, empat kolom fokus, bottom bar ramping.
+   Banner Pasang Aplikasi ramping menyatu di atas footer. Padding kanan
+   bottom bar memberi ruang tombol SINEBOT supaya Legalitas tidak tertutup. */
+.install-banner {
+  background: #132238;
+  color: #dbe7f2;
+  padding: .55rem 1.4rem;
+  gap: .8rem;
+  font-size: .88rem;
+  border-bottom: 1px solid rgba(163, 230, 196, .18);
+}
+.install-banner strong { color: #fff; }
+.install-banner p { display: inline; margin: 0 0 0 .55rem; font-size: .88rem; color: #dbe7f2; }
+.install-banner .btn {
+  min-height: 34px;
+  padding: .38rem 1rem;
+  font-size: .84rem;
+  border-radius: 999px;
+}
+.footer {
+  background: var(--navy, #172438);
+  color: #c9d6e4;
+  padding: 0;
+  font-size: .9rem;
+  text-align: left;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.55fr .95fr 1.15fr .95fr 1.15fr;
+  gap: 1.6rem;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.6rem 1.25rem;
+  text-align: left;
+}
+.footer-brand { display: flex; align-items: center; gap: .75rem; }
+.footer-brand img { width: 38px; height: 38px; border-radius: 10px; }
+.footer-brand strong { color: #fff; font-size: 1.06rem; letter-spacing: .01em; }
+.footer-quote {
+  color: #f5f7fa;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: .85rem 0 0;
+}
+.footer-brand-desc {
+  color: #aebfd2;
+  font-size: .82rem;
+  line-height: 1.55;
+  margin: .5rem 0 0;
+}
+.footer-col h3 {
+  color: #fff;
+  font-size: .78rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin: 0 0 .55rem;
+}
+.footer-col ul { gap: .12rem; }
+.footer-col a {
+  display: inline-block;
+  min-height: 0;
+  padding-block: .22rem;
+  color: #c9d6e4;
+  font-size: .88rem;
+  line-height: 1.45;
+  text-decoration: none;
+}
+.footer-col a:hover { color: #fff; }
+.footer-contact-label { color: #c9d6e4; font-size: .88rem; margin: 0; padding-block: .22rem; line-height: 1.45; }
+.footer-col .footer-contact-label + p { margin: 0; }
+.footer-col .footer-contact-label + p a { color: var(--mint, #a3e6c4); overflow-wrap: anywhere; }
+.footer-bottom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55rem;
+  max-width: 1120px;
+  margin: 0 auto;
+  border-top: 1px solid rgba(255, 255, 255, .12);
+  padding: .75rem 11rem .9rem 1.6rem;
+  font-size: .82rem;
+  color: #9fb0c2;
+}
+.footer-bottom a { color: var(--mint, #a3e6c4); text-decoration: none; padding: .15rem .1rem; }
+.footer-bottom-spacer { flex: 1; }
+.footer-minimal { text-align: center; padding: 1.4rem 1rem 1.1rem; }
+@media (max-width: 899px) {
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 1rem 1.4rem; padding: 1.15rem 1rem .9rem; }
+  .footer-grid > .footer-brand-col { grid-column: 1 / -1; }
+  .footer-grid > .footer-col:last-child { grid-column: auto; }
+  .footer-quote { display: none; }
+  .footer-brand-desc { margin-top: .35rem; }
+  .footer-brand-desc br { display: none; }
+  .footer-bottom { padding: .7rem 8.2rem .85rem 1rem; font-size: .78rem; line-height: 1.6; }
+  .footer-domain { display: none; }
+  .install-banner { padding: .55rem 1rem; }
+  .install-banner p { display: none; }
+}
+
+.footer { word-spacing: .08em; }
+@media (max-width: 899px) { .footer-brand-desc br { display: inline; } }
