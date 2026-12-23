@@ -1233,7 +1233,8 @@ a.journal-card:hover {
 .dinding-chip.on { background: #16865E; border-color: #16865E; color: #fff; }
 .dinding-count { font-size: 11px; color: #8a99ae; text-align: right; margin: 4px 0 0; }
 .dinding-anon { display: flex; gap: 9px; align-items: center; font-size: 13px; font-weight: 700; margin-top: 13px; }
-.dinding-anon input { width: 20px; height: 20px; }
+.dinding-anon input { width: 20px; height: 20px; flex: 0 0 auto; margin: 0; }
+.dinding-anon span { margin-left: 2px; }
 .dinding-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .dinding-btn {
   width: 100%; margin-top: 15px; background: #16865E; color: #fff; border: 0;
