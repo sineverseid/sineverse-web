@@ -461,18 +461,12 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
 .footer-brand { display: flex; align-items: center; gap: .75rem; }
 .footer-brand img { width: 38px; height: 38px; border-radius: 10px; }
 .footer-brand strong { color: #fff; font-size: 1.06rem; letter-spacing: .01em; }
-.footer-quote {
-  color: #f5f7fa;
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.5;
-  margin: .85rem 0 0;
-}
 .footer-brand-desc {
   color: #aebfd2;
-  font-size: .82rem;
-  line-height: 1.55;
-  margin: .5rem 0 0;
+  font-size: .85rem;
+  line-height: 1.5;
+  margin: .55rem 0 0;
+  max-width: 26ch;
 }
 .footer-col h3 {
   color: #fff;
@@ -514,9 +508,7 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
   .footer-grid { grid-template-columns: 1fr 1fr; gap: 1rem 1.4rem; padding: 1.15rem 1rem .9rem; }
   .footer-grid > .footer-brand-col { grid-column: 1 / -1; }
   .footer-grid > .footer-col:last-child { grid-column: auto; }
-  .footer-quote { display: none; }
-  .footer-brand-desc { margin-top: .35rem; }
-  .footer-brand-desc br { display: none; }
+  .footer-brand-desc { margin-top: .45rem; }
   .footer-bottom { padding: .7rem 8.2rem .85rem 1rem; font-size: .78rem; line-height: 1.6; }
   .footer-domain { display: none; }
   .install-banner { padding: .55rem 1rem; }
@@ -524,4 +516,3 @@ table td, table th { padding: .65rem .75rem; vertical-align: middle; }
 }
 
 .footer { word-spacing: .08em; }
-@media (max-width: 899px) { .footer-brand-desc br { display: inline; } }

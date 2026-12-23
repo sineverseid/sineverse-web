@@ -781,15 +781,9 @@ export default function Layout() {
                   <img src="./pwa-192x192.png" alt="Logo SINEVERSE" />
                   <strong>SINEVERSE</strong>
                 </div>
-                <p className="footer-quote">
-                  Sekolah film mahal,
-                  <br />
-                  belajar film tidak harus.
-                </p>
                 <p className="footer-brand-desc">
-                  {BRAND.description}
-                  <br />
-                  {BRAND.slogan}
+                  Belajar film online gratis untuk pelajar se-Indonesia,
+                  dibimbing Mentor Sineas.
                 </p>
               </div>
               <nav className="footer-col" aria-label="Belajar di SINEVERSE">
