@@ -148,8 +148,18 @@ export default function AboutPage({ section }: { section: AboutSection }) {
           <div className="pse-legal-card">
             <span className="pse-badge" aria-label="Terdaftar di KOMINFO, PSE Lingkup Privat">
               <span className="pse-badge-small">Terdaftar di</span>
-              <span className="pse-badge-kominfo">KOMINFO</span>
-              <span className="pse-badge-pse">PSE Lingkup Privat</span>
+              <img
+                src="./logo-komdigi.svg"
+                alt="Logo KOMDIGI"
+                className="pse-badge-logo-komdigi"
+                loading="lazy"
+              />
+              <img
+                src="./logo-pse-lingkup-privat.svg"
+                alt="Logo PSE Lingkup Privat"
+                className="pse-badge-logo-pse"
+                loading="lazy"
+              />
             </span>
             <ul>
               <li>

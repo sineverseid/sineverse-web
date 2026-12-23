@@ -8765,19 +8765,16 @@ a.cilik-mission:hover { border-color: var(--film-green); }
   font-weight: 600;
   letter-spacing: 0.02em;
 }
-.pse-badge-kominfo {
-  color: #0b4ea2;
-  font-size: 1.28rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
+.pse-badge-logo-komdigi {
+  display: block;
+  width: 82px;
+  height: auto;
 }
-.pse-badge-pse {
-  color: #16865e;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.pse-badge-logo-pse {
+  display: block;
+  width: 98px;
+  height: auto;
+  margin-top: 4px;
 }
 .footer .pse-badge:hover {
   color: inherit;

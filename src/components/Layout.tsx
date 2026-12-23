@@ -838,8 +838,18 @@ export default function Layout() {
                   aria-label="Terdaftar di KOMINFO, PSE Lingkup Privat, lihat Legalitas"
                 >
                   <span className="pse-badge-small">Terdaftar di</span>
-                  <span className="pse-badge-kominfo">KOMINFO</span>
-                  <span className="pse-badge-pse">PSE Lingkup Privat</span>
+                  <img
+                    src="./logo-komdigi.svg"
+                    alt="Logo KOMDIGI"
+                    className="pse-badge-logo-komdigi"
+                    loading="lazy"
+                  />
+                  <img
+                    src="./logo-pse-lingkup-privat.svg"
+                    alt="Logo PSE Lingkup Privat"
+                    className="pse-badge-logo-pse"
+                    loading="lazy"
+                  />
                 </Link>
                 <p className="pse-badge-number">
                   TDPSE 032208.01/DJAI.PSE/12/2026
