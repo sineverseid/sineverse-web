@@ -97,7 +97,7 @@ export default function PublicPortfolioPage() {
   }
 
   const isSmp = data.jenjang === 'smp'
-  const place = [data.city, data.province].filter(Boolean).join(', ')
+  const place = [data.city, data.province && !/^\d+$/.test(data.province) ? data.province : null].filter(Boolean).join(', ')
   const verifyBase = `${window.location.origin}${window.location.pathname}#/sertifikat/verifikasi`
 
   return (
