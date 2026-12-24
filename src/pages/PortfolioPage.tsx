@@ -13,6 +13,7 @@ import { isMissingTableError } from '../lib/guarded'
 import { fetchCourses, fetchEnrollments, fetchLessonProgress, fetchMyCertificates, fetchPublicProfile, supabase } from '../lib/supabase'
 import type { Certificate, PortfolioItem } from '../lib/types'
 import PageHeader from '../components/PageHeader'
+import PortfolioPublicToggle from '../components/PortfolioPublicToggle'
 import { friendlyError } from '../lib/friendlyError'
 
 const KINDS = [
@@ -49,7 +50,7 @@ function ownerInitials(name: string | null | undefined): string {
 }
 
 export default function PortfolioPage() {
-  const { userId } = useParams<{ userId?: string }>()
+  const { slug: userId } = useParams<{ slug?: string }>()
   const { user, profile } = useAuth()
   const ownerId = userId ?? user?.id ?? null
   const isOwner = !!user && ownerId === user.id
@@ -231,6 +232,7 @@ export default function PortfolioPage() {
       )}
       {notice && <p className="notice-box">{notice}</p>}
 
+      {isOwner && <PortfolioPublicToggle />}
       {isOwner && (
         <p style={{ margin: '0.5rem 0 0' }}>
           <Link to="/profil" className="btn btn-ghost btn-small">Edit Profil →</Link>

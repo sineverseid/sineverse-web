@@ -8808,3 +8808,44 @@ a.cilik-mission:hover { border-color: var(--film-green); }
     grid-template-columns: 1.3fr 0.8fr 0.95fr 0.85fr 1fr 1.05fr;
   }
 }
+
+/* Portofolio publik siswa (migrasi 221, mockup 24 Des 2026) */
+.pub-portfolio{max-width:1120px}
+.pub-hero{background:linear-gradient(135deg,#172438,#1d3a2f);color:#fff;border-radius:20px;padding:26px 22px;box-shadow:0 12px 32px rgba(23,36,56,.18)}
+.pub-prof{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.pub-avatar{width:92px;height:92px;border-radius:50%;background:#16865e;border:4px solid #a3e6c4;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;flex:none}
+.pub-avatar-img{width:92px;height:92px;border-radius:50%;object-fit:cover;border:4px solid #a3e6c4;flex:none}
+.pub-eyebrow{color:#a3e6c4;font-weight:800;letter-spacing:.14em;font-size:11px;margin:0 0 5px}
+.pub-hero h1{margin:0;font-size:30px;line-height:1.15;color:#fff}
+.pub-meta{color:#d9f5e6;margin:7px 0 0;font-size:14px;line-height:1.6}
+.pub-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.pub-stat{background:rgba(255,255,255,.08);border:1px solid rgba(163,230,196,.35);border-radius:14px;padding:14px;text-align:center}
+.pub-stat b{display:block;font-size:26px}
+.pub-stat span{font-size:12px;color:#c7d2e0;font-weight:600}
+.pub-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.pub-ghost{border:1.5px solid #a3e6c4;color:#fff;background:transparent}
+.pub-privacy{font-size:12.5px;color:#c7d2e0;margin:14px 0 0}
+.pub-sec{color:#172438;font-size:23px;margin:30px 0 4px}
+.pub-sub{color:#5b6b7c;margin:0 0 16px;font-size:14px}
+.pub-grid{display:grid;gap:16px}
+.pub-card{background:#fff;border:1px solid #e8edf3;border-radius:16px;overflow:hidden;box-shadow:0 10px 28px rgba(23,36,56,.07)}
+.pub-thumb{position:relative;display:block;background:#172438;min-height:190px}
+.pub-thumb img{width:100%;height:190px;object-fit:cover;display:block}
+.pub-thumb-empty{display:flex;height:190px;align-items:center;justify-content:center;color:#a3e6c4;font-size:34px}
+.pub-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.pub-play span{width:56px;height:56px;border-radius:50%;background:rgba(22,134,94,.94);color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;padding-left:4px}
+.pub-body{padding:16px 18px 18px}
+.pub-tag{display:inline-block;background:#e6f4ec;color:#0f7350;font-size:11px;font-weight:800;letter-spacing:.06em;border-radius:99px;padding:4px 10px}
+.pub-card h3{margin:9px 0 5px;color:#172438;font-size:18px}
+.pub-card p{margin:0;color:#5b6b7c;font-size:13.5px;line-height:1.6}
+.pub-split{display:grid;gap:16px}
+.pub-cert{background:#fff;border:1px solid #e8edf3;border-radius:16px;padding:20px;box-shadow:0 10px 28px rgba(23,36,56,.07);margin-bottom:12px}
+.pub-certhead{display:flex;gap:16px;align-items:center}
+.pub-qr{width:104px;height:104px;flex:none;border:1px solid #e8edf3;border-radius:12px;padding:4px;background:#fff;display:flex;align-items:center;justify-content:center}
+.pub-asli{display:inline-block;background:#16865e;color:#fff;font-weight:800;font-size:12px;border-radius:99px;padding:5px 12px;letter-spacing:.06em}
+.pub-cert h3{margin:8px 0 4px;color:#172438;font-size:18px}
+.pub-cert p{margin:0;color:#5b6b7c;font-size:13.5px;line-height:1.6}
+.pub-badges{display:flex;flex-wrap:wrap;gap:10px}
+.pub-badge{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #e8edf3;border-radius:99px;padding:9px 15px 9px 10px;font-weight:700;font-size:13.5px;color:#172438}
+.pub-badge i{width:30px;height:30px;border-radius:50%;background:#e6f4ec;color:#0f7350;display:flex;align-items:center;justify-content:center;font-style:normal}
+@media(min-width:760px){.pub-hero{padding:34px 32px}.pub-hero h1{font-size:38px}.pub-avatar,.pub-avatar-img{width:110px;height:110px}.pub-grid{grid-template-columns:repeat(3,1fr)}.pub-split{grid-template-columns:1.15fr .85fr;align-items:start}}

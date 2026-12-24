@@ -10,6 +10,7 @@ import Icon from '../components/icons'
 import type { IconName } from '../components/icons'
 import ProfilePhotoUpload from '../components/ProfilePhotoUpload'
 import SmpBadgeGrid from '../components/SmpBadgeGrid'
+import PortfolioPublicToggle from '../components/PortfolioPublicToggle'
 import { useAuth } from '../context/AuthContext'
 import PageHeader from '../components/PageHeader'
 import { isSmpCourse } from '../lib/jenjang'
@@ -357,6 +358,8 @@ export default function ProfilePage() {
           </section>
         </>
       )}
+
+      <PortfolioPublicToggle />
 
       <section className="section profile-card">
         <div className="profile-card-head">

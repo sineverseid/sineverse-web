@@ -1,6 +1,6 @@
 // SINEVERSE — routing (HashRouter: GitHub Pages has no server fallback,
 // so BrowserRouter would 404 on refresh).
-import { HashRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Link, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { Suspense, lazy } from 'react'
 import ErrorBoundary from './components/ErrorBoundary'
 import Layout from './components/Layout'
@@ -83,6 +83,7 @@ const NotificationPrefsPage = lazy(() => import('./pages/NotificationPrefsPage')
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
 const OfficeHoursPage = lazy(() => import('./pages/OfficeHoursPage'))
 const PortfolioPage = lazy(() => import('./pages/PortfolioPage'))
+const PublicPortfolioPage = lazy(() => import('./pages/PublicPortfolioPage'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const ProjectChatPage = lazy(() => import('./pages/ProjectChatPage'))
 const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage'))
@@ -142,6 +143,23 @@ function NotFoundPage() {
 
 function Protected({ children }: { children: React.ReactNode }) {
   return <ProtectedRoute>{children}</ProtectedRoute>
+}
+
+// Portofolio: slug = halaman publik siswa (migrasi 221, tanpa akun);
+// UUID = portofolio internal lama (Crew Finder), tetap terproteksi.
+function PortfolioRoute() {
+  const { slug } = useParams<{ slug: string }>()
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug ?? '')
+  if (isUuid) {
+    return (
+      <Protected>
+        <FounderViewOnly>
+          <PortfolioPage />
+        </FounderViewOnly>
+      </Protected>
+    )
+  }
+  return <PublicPortfolioPage />
 }
 
 export default function App() {
@@ -266,7 +284,7 @@ export default function App() {
             <Route path="kru" element={<Protected><FounderViewOnly><CrewFinderPage /></FounderViewOnly></Protected>} />
             {/* Portfolio (Fase C) */}
             <Route path="portofolio" element={<Protected><FounderViewOnly><PortfolioPage /></FounderViewOnly></Protected>} />
-            <Route path="portofolio/:userId" element={<Protected><FounderViewOnly><PortfolioPage /></FounderViewOnly></Protected>} />
+            <Route path="portofolio/:slug" element={<PortfolioRoute />} />
             {/* Direktori Mentor (SINEVERSE Mentors) */}
             <Route path="mentors" element={<Protected><MentorsPage /></Protected>} />
             {/* Certificates (Fase D) — kini tab "Sertifikat Saya" di /acara;
