@@ -2289,6 +2289,7 @@ async function submitMentorApplicationInner(
     affiliation: input.affiliation?.trim() || null,
     reason: input.reason.trim(),
     volunteer_agreed: input.volunteer_agreed,
+    detail: input.detail ?? {},
   }
   if (existing && (existing.status === 'pending' || existing.status === 'approved')) return existing
   if (existing && existing.status === 'revision_required') {

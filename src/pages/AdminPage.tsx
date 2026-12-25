@@ -1575,6 +1575,14 @@ export default function AdminPage() {
                   {a.portfolio_link && <p><a href={a.portfolio_link} target="_blank" rel="noreferrer">Portofolio</a></p>}
                   <p>Alasan: {a.reason ?? '—'}</p>
                   <p>Sukarela: {a.volunteer_agreed ? 'Ya, menyetujui pernyataan sukarela' : 'Belum menyetujui'}</p>
+                  {a.detail && Object.keys(a.detail).length > 0 && (
+                    <details>
+                      <summary>Formulir lengkap (A–J)</summary>
+                      {Object.entries(a.detail).map(([k, v]) => (
+                        <p key={k}><strong>{k.replaceAll('_', ' ')}:</strong> {Array.isArray(v) ? v.join(', ') : v || '—'}</p>
+                      ))}
+                    </details>
+                  )}
                   {a.decided_at && (
                     <p className="muted">
                       Diputuskan {fmtDate(a.decided_at)}

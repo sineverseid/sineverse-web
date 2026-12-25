@@ -1120,6 +1120,8 @@ export interface MentorApplication {
   affiliation?: string | null
   decision_note?: string | null
   decided_at?: string | null
+  /** Migrasi 222: formulir lengkap A-J. */
+  detail?: Record<string, string | string[]> | null
 }
 
 /** Nilai formulir mentor (dipakai MentorApplicationForm + submitMentorApplication). */
@@ -1132,6 +1134,7 @@ export interface MentorApplicationInput {
   volunteer_agreed: boolean
   /** Migrasi 033: sekolah/institusi afiliasi (opsional, teks bebas). */
   affiliation: string | null
+  detail?: Record<string, string | string[]>
 }
 
 export interface ModerationReport {
