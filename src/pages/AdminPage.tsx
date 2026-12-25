@@ -1577,7 +1577,7 @@ export default function AdminPage() {
                   <p>Sukarela: {a.volunteer_agreed ? 'Ya, menyetujui pernyataan sukarela' : 'Belum menyetujui'}</p>
                   {a.detail && Object.keys(a.detail).length > 0 && (
                     <details>
-                      <summary>Formulir lengkap (A–J)</summary>
+                      <summary>Formulir lengkap (A–I)</summary>
                       {Object.entries(a.detail).map(([k, v]) => (
                         <p key={k}><strong>{k.replaceAll('_', ' ')}:</strong> {Array.isArray(v) ? v.join(', ') : v || '—'}</p>
                       ))}

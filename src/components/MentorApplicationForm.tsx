@@ -138,7 +138,7 @@ export default function MentorApplicationForm({
     values.reason.length > 0 &&
     values.volunteer_agreed &&
     d('komitmen_3_bulan') === 'Ya' &&
-    ['nama_lengkap','tanggal_lahir','whatsapp','email','provinsi','kota_kabupaten','zona_waktu','pengalaman_film','jenjang_diminati','portofolio_1_tautan','jadwal_tersedia','komitmen_3_bulan','referensi_1','referensi_2','kode_etik'].every(k=>d(k).trim().length>0)
+    ['nama_lengkap','tanggal_lahir','whatsapp','email','provinsi','kota_kabupaten','zona_waktu','pengalaman_film','jenjang_diminati','portofolio_1_tautan','jadwal_tersedia','komitmen_3_bulan','kode_etik'].every(k=>d(k).trim().length>0)
 
   // Mode tertanam: laporkan nilai + keabsahan ke formulir induk.
   const onValuesChangeRef = useRef(onValuesChange)
@@ -307,13 +307,9 @@ export default function MentorApplicationForm({
       <h3>G. Perangkat dan Koneksi</h3>
       <label>Perangkat dan koneksi yang dimiliki<input value={d('perangkat')} onChange={e=>setD('perangkat',e.target.value)} placeholder="Laptop/ponsel kamera, internet stabil, headset/mikrofon" /></label>
       <label>Kendala teknis (bila ada)<input value={d('kendala_teknis')} onChange={e=>setD('kendala_teknis',e.target.value)} /></label>
-      <h3>H. Referensi</h3>
-      <p className="muted">Dua orang yang mengenal pengalamanmu. Hanya dihubungi seizinmu.</p>
-      <label>Referensi 1 — nama, hubungan, lembaga, kontak *<textarea value={d('referensi_1')} onChange={e=>setD('referensi_1',e.target.value)} rows={2} required /></label>
-      <label>Referensi 2 — nama, hubungan, lembaga, kontak *<textarea value={d('referensi_2')} onChange={e=>setD('referensi_2',e.target.value)} rows={2} required /></label>
-      <h3>I. Motivasi</h3>
+      <h3>H. Motivasi</h3>
       <label>Apa yang ingin dicapai bersama pelajar?<textarea value={d('target_bersama_pelajar')} onChange={e=>setD('target_bersama_pelajar',e.target.value)} rows={3} /></label>
-      <h3>J. Persetujuan Kode Etik dan Pernyataan Sukarela</h3>
+      <h3>I. Persetujuan Kode Etik dan Pernyataan Sukarela</h3>
       <p className="muted">Mentor sukarela tanpa honor dan tanpa janji honor/sertifikat/imbalan lain kecuali tertulis dari Founder. Jaga perlindungan anak dan data siswa: jangan meminta atau menyimpan kontak pribadi siswa, berkomunikasi hanya melalui platform/kanal resmi, jangan bertemu luring tanpa izin tertulis Founder dan pendampingan orang tua/guru, beri umpan balik sopan dan membangun, jaga kerahasiaan data, dan segera lapor dugaan pelanggaran perlindungan anak kepada Founder.</p>
       <label className="checkbox-item"><input type="checkbox" checked={d('kode_etik')==='setuju'} onChange={e=>setD('kode_etik',e.target.checked?'setuju':'')} required />Saya menyetujui kode etik dan perlindungan anak di atas, dan data yang saya isi benar. *</label>
       <label className="checkbox-item">
