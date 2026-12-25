@@ -6,7 +6,11 @@ import type { LaunchInterest } from '../lib/launchWaitlist'
 import { friendlyError } from '../lib/friendlyError'
 import { REFERRAL_SOURCES } from '../lib/automation'
 
-export default function LaunchWaitlistForm() {
+export default function LaunchWaitlistForm({
+  mentorOpen = false,
+}: {
+  mentorOpen?: boolean
+}) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [interest, setInterest] = useState<LaunchInterest>('sineas_muda')
@@ -54,7 +58,7 @@ export default function LaunchWaitlistForm() {
     <form className="launch-waitlist-form" onSubmit={handleSubmit}>
       <h3>Jadilah yang pertama tahu</h3>
       <p className="muted">
-        Tinggalkan email, kami kabari saat dibuka. Untuk orang tua/wali, pelajar SMA/SMK, dan calon mentor. Jangan isi data anak.
+        Tinggalkan email, kami kabari saat dibuka. Untuk orang tua/wali dan pelajar SMA/SMK{mentorOpen ? '' : ', dan calon mentor'}. Jangan isi data anak.
       </p>
       <label>
         Nama
@@ -88,7 +92,7 @@ export default function LaunchWaitlistForm() {
         >
           <option value="sineas_cilik">Orang tua/wali Sineas Cilik (SMP)</option>
           <option value="sineas_muda">Sineas Muda (SMA/SMK)</option>
-          <option value="mentor">Mentor Sineas</option>
+          {!mentorOpen && <option value="mentor">Mentor Sineas</option>}
         </select>
       </label>
       <label>

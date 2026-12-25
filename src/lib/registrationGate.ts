@@ -39,6 +39,35 @@ export async function fetchRegistrationOpen(): Promise<boolean> {
   return data === true
 }
 
+export interface RegistrationStatus {
+  student: boolean
+  mentor: boolean
+}
+
+export async function fetchRegistrationStatus(): Promise<RegistrationStatus> {
+  const { data, error } = await supabase.rpc('get_registration_status')
+  if (error) throw error
+  const row = (data ?? {}) as { student?: unknown; mentor?: unknown }
+  return {
+    student: row.student === true,
+    mentor: row.mentor === true,
+  }
+}
+
+export async function fetchMentorRegistrationOpen(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('get_mentor_registration_open')
+  if (error) throw error
+  return data === true
+}
+
+export async function setMentorRegistrationOpen(open: boolean): Promise<boolean> {
+  const { data, error } = await supabase.rpc('set_mentor_registration_open', {
+    p_open: open,
+  })
+  if (error) throw error
+  return data === true
+}
+
 export async function setRegistrationOpen(open: boolean): Promise<boolean> {
   const { data, error } = await supabase.rpc('set_registration_open', {
     p_open: open,
@@ -90,6 +119,29 @@ export function useRegistrationOpen(): boolean {
     void inflight.then((value) => {
       if (alive) setOpen(value)
     })
+    return () => {
+      alive = false
+    }
+  }, [])
+  return open
+}
+
+/**
+ * Status pendaftaran Mentor Sineas. Terpisah dari pendaftaran pelajar:
+ * mentor dapat dibuka pra-launching sementara pelajar tetap waitlist.
+ * Fail-closed bila RPC gagal.
+ */
+export function useMentorRegistrationOpen(): boolean {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    let alive = true
+    fetchMentorRegistrationOpen()
+      .then((value) => {
+        if (alive) setOpen(value)
+      })
+      .catch(() => {
+        if (alive) setOpen(false)
+      })
     return () => {
       alive = false
     }

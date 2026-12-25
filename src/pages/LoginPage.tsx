@@ -15,13 +15,17 @@ import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { BRAND } from '../lib/brand'
-import { useRegistrationOpen } from '../lib/registrationGate'
+import {
+  useMentorRegistrationOpen,
+  useRegistrationOpen,
+} from '../lib/registrationGate'
 
 type Mode = 'login' | 'forgot'
 
 export default function LoginPage() {
   // Label CTA mengikuti sakelar pendaftaran (fail-closed = daftar tunggu).
   const registrationOpen = useRegistrationOpen()
+  const mentorRegistrationOpen = useMentorRegistrationOpen()
   const { signIn, signOut, user, requestPasswordReset, verifyRecoveryCode, changePassword } =
     useAuth()
   const navigate = useNavigate()
@@ -400,7 +404,7 @@ export default function LoginPage() {
             {registrationOpen ? '+ Daftar sebagai Pelajar' : 'Ikut Daftar Tunggu'}
           </Link>
           <Link to="/register?role=mentor" className="btn btn-secondary btn-block">
-            {registrationOpen
+            {mentorRegistrationOpen
               ? '+ Daftar sebagai Mentor (Pengajar)'
               : 'Ikut Daftar Tunggu sebagai Mentor'}
           </Link>

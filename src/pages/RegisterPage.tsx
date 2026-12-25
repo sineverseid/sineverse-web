@@ -50,7 +50,8 @@ import type {
   School,
 } from '../lib/types'
 import { friendlyError } from '../lib/friendlyError'
-import { fetchRegistrationOpen } from '../lib/registrationGate'
+import { fetchRegistrationStatus } from '../lib/registrationGate'
+import type { RegistrationStatus } from '../lib/registrationGate'
 import LaunchWaitlistForm from '../components/LaunchWaitlistForm'
 import { REFERRAL_SOURCES } from '../lib/automation'
 
@@ -148,16 +149,23 @@ export default function RegisterPage() {
   const [resendCooldown, setResendCooldown] = useState(0)
   const [resendNotice, setResendNotice] = useState<string | null>(null)
   const completionStarted = useRef(false)
-  // Sakelar pra-launching (migrasi 130): null = memuat, false = tertutup.
-  // Gagal memuat status diperlakukan tertutup agar formulir tidak bocor.
-  const [registrationOpen, setRegistrationOpenState] = useState<boolean | null>(null)
+  // Sakelar pra-launching: pelajar dan mentor terpisah (migrasi 223).
+  // Null = memuat; gagal memuat status diperlakukan tertutup agar
+  // formulir tidak bocor.
+  const [registrationStatus, setRegistrationStatus] =
+    useState<RegistrationStatus | null>(null)
   useEffect(() => {
     let cancelled = false
-    fetchRegistrationOpen()
-      .then((value) => { if (!cancelled) setRegistrationOpenState(value) })
-      .catch(() => { if (!cancelled) setRegistrationOpenState(false) })
+    fetchRegistrationStatus()
+      .then((value) => { if (!cancelled) setRegistrationStatus(value) })
+      .catch(() => {
+        if (!cancelled) setRegistrationStatus({ student: false, mentor: false })
+      })
     return () => { cancelled = true }
   }, [])
+  const registrationOpen = isMentorPath
+    ? registrationStatus?.mentor === true
+    : registrationStatus?.student === true
 
   // Hitung mundur kirim ulang (aturan artefak: jeda 60 detik).
   useEffect(() => {
@@ -490,6 +498,7 @@ export default function RegisterPage() {
       kelas: isMentorPath ? '' : kelas,
       interests: interestList,
       jenjang: isMentorPath ? null : jenjang || null,
+      registration_path: isMentorPath ? 'mentor' : 'siswa',
     }
     const payload: RegistrationPayload = {
       name: name.trim(),
@@ -731,20 +740,29 @@ export default function RegisterPage() {
             <p className="registration-closed-badge">Segera Meluncur</p>
             <h2>Adegan Pertamamu Sedang Disiapkan</h2>
             <p>
-              Pendaftaran belum dibuka. Ikut daftar tunggu, kami kabari saat meluncur.
+              {isMentorPath
+                ? 'Pendaftaran Mentor Sineas belum dibuka. Ikut daftar tunggu, kami kabari saat dibuka.'
+                : registrationStatus?.mentor
+                  ? 'Pendaftaran pelajar belum dibuka. Ikut daftar tunggu, kami kabari saat meluncur. Pendaftaran Mentor Sineas sudah dibuka.'
+                  : 'Pendaftaran pelajar belum dibuka. Ikut daftar tunggu, kami kabari saat meluncur.'}
             </p>
-            <LaunchWaitlistForm />
+            {!isMentorPath && registrationStatus?.mentor && (
+              <Link to="/register?role=mentor" className="btn btn-primary btn-block">
+                Daftar sebagai Mentor Sineas
+              </Link>
+            )}
+            <LaunchWaitlistForm mentorOpen={registrationStatus?.mentor === true} />
             <p className="muted">
               Silakan hubungi admin di{' '}
               <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>.
             </p>
             <a
               href="mailto:admin@sineverse.online?subject=Pendaftaran%20SINEVERSE"
-              className="btn btn-primary btn-block"
+              className="btn btn-secondary btn-block"
             >
               Hubungi Admin via Email
             </a>
-            {registrationOpen === null && (
+            {registrationStatus === null && (
               <p className="muted">Memeriksa status pendaftaran…</p>
             )}
           </div>
@@ -779,7 +797,9 @@ export default function RegisterPage() {
             to="/register"
             className={`btn btn-block ${isMentorPath ? 'btn-secondary' : 'btn-primary'}`}
           >
-            Daftar sebagai Pelajar
+            {registrationStatus?.student
+              ? 'Daftar sebagai Pelajar'
+              : 'Pelajar: Ikut Daftar Tunggu'}
           </Link>
           <Link
             to="/register?role=mentor"
@@ -793,7 +813,9 @@ export default function RegisterPage() {
           <h2>{isMentorPath ? 'Daftar sebagai Mentor (Pengajar)' : 'Daftar sebagai Pelajar'}</h2>
           {isMentorPath ? (
             <p className="muted">
-              Buat akun dan verifikasi email. Mengajar setelah diverifikasi admin.
+              Pendaftaran Mentor Sineas dibuka. Buat akun, verifikasi email,
+              lalu lengkapi lamaran. Mengajar setelah diverifikasi admin.
+              Pendaftaran pelajar masih daftar tunggu.
             </p>
           ) : (
             <p className="muted">
