@@ -118,7 +118,7 @@ export default function RegisterPage() {
   const jenjangParam = searchParams.get('jenjang')
   const [jenjang, setJenjang] = useState<Jenjang | ''>(isJenjang(jenjangParam) ? jenjangParam : '')
   // Jalur mentor: jenjang yang ingin diampu (opsional, penanda saja).
-  const [jenjangDiampu, setJenjangDiampu] = useState<Jenjang[]>([])
+  const [jenjangDiampu] = useState<Jenjang[]>([])
   const [interests, setInterests] = useState('')
   // Fase 2 SMP (migrasi 091): data orang tua/wali untuk tautan
   // persetujuan. Wajib hanya untuk siswa SMP.
@@ -805,17 +805,17 @@ export default function RegisterPage() {
             to="/register?role=mentor"
             className={`btn btn-block ${isMentorPath ? 'btn-primary' : 'btn-secondary'}`}
           >
-            Daftar sebagai Mentor (Pengajar)
+            Daftar Mentor Sukarelawan
           </Link>
         </div>
 
         <form className="form" onSubmit={handleSubmit}>
-          <h2>{isMentorPath ? 'Daftar sebagai Mentor (Pengajar)' : 'Daftar sebagai Pelajar'}</h2>
+          <h2>{isMentorPath ? 'Daftar Mentor Sukarelawan' : 'Daftar sebagai Pelajar'}</h2>
           {isMentorPath ? (
             <p className="muted">
-              Pendaftaran Mentor Sineas dibuka. Buat akun, verifikasi email,
-              lalu lengkapi lamaran. Mengajar setelah diverifikasi admin.
-              Pendaftaran pelajar masih daftar tunggu.
+              Mentor Sineas adalah sukarelawan tanpa gaji/honor. Buat akun,
+              verifikasi email, lalu lengkapi lamaran sukarelawan di bawah.
+              Mengajar setelah disetujui Founder. Pendaftaran pelajar masih daftar tunggu.
             </p>
           ) : (
             <p className="muted">
@@ -1034,33 +1034,12 @@ export default function RegisterPage() {
             <>
               <MentorApplicationForm
                 embedded
+                account={{ nama: name, email, whatsapp: phone, tanggalLahir: birthDate, provinsi: provinces.find((p) => p.code === province)?.name ?? '', kota: regencyName }}
                 onValuesChange={(values, valid) => {
                   setMentorValues(values)
                   setMentorValid(valid)
                 }}
               />
-              <fieldset>
-                <legend>Jenjang yang ingin kamu ampu (opsional)</legend>
-                <p className="muted">
-                  Penanda untuk admin. Pengajuan mengampu tetap lewat halaman kursus.
-                </p>
-                {JENJANG_OPTIONS.map((o) => (
-                  <label key={o.value} className="checkbox-item">
-                    <input
-                      type="checkbox"
-                      checked={jenjangDiampu.includes(o.value)}
-                      onChange={(e) =>
-                        setJenjangDiampu((prev) =>
-                          e.target.checked
-                            ? [...prev, o.value]
-                            : prev.filter((v) => v !== o.value),
-                        )
-                      }
-                    />
-                    <span>{o.label}</span>
-                  </label>
-                ))}
-              </fieldset>
             </>
           ) : (
             <>

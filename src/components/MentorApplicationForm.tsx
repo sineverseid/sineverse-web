@@ -57,6 +57,8 @@ interface MentorApplicationFormProps {
    */
   embedded?: boolean
   onValuesChange?: (values: MentorApplicationInput, valid: boolean) => void
+  /** Data akun dari formulir induk — otomatis mengisi lamaran, tidak ditanya dua kali. */
+  account?: { nama?: string; email?: string; whatsapp?: string; tanggalLahir?: string; provinsi?: string; kota?: string }
 }
 
 export default function MentorApplicationForm({
@@ -66,6 +68,7 @@ export default function MentorApplicationForm({
   submitLabel = 'Kirim Lamaran Mentor',
   embedded = false,
   onValuesChange,
+  account,
 }: MentorApplicationFormProps) {
   const [profession, setProfession] = useState(initial?.profession ?? '')
   // Bidang keahlian di luar 12 pilihan tetap (mis. dari lamaran lama)
@@ -82,7 +85,7 @@ export default function MentorApplicationForm({
   ])
   const [otherExpertise, setOtherExpertise] = useState(initialOther.join(', '))
   const [experience, setExperience] = useState(initial?.experience ?? '')
-  const [portfolioLink, setPortfolioLink] = useState(initial?.portfolio_link ?? '')
+  const [portfolioLink] = useState(initial?.portfolio_link ?? '')
   // Migrasi 033: sekolah/institusi afiliasi — opsional, teks bebas
   // (institusi mentor sering bukan SMA/SMK referensi).
   const [affiliation, setAffiliation] = useState(initial?.affiliation ?? '')
@@ -92,6 +95,18 @@ export default function MentorApplicationForm({
     Object.fromEntries(Object.entries(initial?.detail ?? {}).map(([k,v])=>[k, Array.isArray(v)?v.join(', '):v])),
   )
   const [error, setError] = useState('')
+  useEffect(() => {
+    if (!account) return
+    setDetail((prev) => ({ ...prev,
+      nama_lengkap: account.nama ?? prev.nama_lengkap ?? '',
+      email: account.email ?? prev.email ?? '',
+      whatsapp: account.whatsapp ?? prev.whatsapp ?? '',
+      tanggal_lahir: account.tanggalLahir ?? prev.tanggal_lahir ?? '',
+      provinsi: account.provinsi ?? prev.provinsi ?? '',
+      kota_kabupaten: account.kota ?? prev.kota_kabupaten ?? '',
+    }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account?.nama, account?.email, account?.whatsapp, account?.tanggalLahir, account?.provinsi, account?.kota])
   const d = (k:string)=>detail[k]??''
   const setD=(k:string,v:string)=>setDetail(prev=>({...prev,[k]:v}))
 
@@ -122,6 +137,7 @@ export default function MentorApplicationForm({
     values.experience.length > 0 &&
     values.reason.length > 0 &&
     values.volunteer_agreed &&
+    d('komitmen_3_bulan') === 'Ya' &&
     ['nama_lengkap','tanggal_lahir','whatsapp','email','provinsi','kota_kabupaten','zona_waktu','pengalaman_film','jenjang_diminati','portofolio_1_tautan','jadwal_tersedia','komitmen_3_bulan','referensi_1','referensi_2','kode_etik'].every(k=>d(k).trim().length>0)
 
   // Mode tertanam: laporkan nilai + keabsahan ke formulir induk.
@@ -132,7 +148,7 @@ export default function MentorApplicationForm({
     onValuesChangeRef.current?.(values, valid)
     // Sengaja: hanya nilai yang berubah yang memicu laporan.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [embedded, profession, expertise, otherExpertise, experience, portfolioLink, affiliation, reason, volunteerAgreed, detail])
+  }, [embedded, profession, expertise, otherExpertise, experience, affiliation, reason, volunteerAgreed, detail])
 
   function toggleExpertise(item: string) {
     if (item === OTHER_EXPERTISE_LABEL && expertise.includes(item)) {
@@ -163,8 +179,18 @@ export default function MentorApplicationForm({
 
   const fields = (
     <>
+      <div className="notice-box">
+        <strong>Mentor Sukarelawan SINEVERSE</strong>
+        <p style={{ margin: '0.35rem 0 0' }}>
+          Peran ini <strong>sukarela: tanpa gaji dan tanpa honor</strong>, dan tidak ada janji
+          honor, sertifikat, atau imbalan lain kecuali tertulis dari Founder. Komitmen dasar
+          sekitar <strong>2 jam per minggu secara daring</strong>, minimal 3 bulan, membimbing
+          pelajar dari rumah. Alurnya: isi lamaran ini → ditinjau admin → wawancara singkat →
+          keputusan akhir Founder. Data akun di atas otomatis terpakai, tidak perlu diisi ulang.
+        </p>
+      </div>
       <label>
-        Profesi
+        Profesi *
         <input
           value={profession}
           onChange={(e) => setProfession(e.target.value)}
@@ -220,15 +246,6 @@ export default function MentorApplicationForm({
         </select>
       </label>
       <label>
-        Tautan portofolio (opsional)
-        <input
-          type="url"
-          value={portfolioLink}
-          onChange={(e) => setPortfolioLink(e.target.value)}
-          placeholder="https://…"
-        />
-      </label>
-      <label>
         Sekolah/institusi afiliasi (opsional)
         <input
           value={affiliation}
@@ -253,7 +270,7 @@ export default function MentorApplicationForm({
       </label>
 
       <h3>A. Identitas dan Kontak</h3>
-      <label>Nama lengkap *<input value={d('nama_lengkap')} onChange={e=>setD('nama_lengkap',e.target.value)} required /></label>
+      {account ? <p className="muted">Nama, email, WhatsApp, dan tanggal lahir diambil dari data akun di atas.</p> : <label>Nama lengkap *<input value={d('nama_lengkap')} onChange={e=>setD('nama_lengkap',e.target.value)} required /></label>}
       <label>Nama panggilan untuk ditampilkan<input value={d('nama_panggilan')} onChange={e=>setD('nama_panggilan',e.target.value)} /></label>
       <label>Tanggal lahir *<input type="date" value={d('tanggal_lahir')} onChange={e=>setD('tanggal_lahir',e.target.value)} required /></label>
       <label>Nomor WhatsApp aktif *<input value={d('whatsapp')} onChange={e=>setD('whatsapp',e.target.value)} required placeholder="08…" /></label>
@@ -261,8 +278,7 @@ export default function MentorApplicationForm({
       <label>Akun media sosial / portofolio daring<input value={d('media_sosial')} onChange={e=>setD('media_sosial',e.target.value)} /></label>
       <label>Kontak darurat (nama dan nomor)<input value={d('kontak_darurat')} onChange={e=>setD('kontak_darurat',e.target.value)} /></label>
       <h3>B. Domisili</h3>
-      <label>Provinsi *<input value={d('provinsi')} onChange={e=>setD('provinsi',e.target.value)} required /></label>
-      <label>Kota / Kabupaten *<input value={d('kota_kabupaten')} onChange={e=>setD('kota_kabupaten',e.target.value)} required /></label>
+      {account ? <p className="muted">Provinsi dan kota/kabupaten diambil dari data akun di atas.</p> : <><label>Provinsi *<input value={d('provinsi')} onChange={e=>setD('provinsi',e.target.value)} required /></label><label>Kota / Kabupaten *<input value={d('kota_kabupaten')} onChange={e=>setD('kota_kabupaten',e.target.value)} required /></label></>}
       <label>Kecamatan<input value={d('kecamatan')} onChange={e=>setD('kecamatan',e.target.value)} /></label>
       <label>Zona waktu *<select value={d('zona_waktu')} onChange={e=>setD('zona_waktu',e.target.value)} required><option value="" disabled>Pilih zona waktu</option><option>WIB</option><option>WITA</option><option>WIT</option></select></label>
       <h3>C. Latar Belakang dan Bidang Keahlian</h3>
