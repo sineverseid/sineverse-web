@@ -904,7 +904,7 @@ export default function SmpLessonView({
 
           <button type="button" className="cilik-big-btn" disabled={!bahanDone}
             onClick={() => { markDone('kenali'); setStepTouched(true); setStep(3) }}>
-            {bahanDone ? 'Lanjut Penugasan' : 'Lihat Presentasi & Modul Dulu'}
+            {bahanDone ? 'Lanjut Penugasan' : 'Tonton Video & Lihat Bahan Dulu'}
           </button>
         </section>
       )}
