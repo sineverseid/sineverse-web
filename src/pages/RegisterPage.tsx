@@ -26,9 +26,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import MentorApplicationForm from '../components/MentorApplicationForm'
+import PhotoCropDialog from '../components/PhotoCropDialog'
 import { useAuth } from '../context/AuthContext'
 import { BRAND } from '../lib/brand'
-import { photoExtFromFile, photoToDataUrl } from '../lib/photo'
+import { photoToDataUrl } from '../lib/photo'
 import { triggerWelcomeEmailForCurrentUser } from '../lib/emailManagement'
 import {
   completePendingRegistration,
@@ -132,6 +133,11 @@ export default function RegisterPage() {
   const [mentorValues, setMentorValues] = useState<MentorApplicationInput | null>(null)
   const [mentorValid, setMentorValid] = useState(false)
   const [photoFile, setPhotoFile] = useState<{ dataUrl: string; ext: string } | null>(null)
+  // Foto asli (belum dicrop) + sumber layar atur posisi: memilih foto
+  // membuka crop (geser + perbesar) seperti di Profil, berlaku jalur
+  // siswa maupun mentor sukarelawan (Arif 25 Des 2026).
+  const [photoOriginal, setPhotoOriginal] = useState<string | null>(null)
+  const [cropSrc, setCropSrc] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -340,16 +346,19 @@ export default function RegisterPage() {
 
   async function handlePhotoFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
     if (!file.type.startsWith('image/')) {
       setError('Pilih file gambar (JPG/PNG/WebP).')
       return
     }
-    // Tidak ada batas ukuran: foto besar diperkecil otomatis di browser.
+    // Tidak ada batas ukuran: foto besar diperkecil otomatis di browser,
+    // lalu layar atur posisi (crop) dibuka — foto dipakai sesudah Simpan.
     setError(null)
     try {
       const dataUrl = await photoToDataUrl(file)
-      setPhotoFile({ dataUrl, ext: photoExtFromFile(file) })
+      setPhotoOriginal(dataUrl)
+      setCropSrc(dataUrl)
     } catch (err) {
       setError(friendlyError(err, 'Tidak dapat membaca file foto.'))
     }
@@ -836,13 +845,38 @@ export default function RegisterPage() {
                 />
               </span>
               {photoFile && (
-                <img src={photoFile.dataUrl} alt="Preview foto profil" className="photo-preview" />
+                <>
+                  <img src={photoFile.dataUrl} alt="Preview foto profil" className="photo-preview" />
+                  {photoOriginal && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-small"
+                      onClick={(e) => { e.preventDefault(); setCropSrc(photoOriginal) }}
+                    >
+                      Atur Posisi
+                    </button>
+                  )}
+                </>
               )}
             </span>
             <span className="muted" style={{ fontWeight: 400 }}>
-              JPG/PNG/WebP, tanpa batas ukuran.
+              JPG/PNG/WebP, tanpa batas ukuran. Posisi foto bisa digeser dan diperbesar.
             </span>
           </label>
+          {cropSrc && (
+            <PhotoCropDialog
+              src={cropSrc}
+              onCancel={() => setCropSrc(null)}
+              onSave={(photo) => {
+                setPhotoFile({ dataUrl: photo.dataUrl, ext: 'jpg' })
+                setCropSrc(null)
+              }}
+              onError={(message) => {
+                setCropSrc(null)
+                setError(message)
+              }}
+            />
+          )}
 
           <label>
             Nama Lengkap
