@@ -197,7 +197,7 @@
 .rn-ai-note-box{background:#F5F7FA;border:1.5px solid #D6E0E9;color:#5C6C80;border-radius:12px;padding:10px 12px;font-size:13px;margin:0;line-height:1.5}
 .rn-ai-consent{background:#E2F4EA;border:1.5px solid #BFE6D2;border-radius:14px;padding:12px 14px}
 .rn-ai-consent p{margin:0 0 10px;font-size:13.5px;line-height:1.5}
-.rn-chat{display:flex;flex-direction:column;gap:9px;overflow-y:auto;max-height:560px;min-height:80px;overscroll-behavior:contain}
+.rn-chat{display:flex;flex-direction:column;gap:9px;overflow-y:auto;max-height:604px;min-height:80px;overscroll-behavior:contain}
 .rn-bubble-me{align-self:flex-end;max-width:88%;background:#172438;color:#fff;border-radius:14px 14px 4px 14px;
   padding:9px 14px;font-size:13px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
 .rn-bubble-me p{margin:0;white-space:pre-wrap}

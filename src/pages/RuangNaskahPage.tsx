@@ -407,10 +407,14 @@ export default function RuangNaskahPage() {
     }
   }, [draftId])
 
-  // Chat selalu menggulir ke pesan terbaru.
+  // Chat menggulir ke pesan terbaru hanya saat pesan bertambah / AI mengetik,
+  // bukan saat panel pertama dibuka (riwayat pendek tampil utuh seperti mockup).
+  const aiCountRef = useRef(0)
   useEffect(() => {
     const node = aiScrollRef.current
-    if (node && step === 'tulis' && rightTab === 'asisten') {
+    const bertambah = aiMessages.length > aiCountRef.current && aiCountRef.current > 0
+    aiCountRef.current = aiMessages.length
+    if (node && step === 'tulis' && rightTab === 'asisten' && (bertambah || aiSending)) {
       node.scrollTop = node.scrollHeight
     }
   }, [aiMessages, aiSending, step, rightTab])
