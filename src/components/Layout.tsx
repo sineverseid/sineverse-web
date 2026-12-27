@@ -62,6 +62,7 @@ const NAV_ITEMS: NavEntry[] = [
   { to: '/akademi', label: 'Akademi', icon: 'academy', activePrefix: '/akademi' },
   { to: '/proyek', label: 'Proyek', icon: 'project', activePrefix: '/proyek', roles: ['siswa'] },
   { to: '/proyek-akhir', label: 'Proyek Akhir', icon: 'project', roles: ['siswa'] },
+  { to: '/ruang-naskah', label: 'Ruang Naskah', shortLabel: 'Naskah', icon: 'fileText', activePrefix: '/ruang-naskah', roles: ['siswa', 'mentor', 'admin'] },
   { to: '/kru', label: 'Pencari Kru', icon: 'crew', roles: ['siswa'] },
   { to: '/sekolah', label: 'Sekolah', icon: 'school', roles: ['siswa'] },
   { to: '/komunitas', label: 'Komunitas', icon: 'community', activePrefix: '/komunitas' },
@@ -117,6 +118,7 @@ const BOTTOM_NAV: Record<Role, string[]> = {
 // Portofolio (pendukung/personal, lebih jarang dibuka). Mentor (7) dan
 // admin (6) tidak diubah. Mudah dibatalkan: kosongkan set ini.
 const SISWA_TOPNAV_SECONDARY = new Set([
+  '/ruang-naskah',
   '/kru',
   '/sekolah',
   '/growth',
@@ -135,6 +137,7 @@ const SMP_NAV_ITEMS: NavEntry[] = [
   { to: '/akademi', label: 'Belajar', icon: 'academy', activePrefixes: ['/akademi', '/course', '/lesson', '/tugas'] },
   { to: '/komunitas', label: 'Komunitas', icon: 'community', activePrefix: '/komunitas' },
   { to: '/proyek-smp', label: 'Proyek', icon: 'project', activePrefixes: ['/proyek-smp'] },
+  { to: '/ruang-naskah', label: 'Naskah', icon: 'fileText', activePrefix: '/ruang-naskah' },
   { to: '/karya-smp', label: 'Karya', icon: 'showcase', activePrefixes: ['/karya-smp', '/showcase/'] },
   { to: '/profil', label: 'Profil', icon: 'user', activePrefix: '/profil' },
 ]

@@ -91,6 +91,7 @@ const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
 const QuizPage = lazy(() => import('./pages/QuizPage'))
 const RpsEditorPage = lazy(() => import('./pages/RpsEditorPage'))
 const RpsPage = lazy(() => import('./pages/RpsPage'))
+const RuangNaskahPage = lazy(() => import('./pages/RuangNaskahPage'))
 const SchoolsPage = lazy(() => import('./pages/SchoolsPage'))
 const ShowcasePage = lazy(() => import('./pages/ShowcasePage'))
 const SmpKaryaPage = lazy(() => import('./pages/SmpKaryaPage'))
@@ -279,6 +280,7 @@ export default function App() {
             <Route path="proyek/:id" element={<Protected><FounderViewOnly><ProjectDetailPage /></FounderViewOnly></Protected>} />
             {/* Project Team Chat (Fase 3, migrasi 068) — chat privat anggota proyek. */}
             <Route path="proyek/:id/chat" element={<Protected><FounderViewOnly><ProjectChatPage /></FounderViewOnly></Protected>} />
+            <Route path="ruang-naskah" element={<Protected><FounderViewOnly><RuangNaskahPage /></FounderViewOnly></Protected>} />
             <Route path="proyek-akhir" element={<FinalProjectsPage />} />
             <Route path="proyek-akhir/:id" element={<Protected><FinalProjectDetailPage /></Protected>} />
             <Route path="kru" element={<Protected><FounderViewOnly><CrewFinderPage /></FounderViewOnly></Protected>} />
