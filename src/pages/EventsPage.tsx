@@ -284,7 +284,7 @@ export function EventsPage() {
       <PageHeader
         icon="event"
         title="Acara"
-        subtitle="Acara internal siswa & webinar umum."
+        subtitle="Acara siswa, festival eksternal, & webinar umum."
       />
       <div className="about-tabs" role="tablist" aria-label="Tab Acara">
         <button type="button" role="tab" aria-selected={tab === 'kalender'} className={`about-tab${tab === 'kalender' ? ' active' : ''}`} onClick={() => setTab('kalender')}>Kalender Acara</button>
@@ -382,10 +382,10 @@ export function EventsPage() {
         </details>
       )}
       <section className="section">
-        <h2>Acara Internal Siswa</h2>
+        <h2>Acara &amp; Festival untuk Siswa</h2>
       {events.length === 0 ? (
         (user ? (
-          <EmptyState message="Belum ada acara internal." />
+          <EmptyState message="Belum ada acara." />
         ) : (
           <EmptyState message="Masuk untuk melihat acara SINEVERSE." actionLabel="Masuk" actionTo="/login" />
         ))
