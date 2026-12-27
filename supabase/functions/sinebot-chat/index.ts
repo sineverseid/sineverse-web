@@ -43,9 +43,26 @@
 //        quota_exhausted, fallback }
 // Mode Ruang Naskah (migrasi 230, Asisten Naskah terbimbing):
 // POST { mode: 'ruang-naskah', screenplay_id: uuid, message: string,
-//        action?: 'kerangka'|'arah'|'ejaan'|'latihan'|'struktur'|'istilah' }
+//        action?: 'kerangka'|'arah'|'ejaan'|'latihan'|'struktur'|'istilah',
+//        stream?: boolean }
 // 200: { reply, provider, quota_exhausted, quota: {limit, used, remaining},
 //        kerangka: [{act, title, summary}] | null, cilik_restricted }
+// Streaming opt-in (stream:true, hanya mode ini): SEMUA pemeriksaan
+// (auth, consent SMP, rate limit, kepemilikan, kuota) tetap berjalan
+// SEBELUM streaming dimulai, dan error/kuota habis sebelum streaming
+// tetap JSON seperti di atas. Bila lolos dan bukan Sineas Cilik,
+// responsnya text/event-stream berisi event JSON per baris
+// `data: {...}\n\n`: {type:'delta', text} bertahap, lalu tepat satu
+// {type:'done', reply, provider, quota_exhausted:false, quota, kerangka,
+// cilik_restricted:false} dengan reply UTUH final (blok KERANGKA sudah
+// diparse dan tidak pernah di-stream mentah), atau {type:'error', error}
+// bila provider gagal di tengah stream (riwayat parsial TIDAK disimpan,
+// kuota tidak berkurang). Header SSE baru dikirim sesudah token pertama
+// provider diterima: bila semua provider gagal SEBELUM token pertama,
+// jawabannya tetap JSON "layanan sibuk" seperti jalur non-stream.
+// Sineas Cilik TIDAK pernah di-stream (penjaga keluaran anak bekerja
+// pada teks utuh) — stream:true untuk Cilik dijawab JSON non-stream
+// seperti biasa, jadi klien wajib menangani JSON maupun SSE.
 // Mode ini wajib login, hanya untuk pemilik naskah, kuota 30 pesan/hari
 // (Asia/Jakarta) + anti-spam 30 pesan/60 menit dengan counter terpisah
 // dari SINEBOT lama; konteks naskah dibaca server dari tabel screenplays,
@@ -1529,10 +1546,782 @@ function buildRuangNaskahSystemPrompt(
   return lines.join('\n');
 }
 
+// ---------------------------------------------------------------------------
+// Streaming Asisten Naskah (opt-in stream:true, BUKAN untuk Sineas Cilik)
+// ---------------------------------------------------------------------------
+// Timeout streaming: token pertama provider ditunggu maksimal
+// max(timeout ai_settings, 50 detik) — sama dengan timeout mode ini di
+// jalur non-stream — dan SELURUH operasi streaming (termasuk percobaan
+// fallback sebelum token pertama + generasi sesudahnya) dibatasi
+// 40 detik lebih lama dari batas token pertama itu (90 detik pada
+// konfigurasi bawaan). Lewat batas total di tengah stream = event
+// error jujur, riwayat parsial tidak disimpan, kuota tidak berkurang.
+const RUANG_NASKAH_STREAM_TOTAL_EXTRA_MS = 40_000;
+// Komentar keep-alive SSE agar koneksi tidak dianggap idle oleh proxy
+// selagi model berpikir / teks ditahan penahan blok KERANGKA.
+const RUANG_NASKAH_STREAM_HEARTBEAT_MS = 15_000;
+
+// __STREAM_PARSE_START__
+// Fungsi murni parser SSE provider + penahan blok KERANGKA. Sengaja
+// tanpa rujukan keluar agar bisa diekstrak apa adanya ke uji node lokal
+// (penanda __STREAM_PARSE_START__/__STREAM_PARSE_END__).
+
+// Panjang awalan teks yang AMAN di-stream ke siswa: semua teks sampai
+// sebelum penanda blok KERANGKA. Blok mentah (KERANGKA: + baris BABAK
+// berpipa) tidak pernah di-stream; ia baru muncul di reply final event
+// done sesudah parseKerangkaBlock. Yang ditahan:
+//   - penanda utuh "KERANGKA:" (boleh **KERANGKA**: / KERANGKA **: dsb.,
+//     huruf besar/kecil) dan SEMUA teks sesudahnya sampai akhir;
+//   - potongan parsial penanda di ujung teks yang mungkin masih
+//     dilengkapi delta berikutnya: awalan kata KERANGKA (mis. "KERA",
+//     "**KERA"), kata utuh yang menunggu titik dua ("KERANGKA",
+//     "KERANGKA** "), bintang penutup yang belum lengkap, dan spasi
+//     indentasi di awal baris.
+// Teks yang ditahan lalu terbukti bukan penanda (mis. "kerangka cerita")
+// dilepas pada delta berikutnya begitu terbukti; teks yang tetap
+// tertahan sampai akhir tetap utuh di reply final event done.
+function kerangkaSafeEmitLength(fullText: string): number {
+  const boundary = '(^|[^\\p{L}\\p{N}_])';
+  const confirmed = fullText.match(
+    new RegExp(`${boundary}(\\*{0,2}KERANGKA\\*{0,2}[ \\t]*:)`, 'iu'),
+  );
+  if (confirmed && confirmed.index !== undefined) {
+    return confirmed.index + confirmed[1].length;
+  }
+  // Kata utuh di ujung teks, menunggu "**"/spasi/titik dua.
+  const awaitingColon = fullText.match(
+    new RegExp(`${boundary}(\\*{0,2}KERANGKA\\*{0,2}[ \\t]*)$`, 'iu'),
+  );
+  if (awaitingColon && awaitingColon.index !== undefined) {
+    return awaitingColon.index + awaitingColon[1].length;
+  }
+  // Awalan kata (boleh didahului **) di ujung teks.
+  const partialWord = fullText.match(
+    new RegExp(`${boundary}(\\*{0,2}[A-Za-z]{1,8})$`, 'u'),
+  );
+  if (partialWord && partialWord.index !== undefined) {
+    const letters = partialWord[2].replace(/^\*{0,2}/, '');
+    if ('KERANGKA'.startsWith(letters.toUpperCase())) {
+      return partialWord.index + partialWord[1].length;
+    }
+  }
+  // Bintang pembuka/penutup yang belum lengkap di ujung teks.
+  const trailingStars = fullText.match(
+    new RegExp(`${boundary}(\\*{1,2})$`, 'u'),
+  );
+  if (trailingStars && trailingStars.index !== undefined) {
+    return trailingStars.index + trailingStars[1].length;
+  }
+  // Spasi indentasi awal baris (mungkin mendahului penanda).
+  const trailingIndent = fullText.match(/(^|\n)([ \t]+)$/);
+  if (trailingIndent && trailingIndent.index !== undefined) {
+    return trailingIndent.index + trailingIndent[1].length;
+  }
+  return fullText.length;
+}
+
+interface KerangkaHoldback {
+  /** Masukkan delta provider; kembalikan teks yang boleh di-stream. */
+  push(delta: string): string;
+  /** Seluruh teks provider sejauh ini (termasuk yang ditahan). */
+  readonly text: string;
+}
+
+function createKerangkaHoldback(): KerangkaHoldback {
+  let full = '';
+  let emitted = 0;
+  return {
+    push(delta: string): string {
+      full += delta;
+      const safe = kerangkaSafeEmitLength(full);
+      if (safe <= emitted) return '';
+      const out = full.slice(emitted, safe);
+      emitted = safe;
+      return out;
+    },
+    get text(): string {
+      return full;
+    },
+  };
+}
+
+interface ProviderSseChunkResult {
+  deltas: string[];
+  done: boolean;
+  error: string | null;
+}
+
+interface ProviderSseParser {
+  push(chunk: string): ProviderSseChunkResult;
+  finish(): ProviderSseChunkResult;
+}
+
+// Parser SSE OpenAI-compatible: baris `data: {choices:[{delta:{content}}]}`
+// diakhiri `data: [DONE]`; event error provider ({error:{message}} atau
+// `event: error`) dilaporkan sebagai error, bukan delta. Potongan chunk
+// boleh memotong baris/JSON di mana pun. Data yang tidak bisa diparse
+// saat stream berakhir = error (stream terpotong), bukan diam-diam
+// dianggap selesai.
+function createProviderSseParser(): ProviderSseParser {
+  let buffer = '';
+  let dataLines: string[] = [];
+  let pendingEvent: string | null = null;
+  let sawDone = false;
+
+  function extractContent(parsed: Record<string, unknown>): string | null {
+    const choices = parsed.choices;
+    if (!Array.isArray(choices) || choices.length === 0) return null;
+    const first = choices[0];
+    if (!first || typeof first !== 'object') return null;
+    const choice = first as Record<string, unknown>;
+    const delta = choice.delta;
+    const fromDelta = delta && typeof delta === 'object'
+      ? (delta as Record<string, unknown>).content
+      : null;
+    const raw = fromDelta ?? choice.text ??
+      (choice.message && typeof choice.message === 'object'
+        ? (choice.message as Record<string, unknown>).content
+        : null);
+    if (typeof raw === 'string') return raw;
+    if (Array.isArray(raw)) {
+      const parts: string[] = [];
+      for (const part of raw) {
+        if (part && typeof part === 'object') {
+          const text = (part as Record<string, unknown>).text;
+          if (typeof text === 'string') parts.push(text);
+        }
+      }
+      return parts.length ? parts.join('') : null;
+    }
+    return null;
+  }
+
+  // Coba kirim dataLines yang terkumpul. force=false: JSON yang belum
+  // utuh ditunggu baris data berikutnya; force=true (baris kosong /
+  // akhir stream): JSON rusak = error.
+  function dispatch(
+    result: ProviderSseChunkResult,
+    force: boolean,
+  ): void {
+    if (dataLines.length === 0) {
+      if (force) pendingEvent = null;
+      return;
+    }
+    const payload = dataLines.join('\n').trim();
+    if (!payload) {
+      dataLines = [];
+      pendingEvent = null;
+      return;
+    }
+    if (payload === '[DONE]') {
+      dataLines = [];
+      pendingEvent = null;
+      sawDone = true;
+      result.done = true;
+      return;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(payload);
+    } catch {
+      if (force) {
+        dataLines = [];
+        pendingEvent = null;
+        if (!sawDone && !result.error) {
+          result.error = 'respons provider terpotong/tidak valid';
+        }
+      }
+      return;
+    }
+    dataLines = [];
+    const eventName = pendingEvent;
+    pendingEvent = null;
+    if (sawDone) return;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      if (!result.error) result.error = 'respons provider tidak valid';
+      return;
+    }
+    const record = parsed as Record<string, unknown>;
+    const rawError = record.error;
+    if (eventName === 'error' || rawError) {
+      if (!result.error) {
+        result.error = typeof rawError === 'string'
+          ? rawError
+          : rawError && typeof rawError === 'object' &&
+              typeof (rawError as Record<string, unknown>).message ===
+                'string'
+          ? String((rawError as Record<string, unknown>).message)
+          : 'provider mengembalikan event error';
+      }
+      return;
+    }
+    const content = extractContent(record);
+    if (content) result.deltas.push(content);
+  }
+
+  function processLine(line: string, result: ProviderSseChunkResult): void {
+    const clean = line.endsWith('\r') ? line.slice(0, -1) : line;
+    if (clean === '') {
+      dispatch(result, true);
+      return;
+    }
+    if (clean.startsWith(':')) return; // komentar/keep-alive
+    if (clean.startsWith('data:')) {
+      const value = clean.slice('data:'.length);
+      dataLines.push(value.startsWith(' ') ? value.slice(1) : value);
+      // Kirim segera bila JSON sudah utuh (sebagian provider tidak
+      // mengirim baris kosong pemisah); bila belum, tunggu baris lanjut.
+      dispatch(result, false);
+      return;
+    }
+    if (clean.startsWith('event:')) {
+      pendingEvent = clean.slice('event:'.length).trim();
+    }
+    // Field SSE lain (id:, retry:) diabaikan.
+  }
+
+  return {
+    push(chunk: string): ProviderSseChunkResult {
+      const result: ProviderSseChunkResult = {
+        deltas: [],
+        done: sawDone,
+        error: null,
+      };
+      buffer += chunk;
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) processLine(line, result);
+      result.done = sawDone;
+      return result;
+    },
+    finish(): ProviderSseChunkResult {
+      const result: ProviderSseChunkResult = {
+        deltas: [],
+        done: sawDone,
+        error: null,
+      };
+      if (buffer) {
+        const rest = buffer;
+        buffer = '';
+        processLine(rest, result);
+      }
+      dispatch(result, true);
+      result.done = sawDone;
+      return result;
+    },
+  };
+}
+// __STREAM_PARSE_END__
+
+interface ProviderStreamSession {
+  def: ProviderDef;
+  /** null bila provider mengabaikan stream:true dan menjawab JSON utuh. */
+  reader: ReadableStreamDefaultReader<Uint8Array> | null;
+  parser: ProviderSseParser;
+  decoder: TextDecoder;
+  /** Delta yang sudah diterima sebelum header SSE dikirim ke klien. */
+  pendingDeltas: string[];
+  /** true bila jawaban sudah utuh (JSON non-stream dari provider). */
+  alreadyComplete: boolean;
+  controller: AbortController;
+  timedOut: () => boolean;
+  cleanup: () => void;
+}
+
+// Satu percobaan streaming ke satu provider, dibaca sampai token
+// bermakna pertama (teks non-spasi). Gagal sebelum token pertama
+// (HTTP error, event error, EOF kosong, timeout token pertama, galat
+// jaringan) = null, pemanggil mencoba provider berikutnya. Berhasil =
+// sesi yang sudah "terikat" pada provider ini: kegagalan sesudahnya
+// adalah kegagalan di tengah stream, BUKAN alasan fallback (delta
+// sudah mungkin terlihat siswa). deadlineMs = batas total operasi
+// streaming; timer-nya tetap hidup selama sesi berjalan.
+async function openProviderStream(
+  def: ProviderDef,
+  messages: { role: string; content: string }[],
+  opts: ProviderCallOptions,
+  deadlineMs: number,
+  clientSignal: AbortSignal,
+): Promise<ProviderStreamSession | null> {
+  const controller = new AbortController();
+  let timedOutFlag = false;
+  const firstTokenTimer = setTimeout(() => {
+    timedOutFlag = true;
+    controller.abort();
+  }, Math.max(0, Math.min(opts.timeoutMs, deadlineMs - Date.now())));
+  const totalTimer = setTimeout(() => {
+    timedOutFlag = true;
+    controller.abort();
+  }, Math.max(0, deadlineMs - Date.now()));
+  const onClientAbort = () => controller.abort();
+  if (clientSignal.aborted) controller.abort();
+  else clientSignal.addEventListener('abort', onClientAbort, { once: true });
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    clearTimeout(firstTokenTimer);
+    clearTimeout(totalTimer);
+    clientSignal.removeEventListener('abort', onClientAbort);
+  };
+  const fail = async (
+    reader: ReadableStreamDefaultReader<Uint8Array> | null,
+    reason: string,
+  ): Promise<null> => {
+    console.warn(`[sinebot] provider ${def.id} stream gagal: ${reason}`);
+    if (reader) {
+      try {
+        await reader.cancel();
+      } catch { /* abaikan */ }
+    }
+    cleanup();
+    return null;
+  };
+
+  let res: Response;
+  try {
+    res = await fetch(def.url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        Authorization: `Bearer ${def.apiKey}`,
+        ...(def.extraHeaders ?? {}),
+      },
+      body: JSON.stringify({
+        model: def.model,
+        messages,
+        temperature: opts.temperature,
+        max_tokens: opts.maxTokens,
+        stream: true,
+      }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    return fail(
+      null,
+      clientSignal.aborted
+        ? 'klien putus sebelum token pertama'
+        : timedOutFlag
+        ? 'timeout menunggu token pertama'
+        : err instanceof Error
+        ? err.message
+        : 'unknown',
+    );
+  }
+  if (!res.ok) {
+    try {
+      await res.body?.cancel();
+    } catch { /* abaikan */ }
+    return fail(null, `HTTP ${res.status}`);
+  }
+
+  const parser = createProviderSseParser();
+  const decoder = new TextDecoder();
+  const contentType = res.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    // Provider mengabaikan stream:true dan menjawab JSON utuh: terima
+    // sebagai jawaban lengkap satu delta, jangan gagalkan siswa.
+    let data: unknown;
+    try {
+      data = await res.json();
+    } catch {
+      return fail(null, 'respons JSON bukan JSON valid');
+    }
+    const content = (data as {
+      choices?: { message?: { content?: unknown } }[];
+    })?.choices?.[0]?.message?.content;
+    if (typeof content !== 'string' || !content.trim()) {
+      return fail(null, 'choices kosong/tak valid');
+    }
+    clearTimeout(firstTokenTimer);
+    return {
+      def,
+      reader: null,
+      parser,
+      decoder,
+      pendingDeltas: [content],
+      alreadyComplete: true,
+      controller,
+      timedOut: () => timedOutFlag,
+      cleanup,
+    };
+  }
+  if (!res.body) return fail(null, 'respons tanpa body');
+
+  const reader = res.body.getReader();
+  const pendingDeltas: string[] = [];
+  let pendingText = '';
+  try {
+    while (!pendingText.trim()) {
+      const { done, value } = await reader.read();
+      if (done) {
+        const tail = parser.push(decoder.decode());
+        const fin = parser.finish();
+        pendingDeltas.push(...tail.deltas, ...fin.deltas);
+        pendingText = pendingDeltas.join('');
+        if (tail.error || fin.error) {
+          return fail(reader, tail.error ?? fin.error ?? 'error');
+        }
+        if (!pendingText.trim()) {
+          return fail(reader, 'stream berakhir sebelum token pertama');
+        }
+        clearTimeout(firstTokenTimer);
+        return {
+          def,
+          reader,
+          parser,
+          decoder,
+          pendingDeltas,
+          alreadyComplete: true,
+          controller,
+          timedOut: () => timedOutFlag,
+          cleanup,
+        };
+      }
+      const parsed = parser.push(decoder.decode(value, { stream: true }));
+      if (parsed.error) return fail(reader, parsed.error);
+      pendingDeltas.push(...parsed.deltas);
+      pendingText = pendingDeltas.join('');
+      if (parsed.done && !pendingText.trim()) {
+        return fail(reader, '[DONE] sebelum token pertama');
+      }
+      if (parsed.done) {
+        clearTimeout(firstTokenTimer);
+        return {
+          def,
+          reader,
+          parser,
+          decoder,
+          pendingDeltas,
+          alreadyComplete: true,
+          controller,
+          timedOut: () => timedOutFlag,
+          cleanup,
+        };
+      }
+    }
+  } catch (err) {
+    return fail(
+      reader,
+      clientSignal.aborted
+        ? 'klien putus sebelum token pertama'
+        : timedOutFlag
+        ? 'timeout menunggu token pertama'
+        : err instanceof Error
+        ? err.message
+        : 'unknown',
+    );
+  }
+  clearTimeout(firstTokenTimer);
+  return {
+    def,
+    reader,
+    parser,
+    decoder,
+    pendingDeltas,
+    alreadyComplete: false,
+    controller,
+    timedOut: () => timedOutFlag,
+    cleanup,
+  };
+}
+
+// Rantai fallback streaming: provider gagal SEBELUM token pertama ->
+// provider berikutnya; klien putus / batas total lewat -> berhenti.
+async function openProviderStreamChain(
+  messages: { role: string; content: string }[],
+  settings: AiSettings,
+  clientSignal: AbortSignal,
+): Promise<ProviderStreamSession | null> {
+  const opts: ProviderCallOptions = {
+    temperature: settings.temperature,
+    maxTokens: settings.maxTokens,
+    timeoutMs: settings.timeoutMs,
+  };
+  const deadlineMs = Date.now() + settings.timeoutMs +
+    RUANG_NASKAH_STREAM_TOTAL_EXTRA_MS;
+  for (const def of settings.providers) {
+    if (clientSignal.aborted || Date.now() >= deadlineMs) break;
+    if (!def.apiKey) {
+      console.info(`[sinebot] provider ${def.id} dilewati: key belum di-set`);
+      continue;
+    }
+    const session = await openProviderStream(
+      def,
+      messages,
+      opts,
+      deadlineMs,
+      clientSignal,
+    );
+    if (session) return session;
+  }
+  return null;
+}
+
+// Finalisasi jawaban Ruang Naskah yang sama untuk jalur stream dan
+// non-stream: Cilik membuang blok kerangka + penjaga keluaran anak
+// (email admin/tautan luar disaring pada teks UTUH — alasan Cilik
+// tidak di-stream), selain itu parseKerangkaBlock; lalu potong batas
+// kolom. Reply yang disimpan ke riwayat = hasil fungsi ini persis.
+function finalizeRuangNaskahReply(
+  reply: string,
+  cilikRestricted: boolean,
+): { kerangka: KerangkaItem[] | null; finalReply: string } {
+  let kerangka: KerangkaItem[] | null = null;
+  let finalReply = reply;
+  if (cilikRestricted) {
+    const headerAt = finalReply.search(/^[ \t]*\*{0,2}KERANGKA\*{0,2}[ \t]*:/im);
+    if (headerAt >= 0) {
+      finalReply = finalReply.slice(0, headerAt).trim() ||
+        'Aku hanya bisa membantu menjelaskan istilah film dan format ' +
+          'naskah sederhana. Untuk kerangka cerita, tanyakan ke Mentor ' +
+          'Sineas ya.';
+    }
+    // Penjaga keluaran anak yang sama dengan jalur lama: email admin dan
+    // tautan luar tidak pernah sampai ke anak.
+    finalReply = finalReply
+      .split(ADMIN_EMAIL).join('Mentor Sineas')
+      .replace(/https?:\/\/[^\s)]+/gi, (url) =>
+        /sineverse\.online/i.test(url) ? url : 'sineverse.online')
+      .replace(
+        /\b(?:www\.)?[a-z0-9-]+\.(?:com|net|org|io|id|co|me|link|site|online)\b/gi,
+        (host) => /sineverse\.online/i.test(host) ? host : 'sineverse.online',
+      );
+  } else {
+    const parsed = parseKerangkaBlock(reply);
+    kerangka = parsed.kerangka;
+    finalReply = parsed.reply;
+  }
+  if (finalReply.length > RUANG_NASKAH_REPLY_MAX_CHARS) {
+    finalReply = `${finalReply.slice(0, RUANG_NASKAH_REPLY_MAX_CHARS - 1).trim()}…`;
+  }
+  return { kerangka, finalReply };
+}
+
+// Simpan riwayat HANYA karena provider menjawab utuh: pesan siswa
+// (versi tersamar PII) + jawaban AI final. Kegagalan simpan dilog dan
+// tidak menggagalkan jawaban (pola toleran yang sama dengan chat lama).
+async function saveRuangNaskahHistory(
+  supabase: ReturnType<typeof createClient>,
+  input: RuangNaskahInput,
+  userId: string,
+  finalReply: string,
+  kerangka: KerangkaItem[] | null,
+  provider: ProviderId,
+  cilikRestricted: boolean,
+): Promise<void> {
+  const kind = input.action ?? 'chat';
+  try {
+    const { error: insertErr } = await supabase
+      .from('screenplay_ai_messages')
+      .insert([
+        {
+          screenplay_id: input.screenplayId,
+          owner_id: userId,
+          role: 'user',
+          kind,
+          content: redactPii(input.message),
+          meta: {},
+        },
+        {
+          screenplay_id: input.screenplayId,
+          owner_id: userId,
+          role: 'ai',
+          kind,
+          content: finalReply,
+          meta: { kerangka, provider, cilik_restricted: cilikRestricted },
+        },
+      ]);
+    if (insertErr) {
+      console.error(
+        '[sinebot] gagal menyimpan riwayat Asisten Naskah:',
+        insertErr.message,
+      );
+    }
+  } catch (err) {
+    console.error(
+      '[sinebot] gagal menyimpan riwayat Asisten Naskah:',
+      err instanceof Error ? err.message : 'unknown',
+    );
+  }
+}
+
 interface RuangNaskahInput {
   message: string;
   screenplayId: string;
   action: RuangNaskahAction | null;
+  stream: boolean;
+}
+
+// Respons SSE sesudah token pertama provider diterima (sesi sudah
+// terikat pada satu provider). Delta yang lolos penahan blok KERANGKA
+// dikirim bertahap; riwayat disimpan HANYA sesudah stream provider
+// selesai utuh ([DONE] atau EOF bersih tanpa event error), lalu event
+// done membawa reply final yang sama persis dengan yang disimpan.
+// Gagal di tengah stream (event error provider, koneksi putus, batas
+// total lewat) = event error jujur, TIDAK menyimpan riwayat parsial,
+// kuota tidak berkurang. Klien putus di tengah (cancel stream /
+// req.signal abort) membatalkan fetch provider dan tidak menyimpan
+// apa pun; putus SESUDAH stream provider utuh tidak membatalkan
+// penyimpanan (jawaban memang sudah dihasilkan).
+function streamRuangNaskahResponse(
+  req: Request,
+  supabase: ReturnType<typeof createClient>,
+  input: RuangNaskahInput,
+  userId: string,
+  used: number,
+  session: ProviderStreamSession,
+): Response {
+  const encoder = new TextEncoder();
+  const holdback = createKerangkaHoldback();
+  let cancelled = false;
+  let heartbeat: ReturnType<typeof setInterval> | null = null;
+
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const enqueueRaw = (text: string): boolean => {
+        if (cancelled) return false;
+        try {
+          controller.enqueue(encoder.encode(text));
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      const enqueueEvent = (event: Record<string, unknown>): boolean =>
+        enqueueRaw(`data: ${JSON.stringify(event)}\n\n`);
+      const emitDeltas = (deltas: string[]) => {
+        for (const delta of deltas) {
+          const text = holdback.push(delta);
+          if (text) enqueueEvent({ type: 'delta', text });
+        }
+      };
+      heartbeat = setInterval(() => {
+        enqueueRaw(': ping\n\n');
+      }, RUANG_NASKAH_STREAM_HEARTBEAT_MS);
+      try {
+        emitDeltas(session.pendingDeltas);
+        // Selesai-utuh harus terbukti ([DONE] / EOF bersih / jawaban
+        // JSON utuh), bukan sekadar read() berhenti: reader.cancel()
+        // dari cancel() di bawah membuat read() yang menunggu selesai
+        // sebagai EOF, dan itu TIDAK boleh dianggap jawaban utuh.
+        let providerCompleted = session.alreadyComplete;
+        if (!providerCompleted && session.reader) {
+          const reader = session.reader;
+          while (!providerCompleted) {
+            const { done, value } = await reader.read();
+            if (done) {
+              if (cancelled || req.signal.aborted) {
+                throw new Error('klien putus di tengah stream');
+              }
+              const tail = session.parser.push(session.decoder.decode());
+              const fin = session.parser.finish();
+              emitDeltas([...tail.deltas, ...fin.deltas]);
+              if (tail.error || fin.error) {
+                throw new Error(tail.error ?? fin.error ?? 'stream error');
+              }
+              providerCompleted = true;
+              break;
+            }
+            const parsed = session.parser.push(
+              session.decoder.decode(value, { stream: true }),
+            );
+            emitDeltas(parsed.deltas);
+            if (parsed.error) throw new Error(parsed.error);
+            if (parsed.done) providerCompleted = true;
+          }
+        }
+        if (!providerCompleted) {
+          throw new Error('stream provider tidak selesai utuh');
+        }
+        if (session.reader) {
+          try {
+            await session.reader.cancel();
+          } catch { /* abaikan */ }
+        }
+        // Stream provider selesai utuh: finalisasi + simpan sama persis
+        // dengan jalur non-stream (reply di-trim dulu seperti
+        // callProvider), baru kirim done.
+        const fullText = holdback.text.trim();
+        if (!fullText) throw new Error('jawaban provider kosong');
+        const { kerangka, finalReply } = finalizeRuangNaskahReply(
+          fullText,
+          false,
+        );
+        await saveRuangNaskahHistory(
+          supabase,
+          input,
+          userId,
+          finalReply,
+          kerangka,
+          session.def.id,
+          false,
+        );
+        enqueueEvent({
+          type: 'done',
+          reply: finalReply,
+          provider: session.def.id,
+          quota_exhausted: false,
+          quota: ruangNaskahQuota(used + 1),
+          kerangka,
+          cilik_restricted: false,
+        });
+      } catch (err) {
+        if (session.reader) {
+          try {
+            await session.reader.cancel();
+          } catch { /* abaikan */ }
+        }
+        if (cancelled || req.signal.aborted) {
+          console.info(
+            '[sinebot] stream Ruang Naskah dibatalkan klien; ' +
+              'riwayat parsial tidak disimpan',
+          );
+        } else {
+          console.warn(
+            `[sinebot] provider ${session.def.id} gagal di tengah ` +
+              `stream: ${
+                session.timedOut()
+                  ? 'batas total streaming lewat'
+                  : err instanceof Error
+                  ? err.message
+                  : 'unknown'
+              }; riwayat parsial tidak disimpan`,
+          );
+          enqueueEvent({ type: 'error', error: RUANG_NASKAH_BUSY_REPLY });
+        }
+      } finally {
+        if (heartbeat) clearInterval(heartbeat);
+        session.cleanup();
+        if (!cancelled) {
+          try {
+            controller.close();
+          } catch { /* abaikan */ }
+        }
+      }
+    },
+    cancel() {
+      // Klien putus: hentikan fetch provider; pump akan berhenti tanpa
+      // menyimpan riwayat setengah (penyimpanan hanya sesudah utuh).
+      cancelled = true;
+      if (heartbeat) clearInterval(heartbeat);
+      session.controller.abort();
+      if (session.reader) {
+        session.reader.cancel().catch(() => { /* abaikan */ });
+      }
+    },
+  });
+
+  return new Response(body, {
+    status: 200,
+    headers: {
+      ...corsHeaders(req),
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache',
+      'X-Accel-Buffering': 'no',
+    },
+  });
 }
 
 // Cabang mode 'ruang-naskah'. Dipanggil handler utama SESUDAH auth +
@@ -1670,15 +2459,78 @@ async function handleRuangNaskah(
   // Mode ini membawa konteks naskah + riwayat, model berpikir lebih lama
   // (daftar koreksi ejaan terbukti kena timeout 25 detik pada uji live
   // 27 Des 2026): beri timeout & token lebih longgar khusus mode ini.
-  const { reply, provider } = await callProvidersInChain(messages, {
+  // Untuk streaming, timeoutMs ini adalah batas token pertama; batas
+  // totalnya 40 detik lebih lama (lihat openProviderStreamChain).
+  const ruangNaskahSettings: AiSettings = {
     ...aiSettings,
     timeoutMs: Math.max(aiSettings.timeoutMs, 50_000),
     maxTokens: Math.max(aiSettings.maxTokens, 900),
-  });
+  };
+
+  // Streaming opt-in: semua pemeriksaan di atas (auth, consent SMP di
+  // handler utama, rate limit, kepemilikan, kuota) sudah lolos dan
+  // error/kuota habis di atas tetap JSON. Sineas Cilik SENGAJA tidak
+  // di-stream walau klien meminta: penjaga keluaran anak (email admin /
+  // tautan luar) bekerja pada teks utuh di finalizeRuangNaskahReply,
+  // dan konteks naskah anak memang tidak pernah dikirim — Cilik tetap
+  // dijawab JSON non-stream di bawah, klien menangani dua-duanya.
+  if (input.stream && !cilikRestricted) {
+    const session = await openProviderStreamChain(
+      messages,
+      ruangNaskahSettings,
+      req.signal,
+    );
+    if (!session) {
+      // Semua provider gagal SEBELUM token pertama (atau klien sudah
+      // putus): belum ada header SSE yang terkirim, jadi jawab JSON
+      // layanan sibuk yang sama seperti jalur non-stream — tidak
+      // menyimpan, kuota tidak berkurang.
+      return json(req, {
+        reply: RUANG_NASKAH_BUSY_REPLY,
+        provider: null,
+        quota_exhausted: false,
+        quota: ruangNaskahQuota(used),
+        kerangka: null,
+        cilik_restricted: false,
+      }, 200);
+    }
+    if (req.signal.aborted) {
+      // Klien putus tepat sesudah token pertama: batalkan provider,
+      // jangan simpan apa pun.
+      session.controller.abort();
+      if (session.reader) {
+        try {
+          await session.reader.cancel();
+        } catch { /* abaikan */ }
+      }
+      session.cleanup();
+      return json(req, {
+        reply: RUANG_NASKAH_BUSY_REPLY,
+        provider: null,
+        quota_exhausted: false,
+        quota: ruangNaskahQuota(used),
+        kerangka: null,
+        cilik_restricted: false,
+      }, 200);
+    }
+    return streamRuangNaskahResponse(
+      req,
+      supabase,
+      input,
+      userId,
+      used,
+      session,
+    );
+  }
+
+  const { reply, provider } = await callProvidersInChain(
+    messages,
+    ruangNaskahSettings,
+  );
 
   // Semua provider gagal: bedakan dari kuota habis — jujur layanan sibuk,
   // tidak menyimpan, tidak mengurangi kuota harian.
-  if (reply === null) {
+  if (reply === null || provider === null) {
     return json(req, {
       reply: RUANG_NASKAH_BUSY_REPLY,
       provider: null,
@@ -1689,69 +2541,25 @@ async function handleRuangNaskah(
     }, 200);
   }
 
-  // Parse kerangka terstruktur (juga pada chat bebas bila blok muncul).
-  // Untuk Sineas Cilik kerangka tidak pernah diberikan: blok yang tetap
-  // muncul dibuang dari reply dan field kerangka tetap null.
-  let kerangka: KerangkaItem[] | null = null;
-  let finalReply = reply;
-  if (cilikRestricted) {
-    const headerAt = finalReply.search(/^[ \t]*\*{0,2}KERANGKA\*{0,2}[ \t]*:/im);
-    if (headerAt >= 0) {
-      finalReply = finalReply.slice(0, headerAt).trim() ||
-        'Aku hanya bisa membantu menjelaskan istilah film dan format ' +
-          'naskah sederhana. Untuk kerangka cerita, tanyakan ke Mentor ' +
-          'Sineas ya.';
-    }
-    // Penjaga keluaran anak yang sama dengan jalur lama: email admin dan
-    // tautan luar tidak pernah sampai ke anak.
-    finalReply = finalReply
-      .split(ADMIN_EMAIL).join('Mentor Sineas')
-      .replace(/https?:\/\/[^\s)]+/gi, (url) =>
-        /sineverse\.online/i.test(url) ? url : 'sineverse.online')
-      .replace(
-        /\b(?:www\.)?[a-z0-9-]+\.(?:com|net|org|io|id|co|me|link|site|online)\b/gi,
-        (host) => /sineverse\.online/i.test(host) ? host : 'sineverse.online',
-      );
-  } else {
-    const parsed = parseKerangkaBlock(reply);
-    kerangka = parsed.kerangka;
-    finalReply = parsed.reply;
-  }
-  if (finalReply.length > RUANG_NASKAH_REPLY_MAX_CHARS) {
-    finalReply = `${finalReply.slice(0, RUANG_NASKAH_REPLY_MAX_CHARS - 1).trim()}…`;
-  }
+  // Parse kerangka terstruktur (juga pada chat bebas bila blok muncul);
+  // Cilik: blok dibuang + penjaga keluaran anak. Sama persis dengan
+  // finalisasi jalur streaming (finalizeRuangNaskahReply).
+  const { kerangka, finalReply } = finalizeRuangNaskahReply(
+    reply,
+    cilikRestricted,
+  );
 
-  // Simpan riwayat HANYA karena provider menjawab: pesan siswa (versi
-  // tersamar PII) + jawaban AI. Kegagalan simpan dilog dan tidak
-  // menggagalkan jawaban (pola toleran yang sama dengan chat lama);
-  // kuota yang dilaporkan tetap used+1.
-  const kind = input.action ?? 'chat';
-  const { error: insertErr } = await supabase
-    .from('screenplay_ai_messages')
-    .insert([
-      {
-        screenplay_id: input.screenplayId,
-        owner_id: userId,
-        role: 'user',
-        kind,
-        content: redactPii(input.message),
-        meta: {},
-      },
-      {
-        screenplay_id: input.screenplayId,
-        owner_id: userId,
-        role: 'ai',
-        kind,
-        content: finalReply,
-        meta: { kerangka, provider, cilik_restricted: cilikRestricted },
-      },
-    ]);
-  if (insertErr) {
-    console.error(
-      '[sinebot] gagal menyimpan riwayat Asisten Naskah:',
-      insertErr.message,
-    );
-  }
+  // Simpan riwayat HANYA karena provider menjawab; kuota yang
+  // dilaporkan tetap used+1 walau simpan gagal (sudah dilog di helper).
+  await saveRuangNaskahHistory(
+    supabase,
+    input,
+    userId,
+    finalReply,
+    kerangka,
+    provider,
+    cilikRestricted,
+  );
 
   return json(req, {
     reply: finalReply,
@@ -1783,6 +2591,7 @@ Deno.serve(async (req) => {
     mode?: unknown;
     screenplay_id?: unknown;
     action?: unknown;
+    stream?: unknown;
   };
   try {
     body = await req.json();
@@ -1829,6 +2638,9 @@ Deno.serve(async (req) => {
       message,
       screenplayId: body.screenplay_id,
       action,
+      // Streaming hanya opt-in eksplisit boolean true, hanya mode ini;
+      // nilai lain = jalur JSON non-stream seperti sebelumnya.
+      stream: body.stream === true,
     };
   }
   const rawConversationId = isRuangNaskah ? null : body.conversation_id ?? null;

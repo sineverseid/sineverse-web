@@ -478,3 +478,24 @@
 .rn-preview .tp{position:relative}
 .rn-preview .tp-contact{position:absolute;left:-60px;bottom:-120px;text-align:left}
 .rn-preview .p-scene{font-weight:400}
+
+/* Fase 2 Ruang Naskah (28 Des 2026): Kartu Tokoh, Parkir Ide, laporan,
+   Mode Baca, sides, template mentor, progres, streaming AI. */
+.rn-proj-open{display:block;width:100%;background:none;border:none;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.rn-proj-open small{color:#5C6C80;display:block;margin-top:2px}
+.rn-fase2{max-height:88vh;overflow-y:auto}
+.rn-fase2-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.rn-charcard{border:1.5px solid #D6E0E9;background:#F5F7FA;border-radius:16px;padding:14px}
+.rn-char-name{font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+.rn-idea-add{display:flex;gap:10px;margin-bottom:14px}
+.rn-idea-add .rn-input{flex:1}
+.rn-read-paper{max-height:60vh;overflow-y:auto}
+.rn-read-on{background:#A3E6C4;border-radius:6px}
+.rn-streaming{white-space:normal}
+.rn-stream-caret{color:#16865E;font-weight:800;animation:rn-blink 1s steps(1) infinite}
+@keyframes rn-blink{50%{opacity:0}}
+@media (max-width:760px){
+  .rn-fase2-grid{grid-template-columns:1fr}
+  .rn-idea-add{flex-direction:column}
+  .rn-idea-add .rn-btn{width:100%}
+}

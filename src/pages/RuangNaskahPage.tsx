@@ -13,22 +13,31 @@ import {
   CILIK_TYPES,
   MUDA_TYPES,
   TEMPLATES,
+  buildFdx,
   buildScriptDocx,
   buildScriptPdf,
+  buildSidesPdf,
   card as makeCard,
+  characterCard as makeCharacterCard,
+  characterReport,
   charactersOf,
   checkFormat,
   downloadBlob,
   el as makeEl,
+  ideaNote as makeIdeaNote,
   isEndMark,
+  locationReport,
   locationsOf,
   nextType,
+  parseFdx,
   parseFountain,
   readDocxText,
   safeFilename,
   scriptStats,
   toFountain,
+  type CharacterCard,
   type ElementType,
+  type IdeaNote,
   type PaperSize,
   type SceneCard,
   type Screenplay,
@@ -38,7 +47,7 @@ import {
 } from '../lib/ruangNaskah'
 import {
   fetchAiHistory,
-  sendAiMessage,
+  sendAiMessageStream,
   type AiAction,
   type AiMessage,
   type AiQuota,
@@ -116,7 +125,24 @@ function normalize(row: Screenplay): Screenplay {
     elements: Array.isArray(row.elements) ? row.elements : [],
     cards: Array.isArray(row.cards) ? row.cards : [],
     notes: row.notes ?? '',
+    archived_at: row.archived_at ?? null,
+    character_cards: Array.isArray(row.character_cards) ? row.character_cards : [],
+    ideas: Array.isArray(row.ideas) ? row.ideas : [],
   }
+}
+
+type Fase2Modal = 'tokoh' | 'ide' | 'laporan' | 'baca' | 'sides' | 'template' | 'progres' | null
+
+interface MentorTemplate {
+  id: string
+  mentor_id: string
+  title: string
+  instruction: string
+  template_key: string
+  target_pages: number
+  published: boolean
+  created_at: string
+  updated_at: string
 }
 
 export default function RuangNaskahPage() {
@@ -160,7 +186,8 @@ export default function RuangNaskahPage() {
   const [aiSending, setAiSending] = useState(false)
   const [aiInFlight, setAiInFlight] = useState(false)
   const [aiElapsed, setAiElapsed] = useState(0)
-  const aiRequestRef = useRef<{ id: string; cancelled: boolean; text: string } | null>(null)
+  const aiRequestRef = useRef<{ id: string; cancelled: boolean; text: string; abort: AbortController } | null>(null)
+  const [aiStreamText, setAiStreamText] = useState('')
   const [menuLainnya, setMenuLainnya] = useState(false)
   const [guideOpen, setGuideOpen] = useState(false)
   const [exampleOpen, setExampleOpen] = useState(false)
@@ -174,6 +201,19 @@ export default function RuangNaskahPage() {
   const aiInputRef = useRef<HTMLTextAreaElement | null>(null)
   const aiPanelRef = useRef<HTMLElement | null>(null)
   const [dragCardId, setDragCardId] = useState<string | null>(null)
+  const [fase2, setFase2] = useState<Fase2Modal>(null)
+  const [ideaInput, setIdeaInput] = useState('')
+  const [sidesChar, setSidesChar] = useState('')
+  const [mentorTemplates, setMentorTemplates] = useState<MentorTemplate[]>([])
+  const [tplTitle, setTplTitle] = useState('')
+  const [tplInstruction, setTplInstruction] = useState('')
+  const [tplKey, setTplKey] = useState('tugas-kursus')
+  const [tplPages, setTplPages] = useState(5)
+  const [progressRows, setProgressRows] = useState<{ sp: Screenplay; author: string; open: number }[]>([])
+  const [readIdx, setReadIdx] = useState(-1)
+  const [reading, setReading] = useState(false)
+  const [readPaused, setReadPaused] = useState(false)
+  const readStopRef = useRef(false)
   const [drawer, setDrawer] = useState(false)
   const [drawerQuery, setDrawerQuery] = useState('')
   const importRef = useRef<HTMLInputElement | null>(null)
@@ -239,6 +279,9 @@ export default function RuangNaskahPage() {
               shared_with_mentor: d.shared_with_mentor,
               assignment_id: d.assignment_id,
               final_project_id: d.final_project_id,
+              archived_at: d.archived_at ?? null,
+              character_cards: d.character_cards ?? [],
+              ideas: d.ideas ?? [],
             })
             .select()
             .single()
@@ -262,6 +305,9 @@ export default function RuangNaskahPage() {
               shared_with_mentor: d.shared_with_mentor,
               assignment_id: d.assignment_id,
               final_project_id: d.final_project_id,
+              archived_at: d.archived_at ?? null,
+              character_cards: d.character_cards ?? [],
+              ideas: d.ideas ?? [],
             })
             .eq('id', d.id)
             .eq('owner_id', user.id)
@@ -574,6 +620,7 @@ export default function RuangNaskahPage() {
     templateKey: string,
     imported?: { title: string; elements: ScriptElement[] },
     link?: { assignmentId?: string; finalProjectId?: string },
+    opts?: { title?: string; notes?: string; targetPages?: number },
   ) {
     if (!user) return
     const tpl = TEMPLATES.find((t) => t.key === templateKey) ?? TEMPLATES[0]
@@ -581,19 +628,23 @@ export default function RuangNaskahPage() {
     const base: Screenplay = {
       id: `local-${Date.now().toString(36)}`,
       owner_id: user.id,
-      title: imported?.title || tpl.title,
+      title: opts?.title || imported?.title || tpl.title,
       author_name: profile?.name ?? null,
       template: tpl.key,
       mode,
       elements: imported?.elements ?? tpl.elements(),
       cards: imported ? [] : tpl.cards(),
-      notes: '',
+      notes: opts?.notes ?? '',
+      archived_at: null,
+      character_cards: [],
+      ideas: [],
       shared_with_mentor: false,
       assignment_id: link?.assignmentId ?? null,
       final_project_id: link?.finalProjectId ?? null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }
+    if (opts?.targetPages) setTargetPages(opts.targetPages)
     setProjects((p) => [base, ...p])
     setDraft(base)
     setSelectedId(base.elements[0]?.id ?? null)
@@ -947,6 +998,248 @@ export default function RuangNaskahPage() {
     setComments((all) => all.map((x) => (x.id === c.id ? { ...x, resolved: !x.resolved } : x)))
   }
 
+  // ------------------------------------------------------- Fase 2
+  async function duplicateProject(src: Screenplay) {
+    if (!user || src.owner_id !== user.id) return
+    const copy: Screenplay = normalize({
+      ...src,
+      id: `local-${Date.now().toString(36)}`,
+      title: `${src.title} (salinan)`.slice(0, 200),
+      shared_with_mentor: false,
+      assignment_id: null,
+      final_project_id: null,
+      archived_at: null,
+      elements: src.elements.map((e) => ({ ...e, id: `e${Math.random().toString(36).slice(2, 10)}` })),
+      cards: src.cards.map((c) => ({ ...c, id: `c${Math.random().toString(36).slice(2, 10)}` })),
+      character_cards: (src.character_cards ?? []).map((c) => ({ ...c })),
+      ideas: (src.ideas ?? []).map((i) => ({ ...i })),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    setProjects((prev) => [copy, ...prev])
+    setDraft(copy)
+    setSelectedId(copy.elements[0]?.id ?? null)
+    persistLocal(copy)
+    dirtyRef.current = true
+    await saveRemote(copy)
+    say(`Naskah diduplikat jadi "${copy.title}". Salinan ini belum dibagikan ke mentor.`)
+  }
+
+  async function setArchived(src: Screenplay, archive: boolean) {
+    if (!user || src.owner_id !== user.id) return
+    const next = { ...src, archived_at: archive ? new Date().toISOString() : null }
+    setProjects((prev) => prev.map((x) => (x.id === src.id ? next : x)))
+    if (draft?.id === src.id) {
+      if (archive) {
+        const rest = projects.filter((x) => x.id !== src.id && !x.archived_at)
+        setDraft(null)
+        if (rest.length) openProject(rest[0])
+      } else setDraft(next)
+    }
+    if (!src.id.startsWith('local-')) {
+      const { error } = await supabase
+        .from('screenplays')
+        .update({ archived_at: next.archived_at })
+        .eq('id', src.id)
+        .eq('owner_id', user.id)
+      if (error) {
+        say(friendlyError(error, 'Arsip gagal diubah.'), true)
+        return
+      }
+    }
+    persistLocal(next)
+    say(archive ? `Naskah "${src.title}" diarsipkan. Bisa dikembalikan dari Menu & Alat.` : `Naskah "${src.title}" dikembalikan dari arsip.`)
+  }
+
+  function patchCharacterCard(id: string, patch: Partial<CharacterCard>) {
+    if (!draft) return
+    updateDraft({
+      character_cards: (draft.character_cards ?? []).map((c) => (c.id === id ? { ...c, ...patch } : c)),
+    })
+  }
+
+  function addCharacterCard(name = '') {
+    if (!draft) return
+    updateDraft({ character_cards: [...(draft.character_cards ?? []), makeCharacterCard(name)] })
+  }
+
+  function addIdea() {
+    const text = ideaInput.trim()
+    if (!draft || !text) return
+    updateDraft({ ideas: [makeIdeaNote(text), ...(draft.ideas ?? [])] })
+    setIdeaInput('')
+  }
+
+  function ideaToCard(idea: IdeaNote) {
+    if (!draft) return
+    const card = { ...makeCard(1, idea.text.slice(0, 80), ''), synopsis: idea.text.slice(0, 160) }
+    updateDraft({
+      cards: [...draft.cards, card],
+      ideas: (draft.ideas ?? []).filter((i) => i.id !== idea.id),
+    })
+    setFase2(null)
+    setStep('rencanakan')
+    say('Ide dipindah jadi Kartu Adegan Babak 1. Atur babak dan isinya di Rencanakan.')
+  }
+
+  const isMentorRole = profile?.role === 'mentor' || profile?.role === 'admin' || profile?.role === 'founder'
+
+  async function loadMentorTemplates() {
+    const { data, error } = await supabase
+      .from('mentor_screenplay_templates')
+      .select('*')
+      .order('updated_at', { ascending: false })
+    if (error) {
+      say(friendlyError(error, 'Template mentor belum bisa dimuat.'), true)
+      return
+    }
+    setMentorTemplates((data ?? []) as MentorTemplate[])
+  }
+
+  async function createMentorTemplate() {
+    if (!user || !tplTitle.trim()) return
+    const { error } = await supabase.from('mentor_screenplay_templates').insert({
+      mentor_id: user.id,
+      title: tplTitle.trim(),
+      instruction: tplInstruction.trim(),
+      template_key: tplKey,
+      target_pages: tplPages,
+      published: true,
+    })
+    if (error) {
+      say(friendlyError(error, 'Template gagal dibuat.'), true)
+      return
+    }
+    setTplTitle('')
+    setTplInstruction('')
+    await loadMentorTemplates()
+    say('Template tugas diterbitkan. Siswa bisa memakainya dari Menu & Alat.')
+  }
+
+  async function deleteMentorTemplate(t: MentorTemplate) {
+    if (!window.confirm(`Hapus template "${t.title}"?`)) return
+    const { error } = await supabase.from('mentor_screenplay_templates').delete().eq('id', t.id)
+    if (error) {
+      say(friendlyError(error, 'Template gagal dihapus.'), true)
+      return
+    }
+    await loadMentorTemplates()
+  }
+
+  async function applyMentorTemplate(t: MentorTemplate) {
+    setFase2(null)
+    setDrawer(false)
+    await createProject(t.template_key, undefined, undefined, {
+      title: t.title,
+      notes: t.instruction ? `Petunjuk Mentor Sineas:\n${t.instruction}` : '',
+      targetPages: t.target_pages,
+    })
+  }
+
+  async function loadProgress() {
+    const shared = projects.filter((x) => x.owner_id !== user?.id)
+    const ids = shared.map((x) => x.id)
+    const openBy: Record<string, number> = {}
+    const names: Record<string, string> = {}
+    if (ids.length) {
+      const { data: cs } = await supabase
+        .from('screenplay_comments')
+        .select('screenplay_id,resolved')
+        .in('screenplay_id', ids)
+      for (const c of (cs ?? []) as { screenplay_id: string; resolved: boolean }[]) {
+        if (!c.resolved) openBy[c.screenplay_id] = (openBy[c.screenplay_id] ?? 0) + 1
+      }
+      const ownerIds = [...new Set(shared.map((x) => x.owner_id))]
+      const { data: profs } = await supabase.from('profiles').select('id,name').in('id', ownerIds)
+      for (const pr of (profs ?? []) as { id: string; name: string }[]) names[pr.id] = pr.name
+    }
+    setProgressRows(shared.map((sp) => ({ sp, author: names[sp.owner_id] ?? 'Siswa', open: openBy[sp.id] ?? 0 })))
+  }
+
+  function openFase2(m: Fase2Modal) {
+    setDrawer(false)
+    setFase2(m)
+    if (m === 'template') void loadMentorTemplates()
+    if (m === 'progres') void loadProgress()
+    if (m === 'sides' && !sidesChar && characters.length) setSidesChar(characters[0].name)
+  }
+
+  // Mode Baca Keras: speechSynthesis lokal browser, teks tidak dikirim
+  // ke mana pun. Suara Indonesia dipilih bila tersedia; nada dibedakan
+  // per tokoh supaya dialog terasa bergantian.
+  function stopReading() {
+    readStopRef.current = true
+    try { window.speechSynthesis?.cancel() } catch { /* abaikan */ }
+    setReading(false)
+    setReadPaused(false)
+    setReadIdx(-1)
+  }
+
+  function startReading() {
+    if (!draft) return
+    if (!('speechSynthesis' in window)) {
+      say('Browser ini tidak mendukung baca keras. Mode Baca tetap bisa dipakai membaca sendiri.', true)
+      return
+    }
+    stopReading()
+    readStopRef.current = false
+    const items = draft.elements.filter((e) => e.text.trim())
+    const voices = window.speechSynthesis.getVoices()
+    const idVoice = voices.find((v) => v.lang.toLowerCase().startsWith('id')) ?? null
+    setReading(true)
+    setReadPaused(false)
+    let i = 0
+    const speakNext = () => {
+      if (readStopRef.current) return
+      if (i >= items.length) {
+        setReading(false)
+        setReadIdx(-1)
+        return
+      }
+      const e = items[i]
+      setReadIdx(i)
+      const label =
+        e.type === 'scene' ? `Adegan. ${e.text}`
+        : e.type === 'character' ? ''
+        : e.text
+      i += 1
+      if (!label.trim()) {
+        speakNext()
+        return
+      }
+      const u = new SpeechSynthesisUtterance(label)
+      if (idVoice) u.voice = idVoice
+      u.lang = idVoice?.lang ?? 'id-ID'
+      u.rate = 0.95
+      if (e.type === 'dialogue') {
+        const prev = items[i - 2]
+        const who = prev?.type === 'character' ? prev.text : ''
+        let h = 0
+        for (const ch of who) h = (h * 31 + ch.charCodeAt(0)) % 5
+        u.pitch = 0.85 + h * 0.12
+      }
+      u.onend = speakNext
+      u.onerror = speakNext
+      window.speechSynthesis.speak(u)
+    }
+    speakNext()
+  }
+
+  function togglePauseReading() {
+    if (!('speechSynthesis' in window)) return
+    if (readPaused) {
+      window.speechSynthesis.resume()
+      setReadPaused(false)
+    } else {
+      window.speechSynthesis.pause()
+      setReadPaused(true)
+    }
+  }
+
+  useEffect(() => () => {
+    try { window.speechSynthesis?.cancel() } catch { /* abaikan */ }
+  }, [])
+
   // ------------------------------------------------------------- ekspor
   const author = draft?.author_name || profile?.name || 'Siswa SINEVERSE'
   function exportPdf() {
@@ -968,17 +1261,36 @@ export default function RuangNaskahPage() {
     say('File Fountain terunduh. Format terbuka ini bisa dibuka di software naskah lain.')
   }
 
+  function exportFdx() {
+    if (!draft) return
+    downloadBlob(buildFdx(draft.title, author, draft.elements), `${safeFilename(draft.title)}.fdx`)
+    say('File Final Draft (.fdx) terunduh. Bisa dibuka di Final Draft dan software naskah lain.')
+  }
+  function exportSides() {
+    if (!draft || !sidesChar) return
+    downloadBlob(
+      buildSidesPdf(draft.title, author, draft.elements, sidesChar, paper),
+      `${safeFilename(draft.title)}-sides-${safeFilename(sidesChar)}.pdf`,
+    )
+    say(`Sides ${sidesChar} terunduh: dialog tokoh itu + petunjuk adegannya.`)
+  }
+
   async function importFile(file: File) {
     try {
       const lower = file.name.toLowerCase()
       let text: string
-      if (lower.endsWith('.docx')) text = await readDocxText(file)
-      else if (lower.endsWith('.fountain') || lower.endsWith('.txt')) text = await file.text()
-      else {
-        say('Format impor yang didukung: .fountain, .txt, dan .docx.', true)
-        return
+      let parsed: { title: string | null; elements: ScriptElement[] }
+      if (lower.endsWith('.fdx')) {
+        parsed = parseFdx(await file.text())
+      } else {
+        if (lower.endsWith('.docx')) text = await readDocxText(file)
+        else if (lower.endsWith('.fountain') || lower.endsWith('.txt')) text = await file.text()
+        else {
+          say('Format impor yang didukung: .fountain, .txt, .docx, dan .fdx.', true)
+          return
+        }
+        parsed = parseFountain(text)
       }
-      const parsed = parseFountain(text)
       await createProject(cilik ? 'cilik' : 'kosong', {
         title: parsed.title || file.name.replace(/\.[^.]+$/, ''),
         elements: parsed.elements,
@@ -1115,14 +1427,15 @@ export default function RuangNaskahPage() {
     const clean = text.trim()
     if (!draft || !clean || aiDisabled) return
     const tempId = `ai-temp-${Date.now().toString(36)}`
-    // Jalur fetch di lib/ruangNaskahAi tidak menerima AbortSignal, jadi
-    // Batal bekerja di UI: jawaban yang datang terlambat diabaikan total
-    // (tidak jadi gelembung, tidak mengubah kuota tampil), dan kiriman
-    // baru ditahan sampai permintaan ini selesai di server supaya tidak
-    // dobel riwayat/kuota dari sisi UI.
-    const request = { id: tempId, cancelled: false, text: clean }
+    // Streaming sejati (Fase 2): jawaban tumbuh bertahap di gelembung.
+    // Batal = AbortController sungguhan; server tidak menyimpan riwayat
+    // setengah dan kuota tidak berkurang untuk kiriman yang dibatalkan
+    // sebelum selesai. Cilik dijawab non-stream oleh server demi
+    // penjaga keluaran anak — klien menangani dua-duanya.
+    const request = { id: tempId, cancelled: false, text: clean, abort: new AbortController() }
     aiRequestRef.current = request
     setAiError(null)
+    setAiStreamText('')
     setAiSending(true)
     setAiInFlight(true)
     setAiMessages((m) => [
@@ -1137,7 +1450,15 @@ export default function RuangNaskahPage() {
       },
     ])
     try {
-      const res = await sendAiMessage(draft.id, clean, action)
+      const res = await sendAiMessageStream(
+        draft.id,
+        clean,
+        action,
+        (cumulative: string) => {
+          if (!request.cancelled) setAiStreamText(cumulative)
+        },
+        request.abort.signal,
+      )
       if (request.cancelled) return
       if (res.quota) setAiQuota(res.quota)
       else if (res.quota_exhausted) {
@@ -1156,13 +1477,13 @@ export default function RuangNaskahPage() {
       ])
     } catch (err) {
       if (request.cancelled) return
-      // Pertanyaan dikembalikan ke kolom ketik supaya bisa dicoba lagi.
       setAiMessages((m) => m.filter((x) => x.id !== tempId))
       setAiInput(clean)
       setAiError(err instanceof Error ? err.message : 'Asisten Naskah sedang mengalami kendala. Coba lagi sebentar lagi.')
     } finally {
       if (aiRequestRef.current === request) aiRequestRef.current = null
       setAiInFlight(false)
+      setAiStreamText('')
       if (!request.cancelled) setAiSending(false)
     }
   }
@@ -1171,13 +1492,14 @@ export default function RuangNaskahPage() {
     const request = aiRequestRef.current
     if (!request || request.cancelled) return
     request.cancelled = true
+    request.abort.abort()
     setAiSending(false)
+    setAiStreamText('')
     setAiMessages((m) => m.filter((x) => x.id !== request.id))
     setAiInput(request.text)
     setAiError(
-      'Kamu membatalkan penantian. Permintaan yang sudah terkirim mungkin tetap diproses ' +
-        'server dan tercatat di riwayat, tapi jawabannya tidak akan ditampilkan. Tunggu ' +
-        'sebentar sampai tombol kirim aktif lagi sebelum bertanya ulang, supaya tidak dobel.',
+      'Kamu membatalkan kiriman ini. Jawaban setengah jalan tidak disimpan dan kuota ' +
+        'tidak berkurang. Kamu bisa langsung bertanya lagi.',
     )
   }
 
@@ -1269,7 +1591,8 @@ export default function RuangNaskahPage() {
   const unresolved = comments.filter((c) => !c.resolved).length
   const notedIds = new Set(comments.filter((c) => !c.resolved && c.element_id).map((c) => c.element_id as string))
   const q = drawerQuery.trim().toLowerCase()
-  const shownProjects = projects.filter((p) => !q || p.title.toLowerCase().includes(q))
+  const shownProjects = projects.filter((p) => !p.archived_at && (!q || p.title.toLowerCase().includes(q)))
+  const archivedProjects = projects.filter((p) => p.archived_at && p.owner_id === user.id)
   const shownTemplates = TEMPLATES.filter(
     (t) => (cilik ? t.key === 'cilik' || t.key === 'kosong' : t.key !== 'cilik')
       && (!q || `${t.label} ${t.desc}`.toLowerCase().includes(q)),
@@ -1441,7 +1764,7 @@ export default function RuangNaskahPage() {
                     </button>
                   ))}
                   <button type="button" className="rn-template" onClick={() => importRef.current?.click()}>
-                    <b>Impor naskah lama</b><span>Fountain (.fountain), teks (.txt), atau Word (.docx).</span>
+                    <b>Impor naskah lama</b><span>Fountain (.fountain), teks (.txt), Word (.docx), atau Final Draft (.fdx).</span>
                   </button>
                 </div>
                 <div className="rn-help-row">
@@ -1526,6 +1849,9 @@ export default function RuangNaskahPage() {
                         >
                           <input value={c.title} disabled={readonly} placeholder="Judul adegan"
                             onChange={(e) => patchCard(c.id, { title: e.target.value })} aria-label="Judul kartu adegan" />
+                          <input value={c.synopsis ?? ''} disabled={readonly} maxLength={160}
+                            placeholder="Sinopsis satu baris adegan ini…"
+                            onChange={(e) => patchCard(c.id, { synopsis: e.target.value })} aria-label="Sinopsis adegan" />
                           <textarea value={c.summary} disabled={readonly} placeholder="Apa yang terjadi di adegan ini?"
                             onChange={(e) => patchCard(c.id, { summary: e.target.value })} aria-label="Ringkasan kartu adegan" />
                           {!readonly && (
@@ -1578,7 +1904,7 @@ export default function RuangNaskahPage() {
                             <span className="rn-scene-txt">
                               <span className={`rn-babak b${act} rn-scene-babak`}>BABAK {act}</span>
                               <b>{act}.{i + 1} {c.title || '(tanpa judul)'}</b>
-                              {c.summary && <span className="rn-scene-sum">{c.summary}</span>}
+                              {(c.synopsis || c.summary) && <span className="rn-scene-sum">{c.synopsis || c.summary}</span>}
                             </span>
                             <span className="rn-scene-chev">›</span>
                           </button>
@@ -1801,7 +2127,16 @@ export default function RuangNaskahPage() {
                             )}
                           </div>
                         ))}
-                        {aiSending && (
+                        {aiSending && aiStreamText && (
+                          <div className="rn-bubble-ai rn-streaming" role="status" aria-label="Jawaban Asisten Naskah sedang ditulis">
+                            {renderAiText(aiStreamText)}
+                            <span className="rn-stream-caret" aria-hidden="true">▍</span>
+                            <div className="rn-card-actions">
+                              <button type="button" className="rn-btn rn-btn-w sm" onClick={cancelAi}>Batal</button>
+                            </div>
+                          </div>
+                        )}
+                        {aiSending && !aiStreamText && (
                           <div className="rn-bubble-ai rn-typing rn-ai-wait" role="status">
                             <p><b>{aiStage}</b> · {aiElapsed} detik</p>
                             <p>Biasanya 10 detik–2 menit. Penyedia AI gratis bisa lambat saat ramai — naskahmu tetap aman dan tersimpan.</p>
@@ -1966,6 +2301,9 @@ export default function RuangNaskahPage() {
                     <button type="button" className="rn-btn rn-btn-g" onClick={exportPdf}>Ekspor PDF</button>
                     <button type="button" className="rn-btn rn-btn-navy" onClick={exportDocx}>Ekspor Word (.docx)</button>
                     <button type="button" className="rn-btn rn-btn-w" onClick={exportFountain}>Ekspor Fountain</button>
+                    <button type="button" className="rn-btn rn-btn-w" onClick={exportFdx}>Ekspor Final Draft (.fdx)</button>
+                    <button type="button" className="rn-btn rn-btn-w" onClick={() => openFase2('sides')}>Sides per Tokoh (PDF)</button>
+                    <button type="button" className="rn-btn rn-btn-w" onClick={() => openFase2('baca')}>Mode Baca / Baca Keras</button>
                     <button type="button" className="rn-btn rn-btn-w" onClick={() => window.print()}>Pratinjau cetak</button>
                   </div>
                   <p className="rn-muted">
@@ -2040,7 +2378,7 @@ export default function RuangNaskahPage() {
       <input
         ref={importRef}
         type="file"
-        accept=".fountain,.txt,.docx"
+        accept=".fountain,.txt,.docx,.fdx"
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0]
@@ -2082,24 +2420,83 @@ export default function RuangNaskahPage() {
               </button>
             </div>
 
+            <h3>Alat Menulis</h3>
+            <div className="rn-list">
+              <button type="button" className="rn-list-item" onClick={() => openFase2('tokoh')}>
+                <b>Kartu Tokoh</b>
+                <small>Profil tokoh: mau apa, takut apa, berubah bagaimana, ciri bicaranya.</small>
+              </button>
+              <button type="button" className="rn-list-item" onClick={() => openFase2('ide')}>
+                <b>Parkir Ide</b>
+                <small>Tampung ide liar, pindah jadi Kartu Adegan kapan pun siap.</small>
+              </button>
+              <button type="button" className="rn-list-item" onClick={() => openFase2('laporan')}>
+                <b>Laporan Tokoh &amp; Lokasi</b>
+                <small>Tokoh muncul di adegan mana, lokasi apa saja yang dipakai.</small>
+              </button>
+              <button type="button" className="rn-list-item" onClick={() => openFase2('baca')}>
+                <b>Mode Baca / Baca Keras</b>
+                <small>Baca bersih atau dengarkan naskahmu dibacakan browser.</small>
+              </button>
+              <button type="button" className="rn-list-item" onClick={() => openFase2('sides')}>
+                <b>Sides per Tokoh</b>
+                <small>Cetakan PDF khusus dialog satu tokoh untuk latihan.</small>
+              </button>
+              <button type="button" className="rn-list-item" onClick={() => openFase2('template')}>
+                <b>Template Tugas Mentor</b>
+                <small>{isMentorRole ? 'Buat template penugasan naskah untuk siswa.' : 'Pakai template tugas dari Mentor Sineas.'}</small>
+              </button>
+              {isMentorRole && (
+                <button type="button" className="rn-list-item" onClick={() => openFase2('progres')}>
+                  <b>Panel Progres Mentor</b>
+                  <small>Perkembangan naskah siswa yang dibagikan kepadamu.</small>
+                </button>
+              )}
+            </div>
+
             <h3>Naskahku{profile?.role === 'mentor' ? ' & naskah siswa terbagi' : ''}</h3>
             {loading ? <p className="rn-muted">Memuat naskah…</p> : shownProjects.length === 0 ? (
               <p className="rn-muted">Tidak ada naskah yang cocok. Pilih template di bawah untuk mulai.</p>
             ) : (
               <div className="rn-list">
                 {shownProjects.map((p) => (
-                  <button key={p.id} type="button"
-                    className={`rn-list-item ${draft?.id === p.id ? 'active' : ''}`}
-                    onClick={() => { openProject(p); setDrawer(false) }}>
-                    <b>{p.title}</b>
-                    <small>
-                      {p.owner_id !== user.id ? 'Milik siswa · baca + catatan' : p.mode === 'cilik' ? 'Mode Sineas Cilik' : 'Sineas Muda'}
-                      {' · '}{scriptStats(p.elements).pages} halaman
-                      {p.shared_with_mentor && p.owner_id === user.id ? ' · dibagikan ke mentor' : ''}
-                    </small>
-                  </button>
+                  <div key={p.id} className={`rn-list-item ${draft?.id === p.id ? 'active' : ''}`}>
+                    <button type="button" className="rn-proj-open"
+                      onClick={() => { openProject(p); setDrawer(false) }}>
+                      <b>{p.title}</b>
+                      <small>
+                        {p.owner_id !== user.id ? 'Milik siswa · baca + catatan' : p.mode === 'cilik' ? 'Mode Sineas Cilik' : 'Sineas Muda'}
+                        {' · '}{scriptStats(p.elements).pages} halaman
+                        {p.shared_with_mentor && p.owner_id === user.id ? ' · dibagikan ke mentor' : ''}
+                      </small>
+                    </button>
+                    {p.owner_id === user.id && (
+                      <span className="rn-card-actions">
+                        <button type="button" className="rn-btn rn-btn-w sm" onClick={() => void duplicateProject(p)}>Duplikat</button>
+                        <button type="button" className="rn-btn rn-btn-w sm" onClick={() => void setArchived(p, true)}>Arsipkan</button>
+                      </span>
+                    )}
+                  </div>
                 ))}
               </div>
+            )}
+
+            {archivedProjects.length > 0 && (
+              <>
+                <h3>Arsip Naskah</h3>
+                <div className="rn-list">
+                  {archivedProjects.map((p) => (
+                    <div key={p.id} className="rn-list-item">
+                      <b>{p.title}</b>
+                      <small>Diarsipkan · {scriptStats(p.elements).pages} halaman</small>
+                      <span className="rn-card-actions">
+                        <button type="button" className="rn-btn rn-btn-g sm" onClick={() => void setArchived(p, false)}>Kembalikan</button>
+                        <button type="button" className="rn-btn rn-btn-w sm" onClick={() => void duplicateProject(p)}>Duplikat</button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
 
             <h3>Menu Platform SINEVERSE</h3>
@@ -2120,7 +2517,7 @@ export default function RuangNaskahPage() {
                     </button>
                   ))}
                   <button type="button" className="rn-template" onClick={() => importRef.current?.click()}>
-                    <b>Impor naskah lama</b><span>Fountain (.fountain), teks (.txt), atau Word (.docx).</span>
+                    <b>Impor naskah lama</b><span>Fountain (.fountain), teks (.txt), Word (.docx), atau Final Draft (.fdx).</span>
                   </button>
                 </div>
               </>
@@ -2235,6 +2632,294 @@ export default function RuangNaskahPage() {
           </aside>
         </div>
       )}
+      {fase2 && (
+        <div className="rn-modal-wrap" role="dialog" aria-modal="true" aria-label="Alat Fase 2 Ruang Naskah">
+          <button type="button" className="rn-drawer-scrim" aria-label="Tutup" onClick={() => { stopReading(); setFase2(null) }} />
+          <section className="rn-modal rn-fase2">
+            <div className="rn-phead">
+              <h2>
+                {fase2 === 'tokoh' ? 'Kartu Tokoh'
+                  : fase2 === 'ide' ? 'Parkir Ide'
+                  : fase2 === 'laporan' ? 'Laporan Tokoh & Lokasi'
+                  : fase2 === 'baca' ? 'Mode Baca'
+                  : fase2 === 'sides' ? 'Sides per Tokoh'
+                  : fase2 === 'template' ? 'Template Tugas Mentor'
+                  : 'Panel Progres Mentor'}
+              </h2>
+              <button type="button" className="rn-btn rn-btn-w sm" onClick={() => { stopReading(); setFase2(null) }}>Tutup ✕</button>
+            </div>
+
+            {fase2 === 'tokoh' && draft && (
+              <>
+                <p className="rn-muted">
+                  Kenali tokohmu sebelum menulis dialognya. Tokoh yang terdeteksi di naskah
+                  bisa langsung dibuatkan kartunya.
+                </p>
+                {characters.filter((c) => !(draft.character_cards ?? []).some((k) => k.name.toUpperCase() === c.name.toUpperCase())).length > 0 && (
+                  <div className="rn-card-actions" style={{ marginBottom: 12 }}>
+                    {characters
+                      .filter((c) => !(draft.character_cards ?? []).some((k) => k.name.toUpperCase() === c.name.toUpperCase()))
+                      .map((c) => (
+                        <button key={c.name} type="button" className="rn-btn rn-btn-w sm" disabled={readonly}
+                          onClick={() => addCharacterCard(c.name)}>
+                          + Kartu {c.name}
+                        </button>
+                      ))}
+                  </div>
+                )}
+                {(draft.character_cards ?? []).length === 0 && (
+                  <p className="rn-muted">Belum ada Kartu Tokoh. Tambahkan dari tokoh terdeteksi di atas atau buat baru.</p>
+                )}
+                <div className="rn-fase2-grid">
+                  {(draft.character_cards ?? []).map((c) => (
+                    <article key={c.id} className="rn-charcard">
+                      <input className="rn-input rn-char-name" value={c.name} disabled={readonly} maxLength={80}
+                        placeholder="Nama tokoh" aria-label="Nama tokoh"
+                        onChange={(e) => patchCharacterCard(c.id, { name: e.target.value })} />
+                      <label className="rn-label">Mau apa (tujuan)</label>
+                      <textarea className="rn-textarea" rows={2} value={c.want} disabled={readonly}
+                        placeholder="Hal yang paling ia inginkan…" aria-label="Mau apa"
+                        onChange={(e) => patchCharacterCard(c.id, { want: e.target.value })} />
+                      <label className="rn-label">Takut apa (rintangan batin)</label>
+                      <textarea className="rn-textarea" rows={2} value={c.fear} disabled={readonly}
+                        placeholder="Hal yang paling ia takuti…" aria-label="Takut apa"
+                        onChange={(e) => patchCharacterCard(c.id, { fear: e.target.value })} />
+                      <label className="rn-label">Berubah bagaimana</label>
+                      <textarea className="rn-textarea" rows={2} value={c.change} disabled={readonly}
+                        placeholder="Dari awal ke akhir cerita, ia berubah jadi…" aria-label="Berubah bagaimana"
+                        onChange={(e) => patchCharacterCard(c.id, { change: e.target.value })} />
+                      <label className="rn-label">Ciri bicara</label>
+                      <textarea className="rn-textarea" rows={2} value={c.voice} disabled={readonly}
+                        placeholder="Kata khas, ritme, kebiasaan bicara…" aria-label="Ciri bicara"
+                        onChange={(e) => patchCharacterCard(c.id, { voice: e.target.value })} />
+                      {!readonly && (
+                        <button type="button" className="rn-btn rn-btn-w sm danger" style={{ marginTop: 8 }}
+                          onClick={() => updateDraft({ character_cards: (draft.character_cards ?? []).filter((x) => x.id !== c.id) })}>
+                          Hapus kartu
+                        </button>
+                      )}
+                    </article>
+                  ))}
+                </div>
+                {!readonly && (
+                  <button type="button" className="rn-btn rn-btn-g" style={{ marginTop: 12 }} onClick={() => addCharacterCard()}>
+                    + Kartu Tokoh Baru
+                  </button>
+                )}
+              </>
+            )}
+
+            {fase2 === 'ide' && draft && (
+              <>
+                <p className="rn-muted">
+                  Ide liar yang belum tahu tempatnya? Parkir di sini dulu. Kalau sudah siap,
+                  pindah jadi Kartu Adegan.
+                </p>
+                {!readonly && (
+                  <div className="rn-idea-add">
+                    <input className="rn-input" value={ideaInput} maxLength={300}
+                      placeholder="Tulis ide liarnya… mis. sendoknya ternyata warisan kakek"
+                      aria-label="Ide baru"
+                      onChange={(e) => setIdeaInput(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') addIdea() }} />
+                    <button type="button" className="rn-btn rn-btn-g" disabled={!ideaInput.trim()} onClick={addIdea}>Parkir Ide</button>
+                  </div>
+                )}
+                {(draft.ideas ?? []).length === 0 && <p className="rn-muted">Parkiran kosong. Ide pertamamu menunggu.</p>}
+                <div className="rn-list">
+                  {(draft.ideas ?? []).map((idea) => (
+                    <div key={idea.id} className="rn-list-item">
+                      <b>{idea.text}</b>
+                      <small>{new Date(idea.created_at).toLocaleString('id-ID')}</small>
+                      {!readonly && (
+                        <span className="rn-card-actions">
+                          <button type="button" className="rn-btn rn-btn-g sm" onClick={() => ideaToCard(idea)}>Jadi Kartu Adegan</button>
+                          <button type="button" className="rn-btn rn-btn-w sm danger"
+                            onClick={() => updateDraft({ ideas: (draft.ideas ?? []).filter((i) => i.id !== idea.id) })}>
+                            Hapus
+                          </button>
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {fase2 === 'laporan' && draft && (
+              <>
+                <h3>Tokoh</h3>
+                {characterReport(draft.elements).length === 0 && <p className="rn-muted">Belum ada tokoh berdialog.</p>}
+                <div className="rn-list">
+                  {characterReport(draft.elements).map((r) => (
+                    <div key={r.name} className="rn-list-item">
+                      <b>{r.name}</b>
+                      <small>
+                        {r.dialogues} dialog · adegan {r.scenes.length ? r.scenes.join(', ') : '—'}
+                        {r.firstScene ? ` · pertama muncul adegan ${r.firstScene}` : ''}
+                      </small>
+                    </div>
+                  ))}
+                </div>
+                <h3>Lokasi</h3>
+                {locationReport(draft.elements).length === 0 && <p className="rn-muted">Belum ada kepala adegan.</p>}
+                <div className="rn-list">
+                  {locationReport(draft.elements).map((r) => (
+                    <div key={r.location} className="rn-list-item">
+                      <b>{r.location}</b>
+                      <small>{r.count} adegan · adegan {r.scenes.join(', ')}</small>
+                    </div>
+                  ))}
+                </div>
+                <p className="rn-muted">Dihitung langsung dari isi naskahmu saat ini.</p>
+              </>
+            )}
+
+            {fase2 === 'baca' && draft && (
+              <>
+                <div className="rn-card-actions" style={{ marginBottom: 12 }}>
+                  {!reading ? (
+                    <button type="button" className="rn-btn rn-btn-g" onClick={startReading}>▶ Baca Keras</button>
+                  ) : (
+                    <>
+                      <button type="button" className="rn-btn rn-btn-g" onClick={togglePauseReading}>
+                        {readPaused ? '▶ Lanjut' : '❚❚ Jeda'}
+                      </button>
+                      <button type="button" className="rn-btn rn-btn-w" onClick={stopReading}>■ Berhenti</button>
+                    </>
+                  )}
+                  <span className="rn-muted">
+                    Suara dari browser perangkatmu, teks tidak dikirim ke mana pun.
+                    {reading ? ' Baris yang dibaca disorot.' : ''}
+                  </span>
+                </div>
+                <div className="rn-example-paper rn-read-paper">
+                  <p className="rn-example-title">{draft.title.toUpperCase()}</p>
+                  {draft.elements.filter((e) => e.text.trim()).map((e, i) => (
+                    <p key={e.id} className={`p-${e.type}${isEndMark(e.text) ? ' rn-example-tamat' : ''}${i === readIdx ? ' rn-read-on' : ''}`}>
+                      {e.text}
+                    </p>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {fase2 === 'sides' && draft && (
+              <>
+                <p className="rn-muted">
+                  Sides adalah cetakan khusus satu tokoh untuk latihan akting: hanya dialog
+                  tokoh itu plus kepala adegan dan petunjuk seperlunya.
+                </p>
+                <label className="rn-label">Tokoh</label>
+                <select className="rn-select" value={sidesChar} onChange={(e) => setSidesChar(e.target.value)} aria-label="Tokoh sides">
+                  <option value="">Pilih tokoh…</option>
+                  {characters.map((c) => (
+                    <option key={c.name} value={c.name}>{c.name} — {c.dialogues} dialog</option>
+                  ))}
+                </select>
+                <button type="button" className="rn-btn rn-btn-g" style={{ marginTop: 12 }}
+                  disabled={!sidesChar} onClick={exportSides}>
+                  Unduh Sides {sidesChar || ''} (PDF)
+                </button>
+              </>
+            )}
+
+            {fase2 === 'template' && (
+              <>
+                {isMentorRole && (
+                  <>
+                    <h3>Buat Template Tugas</h3>
+                    <label className="rn-label">Judul tugas</label>
+                    <input className="rn-input" value={tplTitle} maxLength={200}
+                      placeholder="mis. Naskah Film Pendek: Benda Kenangan" aria-label="Judul template"
+                      onChange={(e) => setTplTitle(e.target.value)} />
+                    <label className="rn-label">Petunjuk untuk siswa</label>
+                    <textarea className="rn-textarea" rows={4} value={tplInstruction} maxLength={5000}
+                      placeholder="Tema, batasan, yang dinilai. Petunjuk ini masuk ke catatan naskah siswa."
+                      aria-label="Petunjuk template"
+                      onChange={(e) => setTplInstruction(e.target.value)} />
+                    <label className="rn-label">Jenis template</label>
+                    <select className="rn-select" value={tplKey} onChange={(e) => setTplKey(e.target.value)} aria-label="Jenis template">
+                      {TEMPLATES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+                    </select>
+                    <label className="rn-label">Target halaman</label>
+                    <input type="number" min={1} max={120} className="rn-input" value={tplPages}
+                      aria-label="Target halaman template"
+                      onChange={(e) => setTplPages(Math.max(1, Math.min(120, Number(e.target.value) || 1)))} />
+                    <button type="button" className="rn-btn rn-btn-g" style={{ marginTop: 12 }}
+                      disabled={!tplTitle.trim()} onClick={() => void createMentorTemplate()}>
+                      Terbitkan Template
+                    </button>
+                    <h3>Template Terbit</h3>
+                  </>
+                )}
+                {!isMentorRole && (
+                  <p className="rn-muted">Template tugas dari Mentor Sineas. Pakai satu untuk mulai naskah baru dengan petunjuknya.</p>
+                )}
+                {mentorTemplates.length === 0 && <p className="rn-muted">Belum ada template mentor yang terbit.</p>}
+                <div className="rn-list">
+                  {mentorTemplates.map((t) => (
+                    <div key={t.id} className="rn-list-item">
+                      <b>{t.title}</b>
+                      <small>
+                        {TEMPLATES.find((x) => x.key === t.template_key)?.label ?? t.template_key}
+                        {' · target '}{t.target_pages} halaman
+                        {t.instruction ? ` · ${t.instruction.slice(0, 120)}` : ''}
+                      </small>
+                      <span className="rn-card-actions">
+                        {profile?.role === 'siswa' && (
+                          <button type="button" className="rn-btn rn-btn-g sm" onClick={() => void applyMentorTemplate(t)}>
+                            Pakai Template Ini
+                          </button>
+                        )}
+                        {t.mentor_id === user.id && (
+                          <button type="button" className="rn-btn rn-btn-w sm danger" onClick={() => void deleteMentorTemplate(t)}>
+                            Hapus
+                          </button>
+                        )}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {fase2 === 'progres' && isMentorRole && (
+              <>
+                <p className="rn-muted">
+                  Naskah siswa yang dibagikan kepadamu. Kamu bisa membaca dan memberi catatan,
+                  teks siswa tidak bisa kamu ubah.
+                </p>
+                {progressRows.length === 0 && (
+                  <p className="rn-muted">Belum ada naskah siswa yang dibagikan. Siswa membagikannya dari langkah Catatan Mentor.</p>
+                )}
+                <div className="rn-list">
+                  {progressRows.map(({ sp, author: spAuthor, open }) => {
+                    const st = scriptStats(sp.elements)
+                    return (
+                      <div key={sp.id} className="rn-list-item">
+                        <b>{sp.title}</b>
+                        <small>
+                          oleh {spAuthor} · {st.pages} halaman · {st.words} kata · {st.scenes} adegan
+                          {' · '}{open} catatan terbuka
+                          {' · diubah '}{new Date(sp.updated_at).toLocaleString('id-ID')}
+                        </small>
+                        <span className="rn-card-actions">
+                          <button type="button" className="rn-btn rn-btn-g sm"
+                            onClick={() => { openProject(sp); setFase2(null); setStep('catatan') }}>
+                            Buka &amp; Beri Catatan
+                          </button>
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
       {onboardOpen && (
         <div className="rn-modal-wrap" role="dialog" aria-modal="true" aria-label="Panduan 4 langkah Ruang Naskah">
           <button type="button" className="rn-drawer-scrim" aria-label="Tutup panduan" onClick={closeOnboarding} />

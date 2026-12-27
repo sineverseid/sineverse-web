@@ -23,6 +23,25 @@ export interface SceneCard {
   act: 1 | 2 | 3
   title: string
   summary: string
+  /** Ringkasan satu baris untuk tampilan ringkas; summary tetap rincian. */
+  synopsis?: string
+}
+
+/** Kartu tokoh: mau apa, takut apa, berubah bagaimana, ciri bicara. */
+export interface CharacterCard {
+  id: string
+  name: string
+  want: string
+  fear: string
+  change: string
+  voice: string
+}
+
+/** Catatan ide bebas, belum tentu jadi adegan. */
+export interface IdeaNote {
+  id: string
+  text: string
+  created_at: string
 }
 
 export interface Screenplay {
@@ -38,6 +57,9 @@ export interface Screenplay {
   shared_with_mentor: boolean
   assignment_id: string | null
   final_project_id: string | null
+  archived_at?: string | null
+  character_cards?: CharacterCard[]
+  ideas?: IdeaNote[]
   created_at: string
   updated_at: string
 }
@@ -93,6 +115,14 @@ export function el(type: ElementType, text: string, act: 1 | 2 | 3 = 1): ScriptE
 
 export function card(act: 1 | 2 | 3, title: string, summary: string): SceneCard {
   return { id: uid(), act, title, summary }
+}
+
+export function characterCard(name: string): CharacterCard {
+  return { id: uid(), name, want: '', fear: '', change: '', voice: '' }
+}
+
+export function ideaNote(text: string): IdeaNote {
+  return { id: uid(), text, created_at: new Date().toISOString() }
 }
 
 export interface TemplateDef {
@@ -250,6 +280,86 @@ export function locationsOf(elements: ScriptElement[]): string[] {
     if (m && m[1].trim()) set.add(m[1].trim())
   }
   return [...set].sort()
+}
+
+export interface CharacterReport {
+  name: string
+  dialogues: number
+  /** Nomor adegan (1-based) tempat tokoh ini bicara, urut naik. */
+  scenes: number[]
+  firstScene: number | null
+}
+
+/**
+ * Laporan per tokoh (nama dasar, tanpa (V.O.)/(O.S.)/(CONT'D)):
+ * jumlah dialog dan adegan tempat ia bicara. Penghitungan dialog sama
+ * dengan charactersOf: baris Tokoh yang diikuti Dialog/Keterangan.
+ * Dialog sebelum Kepala Adegan pertama tidak punya nomor adegan,
+ * jadi tidak masuk scenes (firstScene bisa null).
+ */
+export function characterReport(elements: ScriptElement[]): CharacterReport[] {
+  const byName = new Map<string, CharacterReport>()
+  let sceneNo = 0
+  elements.forEach((e, i) => {
+    if (e.type === 'scene') {
+      sceneNo += 1
+      return
+    }
+    if (e.type !== 'character') return
+    const name = baseCharacterName(e.text)
+    if (!name) return
+    let row = byName.get(name)
+    if (!row) {
+      row = { name, dialogues: 0, scenes: [], firstScene: null }
+      byName.set(name, row)
+    }
+    const next = elements[i + 1]
+    if (!next || (next.type !== 'dialogue' && next.type !== 'parenthetical')) return
+    row.dialogues += 1
+    if (sceneNo >= 1 && !row.scenes.includes(sceneNo)) {
+      row.scenes.push(sceneNo)
+      if (row.firstScene === null) row.firstScene = sceneNo
+    }
+  })
+  return [...byName.values()].sort(
+    (a, b) => b.dialogues - a.dialogues || a.name.localeCompare(b.name),
+  )
+}
+
+export interface LocationReport {
+  location: string
+  count: number
+  /** Nomor adegan (1-based) yang memakai lokasi ini, urut naik. */
+  scenes: number[]
+}
+
+/**
+ * Laporan lokasi dari Kepala Adegan "INT./EXT. LOKASI - WAKTU"
+ * (juga INT/EXT. dan I/E.). Kepala adegan yang tidak terparse dipakai
+ * apa adanya sebagai nama lokasi, supaya tidak ada adegan yang hilang
+ * dari laporan. Kepala adegan kosong dilewati.
+ */
+export function locationReport(elements: ScriptElement[]): LocationReport[] {
+  const byLocation = new Map<string, LocationReport>()
+  let sceneNo = 0
+  for (const e of elements) {
+    if (e.type !== 'scene') continue
+    sceneNo += 1
+    const text = e.text.trim()
+    if (!text) continue
+    const m = text.toUpperCase().match(/^(?:INT\.|EXT\.|INT\/EXT\.|I\/E\.)\s*(.+?)(?:\s+-\s+.*)?$/)
+    const location = m && m[1].trim() ? m[1].trim() : text
+    let row = byLocation.get(location)
+    if (!row) {
+      row = { location, count: 0, scenes: [] }
+      byLocation.set(location, row)
+    }
+    row.count += 1
+    row.scenes.push(sceneNo)
+  }
+  return [...byLocation.values()].sort(
+    (a, b) => b.count - a.count || a.location.localeCompare(b.location),
+  )
 }
 
 /**
@@ -498,6 +608,164 @@ export function parseFountain(raw: string): { title: string | null; elements: Sc
     prevType = 'action'
   }
   if (elements.length === 0) elements.push(el('scene', 'INT. TEMPAT - SIANG', 1), el('action', '', 1))
+  return { title, elements }
+}
+
+// --------------------------------------------------------------------- FDX
+// Final Draft (.fdx) adalah XML. Struktur yang ditulis di sini sengaja
+// minimal tapi sah: Content berisi Paragraph per elemen dengan Type
+// baku Final Draft, lalu TitlePage. ElementSettings/PageLayout tidak
+// dikarang: tanpa keduanya Final Draft memakai format naskah bawaannya
+// untuk tiap Type. Teks elemen ditulis apa adanya (tidak di-uppercase
+// paksa) supaya impor balik setia pada aslinya.
+const FDX_TYPES: Record<ElementType, string> = {
+  scene: 'Scene Heading',
+  action: 'Action',
+  character: 'Character',
+  dialogue: 'Dialogue',
+  parenthetical: 'Parenthetical',
+  transition: 'Transition',
+}
+
+function fdxParagraph(type: string | null, text: string, alignment?: string): string {
+  const attrs =
+    (type ? ` Type="${xmlEscape(type)}"` : '') +
+    (alignment ? ` Alignment="${alignment}"` : '')
+  return `    <Paragraph${attrs}><Text>${xmlEscape(text)}</Text></Paragraph>`
+}
+
+/** Ekspor Final Draft (.fdx): halaman judul + elemen naskah. */
+export function buildFdx(title: string, author: string, elements: ScriptElement[]): Blob {
+  const authorName = author.trim() || 'Siswa SINEVERSE'
+  const shownTitle = title.trim() || 'Tanpa Judul'
+  const body = elements
+    .filter((e) => e.text.trim())
+    .map((e) => {
+      const text = e.text.trim()
+      // TAMAT/SELESAI (Transisi maupun Aksi mode Cilik) jadi Transisi
+      // rata tengah, seperti kaidah cetaknya.
+      if ((e.type === 'transition' || e.type === 'action') && isEndMark(text)) {
+        return fdxParagraph('Transition', text, 'Center')
+      }
+      // FADE IN: pembuka rata kiri; transisi lain mengikuti bawaan
+      // Final Draft (rata kanan).
+      if (e.type === 'transition' && /^FADE IN:?$/i.test(text)) {
+        return fdxParagraph('Transition', text, 'Left')
+      }
+      return fdxParagraph(FDX_TYPES[e.type], text)
+    })
+  const blankCentered = fdxParagraph(null, '', 'Center')
+  const titlePage = [
+    ...Array.from({ length: 10 }, () => blankCentered),
+    fdxParagraph(null, shownTitle, 'Center'),
+    blankCentered,
+    blankCentered,
+    fdxParagraph(null, 'ditulis oleh', 'Center'),
+    blankCentered,
+    fdxParagraph(null, authorName, 'Center'),
+    ...Array.from({ length: 12 }, () => blankCentered),
+    fdxParagraph(null, authorName, 'Left'),
+    fdxParagraph(null, 'SINEVERSE', 'Left'),
+  ]
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>',
+    '<FinalDraft DocumentType="Script" Template="No" Version="5">',
+    '  <Content>',
+    ...body,
+    '  </Content>',
+    '  <TitlePage>',
+    '    <Content>',
+    ...titlePage,
+    '    </Content>',
+    '  </TitlePage>',
+    '</FinalDraft>',
+    '',
+  ].join('\n')
+  return new Blob([xml], { type: 'application/xml;charset=utf-8' })
+}
+
+function xmlUnescape(s: string): string {
+  return s
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) =>
+      String.fromCodePoint(Number.parseInt(hex, 16)),
+    )
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number.parseInt(dec, 10)))
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+}
+
+interface FdxParagraph {
+  type: string | null
+  text: string
+}
+
+/** Ambil semua <Paragraph> dari sepotong XML FDX (regex, tanpa DOMParser). */
+function fdxParagraphs(xml: string): FdxParagraph[] {
+  const out: FdxParagraph[] = []
+  const re = /<Paragraph\b([^>]*?)(?:\/>|>([\s\S]*?)<\/Paragraph>)/gi
+  for (const m of xml.matchAll(re)) {
+    const attrs = m[1] ?? ''
+    const typeMatch = attrs.match(/\bType\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
+    const inner = m[2] ?? ''
+    // Satu Paragraph bisa berisi beberapa run <Text> (mis. sebagian
+    // bold); gabungkan semuanya. Tanpa <Text>, ambil teks mentahnya.
+    const runs = [...inner.matchAll(/<Text\b[^>]*>([\s\S]*?)<\/Text>/gi)].map((t) => t[1])
+    const raw = runs.length ? runs.join('') : inner.replace(/<[^>]+>/g, '')
+    const text = xmlUnescape(raw)
+      .replace(/\s*\r?\n\s*/g, ' ')
+      .trim()
+    out.push({ type: typeMatch ? (typeMatch[1] ?? typeMatch[2] ?? null) : null, text })
+  }
+  return out
+}
+
+/**
+ * Impor Final Draft (.fdx): Paragraph Type dipetakan balik ke
+ * ElementType, TitlePage hanya diambil judulnya (paragraf tak-kosong
+ * pertama). Babak ditebak dari Paragraph "Act Break" bila ada
+ * (ACT ONE/TWO/THREE atau tanpa nomor = babak berikutnya); selain itu
+ * semua elemen babak 1. Tipe tak dikenal yang berisi teks diperlakukan
+ * sebagai Aksi supaya tidak ada isi yang hilang.
+ */
+export function parseFdx(xml: string): { title: string | null; elements: ScriptElement[] } {
+  let title: string | null = null
+  let rest = xml
+  const titlePage = xml.match(/<TitlePage\b[^>]*>([\s\S]*?)<\/TitlePage>/i)
+  if (titlePage) {
+    const first = fdxParagraphs(titlePage[1]).find((p) => p.text)
+    if (first) title = first.text
+    rest = xml.replace(titlePage[0], '')
+  }
+  const content = rest.match(/<Content\b[^>]*>([\s\S]*?)<\/Content>/i)
+  const paragraphs = fdxParagraphs(content ? content[1] : rest)
+
+  const typeMap: Record<string, ElementType> = {
+    'scene heading': 'scene',
+    action: 'action',
+    character: 'character',
+    dialogue: 'dialogue',
+    parenthetical: 'parenthetical',
+    transition: 'transition',
+    general: 'action',
+    shot: 'action',
+  }
+  const elements: ScriptElement[] = []
+  let act: 1 | 2 | 3 = 1
+  for (const p of paragraphs) {
+    if (!p.text) continue
+    const key = (p.type ?? '').trim().toLowerCase()
+    if (key === 'act break') {
+      if (/\b(?:one|1|satu)\b/i.test(p.text)) act = 1
+      else if (/\b(?:two|2|dua)\b/i.test(p.text)) act = 2
+      else if (/\b(?:three|3|tiga)\b/i.test(p.text)) act = 3
+      else act = Math.min(3, act + 1) as 1 | 2 | 3
+      continue
+    }
+    elements.push(el(typeMap[key] ?? 'action', p.text, act))
+  }
   return { title, elements }
 }
 
@@ -810,6 +1078,92 @@ export function buildScriptPdf(
   for (const off of offsets) pdf += `${String(off).padStart(10, '0')} 00000 n \n`
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefAt}\n%%EOF`
   return new Blob([pdf], { type: 'application/pdf' })
+}
+
+// ------------------------------------------------------------------- sides
+/**
+ * Sides satu tokoh (bahan latihan pemeran): untuk tiap adegan tempat
+ * tokoh itu bicara, ambil Kepala Adegan, satu Aksi terdekat sebelum
+ * dialog pertamanya di adegan itu sebagai petunjuk (bila ada), lalu
+ * blok-blok tokoh itu saja (Tokoh + Keterangan/Dialog miliknya).
+ * Dialog tokoh lain tidak ikut. Nama dicocokkan sebagai nama dasar,
+ * jadi "RANI", "rani", dan "RANI (V.O.)" sama. Elemen hasil selalu
+ * baru (id baru); babak dipertahankan dari elemen asal. Tokoh yang
+ * tidak pernah bicara menghasilkan daftar kosong.
+ */
+export function sidesElements(elements: ScriptElement[], characterName: string): ScriptElement[] {
+  const target = baseCharacterName(characterName)
+  if (!target) return []
+
+  // Pecah jadi segmen per adegan; segmen pertama bisa tanpa kepala
+  // adegan bila dialog muncul sebelum Kepala Adegan pertama.
+  interface Segment {
+    heading: ScriptElement | null
+    items: ScriptElement[]
+  }
+  const segments: Segment[] = [{ heading: null, items: [] }]
+  for (const e of elements) {
+    if (e.type === 'scene') segments.push({ heading: e, items: [] })
+    else segments[segments.length - 1].items.push(e)
+  }
+
+  const out: ScriptElement[] = []
+  for (const segment of segments) {
+    const { items } = segment
+    // Blok bicara tokoh sasaran: baris Tokoh miliknya yang diikuti
+    // Keterangan/Dialog, beserta Keterangan/Dialog berurutan sesudahnya.
+    const blocks: { start: number; items: ScriptElement[] }[] = []
+    for (let i = 0; i < items.length; i += 1) {
+      const e = items[i]
+      if (e.type !== 'character' || baseCharacterName(e.text) !== target) continue
+      const next = items[i + 1]
+      if (!next || (next.type !== 'dialogue' && next.type !== 'parenthetical')) continue
+      const block = [e]
+      let j = i + 1
+      while (
+        j < items.length &&
+        (items[j].type === 'dialogue' || items[j].type === 'parenthetical')
+      ) {
+        block.push(items[j])
+        j += 1
+      }
+      blocks.push({ start: i, items: block })
+      i = j - 1
+    }
+    if (blocks.length === 0) continue
+
+    if (segment.heading && segment.heading.text.trim()) {
+      out.push(el('scene', segment.heading.text, segment.heading.act))
+    }
+    // Petunjuk seperlunya: Aksi terdekat sebelum dialog pertama tokoh
+    // ini di adegan ini, maksimal satu.
+    for (let i = blocks[0].start - 1; i >= 0; i -= 1) {
+      if (items[i].type === 'action' && items[i].text.trim()) {
+        out.push(el('action', items[i].text, items[i].act))
+        break
+      }
+    }
+    for (const block of blocks) {
+      for (const e of block.items) out.push(el(e.type, e.text, e.act))
+    }
+  }
+  return out
+}
+
+/** PDF sides satu tokoh; judulnya yang membedakan dari naskah utuh. */
+export function buildSidesPdf(
+  title: string,
+  author: string,
+  elements: ScriptElement[],
+  characterName: string,
+  paper: PaperSize,
+): Blob {
+  return buildScriptPdf(
+    `${title} — Sides ${characterName}`,
+    author,
+    sidesElements(elements, characterName),
+    paper,
+  )
 }
 
 // -------------------------------------------------------------------- DOCX
