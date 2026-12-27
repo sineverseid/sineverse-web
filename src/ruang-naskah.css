@@ -402,3 +402,10 @@
   .rn-preview,.rn-preview *{visibility:visible}
   .rn-preview{position:absolute;inset:0;box-shadow:none;max-width:none}
 }
+
+/* Koreksi zoom-check 27 Des malam: judul hero & kartu gratis putih di navy,
+   alat baris hanya saat hover (mockup bersih). */
+.rn-shell .rn-hero h1{color:#fff}
+.rn-shell .rn-free h2{color:#fff}
+.rn-shell .rn-el.selected .rn-el-tools{display:none}
+.rn-shell .rn-el:hover .rn-el-tools{display:flex}

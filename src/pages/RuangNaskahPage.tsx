@@ -273,7 +273,7 @@ export default function RuangNaskahPage() {
         }
       }
       setDraft(chosen)
-      setSelectedId(chosen.elements[0]?.id ?? null)
+      setSelectedId(chosen.elements.find((e) => e.type === 'scene')?.id ?? chosen.elements[0]?.id ?? null)
       setAssignmentId(chosen.assignment_id ?? '')
       setFinalProjectId(chosen.final_project_id ?? '')
       setStep('tulis')
