@@ -111,6 +111,25 @@ function EventPosterPlaceholder() {
   )
 }
 
+/** URL di dalam teks deskripsi dijadikan tautan yang bisa diketuk
+ *  (27 Des 2026, FSIN: tautan juknis sebelumnya teks biasa). */
+const URL_RE = /(https?:\/\/[^\s)]+)/g
+function linkifyText(text: string) {
+  return text.split(URL_RE).map((part, i) =>
+    /^https?:\/\//.test(part) ? (
+      <a key={i} href={part} target="_blank" rel="noreferrer" style={{ overflowWrap: 'anywhere' }}>
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  )
+}
+function extractUrls(text: string | null): string[] {
+  if (!text) return []
+  return [...new Set(text.match(URL_RE) ?? [])]
+}
+
 export function EventsPage() {
   const { user, profile } = useAuth()
   const [events, setEvents] = useState<SineEvent[] | null>(null)
@@ -401,7 +420,7 @@ export function EventsPage() {
                       src={e.poster_url ?? ''}
                       alt={`Poster ${e.title}`}
                       onError={() => setBrokenPosters((prev) => new Set(prev).add(e.id))}
-                      style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover' }}
+                      className="event-card-poster"
                     />
                   ) : (
                     <EventPosterPlaceholder />
@@ -446,7 +465,7 @@ export function EventsPage() {
                             src={w.poster_url ?? ''}
                             alt={`Poster ${w.title}`}
                             onError={() => setBrokenPosters((prev) => new Set(prev).add(`w-${w.id}`))}
-                            style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover' }}
+                            className="event-card-poster"
                           />
                         ) : (
                           <EventPosterPlaceholder />
@@ -590,6 +609,7 @@ export function EventDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [posterBroken, setPosterBroken] = useState(false)
+  const [posterPreviewOpen, setPosterPreviewOpen] = useState(false)
   // Edit/hapus acara (K7): hanya pembuat acara atau admin.
   const [editing, setEditing] = useState(false)
   const [editTitle, setEditTitle] = useState('')
@@ -658,6 +678,16 @@ export function EventDetailPage() {
       cancelled = true
     }
   }, [id, user])
+
+
+  useEffect(() => {
+    if (!posterPreviewOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPosterPreviewOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [posterPreviewOpen])
 
   if (loading) return <div className="page"><p className="muted">Memuat acara…</p></div>
   if (error) return <div className="page"><p className="error-box">{error}</p></div>
@@ -832,12 +862,28 @@ export function EventDetailPage() {
     <div className="page">
       <Link to="/acara" className="back-link">← Semua Acara</Link>
       {currentEvent.poster_url && !posterBroken ? (
-        <img
-          src={currentEvent.poster_url}
-          alt={`Poster ${currentEvent.title}`}
-          onError={() => setPosterBroken(true)}
-          style={{ width: '100%', display: 'block', aspectRatio: '16/9', objectFit: 'cover', borderRadius: 'var(--radius)' }}
-        />
+        <figure className="event-poster-figure">
+          <button
+            type="button"
+            className="event-poster-btn"
+            onClick={() => setPosterPreviewOpen(true)}
+            aria-label={`Pratinjau poster ${currentEvent.title} ukuran penuh`}
+          >
+            <img
+              src={currentEvent.poster_url}
+              alt={`Poster ${currentEvent.title}`}
+              onError={() => setPosterBroken(true)}
+              className="event-poster-img"
+            />
+            <span className="event-poster-hint">Ketuk poster untuk pratinjau penuh</span>
+          </button>
+          <figcaption className="muted event-poster-caption">
+            Poster resmi penyelenggara, ditampilkan utuh tanpa dipotong.{' '}
+            <a href={currentEvent.poster_url} target="_blank" rel="noreferrer">
+              Buka poster ukuran penuh
+            </a>
+          </figcaption>
+        </figure>
       ) : (
         <div style={{ borderRadius: 'var(--radius)', overflow: 'hidden' }}>
           <EventPosterPlaceholder />
@@ -850,7 +896,7 @@ export function EventDetailPage() {
         {currentEvent.ends_at ? ` s.d. ${fmtDate(currentEvent.ends_at)}` : ''}
         {currentEvent.location ? ` · ${currentEvent.location}` : ''}
       </p>
-      <p>{currentEvent.description ?? ''}</p>
+      <p style={{ whiteSpace: 'pre-line', lineHeight: 1.65 }}>{linkifyText(currentEvent.description ?? '')}</p>
       {notice && <p className="notice-box">{notice}</p>}
 
       {canEditEvent && !editing && (
@@ -917,21 +963,91 @@ export function EventDetailPage() {
         </section>
       )}
 
-      {currentEvent.kind === 'external' && (
-        <p className="notice-box">
-          Acara ini diselenggarakan oleh {currentEvent.organizer ?? 'penyelenggara eksternal'}.
-          Pendaftaran hanya dilakukan di situs penyelenggara. SINEVERSE tidak membuka pendaftaran di aplikasi.
-          {currentEvent.official_link ? (
-            <>
-              {' '}
-              <a href={currentEvent.official_link} target="_blank" rel="noreferrer">Buka situs resmi penyelenggara</a>
-            </>
-          ) : (
-            ' Tautan pendaftaran belum tersedia.'
-          )}
-        </p>
-      )}
+      {currentEvent.kind === 'external' && (() => {
+        const isFsin = currentEvent.title.includes('FSIN 2027')
+        const descUrls = extractUrls(currentEvent.description).filter(
+          (u) => u !== currentEvent.official_link,
+        )
+        return (
+          <>
+            <section className="section event-action-panel" aria-label="Tautan resmi acara">
+              <h2>Cek &amp; Daftar Langsung di Tautan Resmi</h2>
+              <p>
+                Acara ini diselenggarakan oleh {currentEvent.organizer ?? 'penyelenggara eksternal'}.
+                Pendaftaran dan pengiriman karya hanya dilakukan di situs penyelenggara —
+                SINEVERSE meneruskan informasinya supaya kamu tidak ketinggalan.
+              </p>
+              {isFsin && (
+                <p className="event-deadline">
+                  Batas kirim karya: <strong>3 Januari 2027</strong> · Gratis · Film fiksi 5–10 menit,
+                  boleh direkam pakai HP
+                </p>
+              )}
+              <div className="event-action-buttons">
+                {currentEvent.official_link && (
+                  <a
+                    className="btn btn-primary"
+                    href={currentEvent.official_link}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {isFsin ? 'Daftar & Kirim Karya di Situs Resmi' : 'Buka Situs Resmi Penyelenggara'}
+                  </a>
+                )}
+                {descUrls.map((u) => (
+                  <a key={u} className="btn btn-secondary" href={u} target="_blank" rel="noreferrer">
+                    {u.toLowerCase().includes('juknis')
+                      ? 'Baca Petunjuk Teknis (Juknis)'
+                      : 'Buka Tautan Pendukung'}
+                  </a>
+                ))}
+              </div>
+              <ul className="event-link-list">
+                {currentEvent.official_link && (
+                  <li>
+                    Formulir resmi:{' '}
+                    <a href={currentEvent.official_link} target="_blank" rel="noreferrer">
+                      {currentEvent.official_link}
+                    </a>
+                  </li>
+                )}
+                {descUrls.map((u) => (
+                  <li key={u}>
+                    {u.toLowerCase().includes('juknis') ? 'Petunjuk teknis: ' : 'Tautan pendukung: '}
+                    <a href={u} target="_blank" rel="noreferrer">{u}</a>
+                  </li>
+                ))}
+              </ul>
+              {!currentEvent.official_link && descUrls.length === 0 && (
+                <p className="muted">Tautan pendaftaran belum tersedia.</p>
+              )}
+            </section>
 
+            <section className="section event-support-box" aria-label="Penyemangat dari SINEVERSE">
+              <h2>Penyemangat dari SINEVERSE</h2>
+              {isFsin ? (
+                <p>
+                  Kamu bisa, Sineas. Jangan tunggu kamera mahal untuk mulai — film 5–10 menit
+                  dari HP di rumah pun layak dikirim, asal ceritanya jujur dan selesai. Angkat
+                  tema inklusi dari sekitarmu dengan hormat, cek juknisnya baik-baik, lalu kirim
+                  sebelum 3 Januari 2027. Kalah atau menang, karya yang selesai adalah langkah
+                  pertamamu sebagai sineas. SINEVERSE mendukungmu: satu per satu, untuk pelajar
+                  Indonesia.
+                </p>
+              ) : (
+                <p>
+                  Kamu bisa, Sineas. Jangan tunggu alat mahal untuk mulai — karya dari HP di
+                  rumah pun layak dikirim, asal ceritanya jujur dan selesai. Baca ketentuannya
+                  baik-baik, siapkan karyamu, dan berani tampil. SINEVERSE mendukungmu: satu
+                  per satu, untuk pelajar Indonesia.
+                </p>
+              )}
+            </section>
+          </>
+        )
+      })()}
+
+      {(sessions.length > 0 || currentEvent.kind === 'internal' || canEditEvent) && (
       <section className="section">
         <h2>Rundown / Sesi</h2>
         {sessions.length === 0 ? (
@@ -981,6 +1097,7 @@ export function EventDetailPage() {
           </form>
         )}
       </section>
+      )}
 
       {currentEvent.kind === 'internal' && (
         <section className="section">
@@ -1008,6 +1125,40 @@ export function EventDetailPage() {
             <p className="muted"><Link to="/login">Masuk</Link> untuk mendaftar acara.</p>
           )}
         </section>
+      )}
+
+      {posterPreviewOpen && currentEvent.poster_url && (
+        <div
+          className="event-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Pratinjau poster ${currentEvent.title}`}
+          onClick={() => setPosterPreviewOpen(false)}
+        >
+          <button
+            type="button"
+            className="event-lightbox-close"
+            onClick={() => setPosterPreviewOpen(false)}
+            aria-label="Tutup pratinjau poster"
+          >
+            ✕ Tutup
+          </button>
+          <img
+            src={currentEvent.poster_url}
+            alt={`Poster ${currentEvent.title} ukuran penuh`}
+            className="event-lightbox-img"
+            onClick={(e) => e.stopPropagation()}
+          />
+          <a
+            className="event-lightbox-open"
+            href={currentEvent.poster_url}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => e.stopPropagation()}
+          >
+            Buka poster ukuran penuh di tab baru
+          </a>
+        </div>
       )}
     </div>
   )
