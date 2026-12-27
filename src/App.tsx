@@ -6,6 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import Layout from './components/Layout'
 import ProtectedRoute, { RoleRoute } from './components/ProtectedRoute'
 import FounderViewOnly from './components/FounderViewOnly'
+import SmpConsentGate from './components/SmpConsentGate'
 import { AuthProvider } from './context/AuthContext'
 import HomePage from './pages/HomePage'
 
@@ -170,6 +171,10 @@ export default function App() {
         <ErrorBoundary>
         <Suspense fallback={<div className="page"><p className="muted">Memuat halaman…</p></div>}>
         <Routes>
+          {/* Ruang Naskah: shell mockup sendiri (sidebar/topbar sendiri),
+              di luar Layout platform — tanpa header/footer/FAB/nav bawah.
+              Gerbang izin SMP + Protected + FounderViewOnly tetap membungkus. */}
+          <Route path="ruang-naskah" element={<Protected><SmpConsentGate><FounderViewOnly><RuangNaskahPage /></FounderViewOnly></SmpConsentGate></Protected>} />
           <Route element={<Layout />}>
             <Route index element={<HomePage />} />
             <Route
@@ -280,7 +285,6 @@ export default function App() {
             <Route path="proyek/:id" element={<Protected><FounderViewOnly><ProjectDetailPage /></FounderViewOnly></Protected>} />
             {/* Project Team Chat (Fase 3, migrasi 068) — chat privat anggota proyek. */}
             <Route path="proyek/:id/chat" element={<Protected><FounderViewOnly><ProjectChatPage /></FounderViewOnly></Protected>} />
-            <Route path="ruang-naskah" element={<Protected><FounderViewOnly><RuangNaskahPage /></FounderViewOnly></Protected>} />
             <Route path="proyek-akhir" element={<FinalProjectsPage />} />
             <Route path="proyek-akhir/:id" element={<Protected><FinalProjectDetailPage /></Protected>} />
             <Route path="kru" element={<Protected><FounderViewOnly><CrewFinderPage /></FounderViewOnly></Protected>} />

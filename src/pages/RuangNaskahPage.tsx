@@ -4,14 +4,13 @@
 // komentar mentor terikat baris, riwayat versi, impor/ekspor
 // PDF/Word/Fountain, kirim ke Penugasan & Proyek Akhir, mode Cilik.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { isSmpStudent } from '../lib/childSafety'
 import { friendlyError } from '../lib/friendlyError'
 import { addSubmissionFiles, supabase, uploadFileToBucket } from '../lib/supabase'
 import {
   CILIK_TYPES,
-  ELEMENT_LABELS,
   MUDA_TYPES,
   TEMPLATES,
   buildScriptDocx,
@@ -58,6 +57,10 @@ interface AssignmentOption {
   lessonTitle: string
 }
 
+const CHIP_LABELS: Record<ElementType, string> = {
+  scene: 'Scene', action: 'Action', character: 'Tokoh',
+  dialogue: 'Dialog', parenthetical: '( )', transition: 'Transisi',
+}
 const localKey = (userId: string, id: string) => `ruang-naskah:${userId}:${id}`
 
 // Jawaban AI memakai markdown ringan (**tebal**, `kode`, ### judul).
@@ -100,7 +103,7 @@ export default function RuangNaskahPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [focusMode, setFocusMode] = useState(false)
   const [dark, setDark] = useState(false)
-  const [showActs, setShowActs] = useState(true)
+  const [showActs, setShowActs] = useState(false)
   const [fontScale, setFontScale] = useState(1)
   const [paper, setPaper] = useState<PaperSize>('A4')
   const [search, setSearch] = useState('')
@@ -118,7 +121,7 @@ export default function RuangNaskahPage() {
   const [finalProjects, setFinalProjects] = useState<{ id: string; title: string }[]>([])
   const [finalProjectId, setFinalProjectId] = useState('')
   const [busy, setBusy] = useState(false)
-  const [rightTab, setRightTab] = useState<RightTab>('mentor')
+  const [rightTab, setRightTab] = useState<RightTab>('asisten')
   const [aiMessages, setAiMessages] = useState<AiMessage[]>([])
   const [aiInput, setAiInput] = useState('')
   const [aiSending, setAiSending] = useState(false)
@@ -129,6 +132,8 @@ export default function RuangNaskahPage() {
   const aiInputRef = useRef<HTMLTextAreaElement | null>(null)
   const aiPanelRef = useRef<HTMLElement | null>(null)
   const [dragCardId, setDragCardId] = useState<string | null>(null)
+  const [drawer, setDrawer] = useState(false)
+  const [drawerQuery, setDrawerQuery] = useState('')
   const importRef = useRef<HTMLInputElement | null>(null)
   const elementRefs = useRef(new Map<string, HTMLTextAreaElement>())
   const saveTimer = useRef<number | null>(null)
@@ -985,423 +990,318 @@ export default function RuangNaskahPage() {
   }
 
   // ------------------------------------------------------------------ UI
-  if (!user) return <div className="page"><p className="muted">Masuk dulu untuk membuka Ruang Naskah.</p></div>
+  // Shell persis mockup v5 (27 Des 2026): sidebar navy + topbar + hero +
+  // bar proyek + tab pill + 3 kolom. Fitur di luar mockup (template,
+  // proyek lain, panel Adegan/Tokoh/Catatan, cari&ganti, statistik,
+  // pemeriksa) hidup di drawer dari search pill / ikon ☰ hero / Ctrl+K.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setDrawer(true)
+      }
+      if (e.key === 'Escape') setDrawer(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
-  const steps: { key: Step; label: string; sub: string }[] = [
-    { key: 'rencanakan', label: '1. Rencanakan', sub: 'Kartu Adegan' },
-    { key: 'tulis', label: '2. Tulis', sub: 'Format otomatis' },
-    { key: 'catatan', label: '3. Catatan Mentor', sub: 'Komentar & versi' },
-    { key: 'ekspor', label: '4. Ekspor', sub: 'PDF · Word · Kirim' },
+  if (!user) return <div className="rn-shell"><main className="rn-main"><p className="rn-muted">Masuk dulu untuk membuka Ruang Naskah.</p></main></div>
+
+  const steps: { key: Step; label: string; short: string }[] = [
+    { key: 'rencanakan', label: '1 · Rencanakan', short: '1 Rencana' },
+    { key: 'tulis', label: '2 · Tulis', short: '2 Tulis' },
+    { key: 'catatan', label: '3 · Catatan Mentor', short: '3 Catatan' },
+    { key: 'ekspor', label: '4 · Ekspor & Kirim', short: '4 Ekspor' },
   ]
+  const profileName = profile?.name || 'Siswa SINEVERSE'
+  const initials = profileName.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'S'
+  const jenjangLabel =
+    profile?.role === 'mentor' ? 'Mentor Sineas'
+    : profile?.role === 'admin' ? 'Admin'
+    : profile?.role === 'founder' ? 'Founder'
+    : cilik ? 'Sineas Cilik' : 'Sineas Muda'
+  const saveLabel =
+    !online || saveState === 'offline' ? 'Offline — tersimpan di perangkat'
+    : saveState === 'menyimpan' ? 'Menyimpan otomatis…'
+    : saveState === 'gagal' ? 'Tersimpan di perangkat, belum ke server'
+    : '✓ Tersimpan otomatis'
+  const progress = Math.min(100, Math.round((stats.pages / Math.max(1, targetPages)) * 100))
+  const templateLabel = TEMPLATES.find((t) => t.key === draft?.template)?.label ?? 'Naskah'
+  const unresolved = comments.filter((c) => !c.resolved).length
+  const notedIds = new Set(comments.filter((c) => !c.resolved && c.element_id).map((c) => c.element_id as string))
+  const q = drawerQuery.trim().toLowerCase()
+  const shownProjects = projects.filter((p) => !q || p.title.toLowerCase().includes(q))
+  const shownTemplates = TEMPLATES.filter(
+    (t) => (cilik ? t.key === 'cilik' || t.key === 'kosong' : t.key !== 'cilik')
+      && (!q || `${t.label} ${t.desc}`.toLowerCase().includes(q)),
+  )
+  const menu: { to: string; label: string; on?: boolean }[] = [
+    { to: '/', label: 'Beranda' },
+    { to: '/akademi', label: 'Akademi' },
+    { to: '/ruang-naskah', label: 'Ruang Naskah', on: true },
+    { to: '/komunitas', label: 'Komunitas' },
+    { to: '/acara', label: 'Acara' },
+    { to: '/pustaka', label: 'Pustaka' },
+    { to: '/profil', label: 'Profil Saya' },
+  ]
+  const babakName = (act: number) => (act === 1 ? 'BABAK 1 · PEMBUKA' : act === 2 ? 'BABAK 2 · KONFLIK' : 'BABAK 3 · PENUTUP')
 
   return (
-    <div className={`rn-page ${focusMode ? 'rn-focus' : ''}`}>
-      <header className="rn-hero">
-        <div className="rn-hero-row">
+    <div className={`rn-shell ${focusMode ? 'rn-focus' : ''}`}>
+      <aside className="rn-side">
+        <div className="rn-logochip">
+          <img className="i" src="./pwa-192x192.png" alt="Logo SINEVERSE" />
+          <img className="w" src="./logo-wordmark.svg" alt="SINEVERSE" />
+        </div>
+        <div className="rn-tag">Belajar film gratis untuk pelajar Indonesia</div>
+        <nav className="rn-menu" aria-label="Menu SINEVERSE">
+          {menu.map((m) => (
+            <Link key={m.label} to={m.to} className={m.on ? 'on' : ''} aria-current={m.on ? 'page' : undefined}>
+              <span className="dot" />{m.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="rn-free">
+          <h2>Gratis penuh</h2>
+          <div className="small">Tanpa watermark, tanpa batas proyek.</div>
+          <Link className="pill" to="/sineas-muda">Sineas Muda dibuka 1 Jan 2027</Link>
+        </div>
+      </aside>
+
+      <main className="rn-main">
+        <div className="rn-hptop">
+          <div className="rn-logochip">
+            <img className="i" src="./pwa-192x192.png" alt="Logo SINEVERSE" />
+            <img className="w" src="./logo-wordmark.svg" alt="SINEVERSE" />
+          </div>
+          <Link to="/profil" className="rn-prof">
+            <span className="rn-av">{initials}</span>
+            <span><b>{profileName}</b><span>{jenjangLabel}</span></span>
+          </Link>
+        </div>
+
+        <div className="rn-top">
+          <button type="button" className="rn-search" onClick={() => setDrawer(true)}>
+            <span>Cari naskah, proyek, atau template…</span><span>Ctrl + K</span>
+          </button>
+          <div className={`rn-saved ${online && saveState !== 'offline' ? '' : 'off'}`}>{saveLabel}</div>
+          <Link to="/profil" className="rn-prof">
+            <span className="rn-av">{initials}</span>
+            <span><b>{profileName}</b><span>{jenjangLabel}</span></span>
+          </Link>
+        </div>
+
+        <div className="rn-hero">
+          <button type="button" className="rn-hero-ic" aria-label="Buka menu proyek dan template" onClick={() => setDrawer(true)}>☰</button>
           <div>
             <h1>Ruang Naskah</h1>
-            <p>
-              Tulis naskah film dengan format standar yang merapikan dirinya sendiri.
-              Gratis penuh, tanpa watermark, tanpa batas proyek.
-            </p>
+            <p className="rn-hero-sub-long">Rencanakan, tulis, terima catatan mentor, lalu ekspor.</p>
+            <p className="rn-hero-sub-short">Rencanakan · Tulis · Catatan · Ekspor</p>
+            <p className="rn-hero-save">✓ Tersimpan otomatis · offline aman</p>
           </div>
-          <span className={`rn-save ${online && saveState !== 'offline' ? '' : 'off'}`}>
-            {!online || saveState === 'offline'
-              ? 'Offline — tersimpan di perangkat, sinkron saat online'
-              : saveState === 'menyimpan'
-                ? 'Menyimpan otomatis…'
-                : saveState === 'gagal'
-                  ? 'Tersimpan di perangkat, belum ke server'
-                  : 'Tersimpan otomatis'}
-          </span>
-        </div>
-      </header>
-
-      {notice && <div className={`rn-notice ${noticeErr ? 'err' : ''}`} role="status">{notice}</div>}
-
-      <h2 style={{ margin: '4px 0 8px' }}>Naskahku{profile?.role === 'mentor' ? ' & naskah siswa terbagi' : ''}</h2>
-      {loading ? (
-        <p className="rn-muted">Memuat naskah…</p>
-      ) : projects.length === 0 ? (
-        <p className="rn-muted">Belum ada naskah. Pilih template di bawah untuk mulai.</p>
-      ) : (
-        <div className="rn-projects">
-          {projects.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className={`rn-project ${draft?.id === p.id ? 'active' : ''}`}
-              onClick={() => openProject(p)}
-            >
-              <b>{p.title}</b>
-              <span>
-                {p.owner_id !== user.id ? 'Milik siswa · baca + catatan' : p.mode === 'cilik' ? 'Mode Sineas Cilik' : 'Sineas Muda'}
-                {' · '}
-                {scriptStats(p.elements).pages} halaman
-                {p.shared_with_mentor && p.owner_id === user.id ? ' · dibagikan ke mentor' : ''}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {profile?.role !== 'admin' && profile?.role !== 'founder' && (
-      <div className="rn-templates">
-        {TEMPLATES.filter((t) => (cilik ? t.key === 'cilik' || t.key === 'kosong' : t.key !== 'cilik')).map((t) => (
-          <button key={t.key} type="button" className="rn-template" onClick={() => void createProject(t.key)}>
-            <b>+ {t.label}</b>
-            <span>{t.desc}</span>
+          <div className="sp" />
+          <button type="button" className="rn-btn rn-btn-g rn-hero-export" disabled={!draft} onClick={() => setStep('ekspor')}>
+            Ekspor PDF · Word · Fountain
           </button>
-        ))}
-        <button type="button" className="rn-template" onClick={() => importRef.current?.click()}>
-          <b>Impor naskah lama</b>
-          <span>Fountain (.fountain), teks (.txt), atau Word (.docx).</span>
-        </button>
-        <input
-          ref={importRef}
-          type="file"
-          accept=".fountain,.txt,.docx"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) void importFile(f)
-            e.target.value = ''
-          }}
-        />
-      </div>
-      )}
-
-      {!draft ? (
-        <div className="rn-panel">
-          <h2>Mulai naskah pertamamu</h2>
-          <p className="rn-muted">
-            Pilih template di atas. Kamu cukup menulis isinya — font Courier 12, margin, posisi
-            dialog, dan halaman judul diatur otomatis seperti software naskah profesional.
-          </p>
         </div>
-      ) : (
-        <>
-          <div className="rn-toolbar">
-            <input
-              className="rn-input"
-              style={{ maxWidth: 380, fontWeight: 800, fontSize: 18 }}
-              value={draft.title}
-              disabled={readonly}
-              maxLength={200}
-              onChange={(e) => updateDraft({ title: e.target.value })}
-              aria-label="Judul naskah"
-            />
-            <input
-              className="rn-input"
-              style={{ maxWidth: 240 }}
-              value={draft.author_name ?? ''}
-              disabled={readonly}
-              maxLength={200}
-              placeholder="Nama penulis"
-              onChange={(e) => updateDraft({ author_name: e.target.value })}
-              aria-label="Nama penulis"
-            />
-            {!readonly && (
+
+        {notice && <div className={`rn-notice ${noticeErr ? 'err' : ''}`} role="status">{notice}</div>}
+
+        {!draft ? (
+          <section className="rn-card rn-panel">
+            <h2>{loading ? 'Memuat naskah…' : 'Mulai naskah pertamamu'}</h2>
+            {!loading && (
               <>
-                <button
-                  type="button"
-                  className={`rn-btn ${draft.mode === 'cilik' ? 'on' : ''}`}
-                  onClick={() => updateDraft({ mode: draft.mode === 'cilik' ? 'muda' : 'cilik' })}
-                >
-                  Mode Cilik 4 elemen: {draft.mode === 'cilik' ? 'Aktif' : 'Nonaktif'}
-                </button>
-                <button type="button" className="rn-btn danger" onClick={() => void deleteProject()}>
-                  Hapus naskah
-                </button>
-              </>
-            )}
-            {readonly && <span className="rn-save">Mode mentor: baca + beri catatan, teks siswa tidak bisa diubah</span>}
-          </div>
-
-          <div className="rn-steps-row">
-            <nav className="rn-steps" aria-label="Langkah Ruang Naskah">
-              {steps.map((s) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  className={`rn-step ${step === s.key ? 'active' : ''}`}
-                  onClick={() => setStep(s.key)}
-                >
-                  {s.label}
-                  <small>{s.sub}</small>
-                </button>
-              ))}
-            </nav>
-            <button type="button" className="rn-btn navy rn-ai-open" onClick={openAsisten}>
-              ✦ Asisten Naskah
-            </button>
-          </div>
-
-          {step === 'rencanakan' && (
-            <section>
-              <p className="rn-muted">
-                Susun ceritamu per babak dulu. Geser kartu untuk mengubah urutan, lalu ketuk
-                “Jadikan Adegan” untuk memasukkannya ke naskah.
-              </p>
-              <div className="rn-cards">
-                {([1, 2, 3] as const).map((act) => (
-                  <div key={act} className={`rn-actcol a${act}`}>
-                    <h3>Babak {act}{act === 1 ? ' — Awal' : act === 2 ? ' — Tengah' : ' — Akhir'}</h3>
-                    {draft.cards.filter((c) => c.act === act).map((c) => (
-                      <article
-                        key={c.id}
-                        className="rn-card"
-                        draggable={!readonly}
-                        onDragStart={() => setDragCardId(c.id)}
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={() => {
-                          if (!dragCardId || dragCardId === c.id) return
-                          const next = [...draft.cards]
-                          const from = next.findIndex((x) => x.id === dragCardId)
-                          const to = next.findIndex((x) => x.id === c.id)
-                          const [moved] = next.splice(from, 1)
-                          next.splice(to, 0, { ...moved, act: c.act })
-                          setCards(next)
-                          setDragCardId(null)
-                        }}
-                      >
-                        <input
-                          value={c.title}
-                          disabled={readonly}
-                          placeholder="Judul adegan"
-                          onChange={(e) => patchCard(c.id, { title: e.target.value })}
-                          aria-label="Judul kartu adegan"
-                        />
-                        <textarea
-                          value={c.summary}
-                          disabled={readonly}
-                          placeholder="Apa yang terjadi di adegan ini?"
-                          onChange={(e) => patchCard(c.id, { summary: e.target.value })}
-                          aria-label="Ringkasan kartu adegan"
-                        />
-                        {!readonly && (
-                          <div className="rn-card-actions">
-                            <button type="button" className="rn-btn primary" onClick={() => cardToScene(c)}>
-                              Jadikan Adegan
-                            </button>
-                            <button type="button" className="rn-btn" onClick={() => moveCard(c.id, -1)}>Naik</button>
-                            <button type="button" className="rn-btn" onClick={() => moveCard(c.id, 1)}>Turun</button>
-                            <select
-                              className="rn-select"
-                              style={{ width: 'auto', padding: '6px 8px' }}
-                              value={c.act}
-                              onChange={(e) => patchCard(c.id, { act: Number(e.target.value) as 1 | 2 | 3 })}
-                              aria-label="Babak kartu"
-                            >
-                              <option value={1}>Babak 1</option>
-                              <option value={2}>Babak 2</option>
-                              <option value={3}>Babak 3</option>
-                            </select>
-                            <button
-                              type="button"
-                              className="rn-btn danger"
-                              onClick={() => setCards(draft.cards.filter((x) => x.id !== c.id))}
-                            >
-                              Hapus
-                            </button>
-                          </div>
-                        )}
-                      </article>
-                    ))}
-                    {!readonly && (
-                      <button
-                        type="button"
-                        className="rn-btn"
-                        onClick={() => setCards([...draft.cards, makeCard(act, '', '')])}
-                      >
-                        + Kartu Babak {act}
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {step === 'tulis' && (
-            <div className="rn-grid">
-              <aside className="rn-panel rn-side">
-                <div className="rn-tabs">
-                  {(['adegan', 'tokoh', 'catatan'] as PanelTab[]).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      className={`rn-tab ${panelTab === t ? 'active' : ''}`}
-                      onClick={() => setPanelTab(t)}
-                    >
-                      {t === 'adegan' ? 'Adegan' : t === 'tokoh' ? 'Tokoh' : 'Catatan'}
+                <p className="rn-muted">
+                  Pilih template. Kamu cukup menulis isinya — font Courier 12, margin, posisi
+                  dialog, dan halaman judul diatur otomatis seperti software naskah profesional.
+                </p>
+                <div className="rn-templates">
+                  {shownTemplates.map((t) => (
+                    <button key={t.key} type="button" className="rn-template" onClick={() => void createProject(t.key)}>
+                      <b>+ {t.label}</b><span>{t.desc}</span>
                     </button>
                   ))}
+                  <button type="button" className="rn-template" onClick={() => importRef.current?.click()}>
+                    <b>Impor naskah lama</b><span>Fountain (.fountain), teks (.txt), atau Word (.docx).</span>
+                  </button>
                 </div>
-                {panelTab === 'adegan' && (
-                  <div className="rn-list">
-                    {draft.elements.filter((e) => e.type === 'scene').length === 0 && (
-                      <p className="rn-muted">Belum ada adegan. Tambahkan baris Kepala Adegan.</p>
-                    )}
-                    {draft.elements.filter((e) => e.type === 'scene').map((e, i) => (
-                      <button key={e.id} type="button" className="rn-list-item" onClick={() => focusElement(e.id)}>
-                        {i + 1}. {e.text.trim() || '(kepala adegan kosong)'}
-                        <small>Babak {e.act}</small>
+              </>
+            )}
+          </section>
+        ) : (
+          <>
+            <div className="rn-card rn-proj">
+              <div className="thumb"><img src="./pwa-192x192.png" alt="" /></div>
+              <div className="rn-proj-main">
+                <input
+                  className="rn-proj-title"
+                  value={draft.title}
+                  disabled={readonly}
+                  maxLength={200}
+                  onChange={(e) => updateDraft({ title: e.target.value })}
+                  aria-label="Judul naskah"
+                />
+                <div className="meta">
+                  <span className="tagchip">{templateLabel}</span>
+                  <span className="tagchip draft">{draft.shared_with_mentor ? 'Dibagikan' : 'Draft'}</span>
+                  <span className="small rn-proj-by">oleh {author} · Mentor Sineas</span>
+                  <span className="small rn-proj-by-short">{templateLabel} · {draft.shared_with_mentor ? 'Dibagikan' : 'Draft'} · Mentor Sineas</span>
+                </div>
+              </div>
+              <div className="rn-prog">
+                <div className="row"><span className="small rn-prog-label">Progress naskah</span><b>{progress}%</b></div>
+                <div className="rn-bar"><i style={{ width: `${progress}%` }} /></div>
+              </div>
+            </div>
+
+            <div className="rn-tabs">
+              {steps.map((s) => (
+                <button key={s.key} type="button" className={`rn-tab ${step === s.key ? 'on' : ''}`} onClick={() => setStep(s.key)}>
+                  <span className="rn-tab-long">{s.label}</span><span className="rn-tab-short">{s.short}</span>
+                </button>
+              ))}
+              <div className="sp" />
+              <button type="button" className="rn-aibtn" onClick={openAsisten}><span className="spark">✦</span> Asisten Naskah</button>
+              <button type="button" className="rn-btn rn-btn-w" onClick={() => setStep('catatan')}>Riwayat Versi</button>
+              <button
+                type="button"
+                className="rn-btn rn-btn-g"
+                onClick={() => (readonly || draft.shared_with_mentor ? setStep('catatan') : void shareToMentor())}
+              >
+                Minta Catatan
+              </button>
+            </div>
+
+            {step === 'rencanakan' && (
+              <section>
+                <p className="rn-muted rn-plan-intro">
+                  Susun ceritamu per babak dulu. Geser kartu untuk mengubah urutan, lalu ketuk
+                  “Jadikan Adegan” untuk memasukkannya ke naskah.
+                </p>
+                <div className="rn-cards">
+                  {([1, 2, 3] as const).map((act) => (
+                    <div key={act} className={`rn-actcol a${act}`}>
+                      <div className={`rn-babak b${act}`}>{babakName(act)}</div>
+                      {draft.cards.filter((c) => c.act === act).map((c) => (
+                        <article
+                          key={c.id}
+                          className="rn-scenecard"
+                          draggable={!readonly}
+                          onDragStart={() => setDragCardId(c.id)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={() => {
+                            if (!dragCardId || dragCardId === c.id) return
+                            const next = [...draft.cards]
+                            const from = next.findIndex((x) => x.id === dragCardId)
+                            const to = next.findIndex((x) => x.id === c.id)
+                            const [moved] = next.splice(from, 1)
+                            next.splice(to, 0, { ...moved, act: c.act })
+                            setCards(next)
+                            setDragCardId(null)
+                          }}
+                        >
+                          <input value={c.title} disabled={readonly} placeholder="Judul adegan"
+                            onChange={(e) => patchCard(c.id, { title: e.target.value })} aria-label="Judul kartu adegan" />
+                          <textarea value={c.summary} disabled={readonly} placeholder="Apa yang terjadi di adegan ini?"
+                            onChange={(e) => patchCard(c.id, { summary: e.target.value })} aria-label="Ringkasan kartu adegan" />
+                          {!readonly && (
+                            <div className="rn-card-actions">
+                              <button type="button" className="rn-btn rn-btn-g sm" onClick={() => cardToScene(c)}>Jadikan Adegan</button>
+                              <button type="button" className="rn-btn rn-btn-w sm" onClick={() => moveCard(c.id, -1)}>Naik</button>
+                              <button type="button" className="rn-btn rn-btn-w sm" onClick={() => moveCard(c.id, 1)}>Turun</button>
+                              <select className="rn-select sm" value={c.act}
+                                onChange={(e) => patchCard(c.id, { act: Number(e.target.value) as 1 | 2 | 3 })} aria-label="Babak kartu">
+                                <option value={1}>Babak 1</option><option value={2}>Babak 2</option><option value={3}>Babak 3</option>
+                              </select>
+                              <button type="button" className="rn-btn rn-btn-w sm danger"
+                                onClick={() => setCards(draft.cards.filter((x) => x.id !== c.id))}>Hapus</button>
+                            </div>
+                          )}
+                        </article>
+                      ))}
+                      {!readonly && (
+                        <button type="button" className="rn-btn rn-btn-w" onClick={() => setCards([...draft.cards, makeCard(act, '', '')])}>
+                          + Kartu Babak {act}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {step === 'tulis' && (
+              <div className="rn-cols">
+                <section className="rn-card rn-panel rn-col-cards">
+                  <div className="rn-phead">
+                    <h2>Kartu Adegan</h2>
+                    {!readonly && (
+                      <button type="button" className="rn-add"
+                        onClick={() => { setCards([...draft.cards, makeCard(1, '', '')]); setStep('rencanakan') }}>
+                        + Tambah
                       </button>
-                    ))}
+                    )}
                   </div>
-                )}
-                {panelTab === 'tokoh' && (
-                  <>
-                    <div className="rn-list">
-                      {characters.length === 0 && <p className="rn-muted">Tokoh muncul otomatis dari baris Tokoh.</p>}
-                      {characters.map((c) => (
-                        <div key={c.name} className="rn-list-item">
-                          <b>{c.name}</b>
-                          <small>{c.dialogues} dialog</small>
-                        </div>
+                  {draft.cards.length === 0 && <p className="rn-muted">Belum ada kartu. Ketuk + Tambah untuk merencanakan adegan.</p>}
+                  {([1, 2, 3] as const).map((act) => {
+                    const cards = draft.cards.filter((c) => c.act === act)
+                    if (!cards.length) return null
+                    return (
+                      <div key={act} className="rn-babak-group">
+                        <div className={`rn-babak b${act}`}>{babakName(act)}</div>
+                        {cards.map((c, i) => (
+                          <button key={c.id} type="button" className="rn-scene" onClick={() => setStep('rencanakan')}>
+                            <span className="rn-scene-txt">
+                              <span className={`rn-babak b${act} rn-scene-babak`}>BABAK {act}</span>
+                              <b>{act}.{i + 1} {c.title || '(tanpa judul)'}</b>
+                              {c.summary && <span className="rn-scene-sum">{c.summary}</span>}
+                            </span>
+                            <span className="rn-scene-chev">›</span>
+                          </button>
+                        ))}
+                      </div>
+                    )
+                  })}
+                </section>
+
+                <section className="rn-card rn-panel rn-editor">
+                  <div className="rn-edhead">
+                    <span className="small"><b>Courier 12</b> · format otomatis<span className="rn-edhead-long"> · 1 halaman ≈ 1 menit</span></span>
+                    <span className="rn-label-babak">Babak {selected?.act ?? 1}</span>
+                  </div>
+                  {!readonly && (
+                    <div className="rn-chips" aria-label="Format baris">
+                      {types.map((t) => (
+                        <button key={t} type="button" className={`rn-chip ${selected?.type === t ? 'on' : ''}`}
+                          onClick={() => selected && patchElement(selected.id, { type: t })}>
+                          {CHIP_LABELS[t]}
+                        </button>
                       ))}
                     </div>
-                    {!readonly && characters.length > 0 && (
-                      <>
-                        <label className="rn-label">Ganti nama tokoh sekaligus</label>
-                        <select className="rn-select" value={renameFrom} onChange={(e) => setRenameFrom(e.target.value)}>
-                          <option value="">Pilih tokoh…</option>
-                          {characters.map((c) => (
-                            <option key={c.name} value={c.name}>{c.name}</option>
-                          ))}
-                        </select>
-                        <input
-                          className="rn-input"
-                          style={{ marginTop: 8 }}
-                          value={renameTo}
-                          placeholder="Nama baru"
-                          onChange={(e) => setRenameTo(e.target.value)}
-                        />
-                        <button type="button" className="rn-btn primary" style={{ marginTop: 8 }} onClick={doRenameCharacter}>
-                          Ganti di semua baris
-                        </button>
-                      </>
-                    )}
-                  </>
-                )}
-                {panelTab === 'catatan' && (
-                  <>
-                    <p className="rn-muted">Catatan bebas untuk dirimu: ide, riset, pengingat revisi.</p>
-                    <textarea
-                      className="rn-textarea"
-                      rows={12}
-                      value={draft.notes}
-                      disabled={readonly}
-                      placeholder="Tulis catatanmu di sini…"
-                      onChange={(e) => updateDraft({ notes: e.target.value })}
-                    />
-                  </>
-                )}
-                <label className="rn-label">Cari &amp; ganti</label>
-                <input className="rn-input" value={search} placeholder="Kata dicari" onChange={(e) => setSearch(e.target.value)} />
-                <input
-                  className="rn-input"
-                  style={{ marginTop: 8 }}
-                  value={replace}
-                  placeholder="Diganti menjadi"
-                  onChange={(e) => setReplace(e.target.value)}
-                />
-                <button type="button" className="rn-btn" style={{ marginTop: 8 }} disabled={readonly} onClick={doSearchReplace}>
-                  Ganti semua
-                </button>
-              </aside>
-
-              <section>
-                <div className="rn-stats">
-                  <div className="rn-stat"><b>{stats.pages}</b><span>Halaman</span></div>
-                  <div className="rn-stat"><b>±{stats.minutes}</b><span>Menit film</span></div>
-                  <div className="rn-stat"><b>{stats.scenes}</b><span>Adegan</span></div>
-                  <div className="rn-stat"><b>{stats.words}</b><span>Kata</span></div>
-                </div>
-                <div className="rn-toolbar">
-                  <label className="rn-muted">
-                    Target hari ini{' '}
-                    <input
-                      type="number"
-                      min={1}
-                      max={120}
-                      value={targetPages}
-                      style={{ width: 64 }}
-                      className="rn-input"
-                      onChange={(e) => setTargetPages(Math.max(1, Number(e.target.value) || 1))}
-                    />{' '}
-                    halaman
-                  </label>
-                  <button type="button" className={`rn-btn ${focusMode ? 'on' : ''}`} onClick={() => setFocusMode(!focusMode)}>
-                    Mode Fokus
-                  </button>
-                  <button type="button" className={`rn-btn ${dark ? 'on' : ''}`} onClick={() => setDark(!dark)}>
-                    Mode Gelap
-                  </button>
-                  <button type="button" className={`rn-btn ${showActs ? 'on' : ''}`} onClick={() => setShowActs(!showActs)}>
-                    Penanda Babak
-                  </button>
-                  <button type="button" className="rn-btn" onClick={() => setFontScale(Math.max(0.85, fontScale - 0.1))}>A−</button>
-                  <button type="button" className="rn-btn" onClick={() => setFontScale(Math.min(1.5, fontScale + 0.1))}>A+</button>
-                </div>
-                <div className="rn-progress" aria-label="Kemajuan target">
-                  <i style={{ width: `${Math.min(100, (stats.pages / targetPages) * 100)}%` }} />
-                </div>
-                <p className="rn-muted">
-                  {stats.pages} dari {targetPages} halaman target. Tekan Enter untuk baris berikutnya,
-                  Shift+Enter untuk baris baru di dalam baris yang sama.
-                </p>
-
-                {!readonly && (
-                  <div className="rn-chips sticky" aria-label="Format baris">
-                    {types.map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        className={`rn-chip ${selected?.type === t ? 'active' : ''}`}
-                        onClick={() => selected && patchElement(selected.id, { type: t })}
-                      >
-                        {ELEMENT_LABELS[t]}
-                      </button>
-                    ))}
-                    <button type="button" className="rn-chip" onClick={() => addElementAfter(selected?.id ?? null)}>
-                      + Baris
-                    </button>
-                  </div>
-                )}
-                <button type="button" className="rn-ai-cta-mobile" onClick={openAsisten}>
-                  ✦ Tanya Asisten Naskah
-                </button>
-                {!readonly && suggestions.length > 0 && (
-                  <div className="rn-chips" aria-label="Saran otomatis">
-                    <span className="rn-muted" style={{ alignSelf: 'center' }}>Saran:</span>
-                    {suggestions.map((s) => (
-                      <button key={s} type="button" className="rn-chip" onClick={() => applySuggestion(s)}>
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                <div className="rn-paper-wrap">
-                  <div className={`rn-paper ${dark ? 'dark' : ''}`} style={{ fontSize: `${16 * fontScale}px` }}>
+                  )}
+                  {!readonly && suggestions.length > 0 && (
+                    <div className="rn-auto" aria-label="Saran otomatis">
+                      <span>Autocomplete:</span>
+                      {suggestions.map((s, i) => (
+                        <span key={s} className="rn-auto-item">
+                          {i > 0 && <span className="rn-auto-dot">·</span>}
+                          <button type="button" onClick={() => applySuggestion(s)}>{s}</button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className={`rn-paper ${dark ? 'dark' : ''}`} style={{ fontSize: `${15.5 * fontScale}px` }}>
                     {draft.elements.map((e) => (
-                      <div
-                        key={e.id}
-                        className={`rn-el ${e.type} ${showActs ? `act${e.act}` : 'noact'} ${selected?.id === e.id ? 'selected' : ''}`}
-                        onClick={() => setSelectedId(e.id)}
-                      >
+                      <div key={e.id}
+                        className={`rn-el ${e.type} ${showActs ? `act${e.act}` : 'noact'} ${selected?.id === e.id ? 'selected' : ''} ${notedIds.has(e.id) ? 'hl' : ''}`}
+                        onClick={() => setSelectedId(e.id)}>
                         {!readonly && (
                           <span className="rn-el-tools">
                             <button type="button" onClick={() => moveElement(e.id, -1)}>Naik</button>
                             <button type="button" onClick={() => moveElement(e.id, 1)}>Turun</button>
-                            <button
-                              type="button"
-                              onClick={() => patchElement(e.id, { act: ((e.act % 3) + 1) as 1 | 2 | 3 })}
-                            >
-                              Babak {e.act}
-                            </button>
+                            <button type="button" onClick={() => patchElement(e.id, { act: ((e.act % 3) + 1) as 1 | 2 | 3 })}>Babak {e.act}</button>
                             <button type="button" onClick={() => addElementAfter(e.id)}>+ Baris</button>
                             <button type="button" onClick={() => removeElement(e.id)}>Hapus</button>
                           </span>
@@ -1414,8 +1314,8 @@ export default function RuangNaskahPage() {
                           value={e.text}
                           disabled={readonly}
                           rows={Math.max(1, Math.ceil(Math.max(e.text.length, 1) / (e.type === 'dialogue' ? 34 : 58)))}
-                          placeholder={ELEMENT_LABELS[e.type]}
-                          aria-label={ELEMENT_LABELS[e.type]}
+                          placeholder={CHIP_LABELS[e.type]}
+                          aria-label={CHIP_LABELS[e.type]}
                           onFocus={() => setSelectedId(e.id)}
                           onChange={(ev) => patchElement(e.id, { text: ev.target.value })}
                           onKeyDown={(ev) => {
@@ -1429,334 +1329,302 @@ export default function RuangNaskahPage() {
                             }
                           }}
                         />
+                        {notedIds.has(e.id) && <span className="rn-note-badge">Catatan mentor</span>}
                       </div>
                     ))}
                   </div>
-                </div>
-              </section>
-
-              <aside className="rn-panel rn-side right" ref={aiPanelRef}>
-                <div className="rn-right-tabs" role="tablist" aria-label="Panel kanan">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={rightTab === 'mentor'}
-                    className={`rn-right-tab ${rightTab === 'mentor' ? 'active' : ''}`}
-                    onClick={() => setRightTab('mentor')}
-                  >
-                    Catatan Mentor
-                    {comments.filter((c) => !c.resolved).length > 0 && (
-                      <span className="rn-right-badge">
-                        {comments.filter((c) => !c.resolved).length}
-                      </span>
-                    )}
+                  <div className="rn-ketuk">Ketuk format, lalu tulis:</div>
+                  <button type="button" className="rn-aibtn rn-ai-wide" onClick={openAsisten}>
+                    <span className="spark">✦</span> Tanya Asisten Naskah
                   </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={rightTab === 'asisten'}
-                    className={`rn-right-tab ${rightTab === 'asisten' ? 'active' : ''}`}
-                    onClick={() => setRightTab('asisten')}
-                  >
-                    ✦ Asisten Naskah
-                  </button>
-                </div>
+                  <div className="rn-edfoot">
+                    <span><b>{stats.pages} halaman</b> · ±{stats.minutes} menit · {stats.words} kata · {stats.scenes} adegan</span>
+                    <span className="rn-edfoot-btns">
+                      <button type="button" className={focusMode ? 'on' : ''} onClick={() => setFocusMode(!focusMode)}>Mode Fokus</button>
+                      <span>·</span>
+                      <button type="button" className={dark ? 'on' : ''} onClick={() => setDark(!dark)}>Mode Gelap</button>
+                      <span>·</span>
+                      <span>{online ? 'Offline tersimpan' : 'Offline — tersimpan'}</span>
+                    </span>
+                  </div>
+                </section>
 
-                {rightTab === 'mentor' && (
-                  <>
-                    <div className="rn-mentor-summary">
-                      <p>
+                <section className="rn-card rn-panel rn-hp-mentor">
+                  <div className="rn-phead">
+                    <h2>Catatan Mentor</h2>
+                    {unresolved > 0 && <span className="rn-badge">{unresolved} baru</span>}
+                  </div>
+                  {comments.length === 0 ? (
+                    <p className="rn-muted">Belum ada catatan. Ketuk Minta Catatan supaya Mentor Sineas membaca naskahmu.</p>
+                  ) : (
+                    comments.slice(-2).map((c) => (
+                      <div key={c.id} className="rn-msg">
+                        <div className="who2">
+                          <span className="rn-av">M</span>
+                          <span><b>{authorNames[c.author_id] ?? 'Mentor Sineas'}</b>
+                            <span className="small">Adegan terikat baris · tanpa DM bebas</span></span>
+                        </div>
+                        <p>“{c.body}”</p>
+                        <span className={`rn-status ${c.resolved ? 'done' : ''}`}>{c.resolved ? 'Selesai' : 'Belum selesai'}</span>
+                      </div>
+                    ))
+                  )}
+                  <div className="rn-reply">
+                    <input className="rn-reply-in" value={commentBody} placeholder="Balas catatan mentor…"
+                      onChange={(e) => setCommentBody(e.target.value)} aria-label="Balas catatan mentor" />
+                    <button type="button" className="rn-btn rn-btn-g" disabled={busy || !commentBody.trim()} onClick={() => void addComment()}>Kirim</button>
+                  </div>
+                </section>
+
+                <section className="rn-card rn-panel rn-aipanel" ref={aiPanelRef}>
+                  <div className="rn-ptabs" role="tablist" aria-label="Panel kanan">
+                    <button type="button" role="tab" aria-selected={rightTab === 'mentor'}
+                      className={`rn-ptab ${rightTab === 'mentor' ? 'on' : ''}`} onClick={() => setRightTab('mentor')}>
+                      Catatan Mentor{unresolved > 0 && <span className="n">{unresolved}</span>}
+                    </button>
+                    <button type="button" role="tab" aria-selected={rightTab === 'asisten'}
+                      className={`rn-ptab ${rightTab === 'asisten' ? 'on' : ''}`} onClick={() => setRightTab('asisten')}>
+                      <span className="spark">✦</span> Asisten Naskah
+                    </button>
+                  </div>
+
+                  {rightTab === 'mentor' && (
+                    <div className="rn-mentor-pane">
+                      <div className="rn-ok">
                         <b>{comments.length} catatan mentor</b>
-                        {comments.length > 0 &&
-                          ` · ${comments.filter((c) => !c.resolved).length} belum selesai`}
-                      </p>
-                      <button type="button" className="rn-btn primary" onClick={() => setStep('catatan')}>
-                        Buka Catatan Mentor
-                      </button>
-                    </div>
-                    <h3>Pemeriksa Format</h3>
-                    {issues.length === 0 ? (
-                      <p className="rn-muted">Format naskahmu sudah rapi. Kerja bagus.</p>
-                    ) : (
-                      <div className="rn-list">
-                        {issues.map((issue, i) => (
-                          <button
-                            key={`${issue.elementId}-${i}`}
-                            type="button"
-                            className="rn-list-item rn-issue"
-                            onClick={() => issue.elementId && focusElement(issue.elementId)}
-                          >
-                            {issue.message}
-                          </button>
-                        ))}
+                        {comments.length > 0 && ` · ${unresolved} belum selesai`}
                       </div>
-                    )}
-                    <p className="rn-muted">
-                      Pemeriksa hanya menjelaskan. Kata-katamu tidak pernah diubah atau dituliskan oleh sistem.
-                    </p>
-                    <h3 style={{ marginTop: 18 }}>Format standar</h3>
-                    <p className="rn-muted">
-                      Courier 12 · margin kiri 1,5 inci · 1 halaman ≈ 1 menit film.
-                      Kamu tidak perlu mengatur font, ukuran, atau margin sendiri.
-                    </p>
-                  </>
-                )}
-
-                {rightTab === 'asisten' && (
-                  <div className="rn-ai">
-                    <div className="rn-ai-head">
-                      <span>AI di SINEBOT · chat bebas, tanya apa saja</span>
-                      <span className="rn-ai-free">Gratis</span>
-                    </div>
-
-                    {readonly && (
-                      <p className="rn-ai-note">Riwayat bantuan AI siswa (baca saja)</p>
-                    )}
-                    {!readonly && aiLocal && (
-                      <p className="rn-ai-note">
-                        Naskah ini belum tersimpan ke server. Tunggu tersimpan otomatis
-                        (atau kembali online) dulu, lalu Asisten Naskah bisa dipakai.
-                      </p>
-                    )}
-                    {!readonly && !aiLocal && !online && (
-                      <p className="rn-ai-note">
-                        Kamu sedang offline. Asisten Naskah butuh internet — naskahmu
-                        tetap tersimpan di perangkat dan sinkron saat online.
-                      </p>
-                    )}
-                    {!readonly && !aiConsent && (
-                      <div className="rn-ai-consent">
-                        <p>
-                          {aiCilik
-                            ? 'Pertanyaanmu dikirim ke penyedia AI gratis (lewat SINEBOT) supaya bisa dijawab. Untuk Sineas Cilik, Asisten hanya membantu istilah dan format — isi naskahmu tidak dikirim. Jangan tulis data pribadi.'
-                            : 'Pertanyaan dan isi naskahmu dikirim ke penyedia AI gratis (lewat SINEBOT) supaya bisa dijawab. Jangan tulis data pribadi.'}
-                        </p>
-                        <button type="button" className="rn-btn primary" onClick={acceptAiConsent}>
-                          Mengerti, mulai
-                        </button>
-                      </div>
-                    )}
-
-                    <div className="rn-ai-messages" ref={aiScrollRef} aria-live="polite">
-                      {aiMessages.length === 0 && !aiSending && (
-                        <p className="rn-muted">
-                          {readonly
-                            ? 'Siswa belum pernah memakai bantuan AI untuk naskah ini.'
-                            : 'Tanya apa saja soal naskahmu: tokoh pendiam, pembuka yang membosankan, istilah yang belum paham. Asisten membantumu berpikir — adegan dan dialog tetap kamu yang menulis.'}
-                        </p>
+                      {comments.slice(-3).map((c) => (
+                        <div key={c.id} className="rn-msg">
+                          <div className="who2">
+                            <span className="rn-av">M</span>
+                            <span><b>{authorNames[c.author_id] ?? 'Mentor Sineas'}</b>
+                              <span className="small">Terikat baris · tanpa DM bebas</span></span>
+                          </div>
+                          {c.quote && <p className="rn-quote">“{c.quote}”</p>}
+                          <p>{c.body}</p>
+                          <span className={`rn-status ${c.resolved ? 'done' : ''}`}>{c.resolved ? 'Selesai' : 'Belum selesai'}</span>
+                        </div>
+                      ))}
+                      <button type="button" className="rn-btn rn-btn-g" onClick={() => setStep('catatan')}>Buka Catatan Mentor</button>
+                      <h3>Pemeriksa Format</h3>
+                      {issues.length === 0 ? (
+                        <p className="rn-muted">Format naskahmu sudah rapi. Kerja bagus.</p>
+                      ) : (
+                        <div className="rn-list">
+                          {issues.map((issue, i) => (
+                            <button key={`${issue.elementId}-${i}`} type="button" className="rn-list-item rn-issue"
+                              onClick={() => issue.elementId && focusElement(issue.elementId)}>
+                              {issue.message}
+                            </button>
+                          ))}
+                        </div>
                       )}
-                      {aiMessages.map((m) => (
-                        <div key={m.id} className={`rn-ai-row ${m.role}`}>
-                          <div className={`rn-ai-bubble ${m.role}`}>
-                            {m.role === 'ai' && <span className="rn-ai-label">✦ Asisten Naskah</span>}
+                      <p className="rn-muted">
+                        Pemeriksa hanya menjelaskan. Kata-katamu tidak pernah diubah atau dituliskan oleh sistem.
+                        Courier 12 · margin kiri 1,5 inci · 1 halaman ≈ 1 menit film.
+                      </p>
+                    </div>
+                  )}
+
+                  {rightTab === 'asisten' && (
+                    <div className="rn-ai">
+                      <div className="rn-ai-sub">
+                        <span><b>AI di SINEBOT</b> · chat bebas, tanya apa saja</span>
+                        <span className="rn-free-ai">Gratis</span>
+                      </div>
+                      <div className="rn-aihead">
+                        <span className="rn-aiav">✦</span>
+                        <span><b>Asisten Naskah</b><span>AI di SINEBOT · chat bebas</span></span>
+                        <span className="rn-free-ai">Gratis</span>
+                      </div>
+                      {readonly && <p className="rn-ai-note-box">Riwayat bantuan AI siswa (baca saja)</p>}
+                      {!readonly && aiLocal && (
+                        <p className="rn-ai-note-box">Naskah ini belum tersimpan ke server. Tunggu tersimpan otomatis (atau kembali online) dulu, lalu Asisten Naskah bisa dipakai.</p>
+                      )}
+                      {!readonly && !aiLocal && !online && (
+                        <p className="rn-ai-note-box">Kamu sedang offline. Asisten Naskah butuh internet — naskahmu tetap tersimpan di perangkat dan sinkron saat online.</p>
+                      )}
+                      {!readonly && !aiConsent && (
+                        <div className="rn-ai-consent">
+                          <p>
+                            {aiCilik
+                              ? 'Pertanyaanmu dikirim ke penyedia AI gratis (lewat SINEBOT) supaya bisa dijawab. Untuk Sineas Cilik, Asisten hanya membantu istilah dan format — isi naskahmu tidak dikirim. Jangan tulis data pribadi.'
+                              : 'Pertanyaan dan isi naskahmu dikirim ke penyedia AI gratis (lewat SINEBOT) supaya bisa dijawab. Jangan tulis data pribadi.'}
+                          </p>
+                          <button type="button" className="rn-btn rn-btn-g" onClick={acceptAiConsent}>Mengerti, mulai</button>
+                        </div>
+                      )}
+                      <div className="rn-chat" ref={aiScrollRef} aria-live="polite">
+                        {aiMessages.length === 0 && !aiSending && (
+                          <p className="rn-muted">
+                            {readonly
+                              ? 'Siswa belum pernah memakai bantuan AI untuk naskah ini.'
+                              : 'Tanya apa saja soal naskahmu: tokoh pendiam, pembuka yang membosankan, istilah yang belum paham. Asisten membantumu berpikir — adegan dan dialog tetap kamu yang menulis.'}
+                          </p>
+                        )}
+                        {aiMessages.map((m) => (
+                          <div key={m.id} className={m.role === 'user' ? 'rn-bubble-me' : 'rn-bubble-ai'}>
+                            {m.role === 'ai' && (
+                              <span className="rn-who-ai"><span className="dotai">✦</span> ASISTEN NASKAH</span>
+                            )}
                             {m.role === 'ai' ? renderAiText(m.content) : <p>{m.content}</p>}
                             {m.role === 'ai' && m.kerangka && m.kerangka.length > 0 && !readonly && (
-                              <button
-                                type="button"
-                                className="rn-btn primary rn-ai-apply"
-                                onClick={() => applyKerangka(m.kerangka as KerangkaItem[])}
-                              >
+                              <button type="button" className="rn-pakai" onClick={() => applyKerangka(m.kerangka as KerangkaItem[])}>
                                 Pakai Kerangka Ini → Kartu Adegan
                               </button>
                             )}
                           </div>
-                        </div>
-                      ))}
-                      {aiSending && (
-                        <div className="rn-ai-row ai">
-                          <div className="rn-ai-bubble ai rn-ai-typing">
-                            Asisten Naskah sedang mengetik…
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {aiError && (
-                      <p className="rn-ai-error" role="alert">{aiError}</p>
-                    )}
-
-                    {!readonly && (
-                      <>
-                        <p className="rn-ai-shortcut-label">
-                          Jalan pintas — atau ketik pertanyaanmu sendiri di bawah
-                        </p>
-                        <div className="rn-ai-shortcuts">
-                          <button type="button" disabled={aiDisabled} onClick={() => aiShortcut('kerangka')}>
-                            ✦ Buat Kerangka Adegan
-                          </button>
-                          <button type="button" disabled={aiDisabled} onClick={() => aiShortcut('arah')}>
-                            Pilihan Arah Cerita
-                          </button>
-                          <button type="button" disabled={aiDisabled} onClick={() => aiShortcut('ejaan')}>
-                            Rapikan Ejaan &amp; Format
-                          </button>
-                          <button type="button" disabled={aiDisabled} onClick={() => aiShortcut('latihan')}>
-                            Contoh Latihan
-                          </button>
-                          <button type="button" disabled={aiDisabled} onClick={() => aiShortcut('struktur')}>
-                            Cek Struktur
-                          </button>
-                          <button type="button" disabled={aiDisabled} onClick={() => aiShortcut('istilah')}>
-                            Tanya Istilah
-                          </button>
-                        </div>
-                        <div className="rn-ai-composer">
-                          <textarea
-                            ref={aiInputRef}
-                            value={aiInput}
-                            disabled={aiDisabled}
-                            rows={2}
-                            maxLength={1000}
-                            placeholder="Tanya apa saja soal naskahmu…"
-                            aria-label="Tanya Asisten Naskah"
-                            onChange={(e) => setAiInput(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && !e.shiftKey) {
-                                e.preventDefault()
-                                sendAiFromInput()
-                              }
-                            }}
-                          />
-                          <button
-                            type="button"
-                            className="rn-ai-send"
-                            disabled={aiDisabled || aiInput.trim() === ''}
-                            aria-label="Kirim pertanyaan"
-                            onClick={sendAiFromInput}
-                          >
-                            ↑
-                          </button>
-                        </div>
-                      </>
-                    )}
-
-                    <p className="rn-ai-foot">
-                      Bantuan AI tercatat di riwayat — Mentor Sineas bisa melihatnya.
-                      AI tidak menuliskan adegan/dialog tugasmu (contoh latihan tidak
-                      untuk dikirim ke penugasan) dan bisa salah; penilaian tetap oleh
-                      Mentor Sineas.
-                      {aiQuota && (
+                        ))}
+                        {aiSending && <div className="rn-bubble-ai rn-typing">Asisten Naskah sedang mengetik…</div>}
+                      </div>
+                      {aiError && <p className="rn-ai-error" role="alert">{aiError}</p>}
+                      {!readonly && (
                         <>
-                          {' '}
-                          <b>
-                            Sisa bantuan AI hari ini: {aiQuota.remaining} dari {aiQuota.limit}
-                          </b>
+                          <div className="rn-scut-label"><b>Jalan pintas</b> — atau ketik pertanyaanmu sendiri di bawah</div>
+                          <div className="rn-scut-row">
+                            <div className="rn-scuts">
+                              <button type="button" className="rn-scut on" disabled={aiDisabled} onClick={() => aiShortcut('kerangka')}>✦ Buat Kerangka Adegan</button>
+                              <button type="button" className="rn-scut" disabled={aiDisabled} onClick={() => aiShortcut('arah')}>Pilihan Arah Cerita</button>
+                              <button type="button" className="rn-scut" disabled={aiDisabled} onClick={() => aiShortcut('ejaan')}>Rapikan Ejaan &amp; Format</button>
+                              <button type="button" className="rn-scut" disabled={aiDisabled} onClick={() => aiShortcut('latihan')}>Contoh Latihan</button>
+                              <button type="button" className="rn-scut" disabled={aiDisabled} onClick={() => aiShortcut('struktur')}>Cek Struktur</button>
+                              <button type="button" className="rn-scut" disabled={aiDisabled} onClick={() => aiShortcut('istilah')}>Tanya Istilah</button>
+                            </div>
+                            <div className="rn-scut-fade">›</div>
+                          </div>
+                          <div className="rn-chatbox">
+                            <textarea
+                              ref={aiInputRef}
+                              value={aiInput}
+                              disabled={aiDisabled}
+                              rows={1}
+                              maxLength={1000}
+                              placeholder="Tanya apa saja soal naskahmu…"
+                              aria-label="Tanya Asisten Naskah"
+                              onChange={(e) => setAiInput(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                  e.preventDefault()
+                                  sendAiFromInput()
+                                }
+                              }}
+                            />
+                            <button type="button" className="rn-send" disabled={aiDisabled || aiInput.trim() === ''}
+                              aria-label="Kirim pertanyaan" onClick={sendAiFromInput}>↑</button>
+                          </div>
                         </>
                       )}
-                    </p>
-                  </div>
-                )}
-              </aside>
-            </div>
-          )}
+                      <p className="rn-ai-note">
+                        <b>Bantuan AI tercatat di riwayat</b> — Mentor Sineas bisa melihatnya. AI tidak
+                        menuliskan adegan/dialog tugasmu (contoh latihan tidak untuk dikirim ke
+                        penugasan) dan bisa salah; penilaian tetap oleh <b>Mentor Sineas</b>.
+                        {aiQuota && <> <b>Sisa bantuan AI hari ini: {aiQuota.remaining} dari {aiQuota.limit}</b></>}
+                      </p>
+                    </div>
+                  )}
+                </section>
 
-          {step === 'catatan' && (
-            <div className="rn-grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
-              <section className="rn-panel">
-                <h2>Catatan Mentor</h2>
-                {!readonly && (
-                  <>
-                    <p className="rn-muted">
-                      Bagikan naskah supaya Mentor Sineas bisa membaca dan memberi catatan langsung
-                      di baris naskah. Tanpa DM bebas — aman untuk pelajar.
-                    </p>
-                    <button type="button" className="rn-btn primary" onClick={() => void shareToMentor()}>
-                      {draft.shared_with_mentor ? 'Matikan pembagian ke mentor' : 'Bagikan ke Mentor Sineas'}
+                <div className="rn-exports">
+                  <button type="button" className="rn-btn rn-btn-g" onClick={exportPdf}>Ekspor PDF</button>
+                  <button type="button" className="rn-btn rn-btn-w" onClick={exportDocx}>Word</button>
+                  <button type="button" className="rn-btn rn-btn-w" onClick={exportFountain}>Fountain</button>
+                </div>
+                <div className="rn-freebar">
+                  <b>Gratis penuh · tanpa watermark</b>
+                  <p>Sineas Muda dibuka 1 Jan 2027 · Satu per satu, untuk pelajar Indonesia.</p>
+                </div>
+              </div>
+            )}
+
+            {step === 'catatan' && (
+              <div className="rn-two">
+                <section className="rn-card rn-panel">
+                  <div className="rn-phead"><h2>Catatan Mentor</h2>{unresolved > 0 && <span className="rn-badge">{unresolved} baru</span>}</div>
+                  {!readonly && (
+                    <>
+                      <p className="rn-muted">
+                        Bagikan naskah supaya Mentor Sineas bisa membaca dan memberi catatan langsung
+                        di baris naskah. Tanpa DM bebas — aman untuk pelajar.
+                      </p>
+                      <button type="button" className="rn-btn rn-btn-g" onClick={() => void shareToMentor()}>
+                        {draft.shared_with_mentor ? 'Matikan pembagian ke mentor' : 'Bagikan ke Mentor Sineas'}
+                      </button>
+                    </>
+                  )}
+                  <label className="rn-label">Baris yang dipilih</label>
+                  <select className="rn-select" value={selected?.id ?? ''} onChange={(e) => setSelectedId(e.target.value)}>
+                    {draft.elements.map((e, i) => (
+                      <option key={e.id} value={e.id}>{i + 1}. {CHIP_LABELS[e.type]} — {e.text.trim().slice(0, 60) || '(kosong)'}</option>
+                    ))}
+                  </select>
+                  <label className="rn-label">{readonly ? 'Catatan mentor untuk baris ini' : 'Tulis catatan / balasan'}</label>
+                  <textarea className="rn-textarea" rows={4} value={commentBody}
+                    placeholder="Contoh: Dialog ini kuat, coba beri jeda sebelum kalimat terakhir."
+                    onChange={(e) => setCommentBody(e.target.value)} />
+                  <button type="button" className="rn-btn rn-btn-g" style={{ marginTop: 10 }} disabled={busy} onClick={() => void addComment()}>
+                    Simpan catatan di baris ini
+                  </button>
+                  <div className="rn-comment-list">
+                    {comments.length === 0 && <p className="rn-muted">Belum ada catatan.</p>}
+                    {comments.map((c) => (
+                      <article key={c.id} className="rn-msg">
+                        <div className="who2">
+                          <span className="rn-av">M</span>
+                          <span>
+                            <b>{authorNames[c.author_id] ?? (c.author_id === draft.owner_id ? 'Penulis' : 'Mentor Sineas')}</b>
+                            <span className="small">{new Date(c.created_at).toLocaleString('id-ID')}</span>
+                          </span>
+                        </div>
+                        {c.quote && <p className="rn-quote">“{c.quote}”</p>}
+                        <p>{c.body}</p>
+                        <span className={`rn-status ${c.resolved ? 'done' : ''}`}>{c.resolved ? 'Selesai' : 'Belum selesai'}</span>
+                        <div className="rn-card-actions">
+                          {c.element_id && (
+                            <button type="button" className="rn-btn rn-btn-w sm" onClick={() => focusElement(c.element_id as string)}>Lihat barisnya</button>
+                          )}
+                          <button type="button" className="rn-btn rn-btn-w sm" onClick={() => void toggleResolved(c)}>
+                            {c.resolved ? 'Buka lagi' : 'Tandai selesai'}
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="rn-card rn-panel">
+                  <h2>Riwayat Versi</h2>
+                  <p className="rn-muted">
+                    Snapshot tersimpan otomatis saat naskah dibagikan ke mentor atau dikirim ke
+                    Penugasan/Proyek Akhir. Kamu juga bisa menyimpan snapshot manual.
+                  </p>
+                  {!readonly && (
+                    <button type="button" className="rn-aibtn"
+                      onClick={() => void snapshot(`Snapshot ${new Date().toLocaleString('id-ID')}`).then((ok) => ok && say('Snapshot versi tersimpan.'))}>
+                      Simpan snapshot sekarang
                     </button>
-                  </>
-                )}
-                <label className="rn-label">Baris yang dipilih</label>
-                <select
-                  className="rn-select"
-                  value={selected?.id ?? ''}
-                  onChange={(e) => setSelectedId(e.target.value)}
-                >
-                  {draft.elements.map((e, i) => (
-                    <option key={e.id} value={e.id}>
-                      {i + 1}. {ELEMENT_LABELS[e.type]} — {e.text.trim().slice(0, 60) || '(kosong)'}
-                    </option>
-                  ))}
-                </select>
-                <label className="rn-label">{readonly ? 'Catatan mentor untuk baris ini' : 'Tulis catatan / balasan'}</label>
-                <textarea
-                  className="rn-textarea"
-                  rows={4}
-                  value={commentBody}
-                  placeholder="Contoh: Dialog ini kuat, coba beri jeda sebelum kalimat terakhir."
-                  onChange={(e) => setCommentBody(e.target.value)}
-                />
-                <button type="button" className="rn-btn primary" style={{ marginTop: 10 }} disabled={busy} onClick={() => void addComment()}>
-                  Simpan catatan di baris ini
-                </button>
-                <div style={{ marginTop: 18 }}>
-                  {comments.length === 0 && <p className="rn-muted">Belum ada catatan.</p>}
-                  {comments.map((c) => (
-                    <article key={c.id} className={`rn-comment ${c.resolved ? 'resolved' : ''}`}>
-                      <b>{authorNames[c.author_id] ?? (c.author_id === draft.owner_id ? 'Penulis' : 'Mentor Sineas')}</b>
-                      <span className="rn-muted">
-                        {' '}· {new Date(c.created_at).toLocaleString('id-ID')} · {c.resolved ? 'Selesai' : 'Belum selesai'}
-                      </span>
-                      {c.quote && <blockquote>“{c.quote}”</blockquote>}
-                      <p style={{ margin: '6px 0' }}>{c.body}</p>
-                      <div className="rn-card-actions">
-                        {c.element_id && (
-                          <button type="button" className="rn-btn" onClick={() => focusElement(c.element_id as string)}>
-                            Lihat barisnya
+                  )}
+                  <div className="rn-list" style={{ marginTop: 14 }}>
+                    {versions.length === 0 && <p className="rn-muted">Belum ada riwayat versi.</p>}
+                    {versions.map((v) => (
+                      <div key={v.id} className="rn-list-item">
+                        <b>{v.label}</b>
+                        <small>{new Date(v.created_at).toLocaleString('id-ID')} · {v.snapshot.elements.length} baris · {versionDiff(v)}</small>
+                        {!readonly && (
+                          <button type="button" className="rn-btn rn-btn-w sm" style={{ marginTop: 8 }} onClick={() => restoreVersion(v)}>
+                            Pulihkan versi ini
                           </button>
                         )}
-                        <button type="button" className="rn-btn" onClick={() => void toggleResolved(c)}>
-                          {c.resolved ? 'Buka lagi' : 'Tandai selesai'}
-                        </button>
                       </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            )}
 
-              <section className="rn-panel">
-                <h2>Riwayat Versi</h2>
-                <p className="rn-muted">
-                  Snapshot tersimpan otomatis saat naskah dibagikan ke mentor atau dikirim ke
-                  Penugasan/Proyek Akhir. Kamu juga bisa menyimpan snapshot manual.
-                </p>
-                {!readonly && (
-                  <button
-                    type="button"
-                    className="rn-btn navy"
-                    onClick={() =>
-                      void snapshot(`Snapshot ${new Date().toLocaleString('id-ID')}`).then(
-                        (ok) => ok && say('Snapshot versi tersimpan.'),
-                      )
-                    }
-                  >
-                    Simpan snapshot sekarang
-                  </button>
-                )}
-                <div className="rn-list" style={{ marginTop: 14 }}>
-                  {versions.length === 0 && <p className="rn-muted">Belum ada riwayat versi.</p>}
-                  {versions.map((v) => (
-                    <div key={v.id} className="rn-list-item">
-                      <b>{v.label}</b>
-                      <small>
-                        {new Date(v.created_at).toLocaleString('id-ID')} · {v.snapshot.elements.length} baris ·{' '}
-                        {versionDiff(v)}
-                      </small>
-                      {!readonly && (
-                        <button type="button" className="rn-btn" style={{ marginTop: 8 }} onClick={() => restoreVersion(v)}>
-                          Pulihkan versi ini
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            </div>
-          )}
-
-          {step === 'ekspor' && (
-            <section>
-              <div className="rn-grid" style={{ gridTemplateColumns: '340px minmax(0,1fr)' }}>
-                <aside className="rn-panel">
+            {step === 'ekspor' && (
+              <div className="rn-two rn-export-grid">
+                <aside className="rn-card rn-panel">
                   <h2>Ekspor &amp; Kirim</h2>
                   <label className="rn-label">Ukuran kertas</label>
                   <select className="rn-select" value={paper} onChange={(e) => setPaper(e.target.value as PaperSize)}>
@@ -1764,16 +1632,15 @@ export default function RuangNaskahPage() {
                     <option value="Letter">Letter</option>
                   </select>
                   <div className="rn-list" style={{ marginTop: 14 }}>
-                    <button type="button" className="rn-btn primary" onClick={exportPdf}>Ekspor PDF</button>
-                    <button type="button" className="rn-btn navy" onClick={exportDocx}>Ekspor Word (.docx)</button>
-                    <button type="button" className="rn-btn" onClick={exportFountain}>Ekspor Fountain</button>
-                    <button type="button" className="rn-btn" onClick={() => window.print()}>Pratinjau cetak</button>
+                    <button type="button" className="rn-btn rn-btn-g" onClick={exportPdf}>Ekspor PDF</button>
+                    <button type="button" className="rn-btn rn-btn-navy" onClick={exportDocx}>Ekspor Word (.docx)</button>
+                    <button type="button" className="rn-btn rn-btn-w" onClick={exportFountain}>Ekspor Fountain</button>
+                    <button type="button" className="rn-btn rn-btn-w" onClick={() => window.print()}>Pratinjau cetak</button>
                   </div>
                   <p className="rn-muted">
                     Semua ekspor gratis, tanpa watermark, lengkap dengan halaman judul otomatis:
                     judul, penulis, SINEVERSE, dan tanggal.
                   </p>
-
                   {profile?.role === 'siswa' && !readonly && (
                     <>
                       <h3 style={{ marginTop: 20 }}>Kirim ke Penugasan</h3>
@@ -1781,29 +1648,17 @@ export default function RuangNaskahPage() {
                       <select className="rn-select" value={assignmentId} onChange={(e) => setAssignmentId(e.target.value)}>
                         <option value="">Pilih penugasan…</option>
                         {assignments.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.courseTitle} — {a.title}
-                          </option>
+                          <option key={a.id} value={a.id}>{a.courseTitle} — {a.title}</option>
                         ))}
                       </select>
                       <label className="rn-label">Catatan proses</label>
-                      <textarea
-                        className="rn-textarea"
-                        rows={4}
-                        value={processNote}
+                      <textarea className="rn-textarea" rows={4} value={processNote}
                         placeholder="Ceritakan cara kamu menulis naskah ini (minimal 10 karakter)."
-                        onChange={(e) => setProcessNote(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        className="rn-btn primary"
-                        style={{ marginTop: 10 }}
-                        disabled={busy}
-                        onClick={() => void sendToAssignment()}
-                      >
+                        onChange={(e) => setProcessNote(e.target.value)} />
+                      <button type="button" className="rn-btn rn-btn-g" style={{ marginTop: 10 }} disabled={busy}
+                        onClick={() => void sendToAssignment()}>
                         Kirim PDF naskah ke Penugasan
                       </button>
-
                       <h3 style={{ marginTop: 20 }}>Kirim ke Proyek Akhir</h3>
                       <label className="rn-label">Proyek Akhir tujuan</label>
                       <select className="rn-select" value={finalProjectId} onChange={(e) => setFinalProjectId(e.target.value)}>
@@ -1812,19 +1667,13 @@ export default function RuangNaskahPage() {
                           <option key={f.id} value={f.id}>{f.title}</option>
                         ))}
                       </select>
-                      <button
-                        type="button"
-                        className="rn-btn navy"
-                        style={{ marginTop: 10 }}
-                        disabled={busy}
-                        onClick={() => void sendToFinalProject()}
-                      >
+                      <button type="button" className="rn-btn rn-btn-navy" style={{ marginTop: 10 }} disabled={busy}
+                        onClick={() => void sendToFinalProject()}>
                         Kaitkan naskah ke Proyek Akhir
                       </button>
                     </>
                   )}
                 </aside>
-
                 <div>
                   <p className="rn-muted">Pratinjau cetak {paper} — halaman judul + naskah Courier 12.</p>
                   <div className="rn-preview">
@@ -1841,9 +1690,185 @@ export default function RuangNaskahPage() {
                   </div>
                 </div>
               </div>
-            </section>
-          )}
-        </>
+            )}
+          </>
+        )}
+      </main>
+
+      <input
+        ref={importRef}
+        type="file"
+        accept=".fountain,.txt,.docx"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) void importFile(f)
+          e.target.value = ''
+        }}
+      />
+
+      {drawer && (
+        <div className="rn-drawer-wrap" role="dialog" aria-modal="true" aria-label="Proyek, template, dan alat Ruang Naskah">
+          <button type="button" className="rn-drawer-scrim" aria-label="Tutup" onClick={() => setDrawer(false)} />
+          <aside className="rn-drawer">
+            <div className="rn-phead">
+              <h2>Proyek &amp; Alat</h2>
+              <button type="button" className="rn-btn rn-btn-w sm" onClick={() => setDrawer(false)}>Tutup ✕</button>
+            </div>
+            <input
+              className="rn-input rn-drawer-search"
+              value={drawerQuery}
+              autoFocus
+              placeholder="Cari naskah, proyek, atau template…"
+              onChange={(e) => setDrawerQuery(e.target.value)}
+              aria-label="Cari naskah, proyek, atau template"
+            />
+
+            <h3>Naskahku{profile?.role === 'mentor' ? ' & naskah siswa terbagi' : ''}</h3>
+            {loading ? <p className="rn-muted">Memuat naskah…</p> : shownProjects.length === 0 ? (
+              <p className="rn-muted">Tidak ada naskah yang cocok. Pilih template di bawah untuk mulai.</p>
+            ) : (
+              <div className="rn-list">
+                {shownProjects.map((p) => (
+                  <button key={p.id} type="button"
+                    className={`rn-list-item ${draft?.id === p.id ? 'active' : ''}`}
+                    onClick={() => { openProject(p); setDrawer(false) }}>
+                    <b>{p.title}</b>
+                    <small>
+                      {p.owner_id !== user.id ? 'Milik siswa · baca + catatan' : p.mode === 'cilik' ? 'Mode Sineas Cilik' : 'Sineas Muda'}
+                      {' · '}{scriptStats(p.elements).pages} halaman
+                      {p.shared_with_mentor && p.owner_id === user.id ? ' · dibagikan ke mentor' : ''}
+                    </small>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {profile?.role !== 'admin' && profile?.role !== 'founder' && (
+              <>
+                <h3>Template &amp; Impor</h3>
+                <div className="rn-templates one">
+                  {shownTemplates.map((t) => (
+                    <button key={t.key} type="button" className="rn-template"
+                      onClick={() => { setDrawer(false); void createProject(t.key) }}>
+                      <b>+ {t.label}</b><span>{t.desc}</span>
+                    </button>
+                  ))}
+                  <button type="button" className="rn-template" onClick={() => importRef.current?.click()}>
+                    <b>Impor naskah lama</b><span>Fountain (.fountain), teks (.txt), atau Word (.docx).</span>
+                  </button>
+                </div>
+              </>
+            )}
+
+            {draft && (
+              <>
+                <h3>Pengaturan Naskah Ini</h3>
+                <label className="rn-label">Nama penulis</label>
+                <input className="rn-input" value={draft.author_name ?? ''} disabled={readonly} maxLength={200}
+                  placeholder="Nama penulis" onChange={(e) => updateDraft({ author_name: e.target.value })} aria-label="Nama penulis" />
+                {readonly ? (
+                  <p className="rn-muted">Mode mentor: baca + beri catatan, teks siswa tidak bisa diubah.</p>
+                ) : (
+                  <div className="rn-card-actions" style={{ marginTop: 10 }}>
+                    <button type="button" className={`rn-btn rn-btn-w sm ${draft.mode === 'cilik' ? 'on' : ''}`}
+                      onClick={() => updateDraft({ mode: draft.mode === 'cilik' ? 'muda' : 'cilik' })}>
+                      Mode Cilik 4 elemen: {draft.mode === 'cilik' ? 'Aktif' : 'Nonaktif'}
+                    </button>
+                    <button type="button" className="rn-btn rn-btn-w sm danger"
+                      onClick={() => { setDrawer(false); void deleteProject() }}>
+                      Hapus naskah
+                    </button>
+                  </div>
+                )}
+
+                <h3>Statistik &amp; Target</h3>
+                <div className="rn-stats">
+                  <div className="rn-stat"><b>{stats.pages}</b><span>Halaman</span></div>
+                  <div className="rn-stat"><b>±{stats.minutes}</b><span>Menit film</span></div>
+                  <div className="rn-stat"><b>{stats.scenes}</b><span>Adegan</span></div>
+                  <div className="rn-stat"><b>{stats.words}</b><span>Kata</span></div>
+                </div>
+                <label className="rn-label">Target hari ini (halaman)</label>
+                <input type="number" min={1} max={120} value={targetPages} className="rn-input"
+                  onChange={(e) => setTargetPages(Math.max(1, Number(e.target.value) || 1))} aria-label="Target halaman" />
+                <div className="rn-bar" style={{ marginTop: 10 }}><i style={{ width: `${progress}%` }} /></div>
+                <p className="rn-muted">{stats.pages} dari {targetPages} halaman target ({progress}%). Enter = baris berikutnya, Shift+Enter = baris baru di baris yang sama.</p>
+                <div className="rn-card-actions">
+                  <button type="button" className={`rn-btn rn-btn-w sm ${focusMode ? 'on' : ''}`} onClick={() => setFocusMode(!focusMode)}>Mode Fokus</button>
+                  <button type="button" className={`rn-btn rn-btn-w sm ${dark ? 'on' : ''}`} onClick={() => setDark(!dark)}>Mode Gelap</button>
+                  <button type="button" className={`rn-btn rn-btn-w sm ${showActs ? 'on' : ''}`} onClick={() => setShowActs(!showActs)}>Penanda Babak</button>
+                  <button type="button" className="rn-btn rn-btn-w sm" onClick={() => setFontScale(Math.max(0.85, fontScale - 0.1))}>A−</button>
+                  <button type="button" className="rn-btn rn-btn-w sm" onClick={() => setFontScale(Math.min(1.5, fontScale + 0.1))}>A+</button>
+                  {!readonly && (
+                    <button type="button" className="rn-btn rn-btn-w sm" onClick={() => { addElementAfter(selected?.id ?? null); setStep('tulis'); setDrawer(false) }}>+ Baris</button>
+                  )}
+                </div>
+
+                <h3>Panel</h3>
+                <div className="rn-ptabs three">
+                  {(['adegan', 'tokoh', 'catatan'] as PanelTab[]).map((t) => (
+                    <button key={t} type="button" className={`rn-ptab ${panelTab === t ? 'on' : ''}`} onClick={() => setPanelTab(t)}>
+                      {t === 'adegan' ? 'Adegan' : t === 'tokoh' ? 'Tokoh' : 'Catatan'}
+                    </button>
+                  ))}
+                </div>
+                {panelTab === 'adegan' && (
+                  <div className="rn-list" style={{ marginTop: 10 }}>
+                    {draft.elements.filter((e) => e.type === 'scene').length === 0 && (
+                      <p className="rn-muted">Belum ada adegan. Tambahkan baris Scene.</p>
+                    )}
+                    {draft.elements.filter((e) => e.type === 'scene').map((e, i) => (
+                      <button key={e.id} type="button" className="rn-list-item"
+                        onClick={() => { setDrawer(false); focusElement(e.id) }}>
+                        {i + 1}. {e.text.trim() || '(scene kosong)'}<small>Babak {e.act}</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {panelTab === 'tokoh' && (
+                  <>
+                    <div className="rn-list" style={{ marginTop: 10 }}>
+                      {characters.length === 0 && <p className="rn-muted">Tokoh muncul otomatis dari baris Tokoh.</p>}
+                      {characters.map((c) => (
+                        <div key={c.name} className="rn-list-item"><b>{c.name}</b><small>{c.dialogues} dialog</small></div>
+                      ))}
+                    </div>
+                    {!readonly && characters.length > 0 && (
+                      <>
+                        <label className="rn-label">Ganti nama tokoh sekaligus</label>
+                        <select className="rn-select" value={renameFrom} onChange={(e) => setRenameFrom(e.target.value)}>
+                          <option value="">Pilih tokoh…</option>
+                          {characters.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                        </select>
+                        <input className="rn-input" style={{ marginTop: 8 }} value={renameTo} placeholder="Nama baru"
+                          onChange={(e) => setRenameTo(e.target.value)} />
+                        <button type="button" className="rn-btn rn-btn-g" style={{ marginTop: 8 }} onClick={doRenameCharacter}>
+                          Ganti di semua baris
+                        </button>
+                      </>
+                    )}
+                  </>
+                )}
+                {panelTab === 'catatan' && (
+                  <>
+                    <p className="rn-muted">Catatan bebas untuk dirimu: ide, riset, pengingat revisi.</p>
+                    <textarea className="rn-textarea" rows={8} value={draft.notes} disabled={readonly}
+                      placeholder="Tulis catatanmu di sini…" onChange={(e) => updateDraft({ notes: e.target.value })} />
+                  </>
+                )}
+
+                <h3>Cari &amp; Ganti</h3>
+                <input className="rn-input" value={search} placeholder="Kata dicari" onChange={(e) => setSearch(e.target.value)} />
+                <input className="rn-input" style={{ marginTop: 8 }} value={replace} placeholder="Diganti menjadi"
+                  onChange={(e) => setReplace(e.target.value)} />
+                <button type="button" className="rn-btn rn-btn-w" style={{ marginTop: 8 }} disabled={readonly} onClick={doSearchReplace}>
+                  Ganti semua
+                </button>
+              </>
+            )}
+          </aside>
+        </div>
       )}
     </div>
   )

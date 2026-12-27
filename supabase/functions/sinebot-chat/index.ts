@@ -47,13 +47,16 @@
 // 200: { reply, provider, quota_exhausted, quota: {limit, used, remaining},
 //        kerangka: [{act, title, summary}] | null, cilik_restricted }
 // Mode ini wajib login, hanya untuk pemilik naskah, kuota 30 pesan/hari
-// (Asia/Jakarta); konteks naskah dibaca server dari tabel screenplays,
+// (Asia/Jakarta) + anti-spam 30 pesan/60 menit dengan counter terpisah
+// dari SINEBOT lama; konteks naskah dibaca server dari tabel screenplays,
 // riwayat disimpan ke screenplay_ai_messages hanya oleh fungsi ini.
 //      Jalur status (Tahap 3) menambahkan: status (hasil RPC 051 atau null),
 //      status_intent (kind yang terdeteksi), dan login_required (true bila
 //      tamu meminta status). Field lama tidak berubah.
 // 400: validasi input. 401: token tidak valid. 403: percakapan bukan milik
-// pemanggil. 429: rate limit per-user (20 pesan / 60 menit).
+// pemanggil. 429: rate limit per-user (SINEBOT lama 20 pesan/60 menit
+// dari ai_settings; Ruang Naskah 30 pesan/60 menit, counter terpisah),
+// dengan retry_after_seconds = sisa window sebenarnya.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 // ---------------------------------------------------------------------------
@@ -968,6 +971,9 @@ function corsHeaders(req: Request): Record<string, string> {
     'Access-Control-Allow-Headers':
       'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    // Supaya frontend bisa membaca header Retry-After pada 429
+    // (bukan header CORS-safelisted, jadi harus diekspos eksplisit).
+    'Access-Control-Expose-Headers': 'Retry-After',
     Vary: 'Origin',
   };
   // Hanya echo origin yang ada di allowlist; origin lain tidak diberi izin.
@@ -1045,9 +1051,11 @@ interface KbSource {
 //   - PII (email/NIK/telepon) disamarkan dari pesan, konteks, dan riwayat
 //     sebelum ke provider; yang disimpan juga versi tersamar.
 //   - Kuota 30 pesan AI per siswa per hari (Asia/Jakarta) dihitung dari
-//     screenplay_ai_messages role='user'; rate limit per-jam lama tetap
-//     berlaku. Riwayat hanya disimpan bila provider menjawab, dan hanya
-//     fungsi ini (service-role) yang menulis tabel itu (migrasi 230).
+//     screenplay_ai_messages role='user'; anti-spam per-jam memakai
+//     counter TERPISAH dari SINEBOT lama (key 'ruang-naskah:<userId>',
+//     30 pesan/60 menit). Riwayat hanya disimpan bila provider menjawab,
+//     dan hanya fungsi ini (service-role) yang menulis tabel itu
+//     (migrasi 230).
 
 const RUANG_NASKAH_ACTIONS = [
   'kerangka',
@@ -1060,6 +1068,14 @@ const RUANG_NASKAH_ACTIONS = [
 type RuangNaskahAction = (typeof RUANG_NASKAH_ACTIONS)[number];
 
 const RUANG_NASKAH_DAILY_LIMIT = 30;
+// Anti-spam per-jam Ruang Naskah TERPISAH dari SINEBOT lama: key counter
+// sendiri (lihat handleRuangNaskah) dan batas tidak lebih ketat dari kuota
+// harian 30 — pagar utamanya kuota harian itu, ini hanya rem banjir.
+// Sengaja TIDAK mengikuti ai_settings rate limit SINEBOT (20/60 menit),
+// supaya pemakaian SINEBOT tidak menghabiskan jatah Asisten Naskah dan
+// sebaliknya.
+const RUANG_NASKAH_RATE_LIMIT_MESSAGES = 30;
+const RUANG_NASKAH_RATE_LIMIT_WINDOW_MINUTES = 60;
 const RUANG_NASKAH_CARDS_MAX_CHARS = 6000;
 const RUANG_NASKAH_ELEMENTS_MAX_CHARS = 6000;
 const RUANG_NASKAH_HISTORY_LIMIT = 6;
@@ -1129,21 +1145,25 @@ async function countRuangNaskahQuotaUsed(
   return count;
 }
 
-// Rate limit per-jam lama (RPC check_sinebot_rate_limit) — dipakai jalur
-// chat lama DAN mode Ruang Naskah. true = boleh lanjut. RPC error =
-// FAIL-OPEN dengan log (perilaku lama, chat tidak mati total).
+// Rate limit per-jam (RPC check_sinebot_rate_limit). Tanpa override,
+// batas/window dari ai_settings — itu perilaku jalur chat lama, tidak
+// berubah. Mode Ruang Naskah meneruskan override + key terpisah supaya
+// counternya tidak berbagi dengan SINEBOT lama. true = boleh lanjut.
+// RPC error = FAIL-OPEN dengan log (perilaku lama, chat tidak mati total).
 async function checkSinebotRateLimit(
   supabase: ReturnType<typeof createClient>,
   aiSettings: AiSettings,
   rateKey: string,
+  override?: { limit: number; windowMinutes: number },
 ): Promise<boolean> {
   try {
     const { data: allowed, error: rlErr } = await supabase.rpc(
       'check_sinebot_rate_limit',
       {
         p_key: rateKey,
-        p_limit: aiSettings.rateLimitMessages,
-        p_window_minutes: aiSettings.rateLimitWindowMinutes,
+        p_limit: override?.limit ?? aiSettings.rateLimitMessages,
+        p_window_minutes: override?.windowMinutes ??
+          aiSettings.rateLimitWindowMinutes,
       },
     );
     if (rlErr) {
@@ -1155,6 +1175,54 @@ async function checkSinebotRateLimit(
     console.error('[sinebot] rate limit gagal dicek:', err);
     return true;
   }
+}
+
+// Sisa waktu window rate limit yang SEBENARNYA, dalam detik, untuk
+// retry_after_seconds sesudah penolakan. RPC memakai window tetap yang
+// mulai di sinebot_rate_limits.window_start dan baru reset sesudah
+// window_start + window lewat, jadi sisa = window_start + window - now.
+// Baris tidak terbaca / window_start tidak valid = fallback window penuh
+// (tidak pernah mengarang angka yang lebih kecil dari kenyataan).
+async function rateLimitRetryAfterSeconds(
+  supabase: ReturnType<typeof createClient>,
+  rateKey: string,
+  windowMinutes: number,
+): Promise<number> {
+  const fullWindowSeconds = windowMinutes * 60;
+  try {
+    const { data, error } = await supabase
+      .from('sinebot_rate_limits')
+      .select('window_start')
+      .eq('key', rateKey)
+      .maybeSingle();
+    if (error || !data) {
+      if (error) {
+        console.error(
+          '[sinebot] baca window_start rate limit gagal:',
+          error.message,
+        );
+      }
+      return fullWindowSeconds;
+    }
+    const windowStartMs = Date.parse(
+      String((data as { window_start?: unknown }).window_start ?? ''),
+    );
+    if (!Number.isFinite(windowStartMs)) return fullWindowSeconds;
+    const remainingSeconds = Math.ceil(
+      (windowStartMs + fullWindowSeconds * 1000 - Date.now()) / 1000,
+    );
+    return Math.min(fullWindowSeconds, Math.max(1, remainingSeconds));
+  } catch (err) {
+    console.error('[sinebot] hitung retry_after rate limit gagal:', err);
+    return fullWindowSeconds;
+  }
+}
+
+// Label tunggu yang jujur untuk pesan 429: detik di bawah semenit,
+// menit (dibulatkan ke atas) selebihnya.
+function rateLimitWaitLabel(retryAfterSeconds: number): string {
+  if (retryAfterSeconds < 60) return `±${retryAfterSeconds} detik`;
+  return `±${Math.ceil(retryAfterSeconds / 60)} menit`;
 }
 
 // Izin orang tua/wali SMP yang disetujui (scope akun) — gerbang yang sama
@@ -1470,12 +1538,24 @@ async function handleRuangNaskah(
     }, 401);
   }
 
-  // Rate limit per-jam lama tetap berlaku untuk mode ini.
-  const allowed = await checkSinebotRateLimit(supabase, aiSettings, userId);
+  // Anti-spam per-jam dengan counter TERPISAH dari SINEBOT lama (key
+  // berprefix + batas sendiri): jatah chat SINEBOT yang habis tidak lagi
+  // mengunci Asisten Naskah, dan sebaliknya. Kuota harian 30 di bawah
+  // tetap pagar utama.
+  const rateKey = `ruang-naskah:${userId}`;
+  const allowed = await checkSinebotRateLimit(supabase, aiSettings, rateKey, {
+    limit: RUANG_NASKAH_RATE_LIMIT_MESSAGES,
+    windowMinutes: RUANG_NASKAH_RATE_LIMIT_WINDOW_MINUTES,
+  });
   if (!allowed) {
-    const retryAfterSeconds = aiSettings.rateLimitWindowMinutes * 60;
+    const retryAfterSeconds = await rateLimitRetryAfterSeconds(
+      supabase,
+      rateKey,
+      RUANG_NASKAH_RATE_LIMIT_WINDOW_MINUTES,
+    );
     return json(req, {
-      error: 'Kamu mengirim pesan terlalu cepat. Coba lagi dalam satu jam.',
+      error: 'Kamu mengirim pesan terlalu cepat. Tunggu ' +
+        `${rateLimitWaitLabel(retryAfterSeconds)}, lalu coba lagi.`,
       retry_after_seconds: retryAfterSeconds,
     }, 429, { 'Retry-After': String(retryAfterSeconds) });
   }
@@ -1867,11 +1947,17 @@ Deno.serve(async (req) => {
   // harus live sebelum go-live.
   const rateKey = userId ?? `guest:${clientIp(req)}`;
   if (!(await checkSinebotRateLimit(supabase, aiSettings, rateKey))) {
-    // Retry-After mengikuti window rate limit dari ai_settings
-    // (default 60 menit -> 3600 detik, sama seperti sebelumnya).
-    const retryAfterSeconds = aiSettings.rateLimitWindowMinutes * 60;
+    // Key/batas/window jalur lama tidak berubah; retry_after_seconds kini
+    // sisa window sebenarnya dari window_start counter (fallback window
+    // penuh dari ai_settings bila barisnya tidak terbaca).
+    const retryAfterSeconds = await rateLimitRetryAfterSeconds(
+      supabase,
+      rateKey,
+      aiSettings.rateLimitWindowMinutes,
+    );
     return json(req, {
-      error: 'Kamu mengirim pesan terlalu cepat. Coba lagi dalam satu jam.',
+      error: 'Kamu mengirim pesan terlalu cepat. Tunggu ' +
+        `${rateLimitWaitLabel(retryAfterSeconds)}, lalu coba lagi.`,
       retry_after_seconds: retryAfterSeconds,
     }, 429, { 'Retry-After': String(retryAfterSeconds) });
   }

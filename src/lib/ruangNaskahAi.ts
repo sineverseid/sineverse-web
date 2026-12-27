@@ -96,8 +96,24 @@ export async function fetchAiHistory(screenplayId: string): Promise<AiMessage[]>
   }
 }
 
+/** Detik tunggu yang valid dari server; selain angka positif = null. */
+function parseRetryAfterSeconds(value: unknown): number | null {
+  const num =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string'
+        ? Number(value)
+        : NaN
+  if (!Number.isFinite(num) || num <= 0) return null
+  return Math.ceil(num)
+}
+
 /** Pesan error server hanya ditampilkan bila jelas ramah untuk siswa. */
-function friendlyServerError(raw: unknown, status: number): string {
+function friendlyServerError(
+  raw: unknown,
+  status: number,
+  retryAfterSeconds: number | null = null,
+): string {
   if (status === 401 || status === 403) {
     return 'Sesi kamu sudah berakhir. Masuk lagi untuk memakai Asisten Naskah.'
   }
@@ -105,7 +121,14 @@ function friendlyServerError(raw: unknown, status: number): string {
     return 'Asisten Naskah belum aktif. Coba lagi nanti, atau tanya Mentor Sineas di langkah Catatan Mentor.'
   }
   if (status === 429) {
-    return 'Kamu mengirim pesan terlalu cepat. Tunggu sebentar, lalu coba lagi.'
+    if (retryAfterSeconds === null) {
+      return 'Kamu mengirim pesan terlalu cepat. Tunggu sebentar, lalu coba lagi.'
+    }
+    const wait =
+      retryAfterSeconds < 60
+        ? `±${retryAfterSeconds} detik`
+        : `±${Math.ceil(retryAfterSeconds / 60)} menit`
+    return `Kamu mengirim pesan terlalu cepat. Tunggu ${wait}, lalu coba lagi.`
   }
   if (typeof raw === 'string') {
     const text = raw.trim()
@@ -156,7 +179,14 @@ export async function sendAiMessage(
     data = null
   }
   if (!res.ok) {
-    throw new Error(friendlyServerError(isRecord(data) ? data.error : null, res.status))
+    // 429: sisa tunggu sebenarnya dari body error, fallback header
+    // Retry-After — jangan dibuang jadi "tunggu sebentar" generik.
+    const retryAfterSeconds =
+      parseRetryAfterSeconds(isRecord(data) ? data.retry_after_seconds : null) ??
+      parseRetryAfterSeconds(res.headers.get('Retry-After'))
+    throw new Error(
+      friendlyServerError(isRecord(data) ? data.error : null, res.status, retryAfterSeconds),
+    )
   }
   if (!isRecord(data) || typeof data.reply !== 'string' || data.reply.trim() === '') {
     throw new Error('Asisten Naskah belum bisa menjawab saat ini. Coba kirim lagi pertanyaanmu.')
