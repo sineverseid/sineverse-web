@@ -8872,3 +8872,14 @@ a.cilik-mission:hover { border-color: var(--film-green); }
 .event-support-box h2{margin-top:0;color:var(--mint)}
 .event-support-box p{margin:0;line-height:1.7}
 @media(max-width:640px){.event-card-poster{height:300px}.event-action-buttons .btn{flex:1 1 100%;justify-content:center;text-align:center}}
+
+/* --- Deskripsi acara terstruktur (27 Des 2026, FSIN: dinding teks
+   dipecah jadi subjudul + poin supaya tidak acak-acakan) --- */
+.event-meta{margin:.35rem 0 1rem;line-height:1.6}
+.event-description{max-width:46rem}
+.event-description p{margin:0 0 .9rem;line-height:1.7}
+.event-desc-heading{margin:1.35rem 0 .55rem;font-size:1.05rem;color:var(--navy);border-left:4px solid var(--green,#16865e);padding-left:.6rem;line-height:1.35}
+.event-desc-list{margin:0 0 1rem;padding-left:1.25rem;line-height:1.7}
+.event-desc-list li{margin:.3rem 0}
+.event-desc-list li::marker{color:var(--green,#16865e)}
+.event-card-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.6}

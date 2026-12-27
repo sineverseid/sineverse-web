@@ -2,11 +2,11 @@
 // berkapasitas (ditolak bila penuh). Acara eksternal: hanya penyelenggara
 // + tautan resmi, tanpa pendaftaran di aplikasi.
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import MigrationNotice from '../components/MigrationNotice'
 import { useAuth } from '../context/AuthContext'
-import { fmtDate, isMissingTableError } from '../lib/guarded'
+import { fmtDate, fmtDateOnly, isMissingTableError } from '../lib/guarded'
 import { dataUrlToBlob, photoToDataUrl } from '../lib/photo'
 import { supabase, uploadToBucket } from '../lib/supabase'
 import type { EventRegistration, EventSession, SineEvent } from '../lib/types'
@@ -128,6 +128,81 @@ function linkifyText(text: string) {
 function extractUrls(text: string | null): string[] {
   if (!text) return []
   return [...new Set(text.match(URL_RE) ?? [])]
+}
+
+/** Deskripsi acara dirender terstruktur (27 Des 2026, FSIN terlihat
+ *  acak-acakan sebagai satu dinding teks): baris "## " jadi subjudul,
+ *  baris "- " jadi poin daftar, baris kosong memisah paragraf.
+ *  Deskripsi lama tanpa penanda tetap tampil sebagai paragraf biasa. */
+function EventDescription({ text }: { text: string }) {
+  const blocks: ReactNode[] = []
+  let bullets: string[] = []
+  const flushBullets = (key: string) => {
+    if (bullets.length === 0) return
+    const items = bullets
+    bullets = []
+    blocks.push(
+      <ul key={key} className="event-desc-list">
+        {items.map((b, i) => (
+          <li key={i}>{linkifyText(b)}</li>
+        ))}
+      </ul>,
+    )
+  }
+  text.split('\n').forEach((raw, i) => {
+    const line = raw.trim()
+    if (!line) {
+      flushBullets(`ul-${i}`)
+      return
+    }
+    if (line.startsWith('## ')) {
+      flushBullets(`ul-${i}`)
+      blocks.push(<h3 key={i} className="event-desc-heading">{line.slice(3)}</h3>)
+    } else if (line.startsWith('- ')) {
+      bullets.push(line.slice(2))
+    } else {
+      flushBullets(`ul-${i}`)
+      blocks.push(<p key={i}>{linkifyText(line)}</p>)
+    }
+  })
+  flushBullets('ul-end')
+  return <div className="event-description">{blocks}</div>
+}
+
+/** Ringkasan kartu daftar: paragraf pertama saja, tanpa penanda
+ *  struktur, supaya kartu tidak ikut jadi dinding teks. */
+function descriptionExcerpt(text: string | null): string {
+  if (!text) return ''
+  const first = text
+    .split('\n')
+    .map((l) => l.trim())
+    .find((l) => l && !l.startsWith('## ') && !l.startsWith('- '))
+  return first ?? ''
+}
+
+/** Rentang tanggal acara yang ringkas: acara seharian penuh
+ *  (00.00–23.59 di hari yang sama, mis. hari festival FSIN) cukup
+ *  ditampilkan tanggalnya sekali, bukan "00.00 s.d. 23.59". */
+function fmtEventRange(startsAt: string | null, endsAt: string | null): string {
+  if (!startsAt) return ''
+  const start = new Date(startsAt)
+  const end = endsAt ? new Date(endsAt) : null
+  if (end && !Number.isNaN(end.getTime())) {
+    const sameDay =
+      start.getFullYear() === end.getFullYear() &&
+      start.getMonth() === end.getMonth() &&
+      start.getDate() === end.getDate()
+    if (sameDay) {
+      const fullDay =
+        start.getHours() === 0 && start.getMinutes() === 0 &&
+        end.getHours() === 23 && end.getMinutes() >= 59
+      return fullDay
+        ? fmtDateOnly(startsAt)
+        : `${fmtDateOnly(startsAt)}, ${fmtDate(startsAt).split(' ').slice(-1)[0]}–${fmtDate(endsAt).split(' ').slice(-1)[0]}`
+    }
+    return `${fmtDate(startsAt)} s.d. ${fmtDate(endsAt)}`
+  }
+  return fmtDate(startsAt)
 }
 
 export function EventsPage() {
@@ -427,10 +502,10 @@ export function EventsPage() {
                   )}
                   <div className="course-card-body">
                   <h3>{e.title}</h3>
-                  <p>{e.description ?? ''}</p>
+                  <p className="event-card-desc">{descriptionExcerpt(e.description)}</p>
                   <p className="muted">
                     {e.kind === 'external' ? 'Eksternal' : 'Internal'}
-                    {e.starts_at ? ` · ${fmtDate(e.starts_at)}` : ''}
+                    {e.starts_at ? ` · ${fmtEventRange(e.starts_at, e.ends_at)}` : ''}
                     {e.location ? ` · ${e.location}` : ''}
                     {e.capacity !== null ? ` · Kapasitas: ${e.capacity}` : ''}
                     {e.starts_at && new Date(e.starts_at).getTime() < Date.now() ? ' · Sudah berakhir' : ''}
@@ -890,13 +965,12 @@ export function EventDetailPage() {
         </div>
       )}
       <h1>{currentEvent.title}</h1>
-      <p className="muted">
+      <p className="muted event-meta">
         {currentEvent.kind === 'external' ? 'Acara eksternal / nasional' : 'Acara internal SINEVERSE'}
-        {currentEvent.starts_at ? ` · ${fmtDate(currentEvent.starts_at)}` : ''}
-        {currentEvent.ends_at ? ` s.d. ${fmtDate(currentEvent.ends_at)}` : ''}
+        {currentEvent.starts_at ? ` · ${fmtEventRange(currentEvent.starts_at, currentEvent.ends_at)}` : ''}
         {currentEvent.location ? ` · ${currentEvent.location}` : ''}
       </p>
-      <p style={{ whiteSpace: 'pre-line', lineHeight: 1.65 }}>{linkifyText(currentEvent.description ?? '')}</p>
+      <EventDescription text={currentEvent.description ?? ''} />
       {notice && <p className="notice-box">{notice}</p>}
 
       {canEditEvent && !editing && (
