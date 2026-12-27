@@ -285,6 +285,63 @@ export function locationsOf(elements: ScriptElement[]): string[] {
   return [...set].sort()
 }
 
+/**
+ * Penomoran adegan bersama (satu-satunya sumber nomor adegan untuk
+ * laporan tokoh/lokasi, breakdown produksi, dan statistik):
+ * hanya Kepala Adegan yang TIDAK kosong yang mendapat nomor 1-based.
+ * Kepala Adegan kosong adalah baris penampung, bukan adegan, jadi
+ * tidak mengonsumsi nomor di mana pun. Elemen sebelum Kepala Adegan
+ * pertama yang tidak kosong tidak punya nomor adegan.
+ * Mengembalikan peta id elemen -> nomor adegan pemiliknya (Kepala
+ * Adegan itu sendiri termasuk); elemen tanpa adegan tidak ada di peta.
+ */
+export function sceneNumbersByElementId(elements: ScriptElement[]): Map<string, number> {
+  const map = new Map<string, number>()
+  let sceneNo = 0
+  for (const e of elements) {
+    if (e.type === 'scene' && e.text.trim()) sceneNo += 1
+    // Kepala Adegan kosong sendiri tidak dipetakan (bukan adegan);
+    // elemen sesudahnya tetap milik adegan terakhir yang berjudul
+    // sampai Kepala Adegan berikutnya yang tidak kosong.
+    if (sceneNo >= 1 && !(e.type === 'scene' && !e.text.trim())) map.set(e.id, sceneNo)
+  }
+  return map
+}
+
+/**
+ * Nomor adegan (1-based) untuk satu elemen, atau null bila elemen
+ * berada sebelum Kepala Adegan pertama yang tidak kosong / tidak ada.
+ * Untuk UI yang perlu menampilkan nomor adegan elemen terpilih.
+ */
+export function sceneNumberOfElement(
+  elements: ScriptElement[],
+  elementId: string,
+): number | null {
+  return sceneNumbersByElementId(elements).get(elementId) ?? null
+}
+
+/** Jumlah adegan = Kepala Adegan tidak kosong (konsisten di semua laporan). */
+export function sceneCount(elements: ScriptElement[]): number {
+  return elements.filter((e) => e.type === 'scene' && e.text.trim()).length
+}
+
+/**
+ * Validasi ekspor kosong untuk UI: kembalikan pesan Bahasa Indonesia
+ * bila naskah belum punya isi yang bisa diekspor, atau null bila aman.
+ * UI menampilkan pesan ini dan membatalkan unduhan.
+ */
+export function validateScriptForExport(elements: ScriptElement[]): string | null {
+  if (!elements.some((e) => e.text.trim())) {
+    return 'Naskah masih kosong. Tulis minimal satu Kepala Adegan dan isinya dulu sebelum ekspor.'
+  }
+  return null
+}
+
+/** True bila ada minimal satu elemen berisi teks (layak diekspor). */
+export function hasExportableContent(elements: ScriptElement[]): boolean {
+  return validateScriptForExport(elements) === null
+}
+
 export interface CharacterReport {
   name: string
   dialogues: number
@@ -302,13 +359,10 @@ export interface CharacterReport {
  */
 export function characterReport(elements: ScriptElement[]): CharacterReport[] {
   const byName = new Map<string, CharacterReport>()
-  let sceneNo = 0
+  const sceneNumbers = sceneNumbersByElementId(elements)
   elements.forEach((e, i) => {
-    if (e.type === 'scene') {
-      sceneNo += 1
-      return
-    }
     if (e.type !== 'character') return
+    const sceneNo = sceneNumbers.get(e.id) ?? 0
     const name = baseCharacterName(e.text)
     if (!name) return
     let row = byName.get(name)
@@ -344,12 +398,12 @@ export interface LocationReport {
  */
 export function locationReport(elements: ScriptElement[]): LocationReport[] {
   const byLocation = new Map<string, LocationReport>()
-  let sceneNo = 0
+  const sceneNumbers = sceneNumbersByElementId(elements)
   for (const e of elements) {
     if (e.type !== 'scene') continue
-    sceneNo += 1
     const text = e.text.trim()
     if (!text) continue
+    const sceneNo = sceneNumbers.get(e.id) ?? 0
     const m = text.toUpperCase().match(/^(?:INT\.|EXT\.|INT\/EXT\.|I\/E\.)\s*(.+?)(?:\s+-\s+.*)?$/)
     const location = m && m[1].trim() ? m[1].trim() : text
     let row = byLocation.get(location)
@@ -380,13 +434,14 @@ export function scriptStats(elements: ScriptElement[]): {
   scenes: number
 } {
   let words = 0
-  let scenes = 0
   for (const e of elements) {
     const text = e.text.trim()
     words += text ? text.split(/\s+/).length : 0
-    if (e.type === 'scene') scenes += 1
   }
-  const pages = elements.length ? paginateScript(elements, 'Letter').length : 0
+  const scenes = sceneCount(elements)
+  // Naskah kosong (semua elemen kosong) = 0 halaman, bukan 1 halaman
+  // kosong yang menyesatkan.
+  const pages = hasExportableContent(elements) ? paginateScript(elements, 'Letter').length : 0
   return { pages, minutes: pages, words, scenes }
 }
 
@@ -412,7 +467,7 @@ export function checkFormat(elements: ScriptElement[]): FormatIssue[] {
         })
       }
       if (
-        !/-\s*(TENGAH MALAM|DINI HARI|PAGI|SIANG|SORE|MALAM|SUBUH|SENJA|CONTINUOUS|LATER|DAY|NIGHT|MORNING|EVENING)\s*$/i.test(
+        !/-\s*(TENGAH MALAM|TENGAH HARI|DINI HARI|PAGI HARI|SIANG HARI|SORE HARI|MALAM HARI|PAGI|SIANG|SORE|MALAM|SUBUH|FAJAR|SENJA|PETANG|MAGHRIB|MAGRIB|ISYA|CONTINUOUS|CONT'D|LATER|MOMENTS LATER|SEBENTAR KEMUDIAN|KEESOKAN HARINYA|BERSAMAAN|DAY|NIGHT|MORNING|AFTERNOON|EVENING|DUSK|DAWN|SUNSET|SUNRISE)(\s*-\s*(FLASHBACK|FLASH FORWARD|CONTINUOUS|CONT'D|LATER|BERSAMAAN))?\s*$/i.test(
           text,
         )
       ) {
@@ -466,6 +521,13 @@ export function checkFormat(elements: ScriptElement[]): FormatIssue[] {
         message: 'Keterangan biasanya ditulis dalam tanda kurung, misalnya (pelan).',
       })
     }
+    if (e.type === 'parenthetical' && text.length > 45) {
+      issues.push({
+        elementId: e.id,
+        message:
+          'Keterangan ini agak panjang. Keterangan cukup petunjuk singkat, misalnya (pelan) atau (tersenyum); sisanya lebih baik jadi Aksi.',
+      })
+    }
     if (e.type === 'transition') {
       if (
         /^(CUT TO|DISSOLVE TO|MATCH CUT TO|SMASH CUT TO|JUMP CUT TO|FADE TO|WIPE TO|FADE IN)$/i.test(
@@ -500,14 +562,22 @@ export function checkFormat(elements: ScriptElement[]): FormatIssue[] {
 export function toFountain(title: string, author: string, elements: ScriptElement[]): string {
   const head = [`Title: ${title}`, author ? `Author: ${author}` : '', ''].filter(Boolean).join('\n')
   const body = elements
-    .map((e) => {
+    .map((e, idx) => {
       const t = e.text.trim()
       if (!t) return ''
       switch (e.type) {
         case 'scene':
           return `\n${t.toUpperCase()}\n`
-        case 'character':
-          return `\n${t.toUpperCase()}`
+        case 'character': {
+          // @ paksa hanya bila perlu: nama tidak kapital penuh atau
+          // tidak diikuti dialog/keterangan (tokoh yatim), supaya
+          // impor balik tidak mengubahnya jadi Aksi.
+          const nextEl = elements[idx + 1]
+          const followed =
+            nextEl && (nextEl.type === 'dialogue' || nextEl.type === 'parenthetical')
+          const upper = t.toUpperCase()
+          return followed && t === upper ? `\n${upper}` : `\n@${t}`
+        }
         case 'dialogue':
         case 'parenthetical':
           return t
@@ -524,35 +594,106 @@ export function toFountain(title: string, author: string, elements: ScriptElemen
   return `${head}\n${body}\n`
 }
 
-export function parseFountain(raw: string): { title: string | null; elements: ScriptElement[] } {
-  const lines = raw.replace(/\r\n?/g, '\n').split('\n')
+export interface FountainParseResult {
+  title: string | null
+  author: string | null
+  elements: ScriptElement[]
+  /**
+   * Isi yang sengaja tidak jadi elemen naskah: sinopsis (=), lirik (~),
+   * dan catatan [[...]] dari file Fountain asing. UI boleh
+   * menampilkannya sebagai catatan impor; tidak pernah tertelan dialog.
+   */
+  notes: string[]
+}
+
+/** Lepas penanda tebal/miring/garis bawah Fountain dari teks elemen. */
+function stripFountainEmphasis(text: string): string {
+  return text
+    .replace(/\\([*_~@!])/g, '$1')
+    .replace(/\*\*\*([^*]+)\*\*\*/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/(^|\s)_([^_\n]+)_(?=\s|$|[.,!?;:])/g, '$1$2')
+    .replace(/[ \t]{2,}/g, ' ')
+}
+
+export function parseFountain(raw: string): FountainParseResult {
+  // Boneyard /* ... */ dibuang seluruhnya (boleh lintas baris dan di
+  // tengah baris); diganti baris kosong supaya pemisah paragraf utuh.
+  let source = raw.replace(/\r\n?/g, '\n')
+  source = source.replace(/\/\*[\s\S]*?\*\//g, (m) => '\n'.repeat(m.split('\n').length - 1))
+  // Catatan [[...]] dikeluarkan dari aliran elemen, dikumpulkan.
+  const notes: string[] = []
+  source = source.replace(/\[\[([\s\S]*?)\]\]/g, (_m, inner: string) => {
+    const note = inner.replace(/\s+/g, ' ').trim()
+    if (note) notes.push(note)
+    return ''
+  })
+  const lines = source.split('\n')
   let title: string | null = null
+  let author: string | null = null
   const elements: ScriptElement[] = []
-  let act: 1 | 2 | 3 = 1
+  const act: 1 | 2 | 3 = 1
   let i = 0
   // Blok judul Fountain di awal (hanya kunci metadata yang dikenal,
-  // supaya "FADE IN:" di baris pertama tidak ikut tertelan).
-  while (
-    i < lines.length &&
-    /^(Title|Author|Credit|Source|Draft date|Contact|Copyright|Notes):\s/i.test(lines[i])
-  ) {
-    const m = lines[i].match(/^Title:\s*(.+)$/i)
-    if (m) title = m[1].trim()
-    i += 1
+  // supaya "FADE IN:" di baris pertama tidak ikut tertelan). Nilai
+  // boleh berlanjut di baris menjorok berikutnya.
+  let lastKey = ''
+  while (i < lines.length) {
+    const meta = lines[i].match(
+      /^(Title|Author|Authors|Credit|Source|Draft date|Contact|Copyright|Notes|Revision):\s*(.*)$/i,
+    )
+    if (meta) {
+      lastKey = meta[1].toLowerCase()
+      const value = meta[2].trim()
+      if (lastKey === 'title' && value) title = value
+      if ((lastKey === 'author' || lastKey === 'authors') && value) author = value
+      i += 1
+      continue
+    }
+    if (lastKey && /^\s{2,}\S/.test(lines[i])) {
+      const value = lines[i].trim()
+      if (lastKey === 'title') title = title ? `${title} ${value}` : value
+      if (lastKey === 'author' || lastKey === 'authors')
+        author = author ? `${author} ${value}` : value
+      i += 1
+      continue
+    }
+    break
   }
   let prevType: ElementType | null = null
   let prevBlank = true
   for (; i < lines.length; i += 1) {
-    const line = lines[i].trim()
+    const rawLine = lines[i]
+    const line = rawLine.trim()
     if (!line) {
       prevBlank = true
       continue
     }
     const wasBlank = prevBlank
     prevBlank = false
-    if (/^#/.test(line)) continue
-    if (/^(INT\.|EXT\.|INT\/EXT\.|I\/E\.)\s/i.test(line) || /^\.[A-Z]/.test(line)) {
-      elements.push(el('scene', line.replace(/^\./, '').toUpperCase(), act))
+    // Pemisah halaman ===, bagian #..., dan sinopsis = ... bukan elemen.
+    if (/^={3,}$/.test(line)) {
+      prevBlank = true
+      continue
+    }
+    if (/^#{1,6}\s/.test(line) || line === '#') continue
+    if (/^=\s/.test(line) || line === '=') {
+      const synopsis = line.replace(/^=\s*/, '').trim()
+      if (synopsis) notes.push(synopsis)
+      continue
+    }
+    // Lirik ~ ...: dicatat sebagai catatan impor, bukan dialog.
+    if (/^~\s?/.test(line)) {
+      const lyric = stripFountainEmphasis(line.replace(/^~\s?/, '').trim())
+      if (lyric) notes.push(`Lirik: ${lyric}`)
+      continue
+    }
+    if (/^(INT\.|EXT\.|INT\/EXT\.|I\/E\.)\s/i.test(line) || /^\.(?=[A-Za-z0-9])/.test(line)) {
+      elements.push(
+        el('scene', stripFountainEmphasis(line.replace(/^\./, '')).toUpperCase(), act),
+      )
       prevType = 'scene'
       continue
     }
@@ -560,7 +701,7 @@ export function parseFountain(raw: string): { title: string | null; elements: Sc
     if (centered) {
       // Teks tengah Fountain: TAMAT/SELESAI kembali sebagai Aksi
       // (penutup mode Cilik), selain itu diperlakukan Transisi.
-      const t = centered[1].toUpperCase()
+      const t = stripFountainEmphasis(centered[1]).toUpperCase()
       if (isEndMark(t)) {
         elements.push(el('action', t, act))
         prevType = 'action'
@@ -575,12 +716,34 @@ export function parseFountain(raw: string): { title: string | null; elements: Sc
       /^(FADE IN:|FADE OUT\.?|TAMAT|SELESAI)$/i.test(line) ||
       /^[A-Z][A-Z ]*TO:$/i.test(line)
     ) {
-      elements.push(el('transition', line.replace(/^>\s*/, '').toUpperCase(), act))
+      elements.push(
+        el('transition', stripFountainEmphasis(line.replace(/^>\s*/, '')).toUpperCase(), act),
+      )
       prevType = 'transition'
       continue
     }
-    if (/^\(.*\)$/.test(line) && (prevType === 'character' || prevType === 'dialogue')) {
-      elements.push(el('parenthetical', line, act))
+    // Tokoh paksa @Nama (boleh huruf kecil/campuran); ^ di akhir =
+    // dialog ganda (dual dialogue), tandanya dibuang, tokohnya benar.
+    if (/^@\S/.test(line)) {
+      const name = stripFountainEmphasis(line.slice(1).replace(/\s*\^\s*$/, '').trim())
+      if (name) {
+        elements.push(el('character', name, act))
+        prevType = 'character'
+        continue
+      }
+    }
+    // Aksi paksa !teks.
+    if (/^!\S/.test(line)) {
+      elements.push(el('action', stripFountainEmphasis(line.slice(1).trim()), act))
+      prevType = 'action'
+      continue
+    }
+    if (
+      /^\(.*\)$/.test(line) &&
+      !wasBlank &&
+      (prevType === 'character' || prevType === 'dialogue')
+    ) {
+      elements.push(el('parenthetical', stripFountainEmphasis(line), act))
       prevType = 'parenthetical'
       continue
     }
@@ -592,26 +755,38 @@ export function parseFountain(raw: string): { title: string | null; elements: Sc
       prevType !== 'character' &&
       (wasBlank || prevType === null || prevType === 'scene' || prevType === 'transition')
     ) {
-      elements.push(el('character', line, act))
+      // Nama tokoh boleh diakhiri ^ (dual dialogue) tanpa @.
+      elements.push(el('character', line.replace(/\s*\^\s*$/, '').trim(), act))
       prevType = 'character'
       continue
     }
-    if (prevType === 'character' || prevType === 'parenthetical' || prevType === 'dialogue') {
-      // Baris dialog lanjutan digabung ke dialog sebelumnya bila ada.
+    // Tokoh kedua dialog ganda menempel tanpa baris kosong: "BUDI ^".
+    if (isUpper && /\^\s*$/.test(line) && next && prevType === 'dialogue') {
+      elements.push(el('character', line.replace(/\s*\^\s*$/, '').trim(), act))
+      prevType = 'character'
+      continue
+    }
+    if (
+      !wasBlank &&
+      (prevType === 'character' || prevType === 'parenthetical' || prevType === 'dialogue')
+    ) {
+      // Baris dialog lanjutan (tanpa baris kosong) digabung ke dialog
+      // sebelumnya; baris kosong mengakhiri blok dialog.
+      const text = stripFountainEmphasis(line)
       const last = elements[elements.length - 1]
       if (last && last.type === 'dialogue' && prevType === 'dialogue') {
-        last.text = `${last.text} ${line}`
+        last.text = `${last.text} ${text}`
       } else {
-        elements.push(el('dialogue', line, act))
+        elements.push(el('dialogue', text, act))
       }
       prevType = 'dialogue'
       continue
     }
-    elements.push(el('action', line, act))
+    elements.push(el('action', stripFountainEmphasis(line), act))
     prevType = 'action'
   }
   if (elements.length === 0) elements.push(el('scene', 'INT. TEMPAT - SIANG', 1), el('action', '', 1))
-  return { title, elements }
+  return { title, author, elements, notes }
 }
 
 // --------------------------------------------------------------------- FDX
@@ -673,19 +848,27 @@ export function buildFdx(title: string, author: string, elements: ScriptElement[
   // ElementSettings: tata letak standar per tipe elemen (Courier 12,
   // margin kiri 1,5 inci; indentasi dalam inci dari tepi kiri halaman),
   // supaya Final Draft membuka file dengan format yang sama.
-  const settings: [string, string, string, string][] = [
-    // [Type, Alignment, LeftIndent, FirstIndent]
-    ['Scene Heading', 'Left', '1.50', '0.00'],
-    ['Action', 'Left', '1.50', '0.00'],
-    ['Character', 'Left', '3.70', '0.00'],
-    ['Parenthetical', 'Left', '3.10', '0.00'],
-    ['Dialogue', 'Left', '2.50', '0.00'],
-    ['Transition', 'Right', '1.50', '0.00'],
+  // RightIndent adalah tepi kanan blok dalam inci dari tepi kiri
+  // halaman (Letter 8,5"): Dialog 2,50-6,00, Keterangan 3,10-5,10,
+  // sisanya sampai margin kanan 7,50. SpaceBefore Dialog/Keterangan 0
+  // (menempel ke Tokoh/Dialog di atasnya); tipe lain 12 (satu baris
+  // kosong). Atribut spasi baris yang benar adalah Spacing="1".
+  // PageLayout/HeaderAndFooter sengaja TIDAK ditulis: riset standar
+  // hanya mendokumentasikan nama bloknya, bukan skema atributnya,
+  // jadi menulisnya berarti mengarang format.
+  const settings: [string, string, string, string, string][] = [
+    // [Type, Alignment, LeftIndent, RightIndent, SpaceBefore]
+    ['Scene Heading', 'Left', '1.50', '7.50', '12'],
+    ['Action', 'Left', '1.50', '7.50', '12'],
+    ['Character', 'Left', '3.70', '7.50', '12'],
+    ['Parenthetical', 'Left', '3.10', '5.10', '0'],
+    ['Dialogue', 'Left', '2.50', '6.00', '0'],
+    ['Transition', 'Right', '1.50', '7.50', '12'],
   ]
-  const elementSettings = settings.flatMap(([type, alignment, left, first]) => [
+  const elementSettings = settings.flatMap(([type, alignment, left, right, spaceBefore]) => [
     `  <ElementSettings Type="${type}">`,
-    '    <FontSpec Style=""/>',
-    `    <ParagraphSpec Alignment="${alignment}" LeftIndent="${left}" FirstIndent="${first}" RightIndent="7.50" SpaceBefore="12" SpaceAfter="0" LineSpacing="1"/>`,
+    '    <FontSpec Font="Courier New" Size="12" Style=""/>',
+    `    <ParagraphSpec Alignment="${alignment}" LeftIndent="${left}" FirstIndent="0.00" RightIndent="${right}" SpaceBefore="${spaceBefore}" Spacing="1" StartsNewPage="No"/>`,
     '  </ElementSettings>',
   ])
   const xml = [
@@ -834,13 +1017,103 @@ function wrapText(text: string, width: number): string[] {
   return out
 }
 
-function pdfEscape(s: string): string {
-  return s
-    .normalize('NFKD')
-    .replace(/[^\x20-\x7E]/g, '')
-    .replace(/\\/g, '\\\\')
-    .replace(/\(/g, '\\(')
-    .replace(/\)/g, '\\)')
+/**
+ * Bungkus teks ke lebar karakter, batasi jumlah baris; baris terakhir
+ * dipotong rapi dengan "…" (WinAnsi) bila teksnya kepanjangan, untuk
+ * halaman judul (judul/nama penulis sangat panjang tidak meluber).
+ */
+function wrapCapped(text: string, width: number, maxLines: number): string[] {
+  const lines = wrapText(text, width)
+  if (lines.length <= maxLines) return lines
+  const kept = lines.slice(0, maxLines)
+  kept[maxLines - 1] = `${kept[maxLines - 1].slice(0, Math.max(1, width - 1)).trimEnd()}…`
+  return kept
+}
+
+/**
+ * Teks aman untuk PDF font bawaan (WinAnsiEncoding): karakter Latin
+ * beraksen dan tanda baca tipografi yang ada di WinAnsi dipertahankan
+ * (é è ê à á ü ö ä ç ñ, “ ” ‘ ’ — – … •, €, ™, dst.) lalu di-escape
+ * oktal oleh pdfEscape. Emoji diganti penanda jujur "[emoji]" (satu
+ * penanda per rangkaian emoji, termasuk ZWJ/warna kulit/bendera),
+ * karena font bawaan PDF tidak punya glif emoji. Karakter lain di
+ * luar WinAnsi dicoba dilatinisasi (ā -> a); yang tidak bisa dibuang.
+ * Spasi ganda sisa penggantian dirapikan. Panggil SEBELUM wrap/paginasi
+ * supaya lebar "[emoji]" ikut terhitung dan tidak meluber.
+ */
+export function pdfSafeText(s: string): string {
+  const emojiRe =
+    /(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})*)*|[0-9#*]\uFE0F?\u20E3)/gu
+  let out = s.replace(emojiRe, ' [emoji] ')
+  out = [...out]
+    .map((ch) => {
+      const cp = ch.codePointAt(0) ?? 0
+      if (cp >= 0x20 && cp <= 0x7e) return ch
+      if (WINANSI_SPECIALS.has(ch)) return ch
+      if (cp >= 0xa0 && cp <= 0xff) return ch
+      // Latinisasi sisa: huruf berdiakritik di luar WinAnsi -> huruf dasar.
+      const base = ch.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      if (/^[\x20-\x7e]+$/.test(base)) return base
+      if (/\s/.test(ch)) return ' '
+      return ''
+    })
+    .join('')
+  return out
+    .replace(/\s+([.,!?;:%)\]])/g, '$1')
+    .replace(/([(\[])\s+/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+}
+
+/** Karakter WinAnsi di rentang 0x80-0x9F -> byte WinAnsi-nya. */
+const WINANSI_SPECIALS = new Map<string, number>([
+  ['€', 0x80],
+  ['‚', 0x82],
+  ['ƒ', 0x83],
+  ['„', 0x84],
+  ['…', 0x85],
+  ['†', 0x86],
+  ['‡', 0x87],
+  ['ˆ', 0x88],
+  ['‰', 0x89],
+  ['Š', 0x8a],
+  ['‹', 0x8b],
+  ['Œ', 0x8c],
+  ['Ž', 0x8e],
+  ['‘', 0x91],
+  ['’', 0x92],
+  ['“', 0x93],
+  ['”', 0x94],
+  ['•', 0x95],
+  ['–', 0x96],
+  ['—', 0x97],
+  ['˜', 0x98],
+  ['™', 0x99],
+  ['š', 0x9a],
+  ['›', 0x9b],
+  ['œ', 0x9c],
+  ['ž', 0x9e],
+  ['Ÿ', 0x9f],
+])
+
+/**
+ * Escape string literal PDF: WinAnsi dipertahankan sebagai escape
+ * oktal yang benar (é = \351, “ = \223, — = \227, … = \205).
+ * Hasil selalu ASCII murni, jadi panjang stream = panjang byte.
+ */
+export function pdfEscape(s: string): string {
+  let out = ''
+  for (const ch of pdfSafeText(s)) {
+    const cp = ch.codePointAt(0) ?? 0
+    if (ch === '\\') out += '\\\\'
+    else if (ch === '(') out += '\\('
+    else if (ch === ')') out += '\\)'
+    else if (cp >= 0x20 && cp <= 0x7e) out += ch
+    else {
+      const byte = WINANSI_SPECIALS.get(ch) ?? cp
+      out += `\\${byte.toString(8).padStart(3, '0')}`
+    }
+  }
+  return out
 }
 
 export type PaperSize = 'A4' | 'Letter'
@@ -893,7 +1166,7 @@ function pdfEntries(elements: ScriptElement[], paper: PaperSize): PdfEntry[] {
     if (e.type === 'character') speaker = baseCharacterName(text)
     const upper =
       e.type === 'scene' || e.type === 'character' || e.type === 'transition' || endMark
-    const shown = upper ? text.toUpperCase() : text
+    const shown = pdfSafeText(upper ? text.toUpperCase() : text).trim()
     const lines = wrapText(shown, width[e.type]).map((t) => {
       let x = PDF_LEFT
       if (e.type === 'character') x = PDF_LEFT + 158 // ±3,69" dari tepi
@@ -1045,26 +1318,40 @@ export function buildScriptPdf(
 ): Blob {
   const pageW = paper === 'A4' ? 595 : 612
   const pageH = paper === 'A4' ? 842 : 792
-  const authorName = author.trim() || 'Siswa SINEVERSE'
+  const authorName = pdfSafeText(author.trim() || 'Siswa SINEVERSE').trim()
 
   // Halaman judul standar: judul di tengah ±1/3 halaman (tanpa bold),
   // "ditulis oleh" + nama di bawahnya, kontak kecil kiri bawah
-  // (nama penulis + SINEVERSE, tanpa tanggal).
+  // (nama penulis + SINEVERSE, tanpa tanggal). Judul/nama sangat
+  // panjang di-wrap dan dipotong rapi supaya tidak keluar kertas.
   const titlePage: PdfLine[] = []
   const center = (text: string, y: number) => {
     titlePage.push({ x: Math.max(72, (pageW - text.length * PDF_CHAR_W) / 2), text, y })
   }
   let titleY = Math.round(pageH * (2 / 3))
-  for (const t of wrapText(title.toUpperCase(), 45)) {
+  for (const t of wrapCapped(pdfSafeText(title.toUpperCase()).trim(), 45, 6)) {
     center(t, titleY)
     titleY -= PDF_LINE_H
   }
   center('ditulis oleh', titleY - PDF_LINE_H * 2)
-  center(authorName, titleY - PDF_LINE_H * 4)
-  titlePage.push({ x: PDF_LEFT, text: authorName, y: 96 })
+  let authorY = titleY - PDF_LINE_H * 4
+  for (const t of wrapCapped(authorName, 45, 3)) {
+    center(t, authorY)
+    authorY -= PDF_LINE_H
+  }
+  // Bila ada label revisi di kanan bawah, kontak dipersempit supaya
+  // tidak bertabrakan dengannya.
+  const contactWidth = revision
+    ? 30
+    : Math.floor((pageW - 72 - PDF_LEFT) / PDF_CHAR_W)
+  const contactLines = wrapCapped(authorName, contactWidth, 2)
+  contactLines.forEach((t, idx) => {
+    titlePage.push({ x: PDF_LEFT, text: t, y: 84 + (contactLines.length - idx) * PDF_LINE_H })
+  })
   titlePage.push({ x: PDF_LEFT, text: 'SINEVERSE', y: 84 })
   if (revision) {
-    titlePage.push({ x: pageW - 72 - revision.label.length * PDF_CHAR_W, text: revision.label, y: 96 })
+    const label = wrapCapped(pdfSafeText(revision.label).trim(), 45, 1)[0] ?? ''
+    titlePage.push({ x: pageW - 72 - label.length * PDF_CHAR_W, text: label, y: 96 })
   }
 
   const pages: PdfLine[][] = [titlePage, ...paginateScript(elements, paper)]
@@ -1083,13 +1370,16 @@ export function buildScriptPdf(
       // nomor; mulai "2." kanan atas di halaman naskah 2.
       const label = `${p}.`
       ops.push(
-        `BT /F1 12 Tf ${(pageW - 72 - label.length * PDF_CHAR_W).toFixed(1)} ${pageH - 48} Td (${label}) Tj ET`,
+        `BT /F1 12 Tf 0 0 0 rg ${(pageW - 72 - label.length * PDF_CHAR_W).toFixed(1)} ${pageH - 48} Td (${label}) Tj ET`,
       )
     }
     for (const line of pages[p]) {
       if (!line.text) continue
+      // "0 0 0 rg" di SETIAP baris normal: operator warna (rg) adalah
+      // state grafis yang bertahan melewati BT/ET, jadi tanpa reset
+      // ini semua baris sesudah bintang/header revisi ikut berwarna.
       ops.push(
-        `BT /F1 12 Tf ${line.x.toFixed(1)} ${line.y.toFixed(1)} Td (${pdfEscape(line.text)}) Tj ET`,
+        `BT /F1 12 Tf 0 0 0 rg ${line.x.toFixed(1)} ${line.y.toFixed(1)} Td (${pdfEscape(line.text)}) Tj ET`,
       )
       if (revision && p >= 1 && line.elId && revision.changedIds.has(line.elId)) {
         // Tanda bintang revisi di margin kanan, warna revisi.
@@ -1108,7 +1398,7 @@ export function buildScriptPdf(
       const g = (parseInt(hex.slice(2, 4), 16) / 255).toFixed(3)
       const b = (parseInt(hex.slice(4, 6), 16) / 255).toFixed(3)
       ops.push(
-        `BT /F1 10 Tf ${r} ${g} ${b} rg ${PDF_LEFT} ${pageH - 48} Td (${pdfEscape(revision.label)}) Tj ET`,
+        `BT /F1 10 Tf ${r} ${g} ${b} rg ${PDF_LEFT} ${pageH - 48} Td (${pdfEscape(wrapCapped(pdfSafeText(revision.label).trim(), 60, 1)[0] ?? '')}) Tj ET`,
       )
     }
     const stream = ops.join('\n')
@@ -1320,7 +1610,13 @@ export function buildScriptDocx(
   // Keterangan: mulai ±3,1" dari tepi (indent kiri 2304), lebar ±2"
   // (2880), sisanya indent kanan (Letter 3456, A4 3122).
   const parentheticalRight = textWidth - 2304 - 2880
-  const authorName = author.trim() || 'Siswa SINEVERSE'
+  // Nama penulis sangat panjang dipotong rapi di halaman judul DOCX
+  // supaya blok kontak kiri bawah tidak terdorong ke halaman berikut
+  // (paragraf Word sendiri sudah me-wrap baris panjang).
+  const rawAuthor = author.trim() || 'Siswa SINEVERSE'
+  const authorName = rawAuthor.length > 100 ? `${rawAuthor.slice(0, 99).trimEnd()}…` : rawAuthor
+  const rawTitle = title.trim()
+  const shownTitle = rawTitle.length > 200 ? `${rawTitle.slice(0, 199).trimEnd()}…` : rawTitle
 
   interface ParaOpts {
     center?: boolean
@@ -1356,7 +1652,7 @@ export function buildScriptDocx(
   const body: string[] = []
   // Halaman judul standar: judul tengah ±1/3 halaman tanpa bold,
   // "ditulis oleh" + nama, kontak kecil kiri bawah, tanpa tanggal.
-  body.push(para(title.toUpperCase(), 0, { center: true, spaceBefore: 3600, keepNext: true }))
+  body.push(para(shownTitle.toUpperCase(), 0, { center: true, spaceBefore: 3600, keepNext: true }))
   body.push(para('ditulis oleh', 0, { center: true, spaceBefore: 480, keepNext: true }))
   body.push(para(authorName, 0, { center: true, spaceBefore: 240 }))
   body.push(para(authorName, 0, { spaceBefore: 6480, keepNext: true }))
@@ -1454,7 +1750,131 @@ export function buildScriptDocx(
   ])
 }
 
-/** Baca teks dari .docx (zip) untuk impor — tanpa pustaka. */
+interface DocxParagraph {
+  text: string
+  /** Indentasi kiri absolut dari tepi kertas (twips), margin + w:ind. */
+  absLeft: number
+  align: string
+  style: string
+  /** Paragraf ini menutup section (pPr berisi w:sectPr). */
+  sectionEnd: boolean
+  /** Ada page break di paragraf ini. */
+  pageBreak: boolean
+  pageBreakBefore: boolean
+  leadingTabs: number
+}
+
+/**
+ * Ekstrak HANYA paragraf <w:p> dari document.xml (bukan seluruh XML):
+ * teks run <w:t> digabung berurutan, <w:tab/> dan <w:br/> jadi spasi.
+ * Indentasi/jenis paragraf dibaca dari <w:pPr> untuk pemetaan tipe.
+ */
+function docxParagraphs(xml: string): DocxParagraph[] {
+  // Margin kiri section terakhir sebagai acuan absolut; bawaan 1 inci.
+  const margins = [...xml.matchAll(/<w:pgMar\b[^>]*\bw:left="(\d+)"/g)]
+  const marginLeft = margins.length ? Number(margins[margins.length - 1][1]) : 1440
+  const out: DocxParagraph[] = []
+  const paraRe = /<w:p(?:\s[^>]*)?\/>|<w:p(?:\s[^>]*)?>([\s\S]*?)<\/w:p>/g
+  for (const m of xml.matchAll(paraRe)) {
+    const inner = m[1] ?? ''
+    const pPr = inner.match(/<w:pPr>([\s\S]*?)<\/w:pPr>/)?.[1] ?? ''
+    const indLeft = Number(pPr.match(/<w:ind\b[^>]*\bw:left="(-?\d+)"/)?.[1] ?? 0)
+    const align = pPr.match(/<w:jc\b[^>]*\bw:val="([^"]+)"/)?.[1] ?? ''
+    const style = pPr.match(/<w:pStyle\b[^>]*\bw:val="([^"]+)"/)?.[1] ?? ''
+    let text = ''
+    let leadingTabs = 0
+    let seenText = false
+    const tokenRe =
+      /<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\s*\/>|<w:br\b[^>]*\/>|<w:cr\s*\/>/g
+    for (const t of inner.matchAll(tokenRe)) {
+      if (t[1] !== undefined) {
+        const decoded = xmlUnescape(t[1])
+        if (decoded.trim()) seenText = true
+        text += decoded
+      } else {
+        if (!seenText && t[0].startsWith('<w:tab')) leadingTabs += 1
+        text += ' '
+      }
+    }
+    out.push({
+      text: text.replace(/\s+/g, ' ').trim(),
+      absLeft: marginLeft + indLeft,
+      align,
+      style,
+      sectionEnd: /<w:sectPr[\s>]/.test(pPr),
+      pageBreak: /<w:br\b[^>]*w:type="page"/.test(inner),
+      pageBreakBefore: /<w:pageBreakBefore[\s/>]/.test(pPr),
+      leadingTabs,
+    })
+  }
+  return out
+}
+
+const DOCX_STYLE_TYPES: Record<string, ElementType> = {
+  sceneheading: 'scene',
+  scene: 'scene',
+  slugline: 'scene',
+  action: 'action',
+  character: 'character',
+  dialogue: 'dialogue',
+  dialog: 'dialogue',
+  parenthetical: 'parenthetical',
+  transition: 'transition',
+  kepalaadegan: 'scene',
+  aksi: 'action',
+  tokoh: 'character',
+  keterangan: 'parenthetical',
+  transisi: 'transition',
+}
+
+/**
+ * Tipe dari indentasi absolut DOCX naskah standar (twips dari tepi
+ * kertas): Tokoh ±3,7" (5328), Keterangan ±3,1" (4464), Dialog
+ * ±2,5" (3600), sisanya di margin kiri. Ini memetakan ekspor DOCX
+ * SINEVERSE sendiri dan template Word naskah lain yang sekaidah.
+ */
+function docxIndentType(p: DocxParagraph): ElementType | null {
+  if (p.absLeft >= 4900) return 'character'
+  if (p.absLeft >= 4050) return 'parenthetical'
+  if (p.absLeft >= 2900) return 'dialogue'
+  if (p.leadingTabs >= 4) return 'character'
+  if (p.leadingTabs === 3) return 'parenthetical'
+  if (p.leadingTabs === 2) return 'dialogue'
+  return null
+}
+
+function isDocxSceneText(text: string): boolean {
+  return /^(INT\.|EXT\.|INT\/EXT\.|I\/E\.)\s/i.test(text)
+}
+
+function isDocxTransitionText(text: string): boolean {
+  return (
+    /^(FADE IN:|FADE OUT\.?|CUT TO:|DISSOLVE TO:|MATCH CUT TO:|SMASH CUT TO:|JUMP CUT TO:|FADE TO:|WIPE TO:)$/i.test(
+      text,
+    ) || /^[A-Z][A-Z ]*TO:$/i.test(text)
+  )
+}
+
+function isDocxCharacterCandidate(text: string): boolean {
+  return (
+    text.length <= 40 &&
+    text === text.toUpperCase() &&
+    /[A-Z]/.test(text) &&
+    !/[.!?]$/.test(text.replace(/\((?:V\.O\.|O\.S\.|CONT'D)\)$/i, '')) &&
+    text.split(/\s+/).length <= 5
+  )
+}
+
+/**
+ * Baca .docx (zip) untuk impor — tanpa pustaka. Hasilnya teks siap
+ * parseFountain: halaman judul dibuang (judulnya jadi baris
+ * "Title: ..."), tipe elemen dipetakan dari gaya paragraf/indentasi
+ * DOCX bila ada, sisanya ditebak dari konteks urutan paragraf
+ * (Kepala Adegan, Tokoh huruf kapital diikuti Dialog, Keterangan
+ * dalam kurung, Transisi) lalu ditulis sebagai Fountain berpenanda
+ * paksa (@ Tokoh, ! Aksi, > Transisi) supaya tipe tidak berubah
+ * saat di-parse. Paragraf kosong jadi pemisah, bukan elemen.
+ */
 export async function readDocxText(file: File): Promise<string> {
   const buf = new Uint8Array(await file.arrayBuffer())
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
@@ -1494,18 +1914,114 @@ export async function readDocxText(file: File): Promise<string> {
       } else {
         throw new Error('Kompresi file Word ini belum didukung. Simpan ulang sebagai .docx biasa.')
       }
-      return xml
-        .replace(/<w:p[ >][\s\S]*?<\/w:p>/g, (p) => {
-          const texts = [...p.matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)].map((m) => m[1])
-          return `${texts.join('')}\n`
-        })
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&apos;/g, "'")
-        .replace(/&amp;/g, '&')
+      return docxToFountain(docxParagraphs(xml))
     }
     pos += 46 + nameLen + extraLen + commentLen
   }
   throw new Error('Isi dokumen Word tidak ditemukan di file ini.')
+}
+
+/** Paragraf DOCX -> Fountain berpenanda, halaman judul dibuang. */
+function docxToFountain(all: DocxParagraph[]): string {
+  let paras = all
+  let title: string | null = null
+  // Halaman judul: section pertama yang pendek dan memuat penanda
+  // "ditulis oleh/written by" atau tanpa Kepala Adegan sama sekali,
+  // ditutup section break (ekspor SINEVERSE) atau page break.
+  const breakAt = paras.findIndex((p) => p.sectionEnd || p.pageBreak)
+  const beforeAt = paras.findIndex((p, idx) => idx > 0 && p.pageBreakBefore)
+  const cut =
+    breakAt >= 0 && breakAt < paras.length - 1
+      ? { headEnd: breakAt + 1, bodyStart: breakAt + 1 }
+      : beforeAt > 0
+        ? { headEnd: beforeAt, bodyStart: beforeAt }
+        : null
+  if (cut) {
+    const head = paras.slice(0, cut.headEnd).filter((p) => p.text)
+    const hasWrittenBy = head.some((p) => /^(ditulis oleh|written by)$/i.test(p.text))
+    const hasScene = head.some((p) => isDocxSceneText(p.text))
+    if (head.length > 0 && head.length <= 12 && (hasWrittenBy || !hasScene)) {
+      title = head[0].text
+      paras = paras.slice(cut.bodyStart)
+    }
+  }
+  const filled = paras.filter((p) => p.text)
+
+  // Klasifikasi per paragraf: gaya > indentasi > konteks urutan.
+  const types: (ElementType | 'endmark')[] = []
+  filled.forEach((p, idx) => {
+    const styleType = DOCX_STYLE_TYPES[p.style.toLowerCase().replace(/[^a-z]/g, '')]
+    const prev = types[idx - 1]
+    const next = filled[idx + 1]
+    let type: ElementType | 'endmark'
+    if (styleType) {
+      type = styleType
+    } else if (isEndMark(p.text) && (p.align === 'center' || prev !== 'character')) {
+      type = 'endmark'
+    } else if (p.align === 'right') {
+      type = 'transition'
+    } else if (isDocxSceneText(p.text) && p.absLeft < 2900) {
+      type = 'scene'
+    } else if (isDocxTransitionText(p.text) && p.absLeft < 2900) {
+      type = 'transition'
+    } else {
+      const indentType = docxIndentType(p)
+      if (indentType) {
+        type = indentType
+      } else if (/^\(.*\)$/.test(p.text) && (prev === 'character' || prev === 'dialogue')) {
+        type = 'parenthetical'
+      } else if (
+        prev !== 'character' &&
+        prev !== 'parenthetical' &&
+        isDocxCharacterCandidate(p.text) &&
+        next &&
+        !isDocxSceneText(next.text) &&
+        !isDocxTransitionText(next.text) &&
+        !isEndMark(next.text)
+      ) {
+        type = 'character'
+      } else if (prev === 'character' || prev === 'parenthetical') {
+        type = 'dialogue'
+      } else {
+        type = 'action'
+      }
+    }
+    types.push(type)
+  })
+
+  // Tulis Fountain: baris kosong antarblok, Dialog/Keterangan menempel
+  // ke Tokoh di atasnya (tanpa baris kosong) seperti kaidah Fountain.
+  const out: string[] = []
+  if (title) out.push(`Title: ${title}`, '')
+  filled.forEach((p, idx) => {
+    const type = types[idx]
+    const prev = types[idx - 1]
+    const attached =
+      (type === 'dialogue' || type === 'parenthetical') &&
+      (prev === 'character' || prev === 'parenthetical' || prev === 'dialogue')
+    if (out.length && !attached) out.push('')
+    switch (type) {
+      case 'scene':
+        out.push(p.text.toUpperCase())
+        break
+      case 'character':
+        out.push(`@${p.text}`)
+        break
+      case 'parenthetical':
+        out.push(/^\(.*\)$/.test(p.text) ? p.text : `(${p.text})`)
+        break
+      case 'transition':
+        out.push(`> ${p.text.toUpperCase()}`)
+        break
+      case 'endmark':
+        out.push(`> ${p.text.toUpperCase()} <`)
+        break
+      case 'dialogue':
+        out.push(p.text)
+        break
+      default:
+        out.push(`!${p.text}`)
+    }
+  })
+  return out.join('\n')
 }

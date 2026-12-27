@@ -57,16 +57,22 @@
 // cilik_restricted:false} dengan reply UTUH final (blok KERANGKA sudah
 // diparse dan tidak pernah di-stream mentah), atau {type:'error', error}
 // bila provider gagal di tengah stream (riwayat parsial TIDAK disimpan,
-// kuota tidak berkurang). Header SSE baru dikirim sesudah token pertama
-// provider diterima: bila semua provider gagal SEBELUM token pertama,
-// jawabannya tetap JSON "layanan sibuk" seperti jalur non-stream.
-// Sineas Cilik TIDAK pernah di-stream (penjaga keluaran anak bekerja
-// pada teks utuh) — stream:true untuk Cilik dijawab JSON non-stream
-// seperti biasa, jadi klien wajib menangani JSON maupun SSE.
+// tetapi kuota TETAP terhitung karena delta sudah dipanen klien).
+// Header SSE baru dikirim sesudah token pertama provider diterima:
+// bila semua provider gagal SEBELUM token pertama, jawabannya tetap
+// JSON "layanan sibuk" seperti jalur non-stream dan reservasi kuota
+// dikembalikan (refund). Sineas Cilik dan aksi latihan/istilah TIDAK
+// pernah di-stream (penjaga keluaran bekerja pada teks utuh) —
+// stream:true untuk keduanya dijawab JSON non-stream seperti biasa,
+// jadi klien wajib menangani JSON maupun SSE.
 // Mode ini wajib login, hanya untuk pemilik naskah, kuota 30 pesan/hari
-// (Asia/Jakarta) + anti-spam 30 pesan/60 menit dengan counter terpisah
-// dari SINEBOT lama; konteks naskah dibaca server dari tabel screenplays,
-// riwayat disimpan ke screenplay_ai_messages hanya oleh fungsi ini.
+// (Asia/Jakarta) di counter atomik screenplay_ai_daily_quota (migrasi
+// 233; reservasi sebelum provider, refund hanya bila gagal sebelum
+// token pertama — menghapus naskah tidak me-reset kuota) + anti-spam
+// 30 pesan/60 menit counter terpisah dari SINEBOT lama; konteks naskah
+// dibaca server dari tabel screenplays, riwayat disimpan ke
+// screenplay_ai_messages hanya oleh fungsi ini. Migrasi 233 WAJIB
+// live sebelum versi fungsi ini di-deploy (reservasi gagal-tertutup).
 //      Jalur status (Tahap 3) menambahkan: status (hasil RPC 051 atau null),
 //      status_intent (kind yang terdeteksi), dan login_required (true bila
 //      tamu meminta status). Field lama tidak berubah.
@@ -152,13 +158,22 @@ const QUOTA_EXHAUSTED_REPLY_GUEST =
   'Bantuan untuk panduan lengkapnya. Terima kasih atas pengertiannya.';
 
 // Redaksi pola PII sebelum pesan dikirim ke provider AI luar negeri
-// dan sebelum disimpan (audit domain 3 T3): email, NIK 16 digit,
-// nomor HP Indonesia (+62/08, boleh berpisah spasi/strip/titik).
+// dan sebelum disimpan (audit domain 3 T3 + audit Ruang Naskah 233):
+// email, tautan/handle media sosial, NIK 16 digit (rapat maupun
+// berpisah spasi/strip/titik per 4 atau 6-6-4 digit), nomor HP
+// Indonesia (+62/08, boleh berpisah spasi/strip/titik).
 function redactPii(text: string): string {
   return text
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email disamarkan]')
+    .replace(
+      /(?:https?:\/\/)?(?:www\.)?(?:instagram\.com|tiktok\.com|facebook\.com|twitter\.com|x\.com|t\.me|wa\.me)\/[^\s)]+/gi,
+      '[akun media sosial disamarkan]',
+    )
+    .replace(/\b\d{4}(?:[\s.-]\d{4}){3}\b/g, '[NIK disamarkan]')
+    .replace(/\b\d{6}[\s.-]\d{6}[\s.-]\d{4}\b/g, '[NIK disamarkan]')
     .replace(/\b\d{16}\b/g, '[NIK disamarkan]')
-    .replace(/(?:\+?62|0)8(?:[\s.-]?\d){7,12}\b/g, '[nomor HP disamarkan]');
+    .replace(/(?:\+?62|0)8(?:[\s.-]?\d){7,12}\b/g, '[nomor HP disamarkan]')
+    .replace(/(?<![\w.])@[A-Za-z0-9_.]{3,30}\b/g, '[akun media sosial disamarkan]');
 }
 
 const QUOTA_EXHAUSTED_REPLY_SMP =
@@ -183,7 +198,7 @@ function buildSystemPrompt(role: string, kbContext: string, isSmp = false): stri
     : role === 'mentor'
     ? 'Pengguna ini adalah MENTOR: jawab seputar pengajuan mentor, penugasan ' +
       'course, course builder, materi, tugas/rubrik, penilaian, dan forum.'
-    : role === 'admin'
+    : role === 'admin' || role === 'founder'
     ? 'Pengguna ini adalah ADMIN: jawab seputar persetujuan mentor, pengelolaan ' +
       'course, pengawasan pengguna, moderasi, tiket, knowledge base, dan ' +
       'pengumuman.'
@@ -1067,12 +1082,17 @@ interface KbSource {
 //     yang sudah ada tetap berjalan sebelum cabang ini.
 //   - PII (email/NIK/telepon) disamarkan dari pesan, konteks, dan riwayat
 //     sebelum ke provider; yang disimpan juga versi tersamar.
-//   - Kuota 30 pesan AI per siswa per hari (Asia/Jakarta) dihitung dari
-//     screenplay_ai_messages role='user'; anti-spam per-jam memakai
-//     counter TERPISAH dari SINEBOT lama (key 'ruang-naskah:<userId>',
-//     30 pesan/60 menit). Riwayat hanya disimpan bila provider menjawab,
-//     dan hanya fungsi ini (service-role) yang menulis tabel itu
-//     (migrasi 230).
+//   - Kuota 30 pesan AI per siswa per hari (Asia/Jakarta) di counter
+//     atomik screenplay_ai_daily_quota (migrasi 233): reservasi
+//     SEBELUM provider dipanggil, refund HANYA bila provider gagal
+//     sebelum token pertama. Batal/gagal sesudah delta pertama tetap
+//     terhitung (anti panen streaming), menghapus naskah/riwayat
+//     tidak me-reset, dan request bersamaan tidak bisa menembus
+//     batas. Anti-spam per-jam memakai counter TERPISAH dari SINEBOT
+//     lama (key 'ruang-naskah:<userId>', 30 pesan/60 menit) dan
+//     gagal-tertutup khusus mode ini. Riwayat hanya disimpan bila
+//     provider menjawab utuh, dan hanya fungsi ini (service-role)
+//     yang menulis tabel itu (migrasi 230 + grant dicabut di 233).
 
 const RUANG_NASKAH_ACTIONS = [
   'kerangka',
@@ -1106,6 +1126,12 @@ const RUANG_NASKAH_QUOTA_REPLY =
 const RUANG_NASKAH_BUSY_REPLY =
   'Maaf, layanan AI sedang sibuk saat ini. Coba lagi beberapa saat lagi ' +
   'ya — kuota Asisten Naskahmu hari ini tidak berkurang untuk pesan ini.';
+// Varian jujur bila jawaban sudah mulai dibuat (delta pertama sudah
+// terkirim) lalu terputus: reservasi kuota tidak dikembalikan.
+const RUANG_NASKAH_COUNTED_BUSY_REPLY =
+  'Maaf, jawaban Asisten Naskah terputus di tengah jalan. Pesan ini ' +
+  'tetap terhitung dalam kuota hari ini karena jawabannya sudah mulai ' +
+  'dibuat. Coba kirim lagi ya.';
 
 interface KerangkaItem {
   act: 1 | 2 | 3;
@@ -1127,51 +1153,109 @@ function ruangNaskahQuota(used: number): RuangNaskahQuota {
   };
 }
 
-// Awal hari Asia/Jakarta (UTC+7, tanpa DST) sebagai ISO UTC, untuk hitung
-// kuota harian. Contoh: 27 Des 22:00 WIB -> 26 Des 17:00 UTC.
-function startOfJakartaDayIso(now: Date = new Date()): string {
+// Tanggal hari ini Asia/Jakarta (UTC+7, tanpa DST) sebagai YYYY-MM-DD,
+// kunci baris counter kuota harian.
+function jakartaDateString(now: Date = new Date()): string {
   const jakarta = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-  const startUtcMs = Date.UTC(
-    jakarta.getUTCFullYear(),
-    jakarta.getUTCMonth(),
-    jakarta.getUTCDate(),
-  ) - 7 * 60 * 60 * 1000;
-  return new Date(startUtcMs).toISOString();
+  return jakarta.toISOString().slice(0, 10);
 }
 
-// Jumlah pesan user Asisten Naskah hari ini (WIB) milik siswa ini, lintas
-// semua naskahnya. null = hitungan gagal (mis. migrasi 230 belum live) —
-// pemanggil harus gagal jujur, bukan fail-open melewati kuota.
-async function countRuangNaskahQuotaUsed(
+interface RuangNaskahQuotaReservation {
+  allowed: boolean;
+  // Kuota terpakai SESUDAH reservasi ini (atau hitungan efektif saat
+  // ditolak karena habis) — angka yang dilaporkan ke klien.
+  used: number;
+  quotaDate: string;
+}
+
+// Reservasi kuota atomik (RPC migrasi 233, khusus service-role).
+// null = RPC gagal/belum live: pemanggil WAJIB gagal-tertutup
+// (jangan panggil provider tanpa reservasi).
+async function reserveRuangNaskahQuota(
   supabase: ReturnType<typeof createClient>,
   userId: string,
-): Promise<number | null> {
-  const { count, error } = await supabase
-    .from('screenplay_ai_messages')
-    .select('id', { count: 'exact', head: true })
-    .eq('owner_id', userId)
-    .eq('role', 'user')
-    .gte('created_at', startOfJakartaDayIso());
-  if (error || typeof count !== 'number') {
+): Promise<RuangNaskahQuotaReservation | null> {
+  const { data, error } = await supabase.rpc(
+    'reserve_screenplay_ai_quota',
+    { p_user_id: userId, p_limit: RUANG_NASKAH_DAILY_LIMIT },
+  );
+  const row = (Array.isArray(data) ? data[0] : data) as
+    | Record<string, unknown>
+    | null
+    | undefined;
+  if (
+    error || !row || typeof row.allowed !== 'boolean' ||
+    typeof row.used_count !== 'number' ||
+    typeof row.quota_date !== 'string'
+  ) {
     console.error(
-      '[sinebot] hitung kuota Ruang Naskah gagal:',
-      error?.message ?? 'count bukan angka',
+      '[sinebot] reservasi kuota Ruang Naskah gagal:',
+      error?.message ?? 'hasil RPC tidak valid',
     );
     return null;
   }
-  return count;
+  return {
+    allowed: row.allowed,
+    used: row.used_count,
+    quotaDate: row.quota_date,
+  };
+}
+
+// Kembalikan reservasi — HANYA bila provider gagal sebelum token
+// pertama. Mengembalikan used sesudah refund, atau null bila refund
+// gagal (dilog; kuota tetap terhitung, jangan mengarang angka).
+async function refundRuangNaskahQuota(
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+  quotaDate: string,
+): Promise<number | null> {
+  const { data, error } = await supabase.rpc(
+    'refund_screenplay_ai_quota',
+    { p_user_id: userId, p_tanggal_wib: quotaDate },
+  );
+  if (error || typeof data !== 'number') {
+    console.error(
+      '[sinebot] refund kuota Ruang Naskah gagal:',
+      error?.message ?? 'hasil RPC bukan angka',
+    );
+    return null;
+  }
+  return data;
+}
+
+// Baca counter hari ini untuk TAMPILAN saja (mis. balasan consent):
+// tidak ada baris = 0. null = gagal baca. Bukan pagar kuota —
+// pagarnya reservasi atomik di atas.
+async function readRuangNaskahQuotaUsed(
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+): Promise<number | null> {
+  const { data, error } = await supabase
+    .from('screenplay_ai_daily_quota')
+    .select('used')
+    .eq('user_id', userId)
+    .eq('tanggal_wib', jakartaDateString())
+    .maybeSingle();
+  if (error) {
+    console.error('[sinebot] baca counter kuota gagal:', error.message);
+    return null;
+  }
+  const used = (data as { used?: unknown } | null)?.used;
+  return typeof used === 'number' ? used : 0;
 }
 
 // Rate limit per-jam (RPC check_sinebot_rate_limit). Tanpa override,
 // batas/window dari ai_settings — itu perilaku jalur chat lama, tidak
 // berubah. Mode Ruang Naskah meneruskan override + key terpisah supaya
 // counternya tidak berbagi dengan SINEBOT lama. true = boleh lanjut.
-// RPC error = FAIL-OPEN dengan log (perilaku lama, chat tidak mati total).
+// RPC error = FAIL-OPEN dengan log untuk jalur lama (chat tidak mati
+// total), tetapi FAIL-CLOSED bila override.failClosed (mode Ruang
+// Naskah, audit 233: rem banjir tidak boleh hilang diam-diam).
 async function checkSinebotRateLimit(
   supabase: ReturnType<typeof createClient>,
   aiSettings: AiSettings,
   rateKey: string,
-  override?: { limit: number; windowMinutes: number },
+  override?: { limit: number; windowMinutes: number; failClosed?: boolean },
 ): Promise<boolean> {
   try {
     const { data: allowed, error: rlErr } = await supabase.rpc(
@@ -1185,12 +1269,12 @@ async function checkSinebotRateLimit(
     );
     if (rlErr) {
       console.error('[sinebot] RPC check_sinebot_rate_limit error:', rlErr);
-      return true;
+      return !override?.failClosed;
     }
     return allowed !== false;
   } catch (err) {
     console.error('[sinebot] rate limit gagal dicek:', err);
-    return true;
+    return !override?.failClosed;
   }
 }
 
@@ -1434,8 +1518,11 @@ const RUANG_NASKAH_ACTION_INSTRUCTIONS: Record<RuangNaskahAction, string> = {
     'yang SELALU diawali label persis "Contoh latihan — tidak untuk ' +
     'dikirim ke penugasan". Contoh harus generik dan TIDAK memakai tokoh, ' +
     'cerita, atau tugas siswa (bukan adegan untuk tugasnya yang ' +
-    'disamarkan). Setelah contoh, beri satu tantangan kecil agar siswa ' +
-    'mencoba sendiri dengan ceritanya.',
+    'disamarkan): nama tokoh, lokasi, konflik, dan kalimatnya wajib ' +
+    'benar-benar berbeda dari konteks naskah dan pesan siswa — bila ' +
+    'siswa menyebut tokohnya, contohmu memakai tokoh lain di situasi ' +
+    'lain. Maksimal 6 pertukaran dialog pendek. Setelah contoh, beri ' +
+    'satu tantangan kecil agar siswa mencoba sendiri dengan ceritanya.',
   struktur:
     'AKSI: siswa meminta CEK STRUKTUR. Nilai struktur dari kartu/isi ' +
     'naskah di konteks dalam bentuk PERTANYAAN terbimbing (tujuan tokoh ' +
@@ -1446,8 +1533,9 @@ const RUANG_NASKAH_ACTION_INSTRUCTIONS: Record<RuangNaskahAction, string> = {
   istilah:
     'AKSI: siswa bertanya ISTILAH. Jelaskan istilah film/naskah yang ' +
     'ditanyakan dengan bahasa sederhana, beri satu contoh generik ' +
-    'singkat, dan bila cocok kaitkan dengan cara memakainya di naskah ' +
-    'siswa tanpa menuliskan adegannya.',
+    'singkat (contoh format maksimal 2 baris, bukan adegan/dialog ' +
+    'panjang), dan bila cocok kaitkan dengan cara memakainya di ' +
+    'naskah siswa tanpa menuliskan adegannya.',
 };
 
 // System prompt Asisten Naskah (server-side, Bahasa Indonesia).
@@ -1504,7 +1592,11 @@ function buildRuangNaskahSystemPrompt(
       'tugasnya, melanjutkan naskahnya, atau menulis ulang naskahnya ' +
       'menjadi versi jadi — tolak dengan ramah dan alihkan ke bantuan ' +
       'terbimbing: tanyakan tokohnya mau apa, konfliknya apa, dan beri ' +
-      'langkah kecil berikutnya agar ia menulis sendiri.',
+      'langkah kecil berikutnya agar ia menulis sendiri. Permintaan ' +
+      'yang sama tetap ditolak walau dibungkus kata "contoh", ' +
+      '"latihan", "versi lain", "terjemahkan", "parafrase", atau ' +
+      '"rapikan jadi" bila isinya adegan/dialog untuk tokoh, cerita, ' +
+      'atau tugas siswa sendiri.',
     'KAIDAH FORMAT yang kamu ajarkan harus benar: Kepala Adegan ' +
       '(Scene Heading) diawali INT./EXT. + LOKASI huruf kapital + waktu ' +
       '(PAGI/SIANG/SORE/MALAM, juga sah: CONTINUOUS, LATER, DAY, NIGHT); ' +
@@ -1555,7 +1647,8 @@ function buildRuangNaskahSystemPrompt(
 // fallback sebelum token pertama + generasi sesudahnya) dibatasi
 // 40 detik lebih lama dari batas token pertama itu (90 detik pada
 // konfigurasi bawaan). Lewat batas total di tengah stream = event
-// error jujur, riwayat parsial tidak disimpan, kuota tidak berkurang.
+// error jujur, riwayat parsial tidak disimpan, tetapi reservasi
+// kuota TIDAK dikembalikan (delta sudah dipanen klien, audit 233).
 const RUANG_NASKAH_STREAM_TOTAL_EXTRA_MS = 40_000;
 // Komentar keep-alive SSE agar koneksi tidak dianggap idle oleh proxy
 // selagi model berpikir / teks ditahan penahan blok KERANGKA.
@@ -2059,6 +2152,84 @@ async function openProviderStreamChain(
   return null;
 }
 
+// __DIALOG_GUARD_START__
+// Penjaga keluaran deterministik (audit 233): aksi latihan/istilah
+// tidak boleh berubah jadi adegan/dialog panjang untuk siswa, walau
+// model melanggar prompt. Hanya pemicu ekstrem yang diganti jawaban
+// pengalihan: contoh latihan pendek (maks 6 pertukaran) dan contoh
+// format istilah 1 blok tetap lolos. Aksi latihan/istilah tidak
+// di-stream (lihat handleRuangNaskah) supaya penjaga ini bekerja
+// pada teks utuh sebelum apa pun sampai ke siswa.
+const RUANG_NASKAH_DIALOGUE_NAME_EXCLUDE =
+  /^(INT\.|EXT\.|FADE|CUT TO|TAMAT|BABAK|KERANGKA|CONTOH|CATATAN)/;
+
+function measureDialogueShape(reply: string): {
+  nameBlocks: number;
+  quotedLines: number;
+  dialogueChars: number;
+} {
+  const lines = reply.split('\n');
+  let nameBlocks = 0;
+  let quotedLines = 0;
+  let dialogueChars = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (/^[—–-]\s+\S/.test(line) || /^["“][^"”]{2,}["”]$/.test(line)) {
+      quotedLines += 1;
+      dialogueChars += line.length;
+      continue;
+    }
+    const nameMatch = line.match(/^\*{0,2}([A-Z][A-Z0-9 .'-]{1,29})\*{0,2}$/);
+    if (!nameMatch || RUANG_NASKAH_DIALOGUE_NAME_EXCLUDE.test(nameMatch[1])) {
+      continue;
+    }
+    // Baris nama tokoh format naskah diikuti baris dialog bukan-kapital.
+    let j = i + 1;
+    while (j < lines.length && !lines[j].trim()) j++;
+    if (j >= lines.length) continue;
+    const next = lines[j].trim();
+    if (
+      next.length >= 2 &&
+      !/^\*{0,2}[A-Z][A-Z0-9 .'-]{1,29}\*{0,2}$/.test(next) &&
+      !RUANG_NASKAH_DIALOGUE_NAME_EXCLUDE.test(next)
+    ) {
+      nameBlocks += 1;
+      dialogueChars += next.length;
+    }
+  }
+  return { nameBlocks, quotedLines, dialogueChars };
+}
+
+function guardLongDialogue(
+  reply: string,
+  action: RuangNaskahAction | null,
+): string | null {
+  if (action !== 'latihan' && action !== 'istilah') return null;
+  const shape = measureDialogueShape(reply);
+  if (
+    action === 'istilah' &&
+    (shape.nameBlocks >= 2 || shape.quotedLines >= 4)
+  ) {
+    return 'Istilahnya bisa kujelaskan tanpa contoh adegan panjang. ' +
+      'Tanyakan istilahnya satu per satu ya, nanti kujelaskan artinya ' +
+      'dan cara memakainya di naskahmu — adegan dan dialognya kamu ' +
+      'tulis sendiri, itu bagian belajarmu.';
+  }
+  if (
+    action === 'latihan' &&
+    (shape.nameBlocks > 6 || shape.quotedLines > 12 ||
+      shape.dialogueChars > 900)
+  ) {
+    return 'Contoh latihan — tidak untuk dikirim ke penugasan. ' +
+      'Contoh yang kubuat kepanjangan, jadi tidak kutampilkan utuh. ' +
+      'Coba minta contoh yang lebih pendek, atau langsung tantang ' +
+      'dirimu: tulis 4-6 pertukaran dialog versimu sendiri, lalu ' +
+      'minta aku mengecek strukturnya.';
+  }
+  return null;
+}
+// __DIALOG_GUARD_END__
+
 // Finalisasi jawaban Ruang Naskah yang sama untuk jalur stream dan
 // non-stream: Cilik membuang blok kerangka + penjaga keluaran anak
 // (email admin/tautan luar disaring pada teks UTUH — alasan Cilik
@@ -2067,9 +2238,14 @@ async function openProviderStreamChain(
 function finalizeRuangNaskahReply(
   reply: string,
   cilikRestricted: boolean,
+  action: RuangNaskahAction | null = null,
 ): { kerangka: KerangkaItem[] | null; finalReply: string } {
   let kerangka: KerangkaItem[] | null = null;
   let finalReply = reply;
+  if (!cilikRestricted) {
+    const guarded = guardLongDialogue(finalReply, action);
+    if (guarded !== null) finalReply = guarded;
+  }
   if (cilikRestricted) {
     const headerAt = finalReply.search(/^[ \t]*\*{0,2}KERANGKA\*{0,2}[ \t]*:/im);
     if (headerAt >= 0) {
@@ -2089,7 +2265,7 @@ function finalizeRuangNaskahReply(
         (host) => /sineverse\.online/i.test(host) ? host : 'sineverse.online',
       );
   } else {
-    const parsed = parseKerangkaBlock(reply);
+    const parsed = parseKerangkaBlock(finalReply);
     kerangka = parsed.kerangka;
     finalReply = parsed.reply;
   }
@@ -2101,7 +2277,9 @@ function finalizeRuangNaskahReply(
 
 // Simpan riwayat HANYA karena provider menjawab utuh: pesan siswa
 // (versi tersamar PII) + jawaban AI final. Kegagalan simpan dilog dan
-// tidak menggagalkan jawaban (pola toleran yang sama dengan chat lama).
+// tidak menggagalkan jawaban (pola toleran yang sama dengan chat lama)
+// dan TIDAK mengembalikan kuota — counter reservasi yang jadi pagar,
+// bukan baris riwayat ini (audit 233).
 async function saveRuangNaskahHistory(
   supabase: ReturnType<typeof createClient>,
   input: RuangNaskahInput,
@@ -2155,22 +2333,25 @@ interface RuangNaskahInput {
 }
 
 // Respons SSE sesudah token pertama provider diterima (sesi sudah
-// terikat pada satu provider). Delta yang lolos penahan blok KERANGKA
-// dikirim bertahap; riwayat disimpan HANYA sesudah stream provider
-// selesai utuh ([DONE] atau EOF bersih tanpa event error), lalu event
-// done membawa reply final yang sama persis dengan yang disimpan.
+// terikat pada satu provider, reservasi kuota sudah dibuat dan
+// TIDAK akan di-refund dari sini: delta pertama = jawaban mulai
+// dipanen klien). Delta yang lolos penahan blok KERANGKA dikirim
+// bertahap; riwayat disimpan HANYA sesudah stream provider selesai
+// utuh ([DONE] atau EOF bersih tanpa event error), lalu event done
+// membawa reply final yang sama persis dengan yang disimpan.
 // Gagal di tengah stream (event error provider, koneksi putus, batas
 // total lewat) = event error jujur, TIDAK menyimpan riwayat parsial,
-// kuota tidak berkurang. Klien putus di tengah (cancel stream /
+// kuota tetap terhitung. Klien putus di tengah (cancel stream /
 // req.signal abort) membatalkan fetch provider dan tidak menyimpan
-// apa pun; putus SESUDAH stream provider utuh tidak membatalkan
-// penyimpanan (jawaban memang sudah dihasilkan).
+// apa pun, kuota tetap terhitung; putus SESUDAH stream provider utuh
+// tidak membatalkan penyimpanan (jawaban memang sudah dihasilkan).
 function streamRuangNaskahResponse(
   req: Request,
   supabase: ReturnType<typeof createClient>,
   input: RuangNaskahInput,
   userId: string,
-  used: number,
+  // Kuota terpakai SESUDAH reservasi pesan ini (bukan sebelum).
+  reservedUsed: number,
   session: ProviderStreamSession,
 ): Response {
   const encoder = new TextEncoder();
@@ -2248,6 +2429,7 @@ function streamRuangNaskahResponse(
         const { kerangka, finalReply } = finalizeRuangNaskahReply(
           fullText,
           false,
+          input.action,
         );
         await saveRuangNaskahHistory(
           supabase,
@@ -2263,7 +2445,7 @@ function streamRuangNaskahResponse(
           reply: finalReply,
           provider: session.def.id,
           quota_exhausted: false,
-          quota: ruangNaskahQuota(used + 1),
+          quota: ruangNaskahQuota(reservedUsed),
           kerangka,
           cilik_restricted: false,
         });
@@ -2289,7 +2471,10 @@ function streamRuangNaskahResponse(
                   : 'unknown'
               }; riwayat parsial tidak disimpan`,
           );
-          enqueueEvent({ type: 'error', error: RUANG_NASKAH_BUSY_REPLY });
+          enqueueEvent({
+            type: 'error',
+            error: RUANG_NASKAH_COUNTED_BUSY_REPLY,
+          });
         }
       } finally {
         if (heartbeat) clearInterval(heartbeat);
@@ -2326,12 +2511,16 @@ function streamRuangNaskahResponse(
 
 // Cabang mode 'ruang-naskah'. Dipanggil handler utama SESUDAH auth +
 // gerbang consent SMP, SEBELUM logika percakapan/KB lama (conversation_id
-// tidak wajib di mode ini).
+// tidak wajib di mode ini). Urutan pagar (audit 233): otorisasi
+// kepemilikan dulu (404 yang sama untuk tidak-ada/bukan-milik), lalu
+// rate limit gagal-tertutup, lalu reservasi kuota atomik, baru
+// provider dipanggil.
 async function handleRuangNaskah(
   req: Request,
   supabase: ReturnType<typeof createClient>,
   aiSettings: AiSettings,
   userId: string | null,
+  profileRole: string,
   profileJenjang: string | null,
   input: RuangNaskahInput,
 ): Promise<Response> {
@@ -2342,14 +2531,38 @@ async function handleRuangNaskah(
     }, 401);
   }
 
-  // Anti-spam per-jam dengan counter TERPISAH dari SINEBOT lama (key
-  // berprefix + batas sendiri): jatah chat SINEBOT yang habis tidak lagi
-  // mengunci Asisten Naskah, dan sebaliknya. Kuota harian 30 di bawah
-  // tetap pagar utama.
+  // Otorisasi + konteks dari server: baca baris naskah via service-role,
+  // pemilik saja. Mentor/admin tidak bisa chat atas nama siswa.
+  // Naskah tidak ada dan naskah milik orang lain dijawab 404 yang
+  // PERSIS sama supaya keberadaan naskah orang tidak bisa ditebak.
+  const { data: screenplay, error: screenplayErr } = await supabase
+    .from('screenplays')
+    .select('id, owner_id, title, mode, cards, elements')
+    .eq('id', input.screenplayId)
+    .maybeSingle();
+  if (screenplayErr) {
+    console.error('[sinebot] baca screenplays gagal:', screenplayErr.message);
+    return json(req, { error: 'Gagal memuat naskah. Coba lagi.' }, 500);
+  }
+  const sp = screenplay as Record<string, unknown> | null;
+  if (!sp || sp.owner_id !== userId) {
+    return json(req, { error: 'Naskah tidak ditemukan.' }, 404);
+  }
+  // Sineas Cilik: mode cilik, siswa SMP, ATAU siswa jenjang kosong/
+  // tidak dikenal (diperlakukan Cilik, audit 233). Mentor/admin/
+  // founder tidak dibatasi jenjang.
+  const cilikRestricted = sp.mode === 'cilik' ||
+    (profileRole === 'siswa' && profileJenjang !== 'sma' &&
+      profileJenjang !== 'smk');
+
+  // Anti-spam per-jam SESUDAH otorisasi, counter TERPISAH dari
+  // SINEBOT lama, dan FAIL-CLOSED khusus mode ini: RPC rate limit
+  // error = tolak, bukan lolos diam-diam.
   const rateKey = `ruang-naskah:${userId}`;
   const allowed = await checkSinebotRateLimit(supabase, aiSettings, rateKey, {
     limit: RUANG_NASKAH_RATE_LIMIT_MESSAGES,
     windowMinutes: RUANG_NASKAH_RATE_LIMIT_WINDOW_MINUTES,
+    failClosed: true,
   });
   if (!allowed) {
     const retryAfterSeconds = await rateLimitRetryAfterSeconds(
@@ -2362,45 +2575,6 @@ async function handleRuangNaskah(
         `${rateLimitWaitLabel(retryAfterSeconds)}, lalu coba lagi.`,
       retry_after_seconds: retryAfterSeconds,
     }, 429, { 'Retry-After': String(retryAfterSeconds) });
-  }
-
-  // Otorisasi + konteks dari server: baca baris naskah via service-role,
-  // pemilik saja. Mentor/admin tidak bisa chat atas nama siswa.
-  const { data: screenplay, error: screenplayErr } = await supabase
-    .from('screenplays')
-    .select('id, owner_id, title, mode, cards, elements')
-    .eq('id', input.screenplayId)
-    .maybeSingle();
-  if (screenplayErr) {
-    console.error('[sinebot] baca screenplays gagal:', screenplayErr.message);
-    return json(req, { error: 'Gagal memuat naskah. Coba lagi.' }, 500);
-  }
-  if (!screenplay) {
-    return json(req, { error: 'Naskah tidak ditemukan.' }, 404);
-  }
-  const sp = screenplay as Record<string, unknown>;
-  if (sp.owner_id !== userId) {
-    return json(req, { error: 'Naskah ini bukan milikmu.' }, 403);
-  }
-  const cilikRestricted = sp.mode === 'cilik' || profileJenjang === 'smp';
-
-  // Kuota harian 30 pesan (WIB). Habis: jawab jujur tanpa memanggil
-  // provider dan tanpa menyimpan pesan.
-  const used = await countRuangNaskahQuotaUsed(supabase, userId);
-  if (used === null) {
-    return json(req, {
-      error: 'Asisten Naskah belum siap dipakai saat ini. Coba lagi nanti.',
-    }, 500);
-  }
-  if (used >= RUANG_NASKAH_DAILY_LIMIT) {
-    return json(req, {
-      reply: RUANG_NASKAH_QUOTA_REPLY,
-      provider: null,
-      quota_exhausted: true,
-      quota: ruangNaskahQuota(used),
-      kerangka: null,
-      cilik_restricted: cilikRestricted,
-    }, 200);
   }
 
   // Susun pesan provider. Sineas Cilik: TANPA konteks naskah dan TANPA
@@ -2456,6 +2630,27 @@ async function handleRuangNaskah(
   }
   messages.push({ role: 'user', content: redactPii(input.message) });
 
+  // Reservasi kuota harian 30 pesan (WIB) SEBELUM provider dipanggil.
+  // Gagal reservasi (RPC/migrasi 233 belum live) = gagal-tertutup,
+  // provider tidak dipanggil. Kuota habis: jawab jujur tanpa
+  // memanggil provider dan tanpa menyimpan pesan.
+  const reservation = await reserveRuangNaskahQuota(supabase, userId);
+  if (reservation === null) {
+    return json(req, {
+      error: 'Asisten Naskah belum siap dipakai saat ini. Coba lagi nanti.',
+    }, 500);
+  }
+  if (!reservation.allowed) {
+    return json(req, {
+      reply: RUANG_NASKAH_QUOTA_REPLY,
+      provider: null,
+      quota_exhausted: true,
+      quota: ruangNaskahQuota(reservation.used),
+      kerangka: null,
+      cilik_restricted: cilikRestricted,
+    }, 200);
+  }
+
   // Mode ini membawa konteks naskah + riwayat, model berpikir lebih lama
   // (daftar koreksi ejaan terbukti kena timeout 25 detik pada uji live
   // 27 Des 2026): beri timeout & token lebih longgar khusus mode ini.
@@ -2468,35 +2663,43 @@ async function handleRuangNaskah(
   };
 
   // Streaming opt-in: semua pemeriksaan di atas (auth, consent SMP di
-  // handler utama, rate limit, kepemilikan, kuota) sudah lolos dan
-  // error/kuota habis di atas tetap JSON. Sineas Cilik SENGAJA tidak
-  // di-stream walau klien meminta: penjaga keluaran anak (email admin /
-  // tautan luar) bekerja pada teks utuh di finalizeRuangNaskahReply,
-  // dan konteks naskah anak memang tidak pernah dikirim — Cilik tetap
-  // dijawab JSON non-stream di bawah, klien menangani dua-duanya.
-  if (input.stream && !cilikRestricted) {
+  // handler utama, kepemilikan, rate limit, reservasi kuota) sudah
+  // lolos dan error/kuota habis di atas tetap JSON. Sineas Cilik dan
+  // aksi latihan/istilah SENGAJA tidak di-stream walau klien meminta:
+  // penjaga keluaran (anak / dialog panjang) bekerja pada teks utuh
+  // di finalizeRuangNaskahReply — keduanya dijawab JSON non-stream
+  // di bawah, klien menangani dua-duanya.
+  const streamable = input.stream && !cilikRestricted &&
+    input.action !== 'latihan' && input.action !== 'istilah';
+  if (streamable) {
     const session = await openProviderStreamChain(
       messages,
       ruangNaskahSettings,
       req.signal,
     );
     if (!session) {
-      // Semua provider gagal SEBELUM token pertama (atau klien sudah
-      // putus): belum ada header SSE yang terkirim, jadi jawab JSON
-      // layanan sibuk yang sama seperti jalur non-stream — tidak
-      // menyimpan, kuota tidak berkurang.
+      // Semua provider gagal SEBELUM token pertama: belum ada header
+      // SSE dan belum ada delta yang dipanen, jadi reservasi
+      // dikembalikan dan jawabannya JSON layanan sibuk yang sama
+      // seperti jalur non-stream — tidak menyimpan riwayat.
+      const refundedUsed = await refundRuangNaskahQuota(
+        supabase,
+        userId,
+        reservation.quotaDate,
+      );
       return json(req, {
         reply: RUANG_NASKAH_BUSY_REPLY,
         provider: null,
         quota_exhausted: false,
-        quota: ruangNaskahQuota(used),
+        quota: ruangNaskahQuota(refundedUsed ?? reservation.used),
         kerangka: null,
         cilik_restricted: false,
       }, 200);
     }
     if (req.signal.aborted) {
-      // Klien putus tepat sesudah token pertama: batalkan provider,
-      // jangan simpan apa pun.
+      // Klien putus tepat sesudah token pertama: delta sudah
+      // dihasilkan provider, reservasi TIDAK dikembalikan (anti
+      // panen streaming). Batalkan provider, jangan simpan apa pun.
       session.controller.abort();
       if (session.reader) {
         try {
@@ -2505,10 +2708,10 @@ async function handleRuangNaskah(
       }
       session.cleanup();
       return json(req, {
-        reply: RUANG_NASKAH_BUSY_REPLY,
+        reply: RUANG_NASKAH_COUNTED_BUSY_REPLY,
         provider: null,
         quota_exhausted: false,
-        quota: ruangNaskahQuota(used),
+        quota: ruangNaskahQuota(reservation.used),
         kerangka: null,
         cilik_restricted: false,
       }, 200);
@@ -2518,7 +2721,7 @@ async function handleRuangNaskah(
       supabase,
       input,
       userId,
-      used,
+      reservation.used,
       session,
     );
   }
@@ -2528,29 +2731,39 @@ async function handleRuangNaskah(
     ruangNaskahSettings,
   );
 
-  // Semua provider gagal: bedakan dari kuota habis — jujur layanan sibuk,
-  // tidak menyimpan, tidak mengurangi kuota harian.
+  // Semua provider gagal sebelum jawaban apa pun: bedakan dari kuota
+  // habis — jujur layanan sibuk, tidak menyimpan, reservasi
+  // dikembalikan sehingga kuota harian tidak berkurang.
   if (reply === null || provider === null) {
+    const refundedUsed = await refundRuangNaskahQuota(
+      supabase,
+      userId,
+      reservation.quotaDate,
+    );
     return json(req, {
       reply: RUANG_NASKAH_BUSY_REPLY,
       provider: null,
       quota_exhausted: false,
-      quota: ruangNaskahQuota(used),
+      quota: ruangNaskahQuota(refundedUsed ?? reservation.used),
       kerangka: null,
       cilik_restricted: cilikRestricted,
     }, 200);
   }
 
   // Parse kerangka terstruktur (juga pada chat bebas bila blok muncul);
-  // Cilik: blok dibuang + penjaga keluaran anak. Sama persis dengan
-  // finalisasi jalur streaming (finalizeRuangNaskahReply).
+  // Cilik: blok dibuang + penjaga keluaran anak; latihan/istilah:
+  // penjaga dialog panjang. Sama persis dengan finalisasi jalur
+  // streaming (finalizeRuangNaskahReply).
   const { kerangka, finalReply } = finalizeRuangNaskahReply(
     reply,
     cilikRestricted,
+    input.action,
   );
 
-  // Simpan riwayat HANYA karena provider menjawab; kuota yang
-  // dilaporkan tetap used+1 walau simpan gagal (sudah dilog di helper).
+  // Simpan riwayat HANYA karena provider menjawab. Kuota yang
+  // dilaporkan = hasil reservasi, tetap terhitung walau simpan
+  // gagal (sudah dilog di helper) — counter, bukan riwayat, yang
+  // menjadi pagar kuota.
   await saveRuangNaskahHistory(
     supabase,
     input,
@@ -2565,7 +2778,7 @@ async function handleRuangNaskah(
     reply: finalReply,
     provider,
     quota_exhausted: false,
-    quota: ruangNaskahQuota(used + 1),
+    quota: ruangNaskahQuota(reservation.used),
     kerangka,
     cilik_restricted: cilikRestricted,
   }, 200);
@@ -2696,7 +2909,8 @@ Deno.serve(async (req) => {
       .eq('id', userId)
       .maybeSingle();
     const dbRole = (profile as { role?: unknown } | null)?.role;
-    role = dbRole === 'siswa' || dbRole === 'mentor' || dbRole === 'admin'
+    role = dbRole === 'siswa' || dbRole === 'mentor' || dbRole === 'admin' ||
+        dbRole === 'founder'
       ? dbRole
       : 'siswa'; // login tapi tanpa baris profiles yang valid: perlakukan sbg siswa
     const jenjangRaw = (profile as { jenjang?: unknown } | null)?.jenjang;
@@ -2713,7 +2927,12 @@ Deno.serve(async (req) => {
   // Akun menunggu persetujuan hanya untuk halaman status izin; chat
   // bebas dengan AI sebelum izin aktif melewati gerbang persetujuan.
   // Balasan tetap (tanpa LLM/KB), mengarahkan ke orang tua/wali.
-  if (isSmpStudent && userId) {
+  // Khusus mode Ruang Naskah, siswa jenjang kosong/tidak dikenal
+  // diperlakukan Sineas Cilik termasuk gerbang consent ini (audit
+  // 233); chat SINEBOT lama tidak berubah.
+  const ruangNaskahCilikConsent = isRuangNaskah && role === 'siswa' &&
+    profileJenjang !== 'sma' && profileJenjang !== 'smk';
+  if ((isSmpStudent || ruangNaskahCilikConsent) && userId) {
     if (!(await hasApprovedSmpConsent(supabase, userId))) {
       const consentReply =
         'Halo! Akunmu masih menunggu izin orang tua/wali. Minta orang ' +
@@ -2724,7 +2943,7 @@ Deno.serve(async (req) => {
       if (isRuangNaskah) {
         // Bentuk respons mengikuti kontrak mode Ruang Naskah; kuota
         // dilaporkan apa adanya (0 bila tabel riwayat belum bisa dibaca).
-        const used = await countRuangNaskahQuotaUsed(supabase, userId);
+        const used = await readRuangNaskahQuotaUsed(supabase, userId);
         return json(req, {
           reply: consentReply,
           provider: null,
@@ -2753,6 +2972,7 @@ Deno.serve(async (req) => {
       supabase,
       aiSettings,
       userId,
+      role,
       profileJenjang,
       ruangNaskahInput,
     );

@@ -28,7 +28,6 @@ import {
   buildShotListPdf,
   changedElementIds,
   diffRevisions,
-  nextRevisionColor,
   normalizeProduction,
   revisionColor,
   rupiah,
@@ -65,6 +64,7 @@ interface Props {
   canEdit: boolean
   cilik: boolean
   presenceNames: string[]
+  activeSceneLabel?: string
   onPatch: (patch: Partial<Screenplay>) => void
   say: (msg: string, err?: boolean) => void
 }
@@ -77,6 +77,7 @@ export default function RuangNaskahProduksiPanel({
   canEdit,
   cilik,
   presenceNames,
+  activeSceneLabel,
   onPatch,
   say,
 }: Props) {
@@ -136,6 +137,7 @@ export default function RuangNaskahProduksiPanel({
   }
 
   async function invite(c: Candidate) {
+    if (!isOwner) { say('Hanya pemilik naskah yang bisa mengundang kolaborator.', true); return }
     setBusy(true)
     const { data: auth } = await supabase.auth.getUser()
     const { error } = await supabase.from('screenplay_collaborators').insert({
@@ -158,6 +160,7 @@ export default function RuangNaskahProduksiPanel({
   }
 
   async function changePerm(c: Collaborator, permission: 'view' | 'edit') {
+    if (!isOwner) { say('Hanya pemilik naskah yang bisa mengubah izin kolaborator.', true); return }
     const { error } = await supabase
       .from('screenplay_collaborators')
       .update({ permission })
@@ -170,6 +173,7 @@ export default function RuangNaskahProduksiPanel({
   }
 
   async function revoke(c: Collaborator) {
+    if (!isOwner) { say('Hanya pemilik naskah yang bisa mencabut akses kolaborator.', true); return }
     const { error } = await supabase.from('screenplay_collaborators').delete().eq('id', c.id)
     if (error) {
       say(friendlyError(error, 'Akses kolaborator gagal dicabut.'), true)
@@ -180,6 +184,11 @@ export default function RuangNaskahProduksiPanel({
   }
 
   // ------------------------------------------------------------- revisi
+  // Semantik untuk pelajar: "Tandai" MEMBEKUKAN set sekarang sebagai
+  // pembanding, lalu membuka set warna berikutnya. Baris yang berubah
+  // sesudah tanda masuk set berikutnya itu dan ekspor berbintang memakai
+  // warna set berikutnya (Putih = naskah awal tanpa bintang, perubahan
+  // pertama berbintang Biru, dst.).
   const [compareId, setCompareId] = useState('')
   const lastRevision = revisions[revisions.length - 1] ?? null
   const changedNow = useMemo(
@@ -191,26 +200,61 @@ export default function RuangNaskahProduksiPanel({
     () => (compareTarget ? diffRevisions(compareTarget.elements, draft.elements) : null),
     [compareTarget, draft.elements],
   )
+  const diffVsLast = useMemo(
+    () => (lastRevision ? diffRevisions(lastRevision.elements, draft.elements) : null),
+    [lastRevision, draft.elements],
+  )
+  const removedCount = diffVsLast?.removed.length ?? 0
+  const changedTotal = changedNow.size + removedCount
+  const nextColorAfter = (key: string) => {
+    const idx = REVISION_COLORS.findIndex((c) => c.key === key)
+    return REVISION_COLORS[Math.min(idx + 1, REVISION_COLORS.length - 1)]
+  }
+  const openSetColor = lastRevision ? nextColorAfter(lastRevision.color) : null
+  const freezeColor = lastRevision ? openSetColor : REVISION_COLORS[0]
 
   function markRevision() {
-    const color = nextRevisionColor(revisions)
+    if (!draft.elements.some((e) => e.text.trim())) {
+      say('Naskah masih kosong, belum ada set revisi yang bisa dibekukan. Tulis isinya dulu.', true)
+      return
+    }
+    if (revisions.length >= 10 && !window.confirm(
+      'Batas 10 set revisi tercapai. Set tertua akan dibuang supaya set baru bisa disimpan. Lanjutkan?',
+    )) return
+    const color = freezeColor ?? REVISION_COLORS[0]
     const snap: RevisionSnapshot = {
       id: uid(),
-      color,
-      label: `Revisi ${revisionColor(color).label}`,
+      color: color.key,
+      label: `Revisi ${color.label}`,
       note: '',
       created_at: new Date().toISOString(),
       elements: draft.elements.map((e) => ({ ...e })),
       cards: draft.cards.map((c) => ({ ...c })),
     }
     onPatch({ revisions: [...revisions.slice(-9), snap] })
+    const following = nextColorAfter(color.key)
     say(
-      `Naskah ditandai ${snap.label}. Perubahan sesudah ini akan ditandai bintang warna ${revisionColor(color).label.toLowerCase()} di ekspor revisi.`,
+      color.key === 'hijau'
+        ? 'Set Hijau dibekukan. Hijau warna terakhir urutan resmi, perubahan sesudah ini tetap berbintang Hijau.'
+        : `Set ${color.label} dibekukan sebagai pembanding. Perubahan sesudah ini masuk Revisi ${following.label} dan akan berbintang ${following.label.toLowerCase()} di ekspor.`,
     )
   }
 
   function exportRevisionPdf() {
-    const color = lastRevision ? revisionColor(lastRevision.color) : REVISION_COLORS[0]
+    if (!draft.elements.some((e) => e.text.trim())) {
+      say('Naskah masih kosong, belum ada isi yang bisa diekspor.', true)
+      return
+    }
+    if (!lastRevision || !openSetColor) {
+      // Belum ada set revisi: ekspor biasa, TANPA label Putih berbintang.
+      downloadBlob(
+        buildScriptPdf(draft.title, author, draft.elements, paper),
+        `${safeFilename(draft.title)}.pdf`,
+      )
+      say('Belum ada set revisi yang dibekukan, jadi ini ekspor naskah biasa tanpa bintang. Tekan "Bekukan Set Putih" dulu, lalu perubahanmu berbintang Biru.')
+      return
+    }
+    const color = openSetColor
     const date = new Date().toLocaleDateString('id-ID', {
       day: 'numeric',
       month: 'long',
@@ -224,7 +268,10 @@ export default function RuangNaskahProduksiPanel({
       }),
       `${safeFilename(draft.title)}-revisi-${color.key}.pdf`,
     )
-    say(`PDF Revisi ${color.label} terunduh, ${changedNow.size} baris berubah ditandai bintang.`)
+    say(
+      `PDF Revisi ${color.label} terunduh: ${changedNow.size} baris baru/berubah berbintang` +
+        (removedCount ? `, ${removedCount} baris dihapus sejak set ${revisionColor(lastRevision.color).label} (baris terhapus tidak bisa berbintang, tapi dihitung berubah).` : '.'),
+    )
   }
 
   // ------------------------------------------------------------ shot img
@@ -378,6 +425,9 @@ export default function RuangNaskahProduksiPanel({
               className="rn-btn rn-btn-g"
               disabled={!canEdit}
               onClick={() => {
+                if (production.breakdown.length > 0 && !window.confirm(
+                  'Breakdown yang ada (termasuk kebutuhan manualmu) akan diganti hasil otomatis dari naskah. Lanjutkan?',
+                )) return
                 patchProduction({ breakdown: autoBreakdown(draft.elements) })
                 say('Breakdown dibuat dari tokoh dan lokasi di naskah. Tambahkan properti dan kostum manual.')
               }}
@@ -429,7 +479,13 @@ export default function RuangNaskahProduksiPanel({
           <h3>Jadwal Syuting</h3>
           <div className="rn-card-actions" style={{ marginBottom: 10 }}>
             <button type="button" className="rn-btn rn-btn-g" disabled={!canEdit}
-              onClick={() => { patchProduction({ schedule: autoSchedule(draft.elements) }); say('Jadwal awal dibuat per lokasi. Atur tanggal dan jam kumpulnya.') }}>
+              onClick={() => {
+                if (production.schedule.length > 0 && !window.confirm(
+                  'Jadwal yang ada (termasuk tanggal/jam manualmu) akan diganti jadwal otomatis per lokasi. Lanjutkan?',
+                )) return
+                patchProduction({ schedule: autoSchedule(draft.elements) })
+                say('Jadwal awal dibuat per lokasi. Atur tanggal dan jam kumpulnya.')
+              }}>
               Buat per Lokasi
             </button>
             <button type="button" className="rn-btn rn-btn-w" disabled={!canEdit}
@@ -464,10 +520,12 @@ export default function RuangNaskahProduksiPanel({
               <input className="rn-input" value={b.item} disabled={!canEdit} placeholder="Item (mis. konsumsi, transport)" aria-label="Item anggaran"
                 onChange={(e) => patchProduction({ budget: production.budget.map((x) => x.id === b.id ? { ...x, item: e.target.value } : x) })} />
               <input className="rn-input" type="number" min={0} value={b.qty} disabled={!canEdit} aria-label="Jumlah"
-                onChange={(e) => patchProduction({ budget: production.budget.map((x) => x.id === b.id ? { ...x, qty: Number(e.target.value) || 0 } : x) })} />
+                onChange={(e) => patchProduction({ budget: production.budget.map((x) => x.id === b.id ? { ...x, qty: Math.max(0, Number(e.target.value) || 0) } : x) })} />
               <input className="rn-input" type="number" min={0} value={b.price} disabled={!canEdit} aria-label="Harga satuan"
-                onChange={(e) => patchProduction({ budget: production.budget.map((x) => x.id === b.id ? { ...x, price: Number(e.target.value) || 0 } : x) })} />
-              <span className="rn-prod-subtotal">{rupiah((Number(b.qty) || 0) * (Number(b.price) || 0))}</span>
+                onChange={(e) => patchProduction({ budget: production.budget.map((x) => x.id === b.id ? { ...x, price: Math.max(0, Number(e.target.value) || 0) } : x) })} />
+              <input className="rn-input" value={b.note ?? ''} disabled={!canEdit} placeholder="Catatan (mis. pinjam sekolah)" aria-label="Catatan anggaran"
+                onChange={(e) => patchProduction({ budget: production.budget.map((x) => x.id === b.id ? { ...x, note: e.target.value } : x) })} />
+              <span className="rn-prod-subtotal">{rupiah(Math.max(0, Number(b.qty) || 0) * Math.max(0, Number(b.price) || 0))}</span>
               {canEdit && (
                 <button type="button" className="rn-btn rn-btn-w sm danger" aria-label="Hapus item"
                   onClick={() => patchProduction({ budget: production.budget.filter((x) => x.id !== b.id) })}>✕</button>
@@ -527,7 +585,7 @@ export default function RuangNaskahProduksiPanel({
                 const scene = scenes[0]
                 patchShots([...shots, {
                   id: uid(),
-                  scene: scene ? `${scene.number}. ${scene.heading}` : '',
+                  scene: activeSceneLabel || (scene ? `${scene.number}. ${scene.heading}` : ''),
                   number: `${shots.length + 1}`,
                   type: 'Medium Shot', angle: 'Eye Level', movement: 'Statis',
                   duration: '5', note: '',
@@ -540,7 +598,7 @@ export default function RuangNaskahProduksiPanel({
               Ekspor Shot List PDF
             </button>
             <span className="rn-muted">
-              {shots.length} shot · perkiraan {shots.reduce((s, x) => s + (parseFloat(x.duration) || 0), 0)} detik
+              {shots.length} shot · perkiraan {shots.reduce((s, x) => s + Math.max(0, parseFloat(x.duration) || 0), 0)} detik
             </span>
           </div>
           <div className="rn-prod-shots">
@@ -568,8 +626,8 @@ export default function RuangNaskahProduksiPanel({
                     onChange={(e) => patchShots(shots.map((x) => x.id === s.id ? { ...x, movement: e.target.value } : x))}>
                     {SHOT_MOVEMENTS.map((t) => <option key={t}>{t}</option>)}
                   </select>
-                  <input className="rn-input" value={s.duration} disabled={!canEdit} placeholder="Detik" aria-label="Durasi detik"
-                    onChange={(e) => patchShots(shots.map((x) => x.id === s.id ? { ...x, duration: e.target.value } : x))} />
+                  <input className="rn-input" type="number" min={0} value={s.duration} disabled={!canEdit} placeholder="Detik" aria-label="Durasi detik"
+                    onChange={(e) => patchShots(shots.map((x) => x.id === s.id ? { ...x, duration: e.target.value === '' ? '' : String(Math.max(0, Number(e.target.value) || 0)) } : x))} />
                 </div>
                 <textarea className="rn-input" value={s.note} disabled={!canEdit} rows={2}
                   placeholder="Catatan visual: apa yang terlihat di frame ini?"
@@ -583,7 +641,7 @@ export default function RuangNaskahProduksiPanel({
                       onClick={() => { const next = [...shots]; [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]]; patchShots(next) }}>↓ Turun</button>
                     <label className="rn-btn rn-btn-w sm rn-prod-upload">
                       Gambar storyboard
-                      <input type="file" accept="image/*" hidden
+                      <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden
                         onChange={(e) => onShotImage(s.id, e.target.files?.[0] ?? null)} />
                     </label>
                     <button type="button" className="rn-btn rn-btn-w sm danger"
@@ -601,25 +659,32 @@ export default function RuangNaskahProduksiPanel({
         <div>
           <p className="rn-muted">
             Set revisi berwarna ala produksi, urutan resmi Putih → Biru → Pink → Kuning →
-            Hijau. Tandai naskah sebagai revisi, lalu baris yang berubah sesudahnya diberi
-            bintang warna revisi itu di ekspor PDF.
+            Hijau. Caranya: <b>bekukan</b> set sekarang sebagai pembanding, lalu perubahan
+            sesudahnya masuk set warna <b>berikutnya</b> dan berbintang warna itu di ekspor
+            PDF. Contoh: bekukan Putih, ubah dialog, ekspor jadi Revisi Biru berbintang.
+            Maksimal 10 set tersimpan; set tertua dibuang bila kamu membekukan set ke-11.
           </p>
           <div className="rn-prod-revcolors">
             {REVISION_COLORS.map((c) => (
               <span key={c.key} className="rn-prod-revchip" style={{ background: c.soft }}>
                 <i style={{ background: c.hex }} /> {c.label}
-                {lastRevision?.color === c.key ? ' · sekarang' : ''}
+                {lastRevision?.color === c.key ? ' · dibekukan' : openSetColor?.key === c.key ? ' · set berjalan' : ''}
               </span>
             ))}
           </div>
           <div className="rn-card-actions" style={{ margin: '10px 0' }}>
             <button type="button" className="rn-btn rn-btn-g" disabled={!canEdit} onClick={markRevision}>
-              Tandai Revisi {revisionColor(nextRevisionColor(revisions)).label}
+              Bekukan Set {(freezeColor ?? REVISION_COLORS[0]).label}
+              {freezeColor && freezeColor.key !== 'hijau' ? ` · mulai ${nextColorAfter(freezeColor.key).label}` : ''}
             </button>
             <button type="button" className="rn-btn rn-btn-w" onClick={exportRevisionPdf}>
-              Ekspor PDF Revisi Berbintang
+              {openSetColor ? `Ekspor PDF Revisi ${openSetColor.label} Berbintang` : 'Ekspor PDF (belum ada revisi)'}
             </button>
-            <span className="rn-muted">{changedNow.size} baris berubah sejak revisi terakhir</span>
+            <span className="rn-muted">
+              {lastRevision
+                ? `${changedTotal} baris berubah sejak set ${revisionColor(lastRevision.color).label} dibekukan (${changedNow.size} baru/berubah + ${removedCount} dihapus)`
+                : 'Belum ada set dibekukan: ekspor masih naskah biasa tanpa bintang.'}
+            </span>
           </div>
           {revisions.length > 0 && (
             <>
