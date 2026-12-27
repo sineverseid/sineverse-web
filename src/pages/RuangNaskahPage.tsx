@@ -60,6 +60,21 @@ interface AssignmentOption {
 
 const localKey = (userId: string, id: string) => `ruang-naskah:${userId}:${id}`
 
+// Jawaban AI memakai markdown ringan (**tebal**, `kode`, ### judul).
+// Render aman tanpa HTML mentah supaya tanda ** tidak tampil apa adanya.
+function renderAiText(text: string) {
+  return text.split('\n').map((line, li) => {
+    const clean = line.replace(/^#{1,4}\s*/, '').replace(/^\s*---+\s*$/, '')
+    if (!clean.trim()) return null
+    const parts = clean.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, pi) => {
+      if (part.startsWith('**') && part.endsWith('**')) return <b key={pi}>{part.slice(2, -2)}</b>
+      if (part.startsWith('`') && part.endsWith('`')) return <code key={pi}>{part.slice(1, -1)}</code>
+      return <span key={pi}>{part.replace(/\*([^*]+)\*/g, '$1')}</span>
+    })
+    return <p key={li}>{parts}</p>
+  })
+}
+
 function normalize(row: Screenplay): Screenplay {
   return {
     ...row,
@@ -1534,7 +1549,7 @@ export default function RuangNaskahPage() {
                         <div key={m.id} className={`rn-ai-row ${m.role}`}>
                           <div className={`rn-ai-bubble ${m.role}`}>
                             {m.role === 'ai' && <span className="rn-ai-label">✦ Asisten Naskah</span>}
-                            <p>{m.content}</p>
+                            {m.role === 'ai' ? renderAiText(m.content) : <p>{m.content}</p>}
                             {m.role === 'ai' && m.kerangka && m.kerangka.length > 0 && !readonly && (
                               <button
                                 type="button"

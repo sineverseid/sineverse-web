@@ -83,7 +83,7 @@
 .rn-el.dialogue { margin-left: 12%; max-width: 62%; }
 .rn-el.parenthetical { margin-left: 20%; max-width: 48%; }
 .rn-el.transition textarea { text-align: right; text-transform: uppercase; }
-.rn-el-tools { display: none; gap: 4px; position: absolute; right: 0; top: -14px; z-index: 3; }
+.rn-el-tools { display: none; gap: 4px; position: absolute; right: 0; top: -30px; z-index: 3; }
 .rn-el.selected .rn-el-tools, .rn-el:hover .rn-el-tools { display: flex; }
 .rn-el-tools button { border: 1px solid #cfdce8; background: #fff; color: #172438; border-radius: 999px;
   font: 700 11px "Plus Jakarta Sans", sans-serif; padding: 3px 8px; cursor: pointer; }
@@ -178,7 +178,9 @@
 .rn-ai-row.ai { justify-content: flex-start; }
 .rn-ai-bubble { max-width: 88%; border-radius: 16px; padding: 10px 13px; font-size: 14px;
   line-height: 1.55; overflow-wrap: anywhere; box-sizing: border-box; }
-.rn-ai-bubble p { margin: 0; white-space: pre-wrap; }
+.rn-ai-bubble p { margin: 0 0 6px; white-space: pre-wrap; }
+.rn-ai-bubble p:last-child { margin-bottom: 0; }
+.rn-ai-bubble code { font-family: "Courier New", Courier, monospace; font-size: 13px; }
 .rn-ai-bubble.user { background: #172438; color: #f5f7fa; border-bottom-right-radius: 6px; }
 .rn-ai-bubble.ai { background: #e9f9f1; color: #172438; border: 1px solid #a3e6c4;
   border-bottom-left-radius: 6px; }
