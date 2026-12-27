@@ -1219,7 +1219,16 @@ export default function RuangNaskahPage() {
         u.pitch = 0.85 + h * 0.12
       }
       u.onend = speakNext
-      u.onerror = speakNext
+      u.onerror = (ev) => {
+        // Suara browser gagal (mis. tidak ada suara terpasang): berhenti
+        // jujur, jangan pura-pura membaca dengan melompat semua baris.
+        if (ev.error === 'interrupted' || ev.error === 'canceled') return
+        readStopRef.current = true
+        setReading(false)
+        setReadPaused(false)
+        setReadIdx(-1)
+        say('Browser ini belum bisa membacakan suara. Mode Baca tetap bisa dipakai membaca sendiri; coba di Chrome HP untuk suara Indonesia.', true)
+      }
       window.speechSynthesis.speak(u)
     }
     speakNext()
