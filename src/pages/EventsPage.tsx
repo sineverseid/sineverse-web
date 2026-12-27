@@ -6,7 +6,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import MigrationNotice from '../components/MigrationNotice'
 import { useAuth } from '../context/AuthContext'
-import { fmtDate, fmtDateOnly, isMissingTableError } from '../lib/guarded'
+import { fmtDate, isMissingTableError } from '../lib/guarded'
 import { dataUrlToBlob, photoToDataUrl } from '../lib/photo'
 import { supabase, uploadToBucket } from '../lib/supabase'
 import type { EventRegistration, EventSession, SineEvent } from '../lib/types'
@@ -180,25 +180,44 @@ function descriptionExcerpt(text: string | null): string {
   return first ?? ''
 }
 
+/** Bagian tanggal/jam dalam zona Asia/Jakarta, supaya tampilan sama
+ *  untuk semua siswa di mana pun browser-nya berada. */
+function jakartaParts(d: Date) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(d)
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
+  return {
+    day: `${get('year')}-${get('month')}-${get('day')}`,
+    hour: Number(get('hour')),
+    minute: Number(get('minute')),
+  }
+}
+function fmtJakartaDateOnly(value: string): string {
+  return new Date(value).toLocaleDateString('id-ID', {
+    dateStyle: 'medium',
+    timeZone: 'Asia/Jakarta',
+  })
+}
+
 /** Rentang tanggal acara yang ringkas: acara seharian penuh
- *  (00.00–23.59 di hari yang sama, mis. hari festival FSIN) cukup
- *  ditampilkan tanggalnya sekali, bukan "00.00 s.d. 23.59". */
+ *  (00.00–23.59 WIB di hari yang sama, mis. hari festival FSIN)
+ *  cukup ditampilkan tanggalnya sekali, bukan "00.00 s.d. 23.59". */
 function fmtEventRange(startsAt: string | null, endsAt: string | null): string {
   if (!startsAt) return ''
   const start = new Date(startsAt)
   const end = endsAt ? new Date(endsAt) : null
   if (end && !Number.isNaN(end.getTime())) {
-    const sameDay =
-      start.getFullYear() === end.getFullYear() &&
-      start.getMonth() === end.getMonth() &&
-      start.getDate() === end.getDate()
-    if (sameDay) {
-      const fullDay =
-        start.getHours() === 0 && start.getMinutes() === 0 &&
-        end.getHours() === 23 && end.getMinutes() >= 59
-      return fullDay
-        ? fmtDateOnly(startsAt)
-        : `${fmtDateOnly(startsAt)}, ${fmtDate(startsAt).split(' ').slice(-1)[0]}–${fmtDate(endsAt).split(' ').slice(-1)[0]}`
+    const s = jakartaParts(start)
+    const e = jakartaParts(end)
+    if (s.day === e.day) {
+      const fullDay = s.hour === 0 && s.minute === 0 && e.hour === 23 && e.minute >= 59
+      if (fullDay) return fmtJakartaDateOnly(startsAt)
+      const hm = (p: { hour: number; minute: number }) =>
+        `${String(p.hour).padStart(2, '0')}.${String(p.minute).padStart(2, '0')}`
+      return `${fmtJakartaDateOnly(startsAt)}, ${hm(s)}–${hm(e)} WIB`
     }
     return `${fmtDate(startsAt)} s.d. ${fmtDate(endsAt)}`
   }
