@@ -8857,7 +8857,7 @@ a.cilik-mission:hover { border-color: var(--film-green); }
 .event-poster-btn{display:block;width:100%;padding:0;border:1px solid var(--light-grey);border-radius:var(--radius);background:var(--navy);cursor:zoom-in;overflow:hidden}
 .event-poster-img{display:block;width:auto;max-width:100%;max-height:78vh;margin:0 auto;object-fit:contain}
 .event-poster-hint{display:block;padding:.6rem 1rem;background:var(--navy);color:var(--mint);font-weight:700;font-size:.9rem;text-align:center}
-.event-poster-caption{margin:.5rem 0 0;font-size:.9rem}
+.event-poster-caption{margin:.5rem 0 0;font-size:.9rem;line-height:1.6;word-spacing:.12em;text-align:left}
 .event-lightbox{position:fixed;inset:0;z-index:120;background:rgba(10,18,30,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;padding:1rem}
 .event-lightbox-img{max-width:96vw;max-height:82vh;object-fit:contain;border-radius:8px;background:#fff}
 .event-lightbox-close{align-self:flex-end;min-height:44px;padding:.5rem 1rem;border:1px solid var(--mint);border-radius:99px;background:transparent;color:#fff;font-weight:800;cursor:pointer}
