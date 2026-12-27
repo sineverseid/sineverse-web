@@ -1572,7 +1572,14 @@ async function handleRuangNaskah(
   }
   messages.push({ role: 'user', content: redactPii(input.message) });
 
-  const { reply, provider } = await callProvidersInChain(messages, aiSettings);
+  // Mode ini membawa konteks naskah + riwayat, model berpikir lebih lama
+  // (daftar koreksi ejaan terbukti kena timeout 25 detik pada uji live
+  // 27 Des 2026): beri timeout & token lebih longgar khusus mode ini.
+  const { reply, provider } = await callProvidersInChain(messages, {
+    ...aiSettings,
+    timeoutMs: Math.max(aiSettings.timeoutMs, 50_000),
+    maxTokens: Math.max(aiSettings.maxTokens, 900),
+  });
 
   // Semua provider gagal: bedakan dari kuota habis — jujur layanan sibuk,
   // tidak menyimpan, tidak mengurangi kuota harian.
