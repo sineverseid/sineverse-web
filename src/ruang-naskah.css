@@ -473,3 +473,8 @@
   .rn-guide-example .p-dialogue,.rn-example-paper .p-dialogue{margin-left:8%;max-width:86%}
   .rn-guide-example .p-parenthetical,.rn-example-paper .p-parenthetical{margin-left:14%}
 }
+.rn-el.endmark textarea{text-align:center;text-transform:uppercase}
+.rn-preview .p-endmark{text-align:center;text-transform:uppercase;margin-top:16px}
+.rn-preview .tp{position:relative}
+.rn-preview .tp-contact{position:absolute;left:-60px;bottom:-120px;text-align:left}
+.rn-preview .p-scene{font-weight:400}

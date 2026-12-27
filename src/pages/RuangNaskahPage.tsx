@@ -20,6 +20,7 @@ import {
   checkFormat,
   downloadBlob,
   el as makeEl,
+  isEndMark,
   locationsOf,
   nextType,
   parseFountain,
@@ -1619,7 +1620,7 @@ export default function RuangNaskahPage() {
                   <div className={`rn-paper ${dark ? 'dark' : ''}`} style={{ fontSize: `${15.5 * fontScale}px` }}>
                     {draft.elements.map((e) => (
                       <div key={e.id}
-                        className={`rn-el ${e.type} ${showActs ? `act${e.act}` : 'noact'} ${selected?.id === e.id ? 'selected' : ''} ${notedIds.has(e.id) ? 'hl' : ''}`}
+                        className={`rn-el ${e.type} ${isEndMark(e.text) ? 'endmark' : ''} ${showActs ? `act${e.act}` : 'noact'} ${selected?.id === e.id ? 'selected' : ''} ${notedIds.has(e.id) ? 'hl' : ''}`}
                         onClick={() => setSelectedId(e.id)}>
                         {!readonly && (
                           <span className="rn-el-tools">
@@ -1968,8 +1969,8 @@ export default function RuangNaskahPage() {
                     <button type="button" className="rn-btn rn-btn-w" onClick={() => window.print()}>Pratinjau cetak</button>
                   </div>
                   <p className="rn-muted">
-                    Semua ekspor gratis, tanpa watermark, lengkap dengan halaman judul otomatis:
-                    judul, penulis, SINEVERSE, dan tanggal.
+                    Semua ekspor gratis, tanpa watermark, lengkap dengan halaman judul standar:
+                    judul, penulis, dan kontak SINEVERSE di kiri bawah.
                   </p>
                   {profile?.role === 'siswa' && !readonly && (
                     <>
@@ -2020,14 +2021,13 @@ export default function RuangNaskahPage() {
                   <p className="rn-muted">Pratinjau cetak {paper} — halaman judul + naskah Courier 12.</p>
                   <div className="rn-preview">
                     <div className="tp">
-                      <p style={{ fontWeight: 700, textTransform: 'uppercase' }}>{draft.title}</p>
+                      <p style={{ textTransform: 'uppercase' }}>{draft.title}</p>
                       <p>ditulis oleh</p>
                       <p>{author}</p>
-                      <p style={{ marginTop: 72 }}>SINEVERSE</p>
-                      <p>{new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                      <p className="tp-contact">{author}<br />SINEVERSE</p>
                     </div>
                     {draft.elements.filter((e) => e.text.trim()).map((e) => (
-                      <p key={e.id} className={`p-${e.type}`}>{e.text}</p>
+                      <p key={e.id} className={`p-${e.type}${isEndMark(e.text) ? ' p-endmark' : ''}`}>{e.text}</p>
                     ))}
                   </div>
                 </div>
