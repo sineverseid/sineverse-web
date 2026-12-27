@@ -755,6 +755,20 @@ export default function FinalProjectDetailPage() {
                   <span className="muted">
                     {stepTasks.length === 0 ? 'Belum ada tugas' : `${stepDone}/${stepTasks.length} tugas selesai`}
                   </span>
+                  {s.step === 2 && (
+                    <>
+                      <br />
+                      <Link
+                        to={`/ruang-naskah?template=proyek-akhir&finalProject=${current.id}`}
+                        className="btn btn-primary btn-small"
+                      >
+                        ✎ Tulis Skenario di Ruang Naskah
+                      </Link>{' '}
+                      <span className="muted">
+                        Format naskah otomatis, gratis, bisa diekspor PDF/Word/Fountain lalu dikaitkan ke proyek ini.
+                      </span>
+                    </>
+                  )}
                 </li>
               )
             })}

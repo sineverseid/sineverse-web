@@ -409,3 +409,67 @@
 .rn-shell .rn-free h2{color:#fff}
 .rn-shell .rn-el.selected .rn-el-tools{display:none}
 .rn-shell .rn-el:hover .rn-el-tools{display:flex}
+
+/* Menu Lainnya + lonceng + panduan/onboarding/contoh (27 Des 2026 malam).
+   Bentuk mockup v5 tidak berubah selain item sidebar, lonceng kecil di
+   topbar sebelah avatar, dan label teks pada tombol drawer. */
+.rn-menu button.rn-menu-more{display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border:none;
+  border-radius:12px;color:#C7D3E0;background:transparent;font:700 14px 'Plus Jakarta Sans',sans-serif;
+  cursor:pointer;text-align:left;width:100%}
+.rn-menu button.rn-menu-more:hover{background:#1F3049;color:#fff}
+.rn-menu-chev{margin-left:auto;font-size:12px}
+.rn-menu a.rn-menu-sub{height:38px;padding-left:34px;font-size:13px}
+.rn-bell{width:42px;height:42px;flex:none;border-radius:50%;background:#fff;border:1.5px solid #D6E0E9;
+  color:#172438;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.rn-bell:hover{border-color:#16865E;color:#0D6444}
+.rn-hptop-right{display:flex;align-items:center;gap:10px;min-width:0}
+.rn-hptop .rn-bell{background:#1F3049;border-color:#2C415E;color:#A3E6C4;width:40px;height:40px}
+.rn-hero-ic{width:auto;padding:0 18px;gap:9px;font:800 14px 'Plus Jakarta Sans',sans-serif;white-space:nowrap}
+.rn-platform-menu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rn-platform-menu a{background:#fff;border:1.5px solid #D6E0E9;border-radius:12px;padding:11px 12px;
+  color:#172438;text-decoration:none;font-weight:700;font-size:13px}
+.rn-platform-menu a:hover{border-color:#16865E;background:#E2F4EA}
+.rn-help-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.rn-edhead-right{display:inline-flex;align-items:center;gap:10px}
+.rn-guide-btn{background:#E2F4EA;border:1.5px solid #BFE6D2;color:#0D6444;border-radius:999px;
+  height:30px;padding:0 12px;font:800 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer;white-space:nowrap}
+.rn-assign-note{margin:8px 0 0;font-size:12.5px}
+.rn-ai-wait p{margin:0}
+.rn-ai-wait .rn-btn{margin-top:8px}
+.rn-modal-wrap{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;
+  padding:24px 14px;overflow-y:auto}
+.rn-modal{position:relative;background:#fff;border-radius:20px;padding:22px;width:min(720px,100%);
+  box-shadow:0 24px 60px rgba(23,36,56,.35);display:flex;flex-direction:column;gap:12px}
+.rn-onboard-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rn-onboard-steps li{background:#F5F7FA;border:1.5px solid #D6E0E9;border-radius:14px;padding:13px 15px}
+.rn-onboard-steps b{display:block;color:#0D6444;margin-bottom:3px}
+.rn-onboard-steps span{font-size:13.5px;line-height:1.55;color:#172438}
+.rn-guide-table{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rn-guide-table>div{background:#F5F7FA;border:1.5px solid #D6E0E9;border-radius:14px;padding:12px 14px}
+.rn-guide-table b{display:block;font-size:14px}
+.rn-guide-table span{display:block;color:#0D6444;font-weight:800;font-size:12.5px;margin:2px 0 6px}
+.rn-guide-table p{margin:0;font-size:13px;line-height:1.5;color:#5C6C80}
+.rn-guide-list{margin:0;padding-left:20px;display:grid;gap:8px;font-size:13.5px;line-height:1.55}
+.rn-guide-example,.rn-example-paper{background:#fff;border:1.5px solid #D6E0E9;border-radius:14px;
+  padding:20px 22px 20px 40px;font-family:'Courier New',Courier,monospace;font-size:14px;line-height:1.5;color:#1E293B}
+.rn-guide-example p,.rn-example-paper p{margin:0}
+.rn-guide-example .p-scene,.rn-example-paper .p-scene{font-weight:700;text-transform:uppercase;margin-top:18px}
+.rn-guide-example .p-action,.rn-example-paper .p-action{margin-top:12px}
+.rn-guide-example .p-character,.rn-example-paper .p-character{margin:14px 0 0 30%;text-transform:uppercase}
+.rn-guide-example .p-dialogue,.rn-example-paper .p-dialogue{margin-left:14%;max-width:62%}
+.rn-guide-example .p-parenthetical,.rn-example-paper .p-parenthetical{margin-left:22%;max-width:48%}
+.rn-example-paper .p-transition{text-align:right;text-transform:uppercase;margin-top:16px}
+.rn-example-paper .rn-example-tamat{text-align:center;margin-top:28px}
+.rn-example-title{text-align:center;font-weight:700;text-transform:uppercase;margin-top:8px!important}
+.rn-example-by{text-align:center;margin:14px 0 26px!important}
+.rn-example-act{font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:800;letter-spacing:.08em;
+  color:#16865E;margin:22px 0 4px!important}
+@media (max-width:760px){
+  .rn-hero-ic{padding:0 14px;height:52px}
+  .rn-guide-table{grid-template-columns:1fr}
+  .rn-modal{padding:18px}
+  .rn-guide-example,.rn-example-paper{padding:16px 14px 16px 20px;font-size:13px}
+  .rn-guide-example .p-character,.rn-example-paper .p-character{margin-left:22%}
+  .rn-guide-example .p-dialogue,.rn-example-paper .p-dialogue{margin-left:8%;max-width:86%}
+  .rn-guide-example .p-parenthetical,.rn-example-paper .p-parenthetical{margin-left:14%}
+}

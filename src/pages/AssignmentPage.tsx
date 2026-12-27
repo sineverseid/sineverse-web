@@ -37,6 +37,7 @@ export default function AssignmentPage() {
   // Course pemilik tugas — dibutuhkan untuk path upload storage yang
   // sesuai konvensi README (<course-id>/<assignment-id>/<user-id>/...).
   const [courseId, setCourseId] = useState<string | null>(null)
+  const [courseTitle, setCourseTitle] = useState<string | null>(null)
   // K3: hanya siswa terdaftar di course pemilik tugas yang boleh submit;
   // mentor course hanya membaca (menilai lewat Antrean Penilaian).
   const [enrolled, setEnrolled] = useState<boolean | null>(null)
@@ -146,10 +147,11 @@ export default function AssignmentPage() {
             try {
               const { data: jRow, error: jErr } = await supabase
                 .from('courses')
-                .select('jenjang')
+                .select('jenjang,title')
                 .eq('id', resolvedCourseId)
                 .maybeSingle()
               if (!cancelled && !jErr && jRow) {
+                setCourseTitle((jRow as { title?: string }).title ?? null)
                 setSmpAssignment(
                   isSmpCourse({
                     jenjang: (jRow as { jenjang?: Course['jenjang'] }).jenjang,
@@ -464,6 +466,19 @@ export default function AssignmentPage() {
           </span>
         )}
       </div>
+      {/skenario|naskah/i.test(`${courseTitle ?? ''} ${assignment.title}`) && (
+        <p className="notice-box">
+          Tugas ini menulis naskah. Tulis langsung di Ruang Naskah — format
+          Courier 12 otomatis, ada Asisten Naskah, dan tujuan penugasannya
+          sudah terisi untuk tugas ini.{' '}
+          <Link
+            to={`/ruang-naskah?template=tugas-kursus&assignment=${assignment.id}`}
+            className="btn btn-primary btn-small"
+          >
+            ✎ Tulis di Ruang Naskah
+          </Link>
+        </p>
+      )}
       {(assignment.kind ?? 'weekly') === 'weekly' && !smpAssignment && (
         <p className="notice-box">Kirim file karyamu, atau tulis tautan karyamu di catatan proses.</p>
       )}

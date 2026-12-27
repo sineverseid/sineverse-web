@@ -4,7 +4,7 @@
 // komentar mentor terikat baris, riwayat versi, impor/ekspor
 // PDF/Word/Fountain, kirim ke Penugasan & Proyek Akhir, mode Cilik.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { isSmpStudent } from '../lib/childSafety'
 import { friendlyError } from '../lib/friendlyError'
@@ -63,6 +63,37 @@ const CHIP_LABELS: Record<ElementType, string> = {
 }
 const localKey = (userId: string, id: string) => `ruang-naskah:${userId}:${id}`
 
+// Contoh naskah fiktif untuk belajar kaidah (butir onboarding): hanya-baca,
+// tinggal di kode halaman, tidak pernah disimpan ke akun/DB siswa.
+const EXAMPLE_SCRIPT: { type: ElementType; act: 1 | 2 | 3; text: string }[] = [
+  { type: 'transition', act: 1, text: 'FADE IN:' },
+  { type: 'scene', act: 1, text: 'INT. DAPUR RUMAH RARA - PAGI' },
+  { type: 'action', act: 1, text: 'RARA (16) membuka laci sendok. Kosong. Ia menatap jam dinding, lalu ranselnya yang sudah siap di kursi.' },
+  { type: 'character', act: 1, text: 'RARA (V.O.)' },
+  { type: 'dialogue', act: 1, text: 'Hari ini aku presentasi film pertamaku. Dan sendok keberuntunganku hilang.' },
+  { type: 'character', act: 1, text: 'IBU (O.S.)' },
+  { type: 'dialogue', act: 1, text: 'Rara, sarapan dulu! Nanti terlambat.' },
+  { type: 'character', act: 1, text: 'RARA' },
+  { type: 'parenthetical', act: 1, text: '(panik, pelan)' },
+  { type: 'dialogue', act: 1, text: 'Sebentar, Bu. Ada yang harus kutemukan dulu.' },
+  { type: 'scene', act: 2, text: 'EXT. HALAMAN SEKOLAH - SIANG' },
+  { type: 'action', act: 2, text: 'Rara berlari kecil melewati gerbang. BIMA (16) menunggu sambil memegang sendok makan yang bengkok.' },
+  { type: 'character', act: 2, text: 'BIMA' },
+  { type: 'dialogue', act: 2, text: 'Kamu mencari ini? Kemarin tertinggal di meja kantin.' },
+  { type: 'character', act: 2, text: 'RARA' },
+  { type: 'dialogue', act: 2, text: 'Kamu menyelamatkan presentasiku, Bim.' },
+  { type: 'character', act: 2, text: 'BIMA' },
+  { type: 'parenthetical', act: 2, text: '(tersenyum)' },
+  { type: 'dialogue', act: 2, text: 'Sendoknya tidak ajaib, Ra. Yang berani presentasi itu kamu.' },
+  { type: 'scene', act: 3, text: 'INT. KELAS - SORE' },
+  { type: 'action', act: 3, text: 'Rara berdiri di depan kelas. Sendok bengkok itu tergeletak di mejanya. Ia menarik napas, lalu tersenyum ke teman-temannya.' },
+  { type: 'character', act: 3, text: 'RARA' },
+  { type: 'dialogue', act: 3, text: 'Filmku bercerita tentang benda kecil yang membuat kita berani. Ini dia.' },
+  { type: 'action', act: 3, text: 'Teman-teman Rara bertepuk tangan. Rara menunduk, lega.' },
+  { type: 'transition', act: 3, text: 'FADE OUT.' },
+  { type: 'transition', act: 3, text: 'TAMAT' },
+]
+
 // Jawaban AI memakai markdown ringan (**tebal**, `kode`, ### judul).
 // Render aman tanpa HTML mentah supaya tanda ** tidak tampil apa adanya.
 function renderAiText(text: string) {
@@ -90,6 +121,7 @@ function normalize(row: Screenplay): Screenplay {
 export default function RuangNaskahPage() {
   const { user, profile } = useAuth()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const cilik = isSmpStudent(profile)
   const [projects, setProjects] = useState<Screenplay[]>([])
   const [draft, setDraft] = useState<Screenplay | null>(null)
@@ -125,6 +157,15 @@ export default function RuangNaskahPage() {
   const [aiMessages, setAiMessages] = useState<AiMessage[]>([])
   const [aiInput, setAiInput] = useState('')
   const [aiSending, setAiSending] = useState(false)
+  const [aiInFlight, setAiInFlight] = useState(false)
+  const [aiElapsed, setAiElapsed] = useState(0)
+  const aiRequestRef = useRef<{ id: string; cancelled: boolean; text: string } | null>(null)
+  const [menuLainnya, setMenuLainnya] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
+  const [exampleOpen, setExampleOpen] = useState(false)
+  const [onboardOpen, setOnboardOpen] = useState(false)
+  const [assignmentNote, setAssignmentNote] = useState<string | null>(null)
+  const deepLinkDoneRef = useRef(false)
   const [aiError, setAiError] = useState<string | null>(null)
   const [aiQuota, setAiQuota] = useState<AiQuota | null>(null)
   const [aiConsent, setAiConsent] = useState(false)
@@ -419,54 +460,120 @@ export default function RuangNaskahPage() {
     }
   }, [aiMessages, aiSending, step, rightTab])
 
-  // Pilihan penugasan + proyek akhir.
+  // Pilihan penugasan + proyek akhir. Siswa HANYA melihat penugasan dari
+  // kursus yang ia ikuti (enrollments -> modules.course_id ->
+  // lessons.module_id -> assignments.lesson_id) supaya tidak salah kirim
+  // ke tugas kursus lain. Mentor/admin/Founder melihat semua. Query yang
+  // gagal tidak membuat halaman error: daftar dikosongkan + pesan jujur,
+  // ekspor PDF/Word/Fountain tetap bisa dipakai.
   useEffect(() => {
-    if (!user || profile?.role !== 'siswa') return
+    if (!user || !profile?.role) return
     let alive = true
     ;(async () => {
-      const [aRes, lRes, mRes, cRes, fRes] = await Promise.all([
-        supabase.from('assignments').select('id,title,lesson_id').limit(300),
-        supabase.from('lessons').select('id,title,module_id').limit(300),
-        supabase.from('modules').select('id,course_id').limit(100),
-        supabase.from('courses').select('id,title').limit(50),
-        supabase.from('final_projects').select('id,title').eq('owner_id', user.id),
-      ])
-      if (!alive) return
-      const lessons = new Map(
-        ((lRes.data ?? []) as { id: string; title: string; module_id: string }[]).map((l) => [l.id, l]),
-      )
-      const modules = new Map(
-        ((mRes.data ?? []) as { id: string; course_id: string }[]).map((m) => [m.id, m.course_id]),
-      )
-      const courses = new Map(
-        ((cRes.data ?? []) as { id: string; title: string }[]).map((c) => [c.id, c.title]),
-      )
-      const opts = ((aRes.data ?? []) as { id: string; title: string; lesson_id: string }[])
-        .map((a) => {
-          const lesson = lessons.get(a.lesson_id)
-          const courseId = lesson ? modules.get(lesson.module_id) ?? null : null
-          return {
-            id: a.id,
-            title: a.title,
-            courseId,
-            courseTitle: courseId ? courses.get(courseId) ?? '' : '',
-            lessonTitle: lesson?.title ?? '',
-          }
-        })
-        .sort((x, y) => {
-          const sx = x.courseTitle.includes('Skenario') ? 0 : 1
-          const sy = y.courseTitle.includes('Skenario') ? 0 : 1
-          return sx - sy || x.courseTitle.localeCompare(y.courseTitle) || x.title.localeCompare(y.title)
-        })
-      setAssignments(opts)
-      setFinalProjects((fRes.data ?? []) as { id: string; title: string }[])
+      try {
+        const isSiswa = profile.role === 'siswa'
+        const [eRes, cRes, fRes] = await Promise.all([
+          isSiswa
+            ? supabase.from('enrollments').select('course_id').eq('user_id', user.id)
+            : Promise.resolve({ data: null, error: null }),
+          supabase.from('courses').select('id,title').limit(50),
+          supabase.from('final_projects').select('id,title').eq('owner_id', user.id),
+        ])
+        if (!alive) return
+        if (isSiswa && eRes.error) throw eRes.error
+        const enrolledCourseIds = isSiswa
+          ? [...new Set(((eRes.data ?? []) as { course_id: string }[]).map((e) => e.course_id))]
+          : null
+        if (isSiswa && enrolledCourseIds !== null && enrolledCourseIds.length === 0) {
+          setAssignments([])
+          setAssignmentNote(
+            'Kamu belum terdaftar di kursus mana pun, jadi belum ada penugasan tujuan. ' +
+              'Naskahmu tetap bisa diekspor jadi PDF, Word, atau Fountain di langkah ini.',
+          )
+          setFinalProjects((fRes.data ?? []) as { id: string; title: string }[])
+          return
+        }
+        const modulesQuery = supabase.from('modules').select('id,course_id').limit(300)
+        const mRes = enrolledCourseIds
+          ? await modulesQuery.in('course_id', enrolledCourseIds)
+          : await modulesQuery
+        if (!alive) return
+        if (mRes.error) throw mRes.error
+        const moduleRows = (mRes.data ?? []) as { id: string; course_id: string }[]
+        const moduleIds = moduleRows.map((m) => m.id)
+        const lessonsQuery = supabase.from('lessons').select('id,title,module_id').limit(600)
+        const lRes = enrolledCourseIds
+          ? moduleIds.length
+            ? await lessonsQuery.in('module_id', moduleIds)
+            : { data: [], error: null }
+          : await lessonsQuery
+        if (!alive) return
+        if (lRes.error) throw lRes.error
+        const lessonRows = (lRes.data ?? []) as { id: string; title: string; module_id: string }[]
+        const lessonIds = lessonRows.map((l) => l.id)
+        const assignmentsQuery = supabase.from('assignments').select('id,title,lesson_id').limit(300)
+        const aRes = enrolledCourseIds
+          ? lessonIds.length
+            ? await assignmentsQuery.in('lesson_id', lessonIds)
+            : { data: [], error: null }
+          : await assignmentsQuery
+        if (!alive) return
+        if (aRes.error) throw aRes.error
+        const lessons = new Map(lessonRows.map((l) => [l.id, l]))
+        const modules = new Map(moduleRows.map((m) => [m.id, m.course_id]))
+        const courses = new Map(
+          ((cRes.data ?? []) as { id: string; title: string }[]).map((c) => [c.id, c.title]),
+        )
+        const relevan = (o: AssignmentOption) =>
+          /skenario|naskah/i.test(`${o.courseTitle} ${o.lessonTitle} ${o.title}`) ? 0 : 1
+        const opts = ((aRes.data ?? []) as { id: string; title: string; lesson_id: string }[])
+          .map((a) => {
+            const lesson = lessons.get(a.lesson_id)
+            const courseId = lesson ? modules.get(lesson.module_id) ?? null : null
+            return {
+              id: a.id,
+              title: a.title,
+              courseId,
+              courseTitle: courseId ? courses.get(courseId) ?? '' : '',
+              lessonTitle: lesson?.title ?? '',
+            }
+          })
+          // Sabuk pengaman: siswa tidak pernah melihat tugas kursus lain,
+          // walau rantai lesson/module di atas berubah.
+          .filter((o) => !enrolledCourseIds || (o.courseId !== null && enrolledCourseIds.includes(o.courseId)))
+          .sort(
+            (x, y) =>
+              relevan(x) - relevan(y) ||
+              x.courseTitle.localeCompare(y.courseTitle) ||
+              x.title.localeCompare(y.title),
+          )
+        setAssignments(opts)
+        setAssignmentNote(
+          isSiswa && opts.length === 0
+            ? 'Kursus yang kamu ikuti belum punya penugasan yang bisa dituju dari sini. ' +
+                'Naskahmu tetap bisa diekspor jadi PDF, Word, atau Fountain.'
+            : null,
+        )
+        setFinalProjects((fRes.data ?? []) as { id: string; title: string }[])
+      } catch {
+        if (!alive) return
+        setAssignments([])
+        setAssignmentNote(
+          'Daftar penugasan belum bisa dimuat. Naskahmu tetap bisa diekspor jadi PDF, ' +
+            'Word, atau Fountain; coba muat ulang halaman untuk mengirim ke penugasan.',
+        )
+      }
     })()
     return () => {
       alive = false
     }
   }, [user, profile?.role])
 
-  async function createProject(templateKey: string, imported?: { title: string; elements: ScriptElement[] }) {
+  async function createProject(
+    templateKey: string,
+    imported?: { title: string; elements: ScriptElement[] },
+    link?: { assignmentId?: string; finalProjectId?: string },
+  ) {
     if (!user) return
     const tpl = TEMPLATES.find((t) => t.key === templateKey) ?? TEMPLATES[0]
     const mode: 'muda' | 'cilik' = cilik || templateKey === 'cilik' ? 'cilik' : 'muda'
@@ -481,8 +588,8 @@ export default function RuangNaskahPage() {
       cards: imported ? [] : tpl.cards(),
       notes: '',
       shared_with_mentor: false,
-      assignment_id: null,
-      final_project_id: null,
+      assignment_id: link?.assignmentId ?? null,
+      final_project_id: link?.finalProjectId ?? null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }
@@ -512,6 +619,77 @@ export default function RuangNaskahPage() {
       say('Naskah terhapus.')
     } catch (err) {
       say(friendlyError(err, 'Naskah gagal dihapus.'), true)
+    }
+  }
+
+  // Deep-link dari halaman tugas / Proyek Akhir (format disepakati
+  // koordinator): /ruang-naskah?template=tugas-kursus&assignment=<id> dan
+  // /ruang-naskah?template=proyek-akhir&finalProject=<id>. Diterapkan
+  // sekali saat muat. Naskah siswa yang sudah terkait dibuka apa adanya
+  // (tidak ditimpa); bila belum ada, dibuat draft template baru yang
+  // langsung terkait, dan tujuannya terisi di langkah Ekspor & Kirim.
+  useEffect(() => {
+    if (deepLinkDoneRef.current || loading || !user || !profile?.role) return
+    const templateParam = searchParams.get('template')
+    const assignmentParam = searchParams.get('assignment')
+    const finalProjectParam = searchParams.get('finalProject')
+    if (!templateParam && !assignmentParam && !finalProjectParam) return
+    deepLinkDoneRef.current = true
+    setSearchParams({}, { replace: true })
+    if (profile.role !== 'siswa') return
+    const linked = projects.find(
+      (pr) =>
+        pr.owner_id === user.id &&
+        ((assignmentParam && pr.assignment_id === assignmentParam) ||
+          (finalProjectParam && pr.final_project_id === finalProjectParam)),
+    )
+    if (linked) {
+      openProject(linked)
+      if (assignmentParam) setAssignmentId(assignmentParam)
+      if (finalProjectParam) setFinalProjectId(finalProjectParam)
+      say('Naskah yang sudah terkait dengan tugas ini dibuka. Isinya tidak ditimpa — lanjutkan dari sini, tujuannya sudah terisi di langkah Ekspor & Kirim.')
+      return
+    }
+    let templateKey =
+      templateParam && TEMPLATES.some((t) => t.key === templateParam)
+        ? templateParam
+        : assignmentParam
+          ? 'tugas-kursus'
+          : 'proyek-akhir'
+    if (cilik && templateKey !== 'cilik' && templateKey !== 'kosong') templateKey = 'cilik'
+    void createProject(templateKey, undefined, {
+      assignmentId: assignmentParam ?? undefined,
+      finalProjectId: finalProjectParam ?? undefined,
+    }).then(() => {
+      if (assignmentParam) setAssignmentId(assignmentParam)
+      if (finalProjectParam) setFinalProjectId(finalProjectParam)
+      say('Draft baru dibuat dari template dan tujuannya sudah terisi di langkah Ekspor & Kirim. Rencanakan dulu, lalu tulis dengan kata-katamu sendiri.')
+    })
+    // projects/openProject/createProject dibaca sekali saat muat selesai.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, user?.id, profile?.role])
+
+  // Onboarding 4 langkah: sekali tampil per pengguna (localStorage),
+  // bisa dilewati dan dibuka lagi dari drawer. Tidak menumpuk di atas
+  // deep-link dari halaman tugas.
+  useEffect(() => {
+    if (!user || profile?.role !== 'siswa') return
+    if (searchParams.get('template') || searchParams.get('assignment') || searchParams.get('finalProject')) return
+    try {
+      if (localStorage.getItem(`ruang-naskah-onboarding:${user.id}`) !== '1') setOnboardOpen(true)
+    } catch {
+      /* penyimpanan lokal tidak tersedia: lewati onboarding */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, profile?.role])
+
+  function closeOnboarding() {
+    setOnboardOpen(false)
+    if (!user) return
+    try {
+      localStorage.setItem(`ruang-naskah-onboarding:${user.id}`, '1')
+    } catch {
+      /* abaikan */
     }
   }
 
@@ -584,7 +762,16 @@ export default function RuangNaskahPage() {
   const suggestions = useMemo(() => {
     if (!selected) return []
     if (selected.type === 'scene') return ['INT.', 'EXT.', ...locations, 'PAGI', 'SIANG', 'SORE', 'MALAM']
-    if (selected.type === 'character') return characters.map((c) => c.name)
+    if (selected.type === 'character') {
+      // Tokoh yang sudah ada + varian suara: V.O. (suara narasi / tidak di
+      // ruangan) dan O.S. (di luar gambar, masih di lokasi yang sama).
+      const bases = [
+        ...new Set(
+          characters.map((c) => c.name.replace(/\s*\((V\.O\.|O\.S\.|CONT'D)\)\s*$/i, '').trim()).filter(Boolean),
+        ),
+      ]
+      return bases.flatMap((name) => [name, `${name} (V.O.)`, `${name} (O.S.)`])
+    }
     if (selected.type === 'transition') return ['CUT TO:', 'FADE OUT.', 'TAMAT']
     if (selected.type === 'parenthetical') return ['(pelan)', '(tersenyum)', '(berbisik)', '(ragu)']
     return []
@@ -881,7 +1068,27 @@ export default function RuangNaskahPage() {
   // ------------------------------------------------------- Asisten Naskah
   const aiCilik = draft?.mode === 'cilik' || cilik
   const aiLocal = !draft || draft.id.startsWith('local-')
-  const aiDisabled = readonly || aiLocal || !online || !aiConsent || aiSending
+  const aiBaseDisabled = readonly || aiLocal || !online || !aiConsent
+  // aiInFlight tetap true sesudah Batal sampai jawaban server benar-benar
+  // selesai, supaya kiriman kedua tidak dobel riwayat/kuota dari sisi UI.
+  const aiDisabled = aiBaseDisabled || aiInFlight
+
+  useEffect(() => {
+    if (!aiSending) return
+    const started = Date.now()
+    setAiElapsed(0)
+    const timer = window.setInterval(() => setAiElapsed(Math.floor((Date.now() - started) / 1000)), 500)
+    return () => window.clearInterval(timer)
+  }, [aiSending])
+
+  const aiStage =
+    aiElapsed < 5
+      ? 'Mengirim pertanyaanmu…'
+      : aiElapsed < 20
+        ? 'Asisten membaca naskahmu…'
+        : aiElapsed < 60
+          ? 'Penyedia AI gratis sedang menyusun jawaban…'
+          : 'Masih menunggu penyedia gratis… sabar ya, jangan tekan kirim lagi.'
 
   function openAsisten() {
     setFocusMode(false)
@@ -907,8 +1114,16 @@ export default function RuangNaskahPage() {
     const clean = text.trim()
     if (!draft || !clean || aiDisabled) return
     const tempId = `ai-temp-${Date.now().toString(36)}`
+    // Jalur fetch di lib/ruangNaskahAi tidak menerima AbortSignal, jadi
+    // Batal bekerja di UI: jawaban yang datang terlambat diabaikan total
+    // (tidak jadi gelembung, tidak mengubah kuota tampil), dan kiriman
+    // baru ditahan sampai permintaan ini selesai di server supaya tidak
+    // dobel riwayat/kuota dari sisi UI.
+    const request = { id: tempId, cancelled: false, text: clean }
+    aiRequestRef.current = request
     setAiError(null)
     setAiSending(true)
+    setAiInFlight(true)
     setAiMessages((m) => [
       ...m,
       {
@@ -922,6 +1137,7 @@ export default function RuangNaskahPage() {
     ])
     try {
       const res = await sendAiMessage(draft.id, clean, action)
+      if (request.cancelled) return
       if (res.quota) setAiQuota(res.quota)
       else if (res.quota_exhausted) {
         setAiQuota((q) => (q ? { ...q, remaining: 0, used: q.limit } : q))
@@ -938,13 +1154,30 @@ export default function RuangNaskahPage() {
         },
       ])
     } catch (err) {
+      if (request.cancelled) return
       // Pertanyaan dikembalikan ke kolom ketik supaya bisa dicoba lagi.
       setAiMessages((m) => m.filter((x) => x.id !== tempId))
       setAiInput(clean)
       setAiError(err instanceof Error ? err.message : 'Asisten Naskah sedang mengalami kendala. Coba lagi sebentar lagi.')
     } finally {
-      setAiSending(false)
+      if (aiRequestRef.current === request) aiRequestRef.current = null
+      setAiInFlight(false)
+      if (!request.cancelled) setAiSending(false)
     }
+  }
+
+  function cancelAi() {
+    const request = aiRequestRef.current
+    if (!request || request.cancelled) return
+    request.cancelled = true
+    setAiSending(false)
+    setAiMessages((m) => m.filter((x) => x.id !== request.id))
+    setAiInput(request.text)
+    setAiError(
+      'Kamu membatalkan penantian. Permintaan yang sudah terkirim mungkin tetap diproses ' +
+        'server dan tercatat di riwayat, tapi jawabannya tidak akan ditampilkan. Tunggu ' +
+        'sebentar sampai tombol kirim aktif lagi sebelum bertanya ulang, supaya tidak dobel.',
+    )
   }
 
   function sendAiFromInput() {
@@ -1049,6 +1282,65 @@ export default function RuangNaskahPage() {
     { to: '/pustaka', label: 'Pustaka' },
     { to: '/profil', label: 'Profil Saya' },
   ]
+  // Menu Lainnya: rute nyata yang sama dengan menu peran di Layout
+  // platform (halaman ini di luar Layout, jadi menu itu tidak ikut).
+  const role = profile?.role ?? 'siswa'
+  const menuLainnyaItems: { to: string; label: string }[] =
+    role === 'founder'
+      ? [
+          { to: '/founder', label: 'Dashboard Founder' },
+          { to: '/founder/menu', label: 'Menu Founder' },
+          { to: '/founder/dokumen', label: 'Dokumen Founder' },
+          { to: '/founder/pengumuman', label: 'Pengumuman' },
+          { to: '/showcase', label: 'Etalase' },
+          { to: '/notifikasi', label: 'Notifikasi' },
+          { to: '/bantuan', label: 'Bantuan' },
+        ]
+      : role === 'admin'
+        ? [
+            { to: '/admin', label: 'Admin' },
+            { to: '/admin/dokumen', label: 'Dokumen Admin' },
+            { to: '/webinar', label: 'Webinar' },
+            { to: '/notifikasi', label: 'Notifikasi' },
+            { to: '/bantuan', label: 'Bantuan' },
+          ]
+        : role === 'mentor'
+          ? [
+              { to: '/mentor/penilaian', label: 'Penilaian' },
+              { to: '/mentor', label: 'Ruang Kerja' },
+              { to: '/komunitas-mentor', label: 'Komunitas Mentor' },
+              { to: '/webinar', label: 'Webinar' },
+              { to: '/notifikasi', label: 'Notifikasi' },
+              { to: '/bantuan', label: 'Bantuan' },
+            ]
+          : cilik
+            ? [
+                { to: '/proyek-smp', label: 'Proyek' },
+                { to: '/karya-smp', label: 'Karya' },
+                { to: '/notifikasi', label: 'Notifikasi' },
+                { to: '/bantuan', label: 'Bantuan' },
+              ]
+            : [
+                { to: '/proyek', label: 'Proyek' },
+                { to: '/proyek-akhir', label: 'Proyek Akhir' },
+                { to: '/kru', label: 'Pencari Kru' },
+                { to: '/sekolah', label: 'Sekolah' },
+                { to: '/showcase', label: 'Etalase' },
+                { to: '/webinar', label: 'Webinar' },
+                { to: '/growth', label: 'Pertumbuhan' },
+                { to: '/mentors', label: 'Mentor Sineas' },
+                { to: '/portofolio', label: 'Portofolio' },
+                { to: '/notifikasi', label: 'Notifikasi' },
+                { to: '/bantuan', label: 'Bantuan' },
+              ]
+  const bell = (
+    <Link to="/notifikasi" className="rn-bell" aria-label="Notifikasi" title="Notifikasi">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+      </svg>
+    </Link>
+  )
   const babakName = (act: number) => (act === 1 ? 'BABAK 1 · PEMBUKA' : act === 2 ? 'BABAK 2 · KONFLIK' : 'BABAK 3 · PENUTUP')
 
   return (
@@ -1065,6 +1357,20 @@ export default function RuangNaskahPage() {
               <span className="dot" />{m.label}
             </Link>
           ))}
+          <button
+            type="button"
+            className="rn-menu-more"
+            aria-expanded={menuLainnya}
+            onClick={() => setMenuLainnya((v) => !v)}
+          >
+            <span className="dot" />Menu Lainnya<span className="rn-menu-chev">{menuLainnya ? '▾' : '▸'}</span>
+          </button>
+          {menuLainnya &&
+            menuLainnyaItems.map((m) => (
+              <Link key={m.to + m.label} to={m.to} className="rn-menu-sub">
+                <span className="dot" />{m.label}
+              </Link>
+            ))}
         </nav>
         <div className="rn-free">
           <h2>Gratis penuh</h2>
@@ -1079,10 +1385,13 @@ export default function RuangNaskahPage() {
             <img className="i" src="./pwa-192x192.png" alt="Logo SINEVERSE" />
             <img className="w" src="./logo-wordmark.svg" alt="SINEVERSE" />
           </div>
-          <Link to="/profil" className="rn-prof">
-            <span className="rn-av">{initials}</span>
-            <span><b>{profileName}</b><span>{jenjangLabel}</span></span>
-          </Link>
+          <span className="rn-hptop-right">
+            {bell}
+            <Link to="/profil" className="rn-prof">
+              <span className="rn-av">{initials}</span>
+              <span><b>{profileName}</b><span>{jenjangLabel}</span></span>
+            </Link>
+          </span>
         </div>
 
         <div className="rn-top">
@@ -1090,6 +1399,7 @@ export default function RuangNaskahPage() {
             <span>Cari naskah, proyek, atau template…</span><span>Ctrl + K</span>
           </button>
           <div className={`rn-saved ${online && saveState !== 'offline' ? '' : 'off'}`}>{saveLabel}</div>
+          {bell}
           <Link to="/profil" className="rn-prof">
             <span className="rn-av">{initials}</span>
             <span><b>{profileName}</b><span>{jenjangLabel}</span></span>
@@ -1097,7 +1407,9 @@ export default function RuangNaskahPage() {
         </div>
 
         <div className="rn-hero">
-          <button type="button" className="rn-hero-ic" aria-label="Buka menu proyek dan template" onClick={() => setDrawer(true)}>☰</button>
+          <button type="button" className="rn-hero-ic" aria-label="Buka Menu & Alat: proyek, template, dan panduan" onClick={() => setDrawer(true)}>
+            <span aria-hidden="true">☰</span><span className="rn-hero-ic-label">Menu &amp; Alat</span>
+          </button>
           <div>
             <h1>Ruang Naskah</h1>
             <p className="rn-hero-sub-long">Rencanakan, tulis, terima catatan mentor, lalu ekspor.</p>
@@ -1130,6 +1442,11 @@ export default function RuangNaskahPage() {
                   <button type="button" className="rn-template" onClick={() => importRef.current?.click()}>
                     <b>Impor naskah lama</b><span>Fountain (.fountain), teks (.txt), atau Word (.docx).</span>
                   </button>
+                </div>
+                <div className="rn-help-row">
+                  <button type="button" className="rn-btn rn-btn-w sm" onClick={() => setOnboardOpen(true)}>Panduan 4 Langkah</button>
+                  <button type="button" className="rn-btn rn-btn-w sm" onClick={() => setGuideOpen(true)}>Panduan Kaidah Naskah</button>
+                  <button type="button" className="rn-btn rn-btn-w sm" onClick={() => setExampleOpen(true)}>Lihat Contoh Naskah</button>
                 </div>
               </>
             )}
@@ -1273,7 +1590,10 @@ export default function RuangNaskahPage() {
                 <section className="rn-card rn-panel rn-editor">
                   <div className="rn-edhead">
                     <span className="small"><b>Courier 12</b> · format otomatis<span className="rn-edhead-long"> · 1 halaman ≈ 1 menit</span></span>
-                    <span className="rn-label-babak">Babak {selected?.act ?? 1}</span>
+                    <span className="rn-edhead-right">
+                      <button type="button" className="rn-guide-btn" onClick={() => setGuideOpen(true)}>Panduan Kaidah</button>
+                      <span className="rn-label-babak">Babak {selected?.act ?? 1}</span>
+                    </span>
                   </div>
                   {!readonly && (
                     <div className="rn-chips" aria-label="Format baris">
@@ -1480,7 +1800,13 @@ export default function RuangNaskahPage() {
                             )}
                           </div>
                         ))}
-                        {aiSending && <div className="rn-bubble-ai rn-typing">Asisten Naskah sedang mengetik…</div>}
+                        {aiSending && (
+                          <div className="rn-bubble-ai rn-typing rn-ai-wait" role="status">
+                            <p><b>{aiStage}</b> · {aiElapsed} detik</p>
+                            <p>Biasanya 10 detik–2 menit. Penyedia AI gratis bisa lambat saat ramai — naskahmu tetap aman dan tersimpan.</p>
+                            <button type="button" className="rn-btn rn-btn-w sm" onClick={cancelAi}>Batal</button>
+                          </div>
+                        )}
                       </div>
                       {aiError && <p className="rn-ai-error" role="alert">{aiError}</p>}
                       {!readonly && (
@@ -1501,7 +1827,7 @@ export default function RuangNaskahPage() {
                             <textarea
                               ref={aiInputRef}
                               value={aiInput}
-                              disabled={aiDisabled}
+                              disabled={aiBaseDisabled}
                               rows={1}
                               maxLength={1000}
                               placeholder="Tanya apa saja soal naskahmu…"
@@ -1655,6 +1981,18 @@ export default function RuangNaskahPage() {
                           <option key={a.id} value={a.id}>{a.courseTitle} — {a.title}</option>
                         ))}
                       </select>
+                      <p className="rn-muted rn-assign-note">
+                        Daftar ini hanya penugasan dari kursus yang kamu ikuti, yang paling relevan
+                        (Penulisan Skenario) di urutan atas.
+                      </p>
+                      {assignmentNote && <p className="rn-ai-error" role="status">{assignmentNote}</p>}
+                      {assignmentId && assignments.length > 0 && !assignments.some((a) => a.id === assignmentId) && (
+                        <p className="rn-ai-error" role="status">
+                          Penugasan dari tautan tugas tidak ada di daftar kursus yang kamu ikuti,
+                          jadi belum bisa dituju dari sini. Pilih penugasan lain di atas, atau
+                          ekspor naskahmu jadi PDF.
+                        </p>
+                      )}
                       <label className="rn-label">Catatan proses</label>
                       <textarea className="rn-textarea" rows={4} value={processNote}
                         placeholder="Ceritakan cara kamu menulis naskah ini (minimal 10 karakter)."
@@ -1728,6 +2066,22 @@ export default function RuangNaskahPage() {
               aria-label="Cari naskah, proyek, atau template"
             />
 
+            <h3>Bantuan &amp; Panduan</h3>
+            <div className="rn-list">
+              <button type="button" className="rn-list-item" onClick={() => { setDrawer(false); setGuideOpen(true) }}>
+                <b>Panduan Kaidah Naskah</b>
+                <small>6 elemen format, V.O. vs O.S., dan contoh mini yang benar.</small>
+              </button>
+              <button type="button" className="rn-list-item" onClick={() => { setDrawer(false); setExampleOpen(true) }}>
+                <b>Lihat Contoh Naskah</b>
+                <small>Contoh fiktif lengkap 3 babak, hanya-baca, tidak tersimpan ke akunmu.</small>
+              </button>
+              <button type="button" className="rn-list-item" onClick={() => { setDrawer(false); setOnboardOpen(true) }}>
+                <b>Panduan 4 Langkah</b>
+                <small>Rencanakan, Tulis, Catatan Mentor, Ekspor.</small>
+              </button>
+            </div>
+
             <h3>Naskahku{profile?.role === 'mentor' ? ' & naskah siswa terbagi' : ''}</h3>
             {loading ? <p className="rn-muted">Memuat naskah…</p> : shownProjects.length === 0 ? (
               <p className="rn-muted">Tidak ada naskah yang cocok. Pilih template di bawah untuk mulai.</p>
@@ -1747,6 +2101,13 @@ export default function RuangNaskahPage() {
                 ))}
               </div>
             )}
+
+            <h3>Menu Platform SINEVERSE</h3>
+            <nav className="rn-platform-menu" aria-label="Menu platform SINEVERSE">
+              {[...menu.filter((m) => !m.on), ...menuLainnyaItems].map((m) => (
+                <Link key={m.to + m.label} to={m.to} onClick={() => setDrawer(false)}>{m.label}</Link>
+              ))}
+            </nav>
 
             {profile?.role !== 'admin' && profile?.role !== 'founder' && (
               <>
@@ -1872,6 +2233,119 @@ export default function RuangNaskahPage() {
               </>
             )}
           </aside>
+        </div>
+      )}
+      {onboardOpen && (
+        <div className="rn-modal-wrap" role="dialog" aria-modal="true" aria-label="Panduan 4 langkah Ruang Naskah">
+          <button type="button" className="rn-drawer-scrim" aria-label="Tutup panduan" onClick={closeOnboarding} />
+          <section className="rn-modal">
+            <div className="rn-phead">
+              <h2>Selamat datang di Ruang Naskah</h2>
+              <button type="button" className="rn-btn rn-btn-w sm" onClick={closeOnboarding}>Lewati ✕</button>
+            </div>
+            <p className="rn-muted">
+              Di sini kamu menulis naskah film dengan format profesional yang diatur otomatis.
+              Gratis penuh, tanpa watermark. Alurnya empat langkah:
+            </p>
+            <ol className="rn-onboard-steps">
+              <li><b>1 · Rencanakan</b><span>Susun Kartu Adegan per babak: pembuka, konflik, penutup. Belum perlu dialog.</span></li>
+              <li><b>2 · Tulis</b><span>Ketuk format baris (Scene, Action, Tokoh, Dialog), lalu tulis. Enter membuat baris berikutnya. Asisten Naskah bisa ditanya, tapi adegan dan dialog tetap kamu yang menulis.</span></li>
+              <li><b>3 · Catatan Mentor</b><span>Bagikan naskah supaya Mentor Sineas memberi catatan langsung di baris naskah. Tanpa DM bebas, aman untuk pelajar.</span></li>
+              <li><b>4 · Ekspor &amp; Kirim</b><span>Unduh PDF, Word, atau Fountain, atau kirim langsung ke Penugasan dan Proyek Akhir.</span></li>
+            </ol>
+            <p className="rn-muted">
+              Semua proyek, template, dan alat ada di tombol <b>☰ Menu &amp; Alat</b> di bagian atas
+              (atau Ctrl+K di laptop). Naskah tersimpan otomatis dan aman saat offline.
+            </p>
+            <div className="rn-help-row">
+              <button type="button" className="rn-btn rn-btn-g" onClick={closeOnboarding}>Mulai Menulis</button>
+              <button type="button" className="rn-btn rn-btn-w" onClick={() => { closeOnboarding(); setExampleOpen(true) }}>Lihat Contoh Naskah</button>
+              <button type="button" className="rn-btn rn-btn-w" onClick={() => { closeOnboarding(); setGuideOpen(true) }}>Panduan Kaidah Naskah</button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {guideOpen && (
+        <div className="rn-modal-wrap" role="dialog" aria-modal="true" aria-label="Panduan Kaidah Naskah">
+          <button type="button" className="rn-drawer-scrim" aria-label="Tutup panduan kaidah" onClick={() => setGuideOpen(false)} />
+          <section className="rn-modal">
+            <div className="rn-phead">
+              <h2>Panduan Kaidah Naskah</h2>
+              <button type="button" className="rn-btn rn-btn-w sm" onClick={() => setGuideOpen(false)}>Tutup ✕</button>
+            </div>
+            <p className="rn-muted">
+              Naskah film di seluruh dunia ditulis dengan format yang sama, supaya semua kru
+              membacanya dengan cara yang sama. Di Ruang Naskah posisi dan hurufnya diatur
+              otomatis — tugasmu memilih jenis baris yang benar dan menulis isinya.
+            </p>
+            <h3>6 elemen naskah</h3>
+            <div className="rn-guide-table">
+              <div><b>Scene Heading</b><span>Kepala Adegan</span><p>Penanda adegan baru: di dalam/luar, lokasi, waktu. Contoh: INT. KELAS - SIANG</p></div>
+              <div><b>Action</b><span>Aksi</span><p>Yang terlihat kamera dan terdengar, ditulis waktu sekarang. Bukan isi kepala tokoh.</p></div>
+              <div><b>Character</b><span>Tokoh</span><p>Nama tokoh yang bicara, huruf kapital, tepat di atas dialognya.</p></div>
+              <div><b>Dialogue</b><span>Dialog</span><p>Kata-kata yang diucapkan tokoh, tanpa tanda kutip.</p></div>
+              <div><b>Parenthetical</b><span>Keterangan</span><p>Cara mengucapkan dialog, singkat, dalam kurung. Contoh: (berbisik)</p></div>
+              <div><b>Transition</b><span>Transisi</span><p>Perpindahan gambar, rata kanan. Contoh: CUT TO: dan FADE OUT.</p></div>
+            </div>
+            <h3>Kaidah pentingnya</h3>
+            <ul className="rn-guide-list">
+              <li><b>Kepala Adegan:</b> INT. artinya interior (di dalam ruangan), EXT. artinya eksterior (di luar ruangan), lalu NAMA LOKASI kapital, tanda hubung, lalu waktu: PAGI, SIANG, SORE, atau MALAM. Contoh: EXT. HALAMAN SEKOLAH - SORE</li>
+              <li><b>Aksi:</b> tulis hanya yang bisa dilihat kamera, dengan kata kerja waktu sekarang. Bukan “Rara teringat masa kecilnya”, tapi “Rara menatap foto lama di dinding.”</li>
+              <li><b>Dialog:</b> tanpa tanda kutip. Tanda kutip hanya untuk tulisan biasa, bukan naskah film.</li>
+              <li><b>V.O. (Voice Over):</b> suara tokoh yang tidak berada di ruangan itu, misalnya narasi atau suara lewat telepon. Ditulis RARA (V.O.)</li>
+              <li><b>O.S. (Off Screen):</b> tokoh berada di lokasi yang sama tapi di luar gambar, misalnya berteriak dari dapur sebelah. Ditulis IBU (O.S.)</li>
+              <li><b>Awal dan akhir:</b> naskah dibuka FADE IN: dan ditutup FADE OUT. lalu TAMAT di tengah halaman terakhir.</li>
+              <li><b>Ukuran:</b> huruf Courier 12, dan 1 halaman naskah kira-kira sama dengan 1 menit film. Film pendek 5 menit berarti naskahnya sekitar 5 halaman.</li>
+            </ul>
+            <h3>Contoh mini yang benar</h3>
+            <div className="rn-guide-example">
+              <p className="p-scene">INT. DAPUR RUMAH RARA - PAGI</p>
+              <p className="p-action">RARA (16) membuka laci sendok. Kosong. Ia menatap jam dinding.</p>
+              <p className="p-character">IBU (O.S.)</p>
+              <p className="p-dialogue">Rara, sarapan dulu! Nanti terlambat.</p>
+              <p className="p-character">RARA</p>
+              <p className="p-parenthetical">(panik, pelan)</p>
+              <p className="p-dialogue">Sebentar, Bu. Ada yang harus kutemukan dulu.</p>
+            </div>
+            <div className="rn-help-row">
+              <button type="button" className="rn-btn rn-btn-g" onClick={() => { setGuideOpen(false); setExampleOpen(true) }}>Lihat Contoh Naskah Lengkap</button>
+              <button type="button" className="rn-btn rn-btn-w" onClick={() => setGuideOpen(false)}>Kembali Menulis</button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {exampleOpen && (
+        <div className="rn-modal-wrap" role="dialog" aria-modal="true" aria-label="Contoh naskah">
+          <button type="button" className="rn-drawer-scrim" aria-label="Tutup contoh naskah" onClick={() => setExampleOpen(false)} />
+          <section className="rn-modal">
+            <div className="rn-phead">
+              <h2>Contoh Naskah: Sendok di Meja Makan</h2>
+              <button type="button" className="rn-btn rn-btn-w sm" onClick={() => setExampleOpen(false)}>Tutup ✕</button>
+            </div>
+            <p className="rn-muted">
+              Contoh fiktif lengkap 3 babak untuk belajar kaidah: FADE IN: sampai TAMAT,
+              ada V.O. dan O.S., dialog tanpa tanda kutip. Contoh ini hanya-baca dan
+              tidak tersimpan ke akunmu — naskahmu sendiri tetap bersih.
+            </p>
+            <div className="rn-example-paper">
+              <p className="rn-example-title">SENDOK DI MEJA MAKAN</p>
+              <p className="rn-example-by">ditulis oleh<br />Contoh SINEVERSE</p>
+              {EXAMPLE_SCRIPT.map((e, i) => (
+                <div key={i}>
+                  {(i === 0 || EXAMPLE_SCRIPT[i - 1].act !== e.act) && (
+                    <p className="rn-example-act">BABAK {e.act}</p>
+                  )}
+                  <p className={`p-${e.type}${e.text === 'TAMAT' ? ' rn-example-tamat' : ''}`}>{e.text}</p>
+                </div>
+              ))}
+            </div>
+            <div className="rn-help-row">
+              <button type="button" className="rn-btn rn-btn-g" onClick={() => { setExampleOpen(false); setGuideOpen(true) }}>Baca Panduan Kaidahnya</button>
+              <button type="button" className="rn-btn rn-btn-w" onClick={() => { setExampleOpen(false); setDrawer(true) }}>Mulai Naskahku dari Template</button>
+            </div>
+          </section>
         </div>
       )}
     </div>
