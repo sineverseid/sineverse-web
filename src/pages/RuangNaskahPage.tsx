@@ -1357,12 +1357,12 @@ export default function RuangNaskahPage() {
                   {comments.length === 0 ? (
                     <p className="rn-muted">Belum ada catatan. Ketuk Minta Catatan supaya Mentor Sineas membaca naskahmu.</p>
                   ) : (
-                    comments.slice(-2).map((c) => (
+                    comments.slice(-1).map((c) => (
                       <div key={c.id} className="rn-msg">
                         <div className="who2">
                           <span className="rn-av">M</span>
                           <span><b>{authorNames[c.author_id] ?? 'Mentor Sineas'}</b>
-                            <span className="small">Adegan terikat baris · tanpa DM bebas</span></span>
+                            <span className="small">Adegan {Math.max(1, draft.elements.filter((e) => e.type === 'scene').findIndex((e) => e.id === c.element_id) + 1)} · terikat baris · tanpa DM bebas</span></span>
                         </div>
                         <p>“{c.body}”</p>
                         <span className={`rn-status ${c.resolved ? 'done' : ''}`}>{c.resolved ? 'Selesai' : 'Belum selesai'}</span>
@@ -1463,9 +1463,9 @@ export default function RuangNaskahPage() {
                               : 'Tanya apa saja soal naskahmu: tokoh pendiam, pembuka yang membosankan, istilah yang belum paham. Asisten membantumu berpikir — adegan dan dialog tetap kamu yang menulis.'}
                           </p>
                         )}
-                        {aiMessages.map((m) => (
+                        {aiMessages.map((m, mi) => (
                           <div key={m.id} className={m.role === 'user' ? 'rn-bubble-me' : 'rn-bubble-ai'}>
-                            {m.role === 'ai' && (
+                            {m.role === 'ai' && mi === aiMessages.findIndex((x) => x.role === 'ai') && (
                               <span className="rn-who-ai"><span className="dotai">✦</span> ASISTEN NASKAH</span>
                             )}
                             {m.role === 'ai' ? renderAiText(m.content) : <p>{m.content}</p>}
