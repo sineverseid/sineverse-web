@@ -6,7 +6,7 @@
   color: #f5f7fa; border-radius: 20px; padding: 22px; margin-bottom: 16px;
   box-shadow: 0 14px 34px rgba(23, 36, 56, .22);
 }
-.rn-hero h1 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 40px); letter-spacing: -.02em; }
+.rn-hero h1 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 40px); letter-spacing: -.02em; color: #f5f7fa; }
 .rn-hero p { margin: 0; color: #c9f2dd; max-width: 720px; }
 .rn-hero-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .rn-save { font-size: 13px; font-weight: 700; background: rgba(163, 230, 196, .18); color: #a3e6c4;
@@ -127,9 +127,9 @@
   .rn-page { padding: 12px 10px 110px; }
   .rn-grid { grid-template-columns: minmax(0, 1fr); }
   .rn-cards { grid-template-columns: 1fr; }
-  .rn-steps { position: fixed; left: 8px; right: 8px; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 40;
+  .rn-steps { position: fixed; left: 8px; right: 72px; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 40;
     background: rgba(255,255,255,.96); padding: 6px; border-radius: 18px; box-shadow: 0 12px 32px rgba(23,36,56,.25); }
-  .rn-step { padding: 9px 2px; font-size: 13px; } .rn-step small { display: none; }
+  .rn-step { padding: 9px 1px; font-size: 12px; } .rn-step small { display: none; }
   .rn-paper { padding: 28px 18px 40px 30px; }
   .rn-el.character { margin-left: 18%; } .rn-el.dialogue { margin-left: 8%; max-width: 82%; }
   .rn-el.parenthetical { margin-left: 14%; max-width: 70%; }
