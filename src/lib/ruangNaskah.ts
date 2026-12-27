@@ -60,6 +60,9 @@ export interface Screenplay {
   archived_at?: string | null
   character_cards?: CharacterCard[]
   ideas?: IdeaNote[]
+  production?: unknown
+  shots?: unknown[]
+  revisions?: unknown[]
   created_at: string
   updated_at: string
 }
@@ -614,9 +617,9 @@ export function parseFountain(raw: string): { title: string | null; elements: Sc
 // --------------------------------------------------------------------- FDX
 // Final Draft (.fdx) adalah XML. Struktur yang ditulis di sini sengaja
 // minimal tapi sah: Content berisi Paragraph per elemen dengan Type
-// baku Final Draft, lalu TitlePage. ElementSettings/PageLayout tidak
-// dikarang: tanpa keduanya Final Draft memakai format naskah bawaannya
-// untuk tiap Type. Teks elemen ditulis apa adanya (tidak di-uppercase
+// baku Final Draft, TitlePage, dan ElementSettings tata letak standar
+// per tipe (riset 28 Des 2026; tidak ada XSD resmi publik, jadi impor
+// toleran blok tak dikenal dan ekspor minimal + round-trip diuji). Teks elemen ditulis apa adanya (tidak di-uppercase
 // paksa) supaya impor balik setia pada aslinya.
 const FDX_TYPES: Record<ElementType, string> = {
   scene: 'Scene Heading',
@@ -667,9 +670,28 @@ export function buildFdx(title: string, author: string, elements: ScriptElement[
     fdxParagraph(null, authorName, 'Left'),
     fdxParagraph(null, 'SINEVERSE', 'Left'),
   ]
+  // ElementSettings: tata letak standar per tipe elemen (Courier 12,
+  // margin kiri 1,5 inci; indentasi dalam inci dari tepi kiri halaman),
+  // supaya Final Draft membuka file dengan format yang sama.
+  const settings: [string, string, string, string][] = [
+    // [Type, Alignment, LeftIndent, FirstIndent]
+    ['Scene Heading', 'Left', '1.50', '0.00'],
+    ['Action', 'Left', '1.50', '0.00'],
+    ['Character', 'Left', '3.70', '0.00'],
+    ['Parenthetical', 'Left', '3.10', '0.00'],
+    ['Dialogue', 'Left', '2.50', '0.00'],
+    ['Transition', 'Right', '1.50', '0.00'],
+  ]
+  const elementSettings = settings.flatMap(([type, alignment, left, first]) => [
+    `  <ElementSettings Type="${type}">`,
+    '    <FontSpec Style=""/>',
+    `    <ParagraphSpec Alignment="${alignment}" LeftIndent="${left}" FirstIndent="${first}" RightIndent="7.50" SpaceBefore="12" SpaceAfter="0" LineSpacing="1"/>`,
+    '  </ElementSettings>',
+  ])
   const xml = [
     '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>',
     '<FinalDraft DocumentType="Script" Template="No" Version="5">',
+    ...elementSettings,
     '  <Content>',
     ...body,
     '  </Content>',
@@ -834,11 +856,14 @@ interface PdfLine {
   x: number
   text: string
   y: number
+  /** Id elemen asal, untuk tanda bintang revisi berwarna. */
+  elId?: string
 }
 
 interface PdfEntry {
   type: ElementType
-  lines: { x: number; text: string }[]
+  elId: string
+  lines: { x: number; text: string; elId?: string }[]
   blankBefore: boolean
   /** Nama dasar tokoh pemilik dialog, untuk baris (CONT'D). */
   speaker: string
@@ -878,10 +903,11 @@ function pdfEntries(elements: ScriptElement[], paper: PaperSize): PdfEntry[] {
       // FADE IN: pembuka rata kiri di margin; transisi lain rata kanan.
       else if (e.type === 'transition' && !/^FADE IN:?$/i.test(text))
         x = Math.max(PDF_LEFT, right - t.length * PDF_CHAR_W)
-      return { x, text: t }
+      return { x, text: t, elId: e.id }
     })
     entries.push({
       type: e.type,
+      elId: e.id,
       lines,
       blankBefore: e.type !== 'dialogue' && e.type !== 'parenthetical',
       speaker,
@@ -903,8 +929,8 @@ function paginateScript(elements: ScriptElement[], paper: PaperSize): PdfLine[][
   const top = pageH - 72
   const capacity = Math.floor((top - 72) / PDF_LINE_H) + 1
   const entries = pdfEntries(elements, paper)
-  const pages: { x: number; text: string }[][] = []
-  let current: { x: number; text: string }[] = []
+  const pages: { x: number; text: string; elId?: string }[][] = []
+  let current: { x: number; text: string; elId?: string }[] = []
   const newPage = () => {
     pages.push(current)
     current = []
@@ -1001,11 +1027,21 @@ function paginateScript(elements: ScriptElement[], paper: PaperSize): PdfLine[][
 }
 
 /** PDF naskah standar: Courier 12, margin kiri 1,5 inci, halaman judul. */
+export interface RevisionPdfOptions {
+  /** Label revisi, mis. "Revisi Biru - 28 Desember 2026". */
+  label: string
+  /** Warna revisi hex, mis. #2E5E8C. */
+  hex: string
+  /** Id elemen berubah sejak revisi sebelumnya: ditandai bintang. */
+  changedIds: Set<string>
+}
+
 export function buildScriptPdf(
   title: string,
   author: string,
   elements: ScriptElement[],
   paper: PaperSize,
+  revision?: RevisionPdfOptions,
 ): Blob {
   const pageW = paper === 'A4' ? 595 : 612
   const pageH = paper === 'A4' ? 842 : 792
@@ -1027,6 +1063,9 @@ export function buildScriptPdf(
   center(authorName, titleY - PDF_LINE_H * 4)
   titlePage.push({ x: PDF_LEFT, text: authorName, y: 96 })
   titlePage.push({ x: PDF_LEFT, text: 'SINEVERSE', y: 84 })
+  if (revision) {
+    titlePage.push({ x: pageW - 72 - revision.label.length * PDF_CHAR_W, text: revision.label, y: 96 })
+  }
 
   const pages: PdfLine[][] = [titlePage, ...paginateScript(elements, paper)]
 
@@ -1051,6 +1090,25 @@ export function buildScriptPdf(
       if (!line.text) continue
       ops.push(
         `BT /F1 12 Tf ${line.x.toFixed(1)} ${line.y.toFixed(1)} Td (${pdfEscape(line.text)}) Tj ET`,
+      )
+      if (revision && p >= 1 && line.elId && revision.changedIds.has(line.elId)) {
+        // Tanda bintang revisi di margin kanan, warna revisi.
+        const hex = revision.hex.replace('#', '')
+        const r = (parseInt(hex.slice(0, 2), 16) / 255).toFixed(3)
+        const g = (parseInt(hex.slice(2, 4), 16) / 255).toFixed(3)
+        const b = (parseInt(hex.slice(4, 6), 16) / 255).toFixed(3)
+        ops.push(
+          `BT /F1 12 Tf ${r} ${g} ${b} rg ${(pageW - 58).toFixed(1)} ${line.y.toFixed(1)} Td (*) Tj ET`,
+        )
+      }
+    }
+    if (revision && p >= 1) {
+      const hex = revision.hex.replace('#', '')
+      const r = (parseInt(hex.slice(0, 2), 16) / 255).toFixed(3)
+      const g = (parseInt(hex.slice(2, 4), 16) / 255).toFixed(3)
+      const b = (parseInt(hex.slice(4, 6), 16) / 255).toFixed(3)
+      ops.push(
+        `BT /F1 10 Tf ${r} ${g} ${b} rg ${PDF_LEFT} ${pageH - 48} Td (${pdfEscape(revision.label)}) Tj ET`,
       )
     }
     const stream = ops.join('\n')

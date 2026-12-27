@@ -53,6 +53,7 @@ import {
   type AiQuota,
   type KerangkaItem,
 } from '../lib/ruangNaskahAi'
+import RuangNaskahProduksiPanel from './RuangNaskahProduksiPanel'
 import '../ruang-naskah.css'
 
 type Step = 'rencanakan' | 'tulis' | 'catatan' | 'ekspor'
@@ -128,6 +129,9 @@ function normalize(row: Screenplay): Screenplay {
     archived_at: row.archived_at ?? null,
     character_cards: Array.isArray(row.character_cards) ? row.character_cards : [],
     ideas: Array.isArray(row.ideas) ? row.ideas : [],
+    production: row.production ?? {},
+    shots: Array.isArray(row.shots) ? row.shots : [],
+    revisions: Array.isArray(row.revisions) ? row.revisions : [],
   }
 }
 
@@ -202,6 +206,15 @@ export default function RuangNaskahPage() {
   const aiPanelRef = useRef<HTMLElement | null>(null)
   const [dragCardId, setDragCardId] = useState<string | null>(null)
   const [fase2, setFase2] = useState<Fase2Modal>(null)
+  const [produksiOpen, setProduksiOpen] = useState(false)
+  const [collabPerm, setCollabPerm] = useState<'view' | 'edit' | null>(null)
+  const [presenceNames, setPresenceNames] = useState<string[]>([])
+  const [remoteConflict, setRemoteConflict] = useState<Screenplay | null>(null)
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
+  const [voiceUri, setVoiceUri] = useState('')
+  const [readRate, setReadRate] = useState(0.95)
+  const baseUpdatedRef = useRef<string | null>(null)
+  const draftRef = useRef<Screenplay | null>(null)
   const [ideaInput, setIdeaInput] = useState('')
   const [sidesChar, setSidesChar] = useState('')
   const [mentorTemplates, setMentorTemplates] = useState<MentorTemplate[]>([])
@@ -222,7 +235,9 @@ export default function RuangNaskahPage() {
   const dirtyRef = useRef(false)
   const savedIdRef = useRef<string | null>(null)
 
-  const readonly = !!draft && !!user && (draft.owner_id !== user.id || profile?.role === 'admin' || profile?.role === 'founder')
+  const isOwner = !!draft && !!user && draft.owner_id === user.id
+  const canEdit = isOwner || (!!draft && draft.mode !== 'cilik' && collabPerm === 'edit')
+  const readonly = !!draft && !!user && !canEdit
   const types = draft?.mode === 'cilik' ? CILIK_TYPES : MUDA_TYPES
   const stats = useMemo(() => scriptStats(draft?.elements ?? []), [draft])
   const characters = useMemo(() => charactersOf(draft?.elements ?? []), [draft])
@@ -251,7 +266,7 @@ export default function RuangNaskahPage() {
 
   const saveRemote = useCallback(
     async (d: Screenplay): Promise<string | null> => {
-      if (!user || d.owner_id !== user.id) return d.id
+      if (!user || (d.owner_id !== user.id && collabPerm !== 'edit')) return d.id
       if (!navigator.onLine) {
         setSaveState('offline')
         return null
@@ -282,6 +297,9 @@ export default function RuangNaskahPage() {
               archived_at: d.archived_at ?? null,
               character_cards: d.character_cards ?? [],
               ideas: d.ideas ?? [],
+              production: d.production ?? {},
+              shots: d.shots ?? [],
+              revisions: d.revisions ?? [],
             })
             .select()
             .single()
@@ -293,25 +311,39 @@ export default function RuangNaskahPage() {
           setProjects((p) => [saved, ...p.filter((x) => x.id !== d.id)])
           persistLocal(saved)
         } else {
-          const { error } = await supabase
-            .from('screenplays')
-            .update({
-              title: d.title,
-              author_name: d.author_name,
-              mode: d.mode,
-              elements: d.elements,
-              cards: d.cards,
-              notes: d.notes,
-              shared_with_mentor: d.shared_with_mentor,
-              assignment_id: d.assignment_id,
-              final_project_id: d.final_project_id,
-              archived_at: d.archived_at ?? null,
-              character_cards: d.character_cards ?? [],
-              ideas: d.ideas ?? [],
-            })
-            .eq('id', d.id)
-            .eq('owner_id', user.id)
+          const payload: Record<string, unknown> = {
+            title: d.title,
+            author_name: d.author_name,
+            elements: d.elements,
+            cards: d.cards,
+            notes: d.notes,
+            character_cards: d.character_cards ?? [],
+            ideas: d.ideas ?? [],
+            production: d.production ?? {},
+            shots: d.shots ?? [],
+            revisions: d.revisions ?? [],
+          }
+          if (d.owner_id === user.id) {
+            payload.mode = d.mode
+            payload.shared_with_mentor = d.shared_with_mentor
+            payload.assignment_id = d.assignment_id
+            payload.final_project_id = d.final_project_id
+            payload.archived_at = d.archived_at ?? null
+          }
+          let q = supabase.from('screenplays').update(payload).eq('id', d.id)
+          if (baseUpdatedRef.current) q = q.eq('updated_at', baseUpdatedRef.current)
+          const { data: updated, error } = await q.select('updated_at')
           if (error) throw error
+          if (!updated || updated.length === 0) {
+            // Versi server sudah berubah (kolaborator lain): jangan timpa.
+            const { data: fresh } = await supabase
+              .from('screenplays').select('*').eq('id', d.id).single()
+            if (fresh) setRemoteConflict(normalize(fresh as Screenplay))
+            setSaveState('gagal')
+            say('Ada perubahan dari kolaborator. Pilih muat versi terbaru atau timpa dengan punyamu.', true)
+            return null
+          }
+          baseUpdatedRef.current = (updated[0] as { updated_at: string }).updated_at
           setProjects((p) => p.map((x) => (x.id === d.id ? d : x)))
         }
         dirtyRef.current = false
@@ -323,13 +355,13 @@ export default function RuangNaskahPage() {
         return null
       }
     },
-    [persistLocal, say, user],
+    [persistLocal, say, user, collabPerm],
   )
 
   const updateDraft = useCallback(
     (patch: Partial<Screenplay>) => {
       setDraft((prev) => {
-        if (!prev || (user && prev.owner_id !== user.id)) return prev
+        if (!prev || (user && prev.owner_id !== user.id && collabPerm !== 'edit')) return prev
         const next = { ...prev, ...patch }
         persistLocal(next)
         dirtyRef.current = true
@@ -338,7 +370,7 @@ export default function RuangNaskahPage() {
         return next
       })
     },
-    [persistLocal, saveRemote, user],
+    [persistLocal, saveRemote, user, collabPerm],
   )
 
   const openProject = useCallback(
@@ -361,6 +393,8 @@ export default function RuangNaskahPage() {
         }
       }
       setDraft(chosen)
+      baseUpdatedRef.current = chosen.id.startsWith('local-') ? null : chosen.updated_at
+      setRemoteConflict(null)
       setSelectedId(chosen.elements.find((e) => e.type === 'scene')?.id ?? chosen.elements[0]?.id ?? null)
       setAssignmentId(chosen.assignment_id ?? '')
       setFinalProjectId(chosen.final_project_id ?? '')
@@ -425,6 +459,72 @@ export default function RuangNaskahPage() {
       window.removeEventListener('offline', off)
     }
   }, [draft, saveRemote])
+
+  useEffect(() => {
+    draftRef.current = draft
+  }, [draft])
+
+  // Izin kolaborator untuk naskah aktif (pemilik selalu penuh).
+  useEffect(() => {
+    if (!user || !draftId || draftId.startsWith('local-') || isOwner) {
+      setCollabPerm(null)
+      return
+    }
+    let alive = true
+    void supabase
+      .from('screenplay_collaborators')
+      .select('permission')
+      .eq('screenplay_id', draftId)
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (alive) setCollabPerm((data?.permission as 'view' | 'edit') ?? null)
+      })
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftId, user?.id, isOwner])
+
+  // Menulis bareng real-time: presence + perubahan naskah dari
+  // kolaborator. Nama channel unik per naskah; RLS menentukan siapa
+  // menerima perubahan. Cilik tidak ikut (server juga menolak).
+  useEffect(() => {
+    if (!user || !draftId || draftId.startsWith('local-')) return
+    if (draftRef.current?.mode === 'cilik') return
+    const channel = supabase.channel(`ruang-naskah-${draftId}`, {
+      config: { presence: { key: user.id } },
+    })
+    channel
+      .on('presence', { event: 'sync' }, () => {
+        const state = channel.presenceState<{ name: string }>()
+        const names = Object.values(state).flat().map((p) => p.name).filter(Boolean)
+        setPresenceNames([...new Set(names)])
+      })
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'screenplays', filter: `id=eq.${draftId}` },
+        (payload) => {
+          const remote = normalize(payload.new as Screenplay)
+          if (remote.updated_at === baseUpdatedRef.current) return
+          if (dirtyRef.current) {
+            setRemoteConflict(remote)
+            return
+          }
+          baseUpdatedRef.current = remote.updated_at
+          setDraft(remote)
+          setProjects((p) => p.map((x) => (x.id === remote.id ? remote : x)))
+        },
+      )
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          void channel.track({ name: profile?.name || 'Siswa SINEVERSE' })
+        }
+      })
+    return () => {
+      setPresenceNames([])
+      void supabase.removeChannel(channel)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftId, user?.id])
 
   // Komentar + versi proyek aktif.
   useEffect(() => {
@@ -1175,6 +1275,18 @@ export default function RuangNaskahPage() {
     setReadIdx(-1)
   }
 
+  useEffect(() => {
+    if (!('speechSynthesis' in window)) return
+    const load = () => {
+      const all = window.speechSynthesis.getVoices()
+      setVoices(all)
+      setVoiceUri((prev) => prev || all.find((v) => v.lang.toLowerCase().startsWith('id'))?.voiceURI || '')
+    }
+    load()
+    window.speechSynthesis.onvoiceschanged = load
+    return () => { window.speechSynthesis.onvoiceschanged = null }
+  }, [])
+
   function startReading() {
     if (!draft) return
     if (!('speechSynthesis' in window)) {
@@ -1184,8 +1296,15 @@ export default function RuangNaskahPage() {
     stopReading()
     readStopRef.current = false
     const items = draft.elements.filter((e) => e.text.trim())
-    const voices = window.speechSynthesis.getVoices()
-    const idVoice = voices.find((v) => v.lang.toLowerCase().startsWith('id')) ?? null
+    const allVoices = window.speechSynthesis.getVoices()
+    const idVoice =
+      allVoices.find((v) => v.voiceURI === voiceUri) ??
+      allVoices.find((v) => v.lang.toLowerCase().startsWith('id')) ??
+      null
+    if (allVoices.length === 0) {
+      say('Browser ini belum punya suara baca keras. Coba Chrome di HP; Mode Baca tetap bisa dipakai membaca sendiri.', true)
+      return
+    }
     setReading(true)
     setReadPaused(false)
     let i = 0
@@ -1210,7 +1329,7 @@ export default function RuangNaskahPage() {
       const u = new SpeechSynthesisUtterance(label)
       if (idVoice) u.voice = idVoice
       u.lang = idVoice?.lang ?? 'id-ID'
-      u.rate = 0.95
+      u.rate = readRate
       if (e.type === 'dialogue') {
         const prev = items[i - 2]
         const who = prev?.type === 'character' ? prev.text : ''
@@ -1390,7 +1509,7 @@ export default function RuangNaskahPage() {
   // ------------------------------------------------------- Asisten Naskah
   const aiCilik = draft?.mode === 'cilik' || cilik
   const aiLocal = !draft || draft.id.startsWith('local-')
-  const aiBaseDisabled = readonly || aiLocal || !online || !aiConsent
+  const aiBaseDisabled = readonly || !isOwner || aiLocal || !online || !aiConsent
   // aiInFlight tetap true sesudah Batal sampai jawaban server benar-benar
   // selesai, supaya kiriman kedua tidak dobel riwayat/kuota dari sisi UI.
   const aiDisabled = aiBaseDisabled || aiInFlight
@@ -1756,6 +1875,34 @@ export default function RuangNaskahPage() {
         </div>
 
         {notice && <div className={`rn-notice ${noticeErr ? 'err' : ''}`} role="status">{notice}</div>}
+        {remoteConflict && draft && (
+          <div className="rn-notice err" role="alert">
+            <b>Ada perubahan dari kolaborator.</b> Versi server lebih baru dari yang sedang
+            kamu ubah. Muat versi terbaru (ubahan belum tersimpanmu diganti) atau timpa
+            server dengan versimu.
+            <span className="rn-card-actions" style={{ marginTop: 8 }}>
+              <button type="button" className="rn-btn rn-btn-g sm" onClick={() => {
+                baseUpdatedRef.current = remoteConflict.updated_at
+                dirtyRef.current = false
+                setDraft(remoteConflict)
+                setRemoteConflict(null)
+                setSaveState('tersimpan')
+                say('Versi terbaru kolaborator dimuat.')
+              }}>Muat versi terbaru</button>
+              <button type="button" className="rn-btn rn-btn-w sm" onClick={() => {
+                baseUpdatedRef.current = remoteConflict.updated_at
+                setRemoteConflict(null)
+                dirtyRef.current = true
+                void saveRemote(draft)
+              }}>Timpa dengan punyaku</button>
+            </span>
+          </div>
+        )}
+        {presenceNames.length > 1 && (
+          <div className="rn-notice" role="status">
+            Sedang menulis bareng: {presenceNames.join(', ')}
+          </div>
+        )}
 
         {!draft ? (
           <section className="rn-card rn-panel">
@@ -2463,6 +2610,14 @@ export default function RuangNaskahPage() {
               )}
             </div>
 
+            <h3>Produksi &amp; Kolaborasi</h3>
+            <div className="rn-list">
+              <button type="button" className="rn-list-item" onClick={() => { setDrawer(false); setProduksiOpen(true) }}>
+                <b>Menulis Bareng, Breakdown, Shot List, Revisi</b>
+                <small>Undang kolaborator real-time, kebutuhan produksi, jadwal, anggaran, call sheet, shot list/storyboard, revisi berwarna.</small>
+              </button>
+            </div>
+
             <h3>Naskahku{profile?.role === 'mentor' ? ' & naskah siswa terbagi' : ''}</h3>
             {loading ? <p className="rn-muted">Memuat naskah…</p> : shownProjects.length === 0 ? (
               <p className="rn-muted">Tidak ada naskah yang cocok. Pilih template di bawah untuk mulai.</p>
@@ -2802,6 +2957,25 @@ export default function RuangNaskahPage() {
                     {reading ? ' Baris yang dibaca disorot.' : ''}
                   </span>
                 </div>
+                <div className="rn-prod-voice">
+                  <label className="rn-label">Suara perangkat</label>
+                  {voices.length === 0 ? (
+                    <p className="rn-muted">Browser ini belum menyediakan suara. Coba Chrome HP untuk suara Indonesia.</p>
+                  ) : (
+                    <select className="rn-select" value={voiceUri} aria-label="Pilih suara baca keras"
+                      onChange={(e) => setVoiceUri(e.target.value)}>
+                      {voices.map((v) => (
+                        <option key={v.voiceURI} value={v.voiceURI}>
+                          {v.name} ({v.lang}){v.lang.toLowerCase().startsWith('id') ? ' — Indonesia' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <label className="rn-label">Kecepatan {readRate.toFixed(2)}x</label>
+                  <input type="range" min={0.6} max={1.4} step={0.05} value={readRate}
+                    aria-label="Kecepatan baca keras"
+                    onChange={(e) => setReadRate(Number(e.target.value))} />
+                </div>
                 <div className="rn-example-paper rn-read-paper">
                   <p className="rn-example-title">{draft.title.toUpperCase()}</p>
                   {draft.elements.filter((e) => e.text.trim()).map((e, i) => (
@@ -2925,6 +3099,29 @@ export default function RuangNaskahPage() {
                 </div>
               </>
             )}
+          </section>
+        </div>
+      )}
+
+      {produksiOpen && draft && (
+        <div className="rn-modal-wrap" role="dialog" aria-modal="true" aria-label="Produksi dan kolaborasi Ruang Naskah">
+          <button type="button" className="rn-drawer-scrim" aria-label="Tutup" onClick={() => setProduksiOpen(false)} />
+          <section className="rn-modal rn-fase2 rn-prod-modal">
+            <div className="rn-phead">
+              <h2>Produksi &amp; Kolaborasi</h2>
+              <button type="button" className="rn-btn rn-btn-w sm" onClick={() => setProduksiOpen(false)}>Tutup ✕</button>
+            </div>
+            <RuangNaskahProduksiPanel
+              draft={draft}
+              author={author}
+              paper={paper}
+              isOwner={isOwner}
+              canEdit={canEdit}
+              cilik={cilik}
+              presenceNames={presenceNames}
+              onPatch={updateDraft}
+              say={say}
+            />
           </section>
         </div>
       )}

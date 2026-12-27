@@ -499,3 +499,42 @@
   .rn-idea-add{flex-direction:column}
   .rn-idea-add .rn-btn{width:100%}
 }
+
+/* Produksi & kolaborasi (28 Des 2026): menulis bareng, breakdown,
+   jadwal, anggaran, call sheet, shot list, revisi berwarna. */
+.rn-prod-modal{width:min(920px,100%)}
+.rn-prod-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.rn-prod-tab{border:1.5px solid #D6E0E9;background:#F5F7FA;border-radius:999px;padding:8px 14px;
+  font:800 13px 'Plus Jakarta Sans',sans-serif;color:#172438;cursor:pointer}
+.rn-prod-tab.on{background:#16865E;border-color:#16865E;color:#fff}
+.rn-prod-presence{display:flex;align-items:center;gap:8px;font-weight:700;color:#0D6444}
+.rn-prod-dot{width:10px;height:10px;border-radius:50%;background:#16865E;display:inline-block}
+.rn-prod-invite{display:grid;grid-template-columns:1fr 180px auto;gap:10px}
+.rn-prod-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rn-prod-row small{display:block;color:#5C6C80}
+.rn-prod-grid{display:grid;gap:8px;margin-bottom:8px;align-items:center}
+.rn-prod-grid-bd{grid-template-columns:1.6fr 1fr 1.4fr 1.4fr auto}
+.rn-prod-grid-sch{grid-template-columns:.8fr 1fr 1.4fr .8fr .8fr 1.2fr auto}
+.rn-prod-grid-bud{grid-template-columns:2fr .6fr 1fr 1fr auto}
+.rn-prod-grid-shot{grid-template-columns:1.6fr .5fr 1.2fr 1fr 1fr .6fr}
+.rn-prod-subtotal{font-weight:800;color:#0D6444;white-space:nowrap}
+.rn-prod-shots{display:grid;gap:14px}
+.rn-prod-shot{border:1.5px solid #D6E0E9;background:#F5F7FA;border-radius:16px;padding:14px;display:grid;gap:10px}
+.rn-prod-shot-img{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+.rn-prod-shot-empty{aspect-ratio:16/6;border:1.5px dashed #B9C9D8;border-radius:12px;display:flex;
+  align-items:center;justify-content:center;font-weight:800;color:#5C6C80;background:#fff}
+.rn-prod-upload{display:inline-flex;align-items:center;cursor:pointer}
+.rn-prod-revcolors{display:flex;flex-wrap:wrap;gap:8px}
+.rn-prod-revchip{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:6px 12px;
+  font-weight:800;font-size:12.5px;color:#172438}
+.rn-prod-revchip i{width:12px;height:12px;border-radius:50%;border:1.5px solid rgba(23,36,56,.35);display:inline-block}
+.rn-prod-diff{background:#F5F7FA;border:1.5px solid #D6E0E9;border-radius:14px;padding:12px 14px;margin-top:12px}
+.rn-prod-diff p{margin:6px 0;font-size:13.5px}
+.rn-prod-diff-add{color:#0D6444}
+.rn-prod-diff-del{color:#B42318;text-decoration:line-through}
+.rn-prod-voice{display:grid;gap:6px;margin-bottom:12px}
+@media (max-width:760px){
+  .rn-prod-invite{grid-template-columns:1fr}
+  .rn-prod-grid-bd,.rn-prod-grid-sch,.rn-prod-grid-bud,.rn-prod-grid-shot{grid-template-columns:1fr 1fr}
+  .rn-prod-row{flex-direction:column;align-items:flex-start}
+}
