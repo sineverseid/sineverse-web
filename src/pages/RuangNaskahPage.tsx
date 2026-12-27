@@ -36,10 +36,19 @@ import {
   type ScreenplayVersion,
   type ScriptElement,
 } from '../lib/ruangNaskah'
+import {
+  fetchAiHistory,
+  sendAiMessage,
+  type AiAction,
+  type AiMessage,
+  type AiQuota,
+  type KerangkaItem,
+} from '../lib/ruangNaskahAi'
 import '../ruang-naskah.css'
 
 type Step = 'rencanakan' | 'tulis' | 'catatan' | 'ekspor'
 type PanelTab = 'adegan' | 'tokoh' | 'catatan'
+type RightTab = 'mentor' | 'asisten'
 
 interface AssignmentOption {
   id: string
@@ -94,6 +103,16 @@ export default function RuangNaskahPage() {
   const [finalProjects, setFinalProjects] = useState<{ id: string; title: string }[]>([])
   const [finalProjectId, setFinalProjectId] = useState('')
   const [busy, setBusy] = useState(false)
+  const [rightTab, setRightTab] = useState<RightTab>('mentor')
+  const [aiMessages, setAiMessages] = useState<AiMessage[]>([])
+  const [aiInput, setAiInput] = useState('')
+  const [aiSending, setAiSending] = useState(false)
+  const [aiError, setAiError] = useState<string | null>(null)
+  const [aiQuota, setAiQuota] = useState<AiQuota | null>(null)
+  const [aiConsent, setAiConsent] = useState(false)
+  const aiScrollRef = useRef<HTMLDivElement | null>(null)
+  const aiInputRef = useRef<HTMLTextAreaElement | null>(null)
+  const aiPanelRef = useRef<HTMLElement | null>(null)
   const [dragCardId, setDragCardId] = useState<string | null>(null)
   const importRef = useRef<HTMLInputElement | null>(null)
   const elementRefs = useRef(new Map<string, HTMLTextAreaElement>())
@@ -108,6 +127,8 @@ export default function RuangNaskahPage() {
   const locations = useMemo(() => locationsOf(draft?.elements ?? []), [draft])
   const issues = useMemo(() => checkFormat(draft?.elements ?? []), [draft])
   const selected = draft?.elements.find((e) => e.id === selectedId) ?? draft?.elements[0] ?? null
+  const draftId = draft?.id ?? null
+  const userId = user?.id ?? null
 
   const say = useCallback((msg: string, err = false) => {
     setNotice(msg)
@@ -337,6 +358,42 @@ export default function RuangNaskahPage() {
       alive = false
     }
   }, [draft?.id])
+
+  // Persetujuan Asisten Naskah (sekali per pengguna, disimpan lokal).
+  useEffect(() => {
+    if (!userId) return
+    try {
+      setAiConsent(localStorage.getItem(`ruang-naskah-ai-consent:${userId}`) === '1')
+    } catch {
+      setAiConsent(false)
+    }
+  }, [userId])
+
+  // Riwayat Asisten Naskah proyek aktif. Tabel belum ada / gagal baca
+  // ditangani diam di lib: panel tetap jalan, riwayat kosong.
+  useEffect(() => {
+    setAiError(null)
+    setAiQuota(null)
+    if (!draftId || draftId.startsWith('local-')) {
+      setAiMessages([])
+      return
+    }
+    let alive = true
+    void fetchAiHistory(draftId).then((rows) => {
+      if (alive) setAiMessages(rows)
+    })
+    return () => {
+      alive = false
+    }
+  }, [draftId])
+
+  // Chat selalu menggulir ke pesan terbaru.
+  useEffect(() => {
+    const node = aiScrollRef.current
+    if (node && step === 'tulis' && rightTab === 'asisten') {
+      node.scrollTop = node.scrollHeight
+    }
+  }, [aiMessages, aiSending, step, rightTab])
 
   // Pilihan penugasan + proyek akhir.
   useEffect(() => {
@@ -797,6 +854,121 @@ export default function RuangNaskahPage() {
     }
   }
 
+  // ------------------------------------------------------- Asisten Naskah
+  const aiCilik = draft?.mode === 'cilik' || cilik
+  const aiLocal = !draft || draft.id.startsWith('local-')
+  const aiDisabled = readonly || aiLocal || !online || !aiConsent || aiSending
+
+  function openAsisten() {
+    setFocusMode(false)
+    setStep('tulis')
+    setRightTab('asisten')
+    requestAnimationFrame(() => {
+      aiPanelRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    })
+  }
+
+  function acceptAiConsent() {
+    if (!user) return
+    try {
+      localStorage.setItem(`ruang-naskah-ai-consent:${user.id}`, '1')
+    } catch {
+      /* tetap izinkan sesi ini */
+    }
+    setAiConsent(true)
+    requestAnimationFrame(() => aiInputRef.current?.focus())
+  }
+
+  async function sendAi(text: string, action?: AiAction) {
+    const clean = text.trim()
+    if (!draft || !clean || aiDisabled) return
+    const tempId = `ai-temp-${Date.now().toString(36)}`
+    setAiError(null)
+    setAiSending(true)
+    setAiMessages((m) => [
+      ...m,
+      {
+        id: tempId,
+        role: 'user',
+        kind: action ?? 'chat',
+        content: clean,
+        kerangka: null,
+        created_at: new Date().toISOString(),
+      },
+    ])
+    try {
+      const res = await sendAiMessage(draft.id, clean, action)
+      if (res.quota) setAiQuota(res.quota)
+      else if (res.quota_exhausted) {
+        setAiQuota((q) => (q ? { ...q, remaining: 0, used: q.limit } : q))
+      }
+      setAiMessages((m) => [
+        ...m,
+        {
+          id: `ai-${Date.now().toString(36)}`,
+          role: 'ai',
+          kind: action ?? 'chat',
+          content: res.reply,
+          kerangka: res.kerangka,
+          created_at: new Date().toISOString(),
+        },
+      ])
+    } catch (err) {
+      // Pertanyaan dikembalikan ke kolom ketik supaya bisa dicoba lagi.
+      setAiMessages((m) => m.filter((x) => x.id !== tempId))
+      setAiInput(clean)
+      setAiError(err instanceof Error ? err.message : 'Asisten Naskah sedang mengalami kendala. Coba lagi sebentar lagi.')
+    } finally {
+      setAiSending(false)
+    }
+  }
+
+  function sendAiFromInput() {
+    const text = aiInput.trim()
+    if (!text || aiDisabled) return
+    setAiInput('')
+    void sendAi(text)
+  }
+
+  function aiShortcut(action: AiAction) {
+    if (!draft || aiDisabled) return
+    const title = draft.title.trim() || 'naskahku'
+    if (action === 'kerangka') {
+      const typed = aiInput.trim().replace(/^ideku\s*:\s*/i, '').trim()
+      if (!typed) {
+        setAiInput('Ideku: ')
+        requestAnimationFrame(() => aiInputRef.current?.focus())
+        return
+      }
+      setAiInput('')
+      void sendAi(`Buatkan kerangka adegan 3 babak dari ideku: ${typed}`, 'kerangka')
+      return
+    }
+    const presets: Record<Exclude<AiAction, 'kerangka'>, string> = {
+      arah: `Beri aku beberapa pilihan arah cerita untuk naskahku "${title}" dan bantu aku memilihnya dengan pertanyaan, tanpa menuliskan adeganku.`,
+      ejaan: `Bantu rapikan ejaan dan format naskahku "${title}". Tunjukkan bagian yang perlu kuperbaiki dan alasannya, jangan ubah kata-kataku sendiri.`,
+      latihan:
+        'Beri aku contoh latihan berlabel "Contoh Latihan" untuk melatih menulis adegan dan dialog. Contoh ini hanya untuk latihan, tidak untuk dikirim ke penugasan, dan jangan ambil dari tugasku.',
+      struktur: `Cek struktur 3 babak naskahku "${title}". Bagian mana yang masih lemah, dan pertanyaan apa yang harus kujawab sendiri untuk memperbaikinya?`,
+      istilah: `Jelaskan istilah-istilah naskah film yang penting untuk naskahku "${title}" dengan bahasa sederhana dan contoh singkat.`,
+    }
+    void sendAi(presets[action], action)
+  }
+
+  function applyKerangka(kerangka: KerangkaItem[]) {
+    if (!draft || readonly || kerangka.length === 0) return
+    const hasCards = draft.cards.some((c) => c.title.trim() || c.summary.trim())
+    if (
+      hasCards &&
+      !window.confirm('Kartu Adegan yang sudah ada akan diganti kerangka ini. Lanjutkan?')
+    ) {
+      return
+    }
+    setCards(kerangka.map((k) => makeCard(k.act, k.title, k.summary)))
+    setStep('rencanakan')
+    say('Kerangka dipasang jadi Kartu Adegan. Periksa dan ubah sesukamu, lalu tulis adegannya sendiri.')
+  }
+
   // ------------------------------------------------------------------ UI
   if (!user) return <div className="page"><p className="muted">Masuk dulu untuk membuka Ruang Naskah.</p></div>
 
@@ -931,19 +1103,24 @@ export default function RuangNaskahPage() {
             {readonly && <span className="rn-save">Mode mentor: baca + beri catatan, teks siswa tidak bisa diubah</span>}
           </div>
 
-          <nav className="rn-steps" aria-label="Langkah Ruang Naskah">
-            {steps.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                className={`rn-step ${step === s.key ? 'active' : ''}`}
-                onClick={() => setStep(s.key)}
-              >
-                {s.label}
-                <small>{s.sub}</small>
-              </button>
-            ))}
-          </nav>
+          <div className="rn-steps-row">
+            <nav className="rn-steps" aria-label="Langkah Ruang Naskah">
+              {steps.map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  className={`rn-step ${step === s.key ? 'active' : ''}`}
+                  onClick={() => setStep(s.key)}
+                >
+                  {s.label}
+                  <small>{s.sub}</small>
+                </button>
+              ))}
+            </nav>
+            <button type="button" className="rn-btn navy rn-ai-open" onClick={openAsisten}>
+              ✦ Asisten Naskah
+            </button>
+          </div>
 
           {step === 'rencanakan' && (
             <section>
@@ -1178,6 +1355,9 @@ export default function RuangNaskahPage() {
                     </button>
                   </div>
                 )}
+                <button type="button" className="rn-ai-cta-mobile" onClick={openAsisten}>
+                  ✦ Tanya Asisten Naskah
+                </button>
                 {!readonly && suggestions.length > 0 && (
                   <div className="rn-chips" aria-label="Saran otomatis">
                     <span className="rn-muted" style={{ alignSelf: 'center' }}>Saran:</span>
@@ -1240,32 +1420,217 @@ export default function RuangNaskahPage() {
                 </div>
               </section>
 
-              <aside className="rn-panel rn-side right">
-                <h3>Pemeriksa Format</h3>
-                {issues.length === 0 ? (
-                  <p className="rn-muted">Format naskahmu sudah rapi. Kerja bagus.</p>
-                ) : (
-                  <div className="rn-list">
-                    {issues.map((issue, i) => (
-                      <button
-                        key={`${issue.elementId}-${i}`}
-                        type="button"
-                        className="rn-list-item rn-issue"
-                        onClick={() => issue.elementId && focusElement(issue.elementId)}
-                      >
-                        {issue.message}
+              <aside className="rn-panel rn-side right" ref={aiPanelRef}>
+                <div className="rn-right-tabs" role="tablist" aria-label="Panel kanan">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={rightTab === 'mentor'}
+                    className={`rn-right-tab ${rightTab === 'mentor' ? 'active' : ''}`}
+                    onClick={() => setRightTab('mentor')}
+                  >
+                    Catatan Mentor
+                    {comments.filter((c) => !c.resolved).length > 0 && (
+                      <span className="rn-right-badge">
+                        {comments.filter((c) => !c.resolved).length}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={rightTab === 'asisten'}
+                    className={`rn-right-tab ${rightTab === 'asisten' ? 'active' : ''}`}
+                    onClick={() => setRightTab('asisten')}
+                  >
+                    ✦ Asisten Naskah
+                  </button>
+                </div>
+
+                {rightTab === 'mentor' && (
+                  <>
+                    <div className="rn-mentor-summary">
+                      <p>
+                        <b>{comments.length} catatan mentor</b>
+                        {comments.length > 0 &&
+                          ` · ${comments.filter((c) => !c.resolved).length} belum selesai`}
+                      </p>
+                      <button type="button" className="rn-btn primary" onClick={() => setStep('catatan')}>
+                        Buka Catatan Mentor
                       </button>
-                    ))}
+                    </div>
+                    <h3>Pemeriksa Format</h3>
+                    {issues.length === 0 ? (
+                      <p className="rn-muted">Format naskahmu sudah rapi. Kerja bagus.</p>
+                    ) : (
+                      <div className="rn-list">
+                        {issues.map((issue, i) => (
+                          <button
+                            key={`${issue.elementId}-${i}`}
+                            type="button"
+                            className="rn-list-item rn-issue"
+                            onClick={() => issue.elementId && focusElement(issue.elementId)}
+                          >
+                            {issue.message}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <p className="rn-muted">
+                      Pemeriksa hanya menjelaskan. Kata-katamu tidak pernah diubah atau dituliskan oleh sistem.
+                    </p>
+                    <h3 style={{ marginTop: 18 }}>Format standar</h3>
+                    <p className="rn-muted">
+                      Courier 12 · margin kiri 1,5 inci · 1 halaman ≈ 1 menit film.
+                      Kamu tidak perlu mengatur font, ukuran, atau margin sendiri.
+                    </p>
+                  </>
+                )}
+
+                {rightTab === 'asisten' && (
+                  <div className="rn-ai">
+                    <div className="rn-ai-head">
+                      <span>AI di SINEBOT · chat bebas, tanya apa saja</span>
+                      <span className="rn-ai-free">Gratis</span>
+                    </div>
+
+                    {readonly && (
+                      <p className="rn-ai-note">Riwayat bantuan AI siswa (baca saja)</p>
+                    )}
+                    {!readonly && aiLocal && (
+                      <p className="rn-ai-note">
+                        Naskah ini belum tersimpan ke server. Tunggu tersimpan otomatis
+                        (atau kembali online) dulu, lalu Asisten Naskah bisa dipakai.
+                      </p>
+                    )}
+                    {!readonly && !aiLocal && !online && (
+                      <p className="rn-ai-note">
+                        Kamu sedang offline. Asisten Naskah butuh internet — naskahmu
+                        tetap tersimpan di perangkat dan sinkron saat online.
+                      </p>
+                    )}
+                    {!readonly && !aiConsent && (
+                      <div className="rn-ai-consent">
+                        <p>
+                          {aiCilik
+                            ? 'Pertanyaanmu dikirim ke penyedia AI gratis (lewat SINEBOT) supaya bisa dijawab. Untuk Sineas Cilik, Asisten hanya membantu istilah dan format — isi naskahmu tidak dikirim. Jangan tulis data pribadi.'
+                            : 'Pertanyaan dan isi naskahmu dikirim ke penyedia AI gratis (lewat SINEBOT) supaya bisa dijawab. Jangan tulis data pribadi.'}
+                        </p>
+                        <button type="button" className="rn-btn primary" onClick={acceptAiConsent}>
+                          Mengerti, mulai
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="rn-ai-messages" ref={aiScrollRef} aria-live="polite">
+                      {aiMessages.length === 0 && !aiSending && (
+                        <p className="rn-muted">
+                          {readonly
+                            ? 'Siswa belum pernah memakai bantuan AI untuk naskah ini.'
+                            : 'Tanya apa saja soal naskahmu: tokoh pendiam, pembuka yang membosankan, istilah yang belum paham. Asisten membantumu berpikir — adegan dan dialog tetap kamu yang menulis.'}
+                        </p>
+                      )}
+                      {aiMessages.map((m) => (
+                        <div key={m.id} className={`rn-ai-row ${m.role}`}>
+                          <div className={`rn-ai-bubble ${m.role}`}>
+                            {m.role === 'ai' && <span className="rn-ai-label">✦ Asisten Naskah</span>}
+                            <p>{m.content}</p>
+                            {m.role === 'ai' && m.kerangka && m.kerangka.length > 0 && !readonly && (
+                              <button
+                                type="button"
+                                className="rn-btn primary rn-ai-apply"
+                                onClick={() => applyKerangka(m.kerangka as KerangkaItem[])}
+                              >
+                                Pakai Kerangka Ini → Kartu Adegan
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                      {aiSending && (
+                        <div className="rn-ai-row ai">
+                          <div className="rn-ai-bubble ai rn-ai-typing">
+                            Asisten Naskah sedang mengetik…
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {aiError && (
+                      <p className="rn-ai-error" role="alert">{aiError}</p>
+                    )}
+
+                    {!readonly && (
+                      <>
+                        <p className="rn-ai-shortcut-label">
+                          Jalan pintas — atau ketik pertanyaanmu sendiri di bawah
+                        </p>
+                        <div className="rn-ai-shortcuts">
+                          <button type="button" disabled={aiDisabled} onClick={() => aiShortcut('kerangka')}>
+                            ✦ Buat Kerangka Adegan
+                          </button>
+                          <button type="button" disabled={aiDisabled} onClick={() => aiShortcut('arah')}>
+                            Pilihan Arah Cerita
+                          </button>
+                          <button type="button" disabled={aiDisabled} onClick={() => aiShortcut('ejaan')}>
+                            Rapikan Ejaan &amp; Format
+                          </button>
+                          <button type="button" disabled={aiDisabled} onClick={() => aiShortcut('latihan')}>
+                            Contoh Latihan
+                          </button>
+                          <button type="button" disabled={aiDisabled} onClick={() => aiShortcut('struktur')}>
+                            Cek Struktur
+                          </button>
+                          <button type="button" disabled={aiDisabled} onClick={() => aiShortcut('istilah')}>
+                            Tanya Istilah
+                          </button>
+                        </div>
+                        <div className="rn-ai-composer">
+                          <textarea
+                            ref={aiInputRef}
+                            value={aiInput}
+                            disabled={aiDisabled}
+                            rows={2}
+                            maxLength={1000}
+                            placeholder="Tanya apa saja soal naskahmu…"
+                            aria-label="Tanya Asisten Naskah"
+                            onChange={(e) => setAiInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault()
+                                sendAiFromInput()
+                              }
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="rn-ai-send"
+                            disabled={aiDisabled || aiInput.trim() === ''}
+                            aria-label="Kirim pertanyaan"
+                            onClick={sendAiFromInput}
+                          >
+                            ↑
+                          </button>
+                        </div>
+                      </>
+                    )}
+
+                    <p className="rn-ai-foot">
+                      Bantuan AI tercatat di riwayat — Mentor Sineas bisa melihatnya.
+                      AI tidak menuliskan adegan/dialog tugasmu (contoh latihan tidak
+                      untuk dikirim ke penugasan) dan bisa salah; penilaian tetap oleh
+                      Mentor Sineas.
+                      {aiQuota && (
+                        <>
+                          {' '}
+                          <b>
+                            Sisa bantuan AI hari ini: {aiQuota.remaining} dari {aiQuota.limit}
+                          </b>
+                        </>
+                      )}
+                    </p>
                   </div>
                 )}
-                <p className="rn-muted">
-                  Pemeriksa hanya menjelaskan. Kata-katamu tidak pernah diubah atau dituliskan oleh sistem.
-                </p>
-                <h3 style={{ marginTop: 18 }}>Format standar</h3>
-                <p className="rn-muted">
-                  Courier 12 · margin kiri 1,5 inci · 1 halaman ≈ 1 menit film.
-                  Kamu tidak perlu mengatur font, ukuran, atau margin sendiri.
-                </p>
               </aside>
             </div>
           )}

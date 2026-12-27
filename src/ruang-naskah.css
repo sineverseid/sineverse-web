@@ -143,3 +143,83 @@
   .rn-preview, .rn-preview * { visibility: visible; }
   .rn-preview { position: absolute; inset: 0; box-shadow: none; max-width: none; }
 }
+
+/* Ruang Naskah v5 — Asisten Naskah (chat bebas terbimbing) */
+.rn-steps-row { display: flex; gap: 8px; align-items: stretch; margin-bottom: 16px; }
+.rn-steps-row .rn-steps { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
+.rn-ai-open { flex: 0 0 auto; align-self: center; white-space: nowrap; }
+.rn-ai-cta-mobile { display: none; }
+.rn-right-tabs { display: flex; gap: 6px; background: #f5f7fa; border: 1px solid #dfe8f0;
+  border-radius: 999px; padding: 5px; margin-bottom: 14px; }
+.rn-right-tab { flex: 1 1 0; min-width: 0; border: none; background: transparent; color: #40536a;
+  border-radius: 999px; padding: 9px 6px; font: inherit; font-size: 13.5px; font-weight: 800;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  white-space: nowrap; }
+.rn-right-tab.active { background: #172438; color: #a3e6c4; }
+.rn-right-badge { background: #16865e; color: #fff; border-radius: 999px; min-width: 20px;
+  padding: 1px 6px; font-size: 12px; line-height: 1.4; text-align: center; }
+.rn-mentor-summary { background: #eefaf3; border: 1px solid #a3e6c4; border-radius: 14px;
+  padding: 12px 14px; margin-bottom: 16px; }
+.rn-mentor-summary p { margin: 0 0 10px; color: #172438; }
+.rn-ai { display: flex; flex-direction: column; min-width: 0; }
+.rn-ai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  color: #40536a; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+.rn-ai-free { background: #e9f9f1; color: #0d4d35; border: 1px solid #a3e6c4; border-radius: 999px;
+  padding: 2px 10px; font-size: 12px; font-weight: 800; flex: 0 0 auto; }
+.rn-ai-note { background: #f5f7fa; border: 1px solid #dfe8f0; color: #40536a; border-radius: 12px;
+  padding: 10px 12px; font-size: 13.5px; margin: 0 0 12px; }
+.rn-ai-consent { background: #eefaf3; border: 1.5px solid #16865e; border-radius: 14px;
+  padding: 12px 14px; margin-bottom: 12px; }
+.rn-ai-consent p { margin: 0 0 10px; color: #172438; font-size: 13.5px; line-height: 1.5; }
+.rn-ai-messages { display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+  max-height: 520px; min-height: 120px; padding: 2px 2px 6px; overscroll-behavior: contain; }
+.rn-ai-row { display: flex; min-width: 0; }
+.rn-ai-row.user { justify-content: flex-end; }
+.rn-ai-row.ai { justify-content: flex-start; }
+.rn-ai-bubble { max-width: 88%; border-radius: 16px; padding: 10px 13px; font-size: 14px;
+  line-height: 1.55; overflow-wrap: anywhere; box-sizing: border-box; }
+.rn-ai-bubble p { margin: 0; white-space: pre-wrap; }
+.rn-ai-bubble.user { background: #172438; color: #f5f7fa; border-bottom-right-radius: 6px; }
+.rn-ai-bubble.ai { background: #e9f9f1; color: #172438; border: 1px solid #a3e6c4;
+  border-bottom-left-radius: 6px; }
+.rn-ai-label { display: block; color: #16865e; font-size: 11.5px; font-weight: 800;
+  letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px; }
+.rn-ai-typing { color: #40536a; font-style: italic; }
+.rn-ai-apply { margin-top: 10px; width: 100%; }
+.rn-ai-error { background: #fdecec; border: 1px solid #c62828; color: #7f1d1d; border-radius: 12px;
+  padding: 10px 12px; font-size: 13.5px; margin: 10px 0 0; }
+.rn-ai-shortcut-label { color: #16865e; font-size: 12.5px; font-weight: 700; margin: 14px 0 8px; }
+.rn-ai-shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.rn-ai-shortcuts button { border: 1.5px solid #9fd8bc; background: #fff; color: #172438;
+  border-radius: 999px; padding: 8px 10px; font: inherit; font-size: 12.5px; font-weight: 800;
+  cursor: pointer; min-width: 0; }
+.rn-ai-shortcuts button:first-child { background: #e9f9f1; color: #0d4d35; }
+.rn-ai-shortcuts button:hover:not(:disabled) { border-color: #16865e; }
+.rn-ai-shortcuts button:disabled { opacity: .5; cursor: not-allowed; }
+.rn-ai-composer { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px;
+  position: sticky; bottom: 0; background: #fff; padding: 6px 0 2px; }
+.rn-ai-composer textarea { flex: 1 1 auto; min-width: 0; border: 2px solid #16865e;
+  border-radius: 20px; padding: 11px 14px; font: inherit; font-size: 14px; color: #172438;
+  background: #fff; resize: none; box-sizing: border-box; }
+.rn-ai-composer textarea:focus { outline: 3px solid rgba(22, 134, 94, .25); }
+.rn-ai-composer textarea:disabled { border-color: #cfdce8; background: #f5f7fa; }
+.rn-ai-send { flex: 0 0 auto; width: 46px; height: 46px; border: none; border-radius: 50%;
+  background: #16865e; color: #fff; font-size: 20px; font-weight: 800; cursor: pointer;
+  line-height: 1; }
+.rn-ai-send:disabled { opacity: .45; cursor: not-allowed; }
+.rn-ai-foot { color: #64788c; font-size: 12.5px; line-height: 1.55; margin: 12px 0 0;
+  border-top: 1px dashed #cfdce8; padding-top: 10px; }
+.rn-ai-foot b { color: #0d4d35; }
+@media (max-width: 760px) {
+  .rn-steps-row { flex-wrap: wrap; }
+  .rn-ai-open { width: 100%; padding: 12px 14px; }
+  .rn-ai-cta-mobile { display: block; width: 100%; border: none; background: #172438;
+    color: #f5f7fa; border-radius: 14px; padding: 15px 14px; font: inherit; font-size: 16px;
+    font-weight: 800; cursor: pointer; margin: 4px 0 10px; box-sizing: border-box; }
+  .rn-ai-messages { max-height: 440px; }
+  .rn-ai-shortcuts { display: flex; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .rn-ai-shortcuts::-webkit-scrollbar { display: none; }
+  .rn-ai-shortcuts button { flex: 0 0 auto; white-space: nowrap; padding: 10px 14px; font-size: 13px; }
+  .rn-right-tab { font-size: 13px; padding: 10px 4px; }
+}
