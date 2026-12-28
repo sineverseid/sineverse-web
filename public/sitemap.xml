@@ -4,10 +4,13 @@
        Mesin pencari mengabaikan bagian setelah #, jadi halaman platform
        hanya diwakili URL akar. Artikel Jurnal diterbitkan juga sebagai
        halaman statis ber-URL asli di /artikel/... agar terindeks
-       terpisah; versi hash tetap untuk pembaca platform. -->
+       terpisah; versi hash tetap untuk pembaca platform. Halaman publik
+       utama (Sineas Muda, Sineas Cilik, Mentor Sukarelawan, Tentang)
+       juga diterbitkan sebagai halaman statis ber-URL asli sejak
+       28 Desember 2026 agar dapat diindeks terpisah. -->
   <url>
     <loc>https://sineverse.online/</loc>
-    <lastmod>2026-12-22</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -26,6 +29,30 @@
   <url>
     <loc>https://sineverse.online/artikel/membaca-film-pengantar-analisis-visual/</loc>
     <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sineverse.online/sineas-muda/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://sineverse.online/sineas-cilik/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://sineverse.online/mentor-sukarelawan/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://sineverse.online/tentang/</loc>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
