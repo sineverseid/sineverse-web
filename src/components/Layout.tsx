@@ -826,6 +826,12 @@ export default function Layout() {
               </nav>
               <div className="footer-col">
                 <h3>Kontak</h3>
+                <p className="footer-contact-label">Alamat pengelola</p>
+                <p>Cikupa, Kabupaten Tangerang, Banten</p>
+                <p className="footer-contact-label">Telepon/WhatsApp</p>
+                <p>
+                  <a href="tel:+6285174000085">085174000085</a>
+                </p>
                 <p className="footer-contact-label">Email pengelola</p>
                 <p>
                   <a href="mailto:admin@sineverse.online">admin@sineverse.online</a>
